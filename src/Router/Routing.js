@@ -112,14 +112,54 @@ function RequireAdmin({ children }) {
 // prefers-reduced-motion: no-preference, and under it a bare scrollTo(0, 0)
 // — and `documentElement.scrollTop = 0` — are silently ignored. That is what
 // made the first version of this component do nothing at all.
-function ScrollToTop() {
-  const { pathname } = useLocation();
+// Going BACK restores where the patient was. The browser's own restoration
+// can't do it: /alldoctor remounts and refetches, so at the moment of the POP
+// the document is only a screen tall and there is nothing to scroll back to.
+// Hence the retry — wait for the list to be tall enough again, then jump.
+// Capped at ~1s so a slow or failed fetch doesn't leave a scroll pending.
+const scrollPositions = new Map();
+
+function restoreScroll(target, isCancelled) {
+  let frames = 0;
+  const tick = () => {
+    if (isCancelled()) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max >= target || frames++ >= 60) {
+      window.scrollTo({ top: Math.min(target, Math.max(max, 0)), left: 0, behavior: 'instant' });
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function ScrollManager() {
+  const { key } = useLocation();
   const navigationType = useNavigationType();
+  const keyRef = React.useRef(key);
+
+  // Must come first: a scroll event firing right after the route change would
+  // otherwise record the new page's offset against the page we just left.
+  React.useEffect(() => { keyRef.current = key; }, [key]);
 
   React.useEffect(() => {
-    if (navigationType === 'POP') return;
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname, navigationType]);
+    const onScroll = () => scrollPositions.set(keyRef.current, window.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    if (navigationType === 'POP') {
+      const saved = scrollPositions.get(key);
+      // Nothing saved means we never rendered this entry (a reload, or an
+      // entry from before this tab). Leave the browser's own guess alone.
+      if (saved) restoreScroll(saved, () => cancelled);
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+    return () => { cancelled = true; };
+  }, [key, navigationType]);
 
   return null;
 }
@@ -128,7 +168,7 @@ const Routing = () => (
   // One boundary around the whole table. Per-route boundaries would let a
   // shared layout stay mounted while its child loads, which nothing here needs.
   <Suspense fallback={<RouteFallback />}>
-    <ScrollToTop />
+    <ScrollManager />
     <Routes>
       <Route path="/"              element={<Hero />} />
       <Route path="/alldoctor"     element={<AllDoctor />} />
