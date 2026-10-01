@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router';
+import { Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router';
 
 // Hero is the landing page — the first thing a patient sees, and the only
 // route worth loading eagerly. Splitting it would put a network round-trip in
@@ -102,10 +102,33 @@ function RequireAdmin({ children }) {
   return children;
 }
 
+// A browser resets the scroll on a real page load; a client-side route change
+// doesn't, so tapping a doctor halfway down /alldoctor opened that doctor's
+// page already scrolled halfway down it. Skipped on POP so the back button
+// still returns a patient to the card they came from.
+//
+// `behavior: 'instant'` is load-bearing, not a style choice: Bootstrap's
+// reboot sets `:root { scroll-behavior: smooth }` under
+// prefers-reduced-motion: no-preference, and under it a bare scrollTo(0, 0)
+// — and `documentElement.scrollTop = 0` — are silently ignored. That is what
+// made the first version of this component do nothing at all.
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  React.useEffect(() => {
+    if (navigationType === 'POP') return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname, navigationType]);
+
+  return null;
+}
+
 const Routing = () => (
   // One boundary around the whole table. Per-route boundaries would let a
   // shared layout stay mounted while its child loads, which nothing here needs.
   <Suspense fallback={<RouteFallback />}>
+    <ScrollToTop />
     <Routes>
       <Route path="/"              element={<Hero />} />
       <Route path="/alldoctor"     element={<AllDoctor />} />
