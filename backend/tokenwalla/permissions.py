@@ -26,7 +26,12 @@ class StatusAwareJWTAuthentication(JWTAuthentication):
 
     def get_user(self, validated_token):
         user = super().get_user(validated_token)
-        if getattr(user, 'status', 'active') == 'blocked':
+        # Anything other than 'active' is refused, not 'blocked' specifically:
+        # a deleted (scrubbed) account must not keep working for the remaining
+        # lifetime of a token minted before it was closed. User.status only ever
+        # holds active / blocked / deleted — the pending and rejected states
+        # belong to Hospital, not here.
+        if getattr(user, 'status', 'active') != 'active':
             raise AuthenticationFailed('Account blocked.', code='user_blocked')
         return user
 
