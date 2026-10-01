@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router';
+import { Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router';
 
 // Hero is the landing page — the first thing a patient sees, and the only
 // route worth loading eagerly. Splitting it would put a network round-trip in
@@ -102,10 +102,73 @@ function RequireAdmin({ children }) {
   return children;
 }
 
+// A browser resets the scroll on a real page load; a client-side route change
+// doesn't, so tapping a doctor halfway down /alldoctor opened that doctor's
+// page already scrolled halfway down it. Skipped on POP so the back button
+// still returns a patient to the card they came from.
+//
+// `behavior: 'instant'` is load-bearing, not a style choice: Bootstrap's
+// reboot sets `:root { scroll-behavior: smooth }` under
+// prefers-reduced-motion: no-preference, and under it a bare scrollTo(0, 0)
+// — and `documentElement.scrollTop = 0` — are silently ignored. That is what
+// made the first version of this component do nothing at all.
+// Going BACK restores where the patient was. The browser's own restoration
+// can't do it: /alldoctor remounts and refetches, so at the moment of the POP
+// the document is only a screen tall and there is nothing to scroll back to.
+// Hence the retry — wait for the list to be tall enough again, then jump.
+// Capped at ~1s so a slow or failed fetch doesn't leave a scroll pending.
+const scrollPositions = new Map();
+
+function restoreScroll(target, isCancelled) {
+  let frames = 0;
+  const tick = () => {
+    if (isCancelled()) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max >= target || frames++ >= 60) {
+      window.scrollTo({ top: Math.min(target, Math.max(max, 0)), left: 0, behavior: 'instant' });
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function ScrollManager() {
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
+  const keyRef = React.useRef(key);
+
+  // Must come first: a scroll event firing right after the route change would
+  // otherwise record the new page's offset against the page we just left.
+  React.useEffect(() => { keyRef.current = key; }, [key]);
+
+  React.useEffect(() => {
+    const onScroll = () => scrollPositions.set(keyRef.current, window.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    if (navigationType === 'POP') {
+      const saved = scrollPositions.get(key);
+      // Nothing saved means we never rendered this entry (a reload, or an
+      // entry from before this tab). Leave the browser's own guess alone.
+      if (saved) restoreScroll(saved, () => cancelled);
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+    return () => { cancelled = true; };
+  }, [key, navigationType]);
+
+  return null;
+}
+
 const Routing = () => (
   // One boundary around the whole table. Per-route boundaries would let a
   // shared layout stay mounted while its child loads, which nothing here needs.
   <Suspense fallback={<RouteFallback />}>
+    <ScrollManager />
     <Routes>
       <Route path="/"              element={<Hero />} />
       <Route path="/alldoctor"     element={<AllDoctor />} />
