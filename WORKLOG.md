@@ -3,9 +3,44 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** `chore/ci-gating-gap` (`tokenwalla`, PR #103, still open) — this
-  second half of the day's session worked in the **other** repo,
-  `~/Desktop/app/Tokenwalla` (`main`, clean, no commits made there today).
+- **Branch:** `chore/ci-gating-gap` (`tokenwalla`, PR #103, still open), now
+  also carrying the 2026-10-02 wrap and merged up to `origin/main`.
+- **Latest commit:** website `720e87d` on `main` (PR #104, merged and live on
+  Vercel); app `9d733bf` on `main` (PR #28, merged).
+- **Last updated:** 2026-10-02 — **two user-reported bugs fixed across both
+  repos; the app one was never a backend fault.**
+
+  | Change | Repo | What it fixes | Proof |
+  |---|---|---|---|
+  | `ScrollManager` in `src/Router/Routing.js` | web | Tapping a doctor opened their page already scrolled down (1800 → 1514 of 2545px); back now restores the saved offset | 63 tests, clean build, browser-verified at 375x812 both directions |
+  | doctors header → `ListHeaderComponent` | app | ~340pt of a 812pt screen was fixed chrome; 2 cards visible → 3–4 | simulator, iPhone 17 Pro |
+  | suggestion box 6 → 4 rows, tighter | app | dropdown covered the filters (~240pt → ~120pt) | simulator |
+  | typeahead reopens on press/change | app | scroll cleared the flag and `onFocus` never refires, so tapping did nothing | simulator |
+  | `apiMessage()` in `services/api.ts` | app | reads message → detail → **first field key**; `/auth/register/` answers field-keyed with no `message` | 7 unit tests |
+  | `passwordComplaint()` in `utils/password.ts` | app | app accepted `123456`, server refused it; mirrors `profilecreate.js` | 4 unit tests, simulator |
+
+  **Root cause of "registration failed", stated plainly:** the app validated
+  `length >= 6` only, while the server also refuses all-numeric, common and
+  mobile-similar passwords — and it refuses through a *serializer*, so the
+  body is `{"password":[...]}` with no `message` key the app knew to read.
+  The website filters client-side, so **"the website works fine" was the
+  clue, not a counter-example.**
+  **Two traps worth remembering.** Bootstrap's reboot sets
+  `:root { scroll-behavior: smooth }`, under which `window.scrollTo(0, 0)`
+  and `documentElement.scrollTop = 0` are *silently ignored* — only
+  `behavior: 'instant'` works. And a programmatic `scrollTo` fires **no
+  scroll events** in the browser-automation harness, which made a working
+  back-restore look broken; a real wheel scroll proved it fine.
+  **Build queued, not submitted:** `ae69a04b-7b7e-43ba-9d10-77f93f0e650b`,
+  v1.5.0 / **versionCode 44**, commit `9d733bf`. Two artifacts now share the
+  name 1.5.0 (vc 43 from 09-18, vc 44 today) — **submit vc 44**.
+  `play-service-account.json` is still missing, so `eas submit` still can't run.
+  **Found, not fixed:** prod reports `num_proxies: 2`; `settings.py:239` says
+  1. Every per-IP throttle currently keys on a client-supplied header.
+  Railway variable, outside the carve-out → Vishnu's.
+- **Previously:** this second half of 2026-09-18's session worked in the
+  **other** repo, `~/Desktop/app/Tokenwalla` (`main`, clean, no commits made
+  there that day).
 - **Latest commit:** unchanged from below (`1ebccc8`/`a626809` on
   `chore/ci-gating-gap`, unmerged) — today's second session made no new
   commits in either repo; the app repo was already sitting at `1.5.0`.

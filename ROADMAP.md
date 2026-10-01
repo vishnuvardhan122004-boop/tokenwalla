@@ -7,7 +7,51 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-09-18 (second session) — **the v1.5.0 production
+- **Last updated:** 2026-10-02 — **both repos shipped, and the app
+  registration bug was never the backend.** Website PR #104 merged
+  (`720e87d`, live on Vercel); app PR #28 merged (`9d733bf`).
+  **Website:** `ScrollManager` in `src/Router/Routing.js` — scroll to top on a
+  forward route change, restore the saved offset on back. Before it, tapping a
+  doctor partway down `/alldoctor` opened that doctor's page *already scrolled
+  partway down*; measured at 375x812, list at 1800 → landed at 1514 of a
+  2545px page.
+  **Two traps that cost more than the fix.** (1) Bootstrap's reboot ships
+  `:root { scroll-behavior: smooth }`, and under it **both**
+  `window.scrollTo(0, 0)` and `documentElement.scrollTop = 0` are *silently
+  ignored* — sampled for 2s, zero movement. Only `behavior: 'instant'` works;
+  the first version of ScrollManager read as obviously correct and did
+  nothing. (2) **A programmatic `scrollTo` fires no scroll events in the
+  browser-automation harness**, so the saved-position map read empty and the
+  back-restore looked broken when it was fine — a real wheel scroll fired
+  events and it worked first try. Never conclude from a scripted scroll test
+  alone here.
+  **The app registration failure: the app was hiding the server's reason.**
+  `/auth/register/` is the one auth endpoint that rejects through a
+  *serializer*, so it answers `{"mobile":[...]}` / `{"password":[...]}` with
+  **no `message` key**; the app read only `message` and fell through to
+  "Registration failed. Try again." Compounding it, the app validated
+  `length >= 6` only, while the server also refuses all-numeric, common and
+  mobile-similar passwords — so `123456` passed locally and died server-side
+  with the reason hidden. The website filters client-side, which is why
+  **"the website works fine" was the clue, not a counter-example.** Fixed
+  app-side: `apiMessage()` (`services/api.ts`) reads message → detail → first
+  field key; `passwordComplaint()` (`utils/password.ts`) mirrors
+  `profilecreate.js`'s rule across register *and* password reset. 185 tests.
+  **PR #27 landed the same core fix inline in `register.tsx` independently**
+  while #28 was open; the conflict was resolved in favour of the shared
+  helpers, which also cover login and reset.
+  **Build queued, NOT submitted:** `ae69a04b-7b7e-43ba-9d10-77f93f0e650b`,
+  **v1.5.0 / versionCode 44**, commit `9d733bf`. There are now **two
+  artifacts named 1.5.0** — vc 43 (2026-09-18) and vc 44 (today, carrying all
+  of the above). **Submit vc 44.** `eas submit` is still blocked on the same
+  missing `play-service-account.json`.
+  **New, unfixed, and live:** prod `/health/` reports `num_proxies: 2` while
+  `settings.py:237` documents 1 as correct for Railway — see the new item at
+  the top of **Next**.
+  **Also found:** the docs-wrap PRs have been piling up unmerged — #83 and
+  #85 (2026-09-10) and #103 (2026-09-18, now carrying this entry too). ROADMAP
+  on `main` is ~2 weeks stale until those land.
+- **Previously:** 2026-09-18 (second session) — **the v1.5.0 production
   Android build exists now; it is NOT on the Play Store.** Ran
   `eas build --profile production --platform android --non-interactive`
   from `~/Desktop/app/Tokenwalla` (`main`, clean, already at version
@@ -421,14 +465,22 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> ⚠️ **2026-09-18 — nothing below is session-actionable right now.** Every
+> ⚠️ **2026-10-02 — nothing numbered below is session-actionable.** Every
 > numbered item is closed, waiting on Meta/an app release, or explicitly
-> Vishnu-only (4c's live key swap, 14b's Railway dashboard step). Three PRs
-> (#100, #102, #103) are open and green, waiting on a merge, not more work.
-> **Start with the top of `## Next` instead** — `/ship`'s secret-scan false
-> positive in `guard-production.py`, a confirmed-still-open one-line fix. If
-> the PRs above have merged by the time you read this, re-scan `## Now` from
-> the top first; this banner does not update itself.
+> Vishnu-only (4c's live key swap, 14b's Railway dashboard step). Of the
+> three PRs this banner used to name: **#100 merged, #102 still open**
+> (GST receipt in My Bookings), **#103 still open** and now also carries the
+> 2026-10-02 wrap.
+> **Start at the top of `## Next`** — the `NUM_PROXIES` misconfiguration is
+> the highest-risk open item (a live security control that silently isn't
+> one), though the change itself is Vishnu's. The first *session-actionable*
+> item after it is `/ship`'s secret-scan false positive in
+> `guard-production.py`, a confirmed-still-open one-line fix.
+> **Today's work is already merged and needs nothing further in this repo.**
+> The open thread is the APP: build `ae69a04b` (v1.5.0 / **versionCode 44**)
+> was queued 2026-10-02 and still needs `play-service-account.json` before
+> `eas submit` can run. This banner does not update itself — re-check the PR
+> states above before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -2924,6 +2976,28 @@ were left alone (nothing force-pushed, nothing deleted).
 
 ## Next
 
+- **`NUM_PROXIES` is 2 on Railway; it should be 1 — every per-IP limit is
+  currently bypassable with a header.** New 2026-10-02, found by reading the
+  public `/health/` probe, which reports
+  `{"proxy": {"num_proxies": 2, "chain_length": 2, ...}}`. `settings.py:239`
+  documents the value and warns in both directions: too HIGH "reads further
+  left into attacker-supplied entries, re-opening this." With 2 proxies
+  declared against a 2-hop chain, DRF's `get_ident` takes the LEFTMOST entry
+  — the one the client itself can send — so the OTP per-IP daily ceiling
+  (`_reserve_otp_send_for_ip`), `OTP_IP_RATE` and every anon throttle key on
+  a value the caller chooses. **Not the cause of any current bug** (the caps
+  are 2000/day and 20/min, far above today's traffic) — it's a security
+  control that silently isn't one. **Vishnu's to change:** `NUM_PROXIES` is a
+  Railway variable and is NOT in CLAUDE.md's feature-flag carve-out table, so
+  a session may not set it. One variable, `2` → `1`, no deploy needed.
+  The per-NUMBER caps were never affected.
+- **Three docs-wrap PRs are unmerged and ROADMAP on `main` is ~2 weeks
+  stale.** New 2026-10-02. #83 and #85 (2026-09-10) and #103 (2026-09-18,
+  now also carrying the 2026-10-02 wrap) all edit the top of ROADMAP, so they
+  will conflict with each other — merge oldest first, or close the two 09-10
+  ones as superseded if their content is already reflected. Until they land,
+  a `/start` that reads `main` sees a 2026-09-17 picture and will re-derive
+  things already decided.
 - ~~**CI does not always run on a PR, and a lone green check can be Vercel's
   preview rather than the tests**~~ ✅ **closed 2026-09-18 — `main` now has a
   real gate; the missing run itself was never this repo's bug to fix.**
