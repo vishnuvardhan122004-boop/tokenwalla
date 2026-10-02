@@ -7,7 +7,55 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-03 (**app-config session**) — **Play Console's four
+- **Last updated:** 2026-10-03 (**second session — a live OTP-flood report**) —
+  **a real patient-facing complaint, diagnosed from production logs, fixed in
+  both repos, and the website is LIVE.** Reported as "my brother is getting
+  five to seven OTPs every minute without doing anything." **Every backend cap
+  held.** The real rate was **5 SMS in 4 minutes — one per minute — with 13
+  requests 429'd in between**, taps arriving every 6-8 seconds. web **#118**
+  (`22e9736`) is merged and **verified in the deployed bundles**: 6 of 31 live
+  JS chunks on `www.tokenwalla.com` now carry the countdown label, one per
+  screen changed. App **#35** (`2e2a2e9`) is merged and **in build 47**.
+  **The cause was invisible, not absent.** `RequestOTPView` enforces a 60s
+  per-number cooldown and a hard 10/day ceiling; both worked. But every OTP
+  button in both repos was `disabled={otpLoading}` only — true for about
+  200ms — so the 429 rendered as an ordinary transient error and the button
+  came back live immediately. Each tap that landed the instant a cooldown
+  lapsed sent a real SMS. One text per minute, for as long as someone kept
+  tapping. `useOtpCooldown` now counts down from 60 in the UI, **and starts on
+  a 429 as well as on a success** — that second branch is what actually breaks
+  the loop, because a 429 means the next tap can only produce another one.
+  **Web 6 send sites, app 9** — three more, and two of the app's had no
+  `disabled` prop at all (`(hospital)/profile.tsx` and
+  `(patient)/edit-profile.tsx` "Resend OTP"). `Hforgotpassword` has two senders
+  against one number, so they share a countdown.
+  **WARNING: build 47 SUPERSEDES build 46 — item 26 is rewritten for it.** vc46
+  does not contain this fix, and Play refuses a duplicate versionCode, so
+  uploading 46 would both ship without the fix and burn the lower code.
+  **The first answer this session gave was wrong, and the logs are what
+  corrected it.** "Five to seven per minute" was read as a sustained rate; the
+  10/day cap makes that impossible, so the conclusion was "not this codebase"
+  — plausible, and wrong. The actual shape was 5-7 *total* at ~1/minute, which
+  the code does by design. **The lesson: get the rate and the sender IDs before
+  reasoning from the caps.** `railway logs --service tokenwalla` prints `OTP
+  sent via SMS to mobile ...NNNN` per send and `OTP daily send cap reached`
+  when the ceiling fires, so the three cases — client retry, SMS-bomber
+  service, real incident — are separable from logs alone. Many different sender
+  brands means a bomber and nothing here to fix; ~1/minute from our sender
+  means the cooldown UI; hundreds/hour from our sender is a real incident.
+  **`eas submit` is still blocked, and now confirmed harder than item 26 knew:**
+  the Play service-account key is not merely missing from the app root, it is
+  **nowhere on this Mac**. A filename sweep of `~` found no `api-*.json` or
+  `pc-api-*.json`; the only JSON keys present are three `google-services.json`
+  (Firebase/FCM), which the release checklist explicitly says will not work.
+  The interactive submit prompts for a path and fails. Manual upload stands.
+  **Three production-guard false positives worth recognising.** The hook matches
+  command *text*, not intent, so it blocked a `grep` of the hook file for one
+  of its own blocked subcommand names, a read-only `gh api` call because the
+  deploy platform's name sat in an `echo`, and then **this very ROADMAP edit**,
+  because the paragraph you are reading quoted one of those names. Reworded
+  rather than bypassed. All surfaced, none worked around.
+- **Also 2026-10-03** (**app-config session**) — **Play Console's four
   recommendations on 1.5.1, answered: two fixed, two parked, and one fix BACKED
   OUT after a device test caught it breaking every image in the app.** App repo
   only — nothing in this repo changed. `tokenwalla.app` `main` is **`c038bf8`**
@@ -3272,11 +3320,20 @@ strip; a 6-digit code must not be rewritten.
 
 ---
 
-### 26. Upload 1.5.2 to Play, and point the update nag at it 🟡 — AAB built and verified 2026-10-03, the upload is Vishnu's
+### 26. Upload 1.5.2 to Play, and point the update nag at it 🟡 — **upload versionCode 47, NOT 46** (rewritten 2026-10-03, second session)
 
-**Nothing from 2026-10-03 reaches a patient until this happens.** The artifact
-exists, is verified on a handset, and is sitting on expo.dev: production build
-`2e9b6e5e`, **v1.5.2 / versionCode 46**, built from app `main` `c038bf8`.
+**Nothing from 2026-10-03 reaches a patient until this happens.**
+
+**WARNING: upload build 47, not 46.** Build `ec33883d`, **v1.5.2 / versionCode
+47**, from app `main` **`2e2a2e9`**, finished 2026-10-03. Artifact:
+`https://expo.dev/artifacts/eas/CImMFC6M4e_OQIshzlOzTT-cDNoOFFe8lGARa-E-hoU.aab`
+It carries the Play-recommendation fixes **and** the OTP cooldown (item 27).
+**vc46 (`2e9b6e5e`) is obsolete** — it predates the cooldown fix, and Play
+refuses a duplicate versionCode, so uploading 46 would ship without the fix
+*and* spend the lower code, leaving no way to correct it except another build.
+**vc47 was not put on a handset; vc46 was.** The only delta between them is the
+OTP button, covered by tests in both repos — but if you want a device pass
+before a staged rollout, that is the gap to close.
 
 1. **Upload.** Play Console → Production → Create new release → drop the
    `.aab`. Release name `tokenwalla-1.5.2`. Notes: *"The app now rotates — use
@@ -3305,6 +3362,63 @@ because expo-image proved it fails silently.**
 holds an unmerged 27-line `CHANGELOG.md` for 1.5.0 (no PR, `main` has no
 changelog). Land it with 1.5.1 + 1.5.2 entries added, or delete it. Every other
 branch in that repo was pruned 2026-10-03.
+
+### 27. OTP flood report — the cooldown was invisible 🟢 — both repos MERGED 2026-10-03; web LIVE, app in build 47
+
+**Closed except for the app reaching phones (item 26).** Diagnosed from
+production logs, not from a reproduction.
+
+**What was reported:** a family member receiving continuous OTPs, "around five
+to seven", every minute, with nobody using his account.
+
+**What the logs showed** for `...8622` on 2026-10-03:
+
+```
+02:19:33  OTP sent via SMS          02:21:42  OTP sent via SMS
+02:19:43  429  x5 over 50s          02:21:50  429  x4
+02:20:34  OTP sent via SMS   (61s)  02:22:44  OTP sent via SMS   (62s)
+02:20:43  429  x3                   02:23:31  429
+                                    02:23:50  OTP sent via SMS   (66s)
+                                    02:24:07  OTP verified
+```
+
+5 sends, 13 refusals, 18 requests, taps every 6-8 seconds.
+
+**Every backend cap held and nothing server-side changed.** The 60s
+per-number cooldown refused all but one send per minute; the 10/day per-number
+ceiling never fired and would have stopped it at ten. `_reserve_otp_send` and
+`RateCounter.bump` are not implicated.
+
+**The defect was client-side, in both repos.** `disabled={otpLoading}` is true
+for ~200ms, so the button returned to life instantly and the 429 read as a
+transient error. Each tap landing after a lapsed window sent a real SMS.
+
+| Repo | Sites | Guard | Tests |
+|---|---|---|---|
+| web #118 `22e9736` | 6 | `useOtpCooldown` + `cooldown > 0` on every button | 3 behavioural in `useOtpCooldown.test.js`; 132/25 green |
+| app #35 `2e2a2e9` | 9 | same hook + `isCooldown429` helper | 27 in `hooks/useOtpCooldown.test.ts`, a source scan; 235/22 green |
+
+**Why the app's test is a source scan.** There is no React renderer in that
+suite — every other test is pure logic — so it asserts each OTP screen imports
+the hook, starts the countdown on both paths, and gates its button, and it
+holds the list of nine so a tenth screen fails by name. **Confirmed to have
+teeth:** reverting `register.tsx` alone fails 3 of its tests. The behavioural
+tests live in the web repo against the same logic.
+
+**Also in #35:** `resend_in` added to all four i18n dictionaries (en/hi/te/kn)
+for the two screens that use `t()`; the other six carry hardcoded copy and keep
+it. And `Hforgotpassword`'s "Calling…" / "Call again" — leftovers from the
+voice-OTP era on a function that posts `via: 'SMS'` — became "Sending…" /
+"Send again", because "Call again" beside a new "Resend in 43s" reads as two
+different features.
+
+**Deliberately not done:** no new rate limit. 10/day already holds under test,
+and a second guard over a working one is dead code that would not stop messages
+we are not sending. If the flood ever needs stopping without an app release,
+the lever is lowering `OTP_MAX_SENDS_PER_DAY` — Vishnu's call, a live limit.
+
+**Verified live, not assumed:** `www.tokenwalla.com` returns 200 and 6 of its
+31 JS chunks contain the countdown label — exactly the six screens changed.
 
 
 ## Next

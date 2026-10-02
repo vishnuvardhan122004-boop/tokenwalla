@@ -3,21 +3,63 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip `04fe0c1` (the 2026-10-02 wrap) — **unchanged
-  on 2026-10-03, which was an app-only session.** App `main` tip **`c038bf8`**
-  (PRs #32 + #34, the Play-recommendation fixes) over `3001b8f` (the 1.5.1
-  release). **The store is on 1.5.1 / versionCode 45** — the earlier "1.5.0 /
-  versionCode 41" here was stale; 1.5.1 is the release Play's own
-  recommendations are addressed to. **1.5.2 / versionCode 46 is BUILT but NOT
-  UPLOADED** (ROADMAP item 26). **Do NOT delete** `develop`, which deploys to
-  staging. Every merged branch in the app repo was pruned 2026-10-03; only
+- **Branch:** website `main` tip **`22e9736`** (PR #118, the OTP cooldown —
+  **deployed and verified live**). App `main` tip **`2e2a2e9`** (PR #35, the
+  same fix). **The store is on 1.5.1 / versionCode 45.** **1.5.2 / versionCode
+  47 is BUILT and is the one to upload** — vc46 is obsolete, see ROADMAP item
+  26. **Do NOT delete** `develop`, which deploys to staging. Every merged
+  branch in the app repo was pruned 2026-10-03; only
   `origin/docs/changelog-1.5.0` survives, and it is unmerged.
-- **Latest commit at last update:** website `04fe0c1`, app **`c038bf8`**, both
-  on `main`. The website repo has **no new commits on 2026-10-03** — all of
-  today's work is in `tokenwalla.app`. Still open and waiting on Vishnu: #105,
+- **Latest commit at last update:** website **`22e9736`**, app **`2e2a2e9`**,
+  both on `main`. Still open and waiting on Vishnu: #117 (this wrap), #105,
   #102. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
   rather than rebase.
-- **Last updated:** 2026-10-03 (**app-config session**) — **answered Play
+- **Last updated:** 2026-10-03 (**second session**) — **a live OTP-flood
+  complaint, diagnosed from production logs and fixed in both repos. The
+  website is live; the app is in build 47.**
+
+  **The report:** a family member getting continuous OTPs, "around five to
+  seven", every minute, unprompted.
+
+  **What the logs actually showed** for `...8622`: 5 SMS in 4 minutes, one per
+  minute, **13 requests 429'd in between**, taps every 6-8 seconds. **Every
+  backend cap held** — the 60s per-number cooldown refused all but one per
+  minute, and the 10/day ceiling never fired. Nothing server-side changed.
+
+  **The defect:** every OTP button in both repos was `disabled={otpLoading}`
+  only — true for ~200ms. The button returned to life instantly, the 429 read
+  as a transient error, and each tap landing after a lapsed window sent a real
+  SMS. The wait was real but invisible.
+
+  | Change | Repo | What it does | Proof |
+  |---|---|---|---|
+  | `useOtpCooldown` + 6 buttons | web #118 `22e9736` | 60s countdown, button disabled; starts on success **and on a 429** | 3 behavioural tests; 132/25 green; 6 of 31 live JS chunks on `www.tokenwalla.com` carry the label |
+  | `useOtpCooldown` + `isCooldown429` + 9 buttons | app #35 `2e2a2e9` | same, across 3 more send sites | 27 tests in a source scan; 235/22 green; reverting one screen fails 3 of them |
+  | `resend_in` in en/hi/te/kn | app #35 | countdown label for the two i18n screens | `i18n.keys.test.ts` passes — key set and `{seconds}` var align |
+  | "Calling…" → "Sending…" | app #35 | `Hforgotpassword` copy left from the voice-OTP era on an SMS sender | same lines as the fix; flagged in the PR |
+
+  **Checks:** web 132/25 and `CI=true react-scripts build` clean; app 235/22,
+  `tsc --noEmit` clean, eslint clean, localhost sweep clean, `apiBaseUrl` is
+  the Railway production URL. **Backend untouched** — no migration, no env var,
+  no new rate limit. The `users` suite was run (34 tests, 2 skipped) to confirm
+  the 10/day cap still bites; the full 600-test backend suite was **not** run,
+  because nothing in `backend/` changed.
+
+  **Build 47 supersedes 46.** `ec33883d`, v1.5.2 / vc47, from app `2e2a2e9`.
+  vc46 predates the cooldown fix and Play refuses a duplicate versionCode.
+
+  **`eas submit` is blocked and now better understood:** the Play
+  service-account key is **nowhere on this Mac** (filename sweep of `~` found
+  no `api-*.json`/`pc-api-*.json`; only three Firebase `google-services.json`,
+  which the checklist says will not work). Manual upload stands.
+
+  **A correction worth keeping:** the first diagnosis this session gave was
+  wrong — "5-7 per minute" was read as sustained, the 10/day cap makes that
+  impossible, so the answer was "not this codebase". The real shape was 5-7
+  *total* at ~1/minute, which the code does by design. Get the rate and the
+  sender IDs before reasoning from the caps.
+
+- **Previously:** 2026-10-03 (**app-config session**) — **answered Play
   Console's four recommendations on 1.5.1; one of the fixes turned out to break
   every image in the app and was backed out before it could ship.** App repo
   only. Production AAB **1.5.2 / versionCode 46** is built and verified on a
