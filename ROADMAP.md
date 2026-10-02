@@ -7,7 +7,41 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-02 (**feature session**) — **doctors now get
+- **Last updated:** 2026-10-03 (**app-config session**) — **Play Console's four
+  recommendations on 1.5.1, answered: two fixed, two parked, and one fix BACKED
+  OUT after a device test caught it breaking every image in the app.** App repo
+  only — nothing in this repo changed. `tokenwalla.app` `main` is **`c038bf8`**
+  (PRs #32 + #34) and the **production AAB 1.5.2 / versionCode 46 is built and
+  verified**. **The Play upload is Vishnu's — item 26.**
+  **What shipped:** `android:screenOrientation` is stripped from MainActivity by
+  a new `plugins/withPlayFixes.js` config plugin — Android only, iOS stays
+  portrait off app.json's `orientation` — and the two `StatusBar
+  backgroundColor` props that called the deprecated `setStatusBarColor` are
+  gone. Edge-to-edge already ignored them, so the removal is invisible.
+  **The trap, which is why this session was worth a device:** "Optimisation
+  isn't enabled" is a real finding — the Expo template passes
+  `proguard-android.txt`, which contains `-dontoptimize`, so R8 shrinks and
+  obfuscates but never optimises. Swapping in `proguard-android-optimize.txt`
+  (#32) does enable it **and breaks expo-image**: `Cannot cast 'DynamicFromMap'
+  to 'Either<List<SourceMap>, …>'`, because expo-modules-core resolves view
+  props through Kotlin type reflection. Every remote image renders as an empty
+  box — **no crash, no stack trace, nothing a code review or the test suite
+  would catch.** Backed out in #34. Measured rather than assumed: the optimised
+  APK is one 8.41 MB dex, the reverted one is two dex files totalling 12.35 MB.
+  **There was no Android SDK on this Mac** — installed one, booted an Android 16
+  Pixel 7 AVD, drove the APK over adb, and that is how the image bug surfaced.
+  Torn down afterwards at Vishnu's request; the recipe lives in session memory,
+  including the one trap that costs a cycle: this Mac's resolver is IPv6-only,
+  which the emulator's NAT cannot forward, so without `-dns-server 8.8.8.8`
+  every lookup dies and a perfectly good build reads as broken.
+  **Then verified on Vishnu's own handset, not only the emulator:** images load,
+  the hospital dashboard's doctor WhatsApp field works, rotation is clean.
+  **A stale line corrected:** WORKLOG said the store was on 1.5.0 / versionCode
+  41. Play has **1.5.1 / versionCode 45** — that is the release its own
+  recommendations are addressed to. `APP_LATEST_VERSION` on Railway is still
+  `1.5.0` though, confirmed by curl today, so the in-app nag points two
+  releases back. Item 26 step 3.
+- **Previously:** 2026-10-02 (**feature session**) — **doctors now get
   WhatsApped when a patient books them, and the running-late control goes to
   1 hour.** **Both halves are MERGED**: website+backend #112 (`40635f8`, live on
   Railway + Vercel) and app #30 (`f72c474`, on `main` — **not in a build**, so
@@ -3237,6 +3271,41 @@ so check for its PR before touching those files. It was told the OTP box at
 strip; a 6-digit code must not be rewritten.
 
 ---
+
+### 26. Upload 1.5.2 to Play, and point the update nag at it 🟡 — AAB built and verified 2026-10-03, the upload is Vishnu's
+
+**Nothing from 2026-10-03 reaches a patient until this happens.** The artifact
+exists, is verified on a handset, and is sitting on expo.dev: production build
+`2e9b6e5e`, **v1.5.2 / versionCode 46**, built from app `main` `c038bf8`.
+
+1. **Upload.** Play Console → Production → Create new release → drop the
+   `.aab`. Release name `tokenwalla-1.5.2`. Notes: *"The app now rotates — use
+   TokenWalla in landscape on phones, tablets and foldable screens. Updated for
+   Android 15 and 16 display behaviour."* **Staged at 20%**, not 100% —
+   rotation is a code path no user has ever exercised.
+   (`eas submit` is wired to `track: production` / `releaseStatus: completed`,
+   i.e. straight to everyone, and needs `play-service-account.json` in the app
+   root, which is not there. The manual upload avoids both.)
+2. **Confirm the two recommendations clear** once Play scans vc46 — the
+   deprecated status-bar APIs and the orientation restriction. The MLKit
+   scanner's own portrait lock will still be listed: that is GMS's activity,
+   not ours.
+3. **Set `APP_LATEST_VERSION=1.5.2` on Railway** — it reads `1.5.0` today, so
+   the nag is two releases stale. Vishnu's variable, same as item 13/17.
+4. **Watch Sentry** for landscape crashes in the first day.
+
+**Parked, with a reason, not forgotten** — all four wait on the next Expo SDK
+bump: optimised resource shrinking (needs AGP ≥ 8.12; RN 0.81 pins 8.11),
+AGP 9 (needs a newer SDK), the manual bitmap decode (it is
+`expo-notifications`' own `downloadImage`), and **a retry of R8 optimisation —
+which must come with a full on-device pass including the authenticated flows,
+because expo-image proved it fails silently.**
+
+**Loose end:** app `origin/docs/changelog-1.5.0` is the last remote branch and
+holds an unmerged 27-line `CHANGELOG.md` for 1.5.0 (no PR, `main` has no
+changelog). Land it with 1.5.1 + 1.5.2 entries added, or delete it. Every other
+branch in that repo was pruned 2026-10-03.
+
 
 ## Next
 

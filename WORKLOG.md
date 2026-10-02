@@ -3,17 +3,52 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip `f58e5c7` (PR #113, the template-header
-  reconcile) with **#112 (`40635f8`) below it**, **deployed and serving**. App
-  `main` tip **`f72c474`** (PR #30, the doctor WhatsApp field) over `18fe4f4`
-  (#29, the photo viewer) — **both ahead of the store**, which is on 1.5.0 /
-  versionCode 41 as of 2026-10-02. **Do NOT delete** `develop`, which deploys
-  to staging.
-- **Latest commit at last update:** website `f58e5c7`, app `18fe4f4`, both on
-  `main`. **Both halves merged 2026-10-02: #112 (`40635f8`, live) and
-  tokenwalla.app#30 (`f72c474`, on `main`, not yet in a build).** Still open and
-  waiting on Vishnu: #105, #102. #85 and #83 are 2026-09-10
-  docs-wraps, now CONFLICTING — close them rather than rebase.
+- **Branch:** website `main` tip `04fe0c1` (the 2026-10-02 wrap) — **unchanged
+  on 2026-10-03, which was an app-only session.** App `main` tip **`c038bf8`**
+  (PRs #32 + #34, the Play-recommendation fixes) over `3001b8f` (the 1.5.1
+  release). **The store is on 1.5.1 / versionCode 45** — the earlier "1.5.0 /
+  versionCode 41" here was stale; 1.5.1 is the release Play's own
+  recommendations are addressed to. **1.5.2 / versionCode 46 is BUILT but NOT
+  UPLOADED** (ROADMAP item 26). **Do NOT delete** `develop`, which deploys to
+  staging. Every merged branch in the app repo was pruned 2026-10-03; only
+  `origin/docs/changelog-1.5.0` survives, and it is unmerged.
+- **Latest commit at last update:** website `04fe0c1`, app **`c038bf8`**, both
+  on `main`. The website repo has **no new commits on 2026-10-03** — all of
+  today's work is in `tokenwalla.app`. Still open and waiting on Vishnu: #105,
+  #102. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
+  rather than rebase.
+- **Last updated:** 2026-10-03 (**app-config session**) — **answered Play
+  Console's four recommendations on 1.5.1; one of the fixes turned out to break
+  every image in the app and was backed out before it could ship.** App repo
+  only. Production AAB **1.5.2 / versionCode 46** is built and verified on a
+  handset; **the upload is Vishnu's** (ROADMAP item 26).
+
+  **The find:** "Optimisation isn't enabled" is genuine — the Expo template
+  passes `proguard-android.txt`, which carries `-dontoptimize`, so R8 shrinks
+  and obfuscates and never optimises. Enabling it breaks expo-image, because
+  expo-modules-core resolves view props by Kotlin type reflection: `Cannot cast
+  'DynamicFromMap' to 'Either<List<SourceMap>, …>'`. Every remote image becomes
+  an empty box, with **no crash and no stack trace** — invisible to review and
+  to 198 passing tests. Only installing the APK on a device showed it.
+
+  | Change | Repo | What it does | Proof |
+  |---|---|---|---|
+  | `plugins/withPlayFixes.js` | app #32 | strips `android:screenOrientation` from MainActivity; Android only, iOS stays portrait | emulator reported a 2400x1080 app window after rotation, layouts reflowed, process survived; merged manifest's only remaining lock is GMS's scanner activity |
+  | `StatusBar backgroundColor` removed | app #32 | drops the two `setStatusBarColor` callers Play flagged | home renders with the bar above the header, dark icons; edge-to-edge already ignored the prop |
+  | `proguard-android-optimize.txt` | app #32 → **reverted in #34** | would have enabled R8 optimisation | broke expo-image on-device; optimised APK = one 8.41 MB dex, reverted = two dex totalling 12.35 MB |
+  | version 1.5.2 | app #32 | `app.json` + `package.json` (the latter had lagged at 1.5.0) | production build `2e9b6e5e` = v1.5.2 / vc46 |
+
+  **Checks:** jest 198/198, `tsc --noEmit` clean, eslint clean, `expo export
+  --platform android` clean, localhost sweep clean, and `expo prebuild` output
+  inspected directly (no `screenOrientation` in the manifest,
+  `proguard-android.txt` restored). **Website and backend untouched — no
+  deploy, no migration, no env var.**
+
+  **Verified on Vishnu's handset:** images load, hospital dashboard's doctor
+  WhatsApp field works, rotation clean. **Not tested by anyone yet:** Razorpay
+  checkout, QR scan, scan upload, push — that build carries the live Razorpay
+  key, so a session cannot exercise them.
+
 - **Last updated:** 2026-10-02 (**feature session**) — **doctors now get a
   WhatsApp when a patient books them, and the running-late control goes to 1
   hour.** **Both halves merged** — #112 (`40635f8`) is live on Railway + Vercel,
