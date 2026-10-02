@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import API, { logoutUser } from "../services/api";
 import { tenDigitMobile } from "../services/phone";
 import { normaliseIfsc } from "../services/payout";
+import useOtpCooldown from "../componets/useOtpCooldown";
 import LocationSearch from "../componets/LocationSearch";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
@@ -99,6 +100,7 @@ const Hprofile = () => {
   const [origMobile,  setOrigMobile]  = useState("");
   const [otp,         setOtp]         = useState("");
   const [otpSent,     setOtpSent]     = useState(false);
+  const [cooldown,    startCooldown] = useOtpCooldown();
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpToken,    setOtpToken]    = useState("");
   const [otpLoading,  setOtpLoading]  = useState(false);
@@ -224,8 +226,10 @@ const Hprofile = () => {
       await API.post("/auth/otp/request/", { mobile: form.mobile.trim(), via: "sms" });
       setOtpSent(true); setOtpVerified(false);
       showToast("OTP sent to the new number.");
+      startCooldown();
     } catch (err) {
       showToast(err?.response?.data?.message || "Could not send OTP. Try again.", "error");
+      if (err?.response?.status === 429) startCooldown();
     } finally { setOtpLoading(false); }
   };
 
@@ -576,8 +580,9 @@ const Hprofile = () => {
                 <div className="border rounded p-3 mb-3" style={{ background: "#EAF3FF", borderColor: "#cfe2f3" }}>
                   <div className="small text-primary mb-2">Changing the hospital mobile requires OTP verification.</div>
                   {!otpSent ? (
-                    <button className="btn btn-primary btn-sm w-100" onClick={sendOtp} disabled={otpLoading}>
-                      {otpLoading ? <span className="spinner-border spinner-border-sm" /> : "Send OTP to new number"}
+                    <button className="btn btn-primary btn-sm w-100" onClick={sendOtp} disabled={otpLoading || cooldown > 0}>
+                      {otpLoading ? <span className="spinner-border spinner-border-sm" />
+                        : cooldown > 0 ? `Resend in ${cooldown}s` : "Send OTP to new number"}
                     </button>
                   ) : (
                     <>
@@ -587,7 +592,9 @@ const Hprofile = () => {
                           {otpLoading ? <span className="spinner-border spinner-border-sm" /> : "Verify"}
                         </button>
                       </div>
-                      <button className="btn btn-link btn-sm p-0" onClick={sendOtp}>Resend OTP</button>
+                      <button className="btn btn-link btn-sm p-0" onClick={sendOtp} disabled={otpLoading || cooldown > 0}>
+                        {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
+                      </button>
                     </>
                   )}
                 </div>

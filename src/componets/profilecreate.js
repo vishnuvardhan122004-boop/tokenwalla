@@ -4,6 +4,7 @@ import API from '../services/api';
 import { tenDigitMobile } from '../services/phone';
 import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
+import useOtpCooldown from './useOtpCooldown';
 import SEO from './SEO';
 
 export default function Profilecreate() {
@@ -15,6 +16,7 @@ export default function Profilecreate() {
   const [errors,      setErrors]      = useState({});
   const [loading,     setLoading]     = useState(false);
   const [otpSent,     setOtpSent]     = useState(false);
+  const [cooldown,    startCooldown] = useOtpCooldown();
   const [otpLoading,  setOtpLoading]  = useState(false);
   const [otp,         setOtp]         = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
@@ -67,8 +69,10 @@ export default function Profilecreate() {
     try {
       await API.post('/auth/otp/request/', { mobile: user.mobile });
       setOtpSent(true);
+      startCooldown();
     } catch (err) {
       setGlobalError(err?.response?.data?.message || 'OTP failed. Try again.');
+      if (err?.response?.status === 429) startCooldown();
     } finally { setOtpLoading(false); }
   };
 
@@ -208,8 +212,8 @@ export default function Profilecreate() {
                   />
                 </div>
                 {!otpVerified && (
-                  <button type="button" className="auth-otp-btn" onClick={requestOTP} disabled={otpLoading}>
-                    {otpLoading ? '...' : otpSent ? 'Resend' : 'Get OTP'}
+                  <button type="button" className="auth-otp-btn" onClick={requestOTP} disabled={otpLoading || cooldown > 0}>
+                    {otpLoading ? '...' : cooldown > 0 ? `Resend in ${cooldown}s` : otpSent ? 'Resend' : 'Get OTP'}
                   </button>
                 )}
               </div>

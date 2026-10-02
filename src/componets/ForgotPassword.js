@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
 import useAuthKeyboard from './useAuthKeyboard';
+import useOtpCooldown from './useOtpCooldown';
 import { tenDigitMobile } from '../services/phone';
 
 export default function ForgotPassword({ type = 'patient' }) {
@@ -20,6 +21,7 @@ export default function ForgotPassword({ type = 'patient' }) {
   const [success,  setSuccess]  = useState('');
   const [showPass,    setShowPass]    = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [cooldown,    startCooldown] = useOtpCooldown();
 
   const requestOTP = async () => {
     if (!mobile || mobile.length !== 10) { setError('Enter a valid 10-digit mobile number'); return; }
@@ -28,8 +30,12 @@ export default function ForgotPassword({ type = 'patient' }) {
       await API.post('/auth/otp/request/', { mobile, via: 'sms' });
       setSuccess(`A text message is being sent to ${mobile} with your OTP.`);
       setStep(2);
+      startCooldown();
     } catch (err) {
       setError(err?.response?.data?.message || 'Failed to send OTP. Try again.');
+      // A 429 is the server's own 60s cooldown. Start the countdown anyway,
+      // or the button stays live and the next tap sends a real SMS.
+      if (err?.response?.status === 429) startCooldown();
     } finally { setLoading(false); }
   };
 
@@ -257,8 +263,9 @@ export default function ForgotPassword({ type = 'patient' }) {
                 <span className="fp-call-icon"><i className="bi bi-chat-dots me-1" /></span>
                 <span>We'll send a <strong>text message</strong> Sms to your mobile. Note down the OTP sent to you.</span>
               </div>
-              <button className="fp-btn" onClick={requestOTP} disabled={loading}>
-                {loading ? <><div className="fp-spinner" /> Sending…</> : ' Send OTP →'}
+              <button className="fp-btn" onClick={requestOTP} disabled={loading || cooldown > 0}>
+                {loading ? <><div className="fp-spinner" /> Sending…</>
+                  : cooldown > 0 ? `Resend in ${cooldown}s` : ' Send OTP →'}
               </button>
             </>
           )}
@@ -286,7 +293,9 @@ export default function ForgotPassword({ type = 'patient' }) {
               <button className="fp-btn-ghost" onClick={() => { setStep(1); setError(''); setSuccess(''); setOtp(''); }}>
                 ← Change Mobile Number
               </button>
-              <button className="fp-btn-ghost" onClick={requestOTP} disabled={loading}>Send OTP Again</button>
+              <button className="fp-btn-ghost" onClick={requestOTP} disabled={loading || cooldown > 0}>
+                {cooldown > 0 ? `Send OTP Again in ${cooldown}s` : 'Send OTP Again'}
+              </button>
             </>
           )}
 
