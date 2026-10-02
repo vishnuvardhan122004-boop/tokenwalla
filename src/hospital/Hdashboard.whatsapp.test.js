@@ -120,3 +120,23 @@ test('a pasted number keeps only its digits — both phone fields', async () => 
   expect(mobile.value).toBe('9876543210');
 });
 
+test('neither phone field carries maxLength — it clips a paste before onChange', async () => {
+  // Verified in Chrome 152: maxLength=10 on type="tel" hands the handler
+  // "+91 98765 " — seven digits, no country code left to recognise — so
+  // tenDigitMobile cannot undo it and "+91 98765 43210" saves as "9198765".
+  // jsdom does NOT enforce maxLength on type="tel", so the paste test above
+  // passes either way and cannot catch a re-added attribute. This can.
+  setup(doctor());
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+
+  const whatsapp = await openEdit();
+  expect(whatsapp).not.toHaveAttribute('maxlength');
+  expect(screen.getAllByPlaceholderText('9000000000')[0]).not.toHaveAttribute('maxlength');
+});
+
+test('the landline box carries no maxLength either', async () => {
+  setup(doctor());
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await openEdit();
+  expect(screen.getByPlaceholderText('08812-234567')).not.toHaveAttribute('maxlength');
+});

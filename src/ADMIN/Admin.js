@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 
 const TABS = { login: 'login', create: 'create' };
 
@@ -369,8 +370,8 @@ export default function Admin() {
                         className="al-input" type="text"
                         placeholder="10-digit mobile"
                         value={mobile}
-                        onChange={e => setMobile(e.target.value.replace(/\D/, '').slice(0, 10))}
-                        maxLength={10} autoFocus
+                        onChange={e => setMobile(tenDigitMobile(e.target.value))}
+                        autoFocus
                       />
                     </div>
                   </div>
@@ -474,8 +475,7 @@ export default function Admin() {
                           className="al-input" type="text"
                           placeholder="10-digit mobile number"
                           value={newMobile}
-                          onChange={e => setNewMobile(e.target.value.replace(/\D/, '').slice(0, 10))}
-                          maxLength={10}
+                          onChange={e => setNewMobile(tenDigitMobile(e.target.value))}
                         />
                       </div>
                     </div>

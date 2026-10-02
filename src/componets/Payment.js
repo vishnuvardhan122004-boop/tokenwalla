@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import { computeFeeBreakdown } from '../services/fees';
 import { providerLabel } from '../services/providerLabel';
 
@@ -768,8 +769,7 @@ export default function Payment() {
                     id="pay-other-mobile"
                     placeholder="10-digit mobile number"
                     value={otherMobile}
-                    onChange={(e) => setOtherMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    maxLength={10}
+                    onChange={(e) => setOtherMobile(tenDigitMobile(e.target.value))}
                   />
                 </div>
                 <p className="pay-other-note">
