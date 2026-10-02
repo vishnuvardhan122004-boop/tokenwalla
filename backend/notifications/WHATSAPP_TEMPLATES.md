@@ -21,15 +21,17 @@ order** by the `params` list in `notifications/whatsapp.py`.
 > all confirmed to match what `notifications/whatsapp.py` sends. Those seven need
 > **no** submitting; treat them as a record of what was approved.
 >
-> **§11 (`scan_report_ready`) was submitted 2026-08-27 and was last seen "In
-> review" — check WhatsApp Manager rather than resubmitting. §12–14 are ⏳ NOT
-> SUBMITTED, added 2026-08-29 for scanning and blood centres, and §15 is ⏳ NOT
-> SUBMITTED, added 2026-09-06 for the Appointment Pass expiry nudge. §1–10 are
-> all ✅.**
-> Any section marked ⏳ SUBMIT THIS is NOT approved yet and does need
-> submitting. Templates get added whenever a new sender is written, so this block
-> deliberately does not name a total — check the per-section marker, which is the
-> only thing that stays true.
+> **This block no longer lists which templates are approved — it kept rotting.**
+> It named §11 as "In review" five weeks after Meta activated it and §12–15 as
+> "not submitted" after three were submitted and one approved, and PR #112 nearly
+> reasoned from one of those wrong markers. **Live status lives in `ROADMAP.md`
+> item 9** (plus 9a for §11, 14c for §15, 22 for §16) — that is where a session
+> records what it actually saw in WhatsApp Manager. The per-section markers below
+> are a cache of it, dated so you can tell how old the cache is; where they
+> disagree with ROADMAP, ROADMAP wins and the marker is the bug.
+>
+> Any section marked ⏳ is NOT approved yet. Templates get added whenever a new
+> sender is written, so this block deliberately does not name a total.
 >
 > **✅ means approved by Meta. It does not mean proven.** §1–7 carry a *verified*
 > date because each actually arrived on a handset; §8–10 have approval only. An
@@ -428,11 +430,11 @@ Env var: `WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED` (default `hospital_cancellation`
 
 ---
 
-## 11. `scan_report_ready`  ⏳ SUBMIT THIS (added 2026-08-18, not yet submitted)
+## 11. `scan_report_ready`  ✅ approved 2026-08-29 (not yet sent to a handset)
 
 Sent when a scanning centre uploads a result file for a completed scan booking
-(`POST /api/bookings/<id>/reports/`). The push half fires today regardless, so
-until this is approved the patient is still told — just on one channel.
+(`POST /api/bookings/<id>/reports/`). The push half fires alongside it, so the
+patient is told on both channels.
 
 **Category: Utility.** Language: `en`.
 
@@ -462,7 +464,10 @@ any questions.
 **"Booking reference", never "token"** — the word *token* beside a code-like
 value trips Meta's Authentication/OTP classifier (see §2).
 
-Verify after approval:
+**Approval confirmed in WhatsApp Manager, delivery not.** ROADMAP item 9a:
+status **Active**, last edited 28 Aug 2026, body matching these four params on
+sight. Like §8–10 it has approval only — no handset arrival is recorded. Close
+that gap on the next real report upload, or deliberately:
 
 ```bash
 python manage.py send_test_whatsapp <mobile> --template scan_report_ready
@@ -470,7 +475,7 @@ python manage.py send_test_whatsapp <mobile> --template scan_report_ready
 
 Sample params are built into the command.
 
-## 12. `centre_payout`  ⏳ SUBMIT THIS (added 2026-08-29, not yet submitted)
+## 12. `centre_payout`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
 
 Sent to a **scanning or blood centre** (`center.mobile`) when admin staff mark
 its balance paid — the centre-shaped twin of §5. Sender:
@@ -515,7 +520,7 @@ Open the TokenWalla dashboard to see the bookings it covers.
 
 ---
 
-## 13. `centre_new_booking`  ⏳ SUBMIT THIS (added 2026-08-29, not yet submitted)
+## 13. `centre_new_booking`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
 
 Sent to the **centre's own number** when a scan or blood-test booking is paid
 and confirmed. The scan-shaped twin of §2, and it takes the **same seven params
@@ -566,7 +571,7 @@ Open the TokenWalla dashboard to see the day's list.
 
 ---
 
-## 14. `appointment_prep`  ⏳ SUBMIT THIS (added 2026-08-29, not yet submitted)
+## 14. `appointment_prep`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
 
 Sends the centre's **own preparation instructions** to the patient at booking
 time. Sender: `notifications.whatsapp.send_appointment_prep(booking)`.
@@ -624,16 +629,21 @@ Booking reference {{6}}. Contact the centre if anything is unclear.
 
 ---
 
-## 15. `pass_expiring`  ⏳ SUBMIT THIS (added 2026-09-06, not yet submitted)
+## 15. `pass_expiring`  ✅ approved 2026-09-09 (test send accepted, no handset arrival recorded)
 
 The 3-days-before Appointment Pass nudge — ~day 27 of the 30-day pass.
 Sender: `notifications.whatsapp.send_pass_expiring(appointment_pass)`, called
 by `manage.py send_pass_expiry_reminders` off the 10-minute reminders cron.
 
-**Until this is approved the nudge still reaches nobody.** The command sent
-push only, and no current buyer has the app — the pass is sold on the web and
-the app has not been built since 1.1.3 (36). The code half shipped 2026-09-06;
-this form is the other half, and ROADMAP 14c does not close without it.
+**Approved, but ROADMAP 14c still does not close.** Meta activated it
+2026-09-09 (confirmed in the Manage Templates list) and a manual
+`send_test_whatsapp --template pass_expiring` came back with a real `wamid`, so
+the body sends. What is still missing is one `status='sent'` `WhatsAppLog` row
+from the real cron: that direct test call goes through `send_template`, which
+writes no row, and only the `send_pass_expiring` wrapper fired by
+`send_pass_expiry_reminders` against a pass inside its 3-day window does. Push
+alone reached nobody — the pass is sold on the web and no current buyer has the
+app, unbuilt since 1.1.3 (36).
 
 **Category is Utility, and the wording is load-bearing for that.** It reports
 the status of something the patient has already paid for, which is why it says
@@ -778,10 +788,13 @@ provider's operational alert, exactly like §2.
 2. Category **Utility**, language **English**, name exactly as above.
 3. Paste the body; add the sample values from the table so review can render it.
    **Type the body by hand, do not paste `{{1}}` into the composer.** The editor
-   auto-closes braces, so typing `{{1}}` yields `{{1}}1}}`. Either type `{{1`
-   and let it close itself, or use the **+ Add variable** button — but note that
-   button trims the space before the variable, so check the preview pane reads
-   `Hello {{1}}, ...` and not `Hello{{1}}, ...` before submitting.
+   auto-closes braces, so typing `{{1}}` yields `{{1}}1}}`. Type the **bare
+   `{{`** — no digit, no closing braces — and let the field insert the whole
+   correctly-numbered `{{N}}` itself; typing even the digit mangles it (verified
+   character-by-character on 2026-09-09, ROADMAP item 9). Or use the **+ Add
+   variable** button — but note that button trims the space before the variable.
+   Either way, read the field back before moving to the next one, and check the
+   preview reads `Hello {{1}}, ...` and not `Hello{{1}}, ...` before submitting.
 4. Submit. Approval is usually minutes to a few hours. **Re-open the list and
    confirm the row is actually there** — a failed submit can return you to the
    list looking like it worked.
