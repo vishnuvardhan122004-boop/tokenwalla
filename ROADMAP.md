@@ -2870,6 +2870,106 @@ were left alone (nothing force-pushed, nothing deleted).
 
 ---
 
+### 24. Full production-readiness QA sweep 🟡 — two sessions 2026-09-10/11, never finished, salvaged 2026-10-02
+
+**Renumbered from 23 to 24 on 2026-10-02.** This record sat unmerged in PR #85 for three weeks while `23` was reused for the admin bookings-by-location item (closed 2026-09-16). Nothing below has been re-verified since 2026-09-11 — treat the ticks as "was true then", and the two unfinished threads at the end as still open.
+
+
+Not a bug fix, an ongoing exercise: click through every screen on web + app,
+patient and hospital, and fix what's actually broken. Requested explicitly by
+Vishnu rather than picked from `## Now`. Two sessions in, still going.
+
+**Tested and confirmed correct** (no bug, verified live, not just read):
+full Razorpay payment lifecycle (create-order → checkout → capture → verify
+with recovery from a dropped client → idempotent re-verify → cancel → tiered
+refund, both the 0% and a real 70% refund through Razorpay's own API);
+Appointment Pass (free redemption at a `SERVICE_ONLY` provider, cancellation
+returning the credit, "book for someone else" combined with a pass credit);
+reschedule fee wiring (code + the item-15 double-charge tests, 140/140);
+patient + hospital OTP-gated auth end to end (register, login-by-OTP,
+forgot-password → reset → login) once local dev-mode OTP was unlocked (see
+below); the hospital queue lifecycle (Waiting → Hold → Resume → Call →
+QR-scan check-in → Complete); Add Doctor; blood-test booking and its fee math;
+the report-sharing loop (hospital uploads → patient sees it in My Documents →
+downloads the exact bytes → hospital deletes it and the file is actually
+gone); the language switcher (English/Hindi/Telugu/Kannada all render
+correctly on the pages that have been migrated to `src/i18n/`).
+
+**Unlocked, not previously possible:** local OTP testing. `backend/.env`'s
+`TWOFACTOR_API_KEY` is present but real — `send_otp()` only drops into its
+built-in dev-mode (OTP printed to the console) when the key is **empty**, and
+a present real key takes the live-send branch every time, so registration/
+login-by-OTP/forgot-password could never be exercised locally before this
+session overrode it as an OS env var (`TWOFACTOR_API_KEY=""`) when starting
+`runserver` — `.env` itself untouched, same technique already used for the
+Razorpay test key. **This is process, not a fix** — it does not persist
+past this session's server process, so the next session hits the same wall
+unless it does the same override (or Vishnu blanks the local key for good).
+See the **Next** section below — this replaces the older "local
+`TWOFACTOR_API_KEY` is invalid" bullet, which had the wrong diagnosis.
+
+**6 bugs found and fixed, all in open PRs** (see the dated bullet at the top
+of this file for links) — the "Too soon"/"Full" slot label, the corrupted `�`
+on the OTP resend button, "Doctor Consultation Fee" on a scan/blood-test
+checkout, a hospital's deleted/replaced photo leaking in storage forever, and
+the local-dev Cloudinary/WhatsApp risk below.
+
+**2 real production-safety risks found and closed, not bugs in the product
+itself but in how local dev is configured** — `backend/.env` carries the
+*real* Cloudinary and WhatsApp Business credentials, because neither has a
+separate sandbox account. Before this session:
+- Any file upload from `manage.py runserver` (hospital gallery photo, banner,
+  logo, scan report) wrote to the **production Cloudinary account**.
+- Any booking-lifecycle action (cancel/hold/no-show/call/QR-scan/doctor-
+  unavailable/mark-paid/scan-report-ready/doctor-delay) could fire a **real
+  WhatsApp message** to a real phone.
+
+Both are now gated on `DEBUG` (PR #90) — Cloudinary the same way the test
+suite has been gated since 2026-08-18, WhatsApp the same way `send_otp`
+already treats an empty key, with one deliberate carve-out
+(`manage.py send_test_whatsapp --force`) for the one legitimate reason to
+send for real from a dev machine. **Confirmed this had already fired once**,
+before the fix existed — see the top-of-file bullet for the exact incident.
+Fixing this *found* a second bug: local files now serving from
+`FileSystemStorage` came back with a bare relative `/media/…` URL, which
+404s the instant the website (port 3000) and the API (port 8000) are
+different origins — Cloudinary's own URLs are absolute, so production never
+showed this. Fixed by giving the storage backend an absolute `base_url`
+while keeping `MEDIA_URL` itself relative (Django's own dev file-server is a
+no-op when its serving prefix is a full URL).
+
+**Found, not fixed — flagged as a scope decision, not a quick bug:** the
+website's i18n rollout is partial. `src/i18n/` covers `Navbar`/`Footer`/
+`Hero`/`AllDoctor` only; `MyBookings.js`, `Payment.js` and
+`DoctorsDetails.js` still render English-only regardless of the selected
+language. Translating the rest reliably into three languages is its own
+feature project — worth deciding whether/when to do, not something to
+improvise mid-sweep.
+
+**Still blocked, not this session's to fix:**
+- **The Razorpay checkout iframe stopped accepting any synthetic click** —
+  every coordinate, on two separate tabs, confirmed via cross-frame
+  diagnostics (`hover` reaches it, `click` doesn't). A browser-automation
+  tooling limitation, not an app bug — the same family of flakiness noted
+  informally in an earlier session ("tab died after clicking Success"), now
+  characterised precisely. Blocks click-through testing of anything needing
+  a **new** real payment: Pass purchase, reschedule's paid path, a
+  `FULL`-doctor paid pass redemption. The underlying gateway mechanics
+  (create → capture → verify → idempotent → refund) were already proven
+  end-to-end earlier in this same sweep, before the iframe stopped
+  responding — so this limits new coverage, not confidence in the code.
+- **iOS Simulator work** — Xcode isn't installed on this machine. Needs
+  Vishnu to install it and run `sudo xcode-select -s
+  /Applications/Xcode.app/Contents/Developer` himself; a session cannot do
+  this (it needs his Apple ID / admin password).
+
+**Not yet swept:** the admin dashboard beyond Doctor Payouts (no sidebar nav
+rendered at the tested viewport width — worth checking at desktop width),
+the hospital Scans/Services-management screens beyond Add Doctor, Terms/
+Privacy/Refund Policy static pages, Contact/support screens end to end.
+
+---
+
 ## Next
 
 - **CI does not always run on a PR, and a lone green check can be Vercel's

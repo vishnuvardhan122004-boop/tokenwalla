@@ -181,6 +181,176 @@ cannot see a PR merged overnight. **Check merged-today too, not just open.**
 
 ---
 
+## 2026-09-11 — Full production-readiness QA sweep (2 sessions, web + app)
+
+Requested explicitly by Vishnu — "check every button... so we go production
+ready" — not a single ROADMAP item. Full writeup in ROADMAP item 24; this
+section is the terse version.
+
+**What got clicked through and confirmed correct, live, not just read:**
+- Full Razorpay payment lifecycle: create-order → checkout → capture →
+  verify (recovers from a dropped client connection) → idempotent re-verify
+  → cancel → tiered refund. Both the 0% tier and a genuine 70% refund
+  verified against Razorpay's own API (`amount_refunded: 1400`).
+- Appointment Pass: free redemption at a `SERVICE_ONLY` provider, cancel
+  returning the credit, "book for someone else" combined with a pass credit.
+- Reschedule fee wiring — code + the existing item-15 tests (140/140).
+- Patient + hospital OTP-gated auth, end to end, for the first time locally
+  (see the `TWOFACTOR_API_KEY` unlock below): register → verify → login;
+  forgot-password → OTP → reset → login with the new password.
+- Hospital queue lifecycle: Waiting → Hold → Resume → Call → QR-scan
+  check-in → Complete.
+- Add Doctor, blood-test booking + fee math, the report-sharing loop
+  (hospital shares a file → patient sees + downloads it in My Documents →
+  hospital deletes it and the file is actually gone), the language switcher
+  (EN/HI/TE/KN render correctly on the pages migrated to `src/i18n/`).
+
+**Unlocked:** local OTP testing. `send_otp()` only prints to the console when
+`TWOFACTOR_API_KEY` is **empty**; `backend/.env`'s key is real, so every
+local send was live (or failing) — never confirmed which. Worked around by
+exporting `TWOFACTOR_API_KEY=""` as an OS env var on `runserver`, same
+technique as the Razorpay test key, `.env` itself never touched.
+**Session-only — does not persist**, next session needs the same override.
+
+**6 bugs found and fixed, all in open PRs (nothing merged yet):**
+
+| PR | Repo | Bug |
+|---|---|---|
+| [#87](https://github.com/vishnuvardhan122004-boop/tokenwalla/pull/87) | web | slot picker said "Full" for a slot that just hadn't opened yet |
+| [#88](https://github.com/vishnuvardhan122004-boop/tokenwalla/pull/88) | web | corrupted `�` byte on the OTP resend button |
+| [#89](https://github.com/vishnuvardhan122004-boop/tokenwalla/pull/89) | web | scan/blood-test checkout said "Doctor Consultation Fee" |
+| [#26](https://github.com/vishnuvardhan122004-boop/tokenwalla.app/pull/26) | app | mirrors #89, + new `pay_test_fee` i18n key ×4 languages |
+| [#91](https://github.com/vishnuvardhan122004-boop/tokenwalla/pull/91) | web | deleting/replacing a hospital image never deleted the file, just the row |
+
+**2 real production-safety risks found and closed (PR #90, web/backend):**
+`backend/.env` carries real Cloudinary and WhatsApp Business credentials —
+no sandbox account exists for either. Before this fix, local `manage.py
+runserver` could (a) write a real file upload to the production Cloudinary
+account, and (b) fire a real WhatsApp send on any booking-lifecycle action.
+**Confirmed (a) — sorry, (b) — had already happened once**, before the fix
+existed: `hospital_new_booking` sent for real at 00:04 IST to `9000000007`
+(a synthetic test fixture, so almost certainly no real person received it,
+but Meta's API genuinely accepted and returned a message id). Both now
+gated on `DEBUG`, mirroring the Cloudinary pattern the test suite has had
+since 2026-08-18 and the empty-token pattern `send_otp` already used for
+2Factor; one deliberate bypass (`send_test_whatsapp --force`) for sending
+for real from a dev machine on purpose. A second commit on the same PR fixed
+a bug this exposed: local files served a bare relative `/media/…` URL,
+which 404s across the website's and API's two different local ports
+(Cloudinary's own URLs are absolute, so production never showed this) — an
+absolute `base_url` on the storage backend fixed it without touching
+`MEDIA_URL` (which has to stay relative or Django's dev static-file server
+stops serving `/media/*` at all — tried that first, broke everything, then
+found the right fix).
+
+**Found, not fixed:** the website's i18n rollout only covers `Navbar`/
+`Footer`/`Hero`/`AllDoctor` — `MyBookings.js`/`Payment.js`/
+`DoctorsDetails.js` are English-only regardless of language selected.
+Flagged as a scope decision (translating the rest reliably needs its own
+project), not attempted.
+
+**Still blocked:** the Razorpay checkout iframe stopped accepting any
+synthetic click partway through this sweep (`hover` reaches it, `click`
+doesn't — confirmed across two tabs, a tooling limitation not an app bug),
+blocking new-payment click-throughs (Pass purchase, paid reschedule, a
+`FULL`-doctor paid redemption). iOS Simulator work needs Vishnu's own Xcode
+install.
+
+**556 backend tests (2 skipped, was 552 — +4 new in
+`hospitals/tests_photo_gallery.py`), 61 web, 174 app — all green throughout.**
+`makemigrations --check` clean (no model changes anywhere in this sweep).
+
+---
+
+## 2026-09-10 (second session) — Item 17 phase 1: otp_token, shipped across both repos
+
+Scoped item 17 with Vishnu at session start rather than immediately deferring
+it again. Code research (not assumption) found the "real fix" didn't have to
+be the breaking change the item was written around — a nonce works fine as an
+optional field with the old flag as fallback, the same additive pattern
+item 20 used the day before.
+
+- **Backend + website: `otp_token` on all 6 OTP-gated consumers.**
+  `/api/auth/otp/verify/` now also returns a single-use `otp_token`
+  (`users/auth_views.py`: `issue_otp_token`, `check_otp_proof`,
+  `clear_otp_proof`). Optional everywhere — `RegisterView`,
+  `ResetPasswordView`, `MeView.patch`, `HospitalRegisterView`,
+  `HospitalDetailView.patch`, `HospitalResetPasswordView` all accept it but
+  fall back to the legacy `otp_verified:<mobile>` flag unchanged if it's
+  absent. Website's 4 call sites (`profilecreate.js`, `ForgotPassword.js`,
+  `Usercreate.js`, `Hprofile.js`) send it now, closing the race for every
+  web-originated flow today. 552 backend tests (2 skipped, was 540, +12 new
+  in `users/tests_otp_token.py`), 61 frontend unchanged, `makemigrations
+  --check` clean. Merged **PR #84**, deployed — confirmed via `/health/`
+  reporting `"commit": "58b2847e"`, the exact merge SHA.
+
+- **Caught and fixed a real mistake before merge, not after.** The first
+  commit made `otp_token` *required* on the 3 hospital consumers, reasoning
+  "only the website calls them, no mobile app to break" — a claim a research
+  agent produced by inferring from the endpoint's shape, explicitly told not
+  to check the other repo. It was wrong. Reading `tokenwalla.app` directly
+  found `app/(hospital)/Huser.tsx`, `Hforgotpassword.tsx` and `profile.tsx`
+  all calling those same three endpoints, already merged and live in that
+  repo's source. Shipping the required version would have broken hospital
+  registration, password reset and mobile-number-change in the app the
+  moment #84 deployed — un-fixable faster than an EAS build and store
+  review. Reverted to the same optional treatment as the patient endpoints,
+  simplified `check_otp_proof` by dropping its now-dead `required` kwarg,
+  rewrote the tests that had asserted the wrong (required) behavior, pushed
+  as a second commit, and corrected the PR description before Vishnu saw it.
+
+- **App: the same 6 screens now send the token too.**
+  `app/(auth)/register.tsx`, `forgot-password.tsx`,
+  `app/(patient)/edit-profile.tsx`, `app/(hospital)/Huser.tsx`,
+  `Hforgotpassword.tsx`, `profile.tsx` — each captures `otp_token` from the
+  verify response and forwards it on the matching register/reset/PATCH call,
+  same pattern as the website. `tsc --noEmit` clean, 174 jest tests
+  unchanged, `expo lint` clean (no CI configured on that repo). Merged
+  **app PR #22**. **Source only — does not reach any phone until an EAS
+  build ships and clears store review.**
+
+- **What's left, on purpose:** the race is closed for web traffic, unchanged
+  (not worse) for app traffic. Once the app release has actually rolled out,
+  a later session can make `otp_token` mandatory and retire the flag
+  fallback for good — not before, since that would 400 every install that
+  hasn't updated yet on a live auth path. See item 17's own ROADMAP section.
+
+---
+
+## 2026-09-10 — Both PRs merged, #82's conflict resolved by hand, Now swept clean
+
+Continuation of yesterday's session, into the date rollover: #81 merged
+first, which is exactly the situation the #82 entry (below) predicted a
+top-block conflict for.
+
+- **Resolved the #81/#82 ROADMAP/WORKLOG conflict.** `gh pr view 82` came
+  back `CONFLICTING` after Vishnu merged #81. Fetched, merged `origin/main`
+  into `feat/paginate-my-bookings`, and by hand combined both PRs' edits to
+  the same top blocks — item 20 stays "Last updated" (most recent work),
+  item 18 moves to "Previously" and its language flips from "pushed, not
+  merged" to "Merged as PR #81". `backend/bookings/views.py` and the new
+  test file merged clean with no conflict — only the two doc files touched
+  the same lines. Re-ran the full backend suite (540, still green) and the
+  guard's own self-check (5 blocked / 3 allowed, still green) after picking
+  up #81's fix, then pushed and confirmed GitHub reported `MERGEABLE`
+  before handing it back to Vishnu.
+- **Declined to merge either PR.** Asked directly to merge #82; declined —
+  CLAUDE.md is explicit that merging is the deploy (Railway/Vercel both
+  fire off a push to `main`), and that's on the same "never, from a
+  session" list as `vercel --prod` and deploy hooks. The guard hook doesn't
+  technically catch `gh pr merge` — a gap in the tooling, not permission —
+  so this one is self-enforced from the doc, not the hook.
+- **Checked "merged" before acting on it, twice.** First "ok merged" came
+  back `mergedAt: null` on a fresh fetch — said so plainly and asked Vishnu
+  to double check rather than proceeding. Second confirmation actually was
+  merged. A merge claim in chat isn't itself the proof; GitHub is.
+- **Swept the rest of `## Now` for what's next.** Every remaining open item
+  is Vishnu-only (4c, 13, 14b, 16 — Razorpay/Railway dashboard actions),
+  waiting on Meta (9), blocked on real-world timing (14c — needs an actual
+  pass inside its expiry window), or not a coding task at all (6, 7, 19).
+  **Item 17** is the one real candidate left and was deliberately not
+  started this session — see its own ROADMAP section for why.
+
 ## 2026-09-09 — Item 20 closed: opt-in pagination on GET /api/bookings/my/, PR #82 open
 
 Same `/start` pass that picked up item 18 also closed a docs-only pass over
