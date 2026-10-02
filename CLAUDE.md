@@ -225,7 +225,7 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (600 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (73) — baseline measured 2026-10-02.
+react-scripts test --watchAll=false` (74) — baseline measured 2026-10-02.
 Payment changes must keep `payments/tests_payments.py`,
 `payments/tests_pass.py` and `payments/tests_integration.py` green — they cover the fee math, refund
 tiers, the manual-payout flow, and the order-binding/idempotency regressions.

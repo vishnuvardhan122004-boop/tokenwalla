@@ -41,6 +41,17 @@ const DAYS_OF_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MOBILE_RE   = /^[6-9][0-9]{9}$/;
 const LANDLINE_RE = /^0[1-9][0-9]{1,3}[- ]?[0-9]{6,8}$/;
 
+// Digits only, 10 max, dropping a leading country code when one is clearly
+// there. Both phone inputs route through this, which is the point: a pasted
+// "+91 98765 43210" otherwise lands as "9198765432" — ten digits starting with
+// 9, so MOBILE_RE accepts it and a wrong number saves clean. That matters more
+// for the WhatsApp field than for any other phone box in this app, because it
+// is never used to log in: nothing ever fails, the doctor just never hears
+// anything. The 91 is dropped only at exactly 12 digits, so a real mobile
+// beginning 91 is untouched.
+const tenDigitMobile = (raw) =>
+  (raw || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "").slice(0, 10);
+
 const EMPTY_DOCTOR = {
   name: "", specialization: "", keywords: "", experience: "",
   mobile: "", landline: "", whatsapp_number: "",
@@ -1390,7 +1401,7 @@ const Hdashboard = () => {
                           className={`form-control ${errors.mobile ? "is-invalid" : formData.mobile && MOBILE_RE.test(formData.mobile) ? "is-valid" : ""}`}
                           type="tel" placeholder="9000000000" maxLength={10}
                           value={formData.mobile}
-                          onChange={e => handleChange("mobile", e.target.value.replace(/\D/, "").slice(0, 10))}
+                          onChange={e => handleChange("mobile", tenDigitMobile(e.target.value))}
                         />
                       </div>
                       <FieldError msg={errors.mobile} />
@@ -1423,7 +1434,7 @@ const Hdashboard = () => {
                           className={`form-control ${errors.whatsapp_number ? "is-invalid" : formData.whatsapp_number && MOBILE_RE.test(formData.whatsapp_number) ? "is-valid" : ""}`}
                           type="tel" placeholder="9000000000" maxLength={10}
                           value={formData.whatsapp_number}
-                          onChange={e => handleChange("whatsapp_number", e.target.value.replace(/\D/, "").slice(0, 10))}
+                          onChange={e => handleChange("whatsapp_number", tenDigitMobile(e.target.value))}
                         />
                       </div>
                       <FieldError msg={errors.whatsapp_number} />

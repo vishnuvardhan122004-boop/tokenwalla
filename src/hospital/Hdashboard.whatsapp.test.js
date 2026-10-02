@@ -90,3 +90,33 @@ test('a short number blocks the save with a field error', async () => {
   expect(await screen.findByText(/valid 10-digit indian mobile number/i)).toBeTruthy();
   expect(API.patch).not.toHaveBeenCalled();
 });
+
+test('a pasted number keeps only its digits — both phone fields', async () => {
+  // /\D/ without the g flag strips only the FIRST non-digit, so pasting
+  // "+91 98765 43210" left "91 98765 4" in the box. Typing never hit it (one
+  // new character per keystroke), which is why it survived — but a WhatsApp
+  // number is exactly the field staff paste from a contact card. Every other
+  // digit filter in this repo already uses /\D/g; these two were the outliers.
+  setup(doctor());
+  API.patch.mockResolvedValue({ data: doctor() });
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+
+  const whatsapp = await openEdit();
+  for (const [pasted, expected] of [
+    ['+91 98765 43210', '9876543210'],   // the way WhatsApp shows a contact
+    ['(98765) 43210',   '9876543210'],
+    ['98765-43210',     '9876543210'],
+    ['9198765432',      '9198765432'],   // a real mobile that starts 91 survives
+  ]) {
+    await userEvent.clear(whatsapp);
+    await userEvent.paste(whatsapp, pasted);
+    expect(whatsapp.value).toBe(expected);
+  }
+
+  // Mobile and WhatsApp share a placeholder; Mobile is first in the DOM.
+  const mobile = screen.getAllByPlaceholderText('9000000000')[0];
+  await userEvent.clear(mobile);
+  await userEvent.paste(mobile, '+91 98765 43210');
+  expect(mobile.value).toBe('9876543210');
+});
+
