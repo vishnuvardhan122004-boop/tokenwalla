@@ -13,6 +13,7 @@ Run:  python manage.py test tokenwalla.tests_security
 import datetime
 from unittest.mock import patch
 
+from django.conf import settings
 from django.test import TestCase, override_settings
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
@@ -688,6 +689,33 @@ class ThrottleIdentSpoofTests(TestCase):
 
     These pin the identity, not the rate: the rates are tuned elsewhere and
     change, but a forgeable key makes all of them decorative.
+
+    THE TOPOLOGY THESE FIXTURES MODEL, corrected 2026-10-02. An earlier version
+    of this class assumed "Railway appends the real address; the attacker chooses
+    the prefix", i.e. the real client is RIGHTMOST, which is only consistent with
+    NUM_PROXIES=1. That is not this deployment, and the tests passed only because
+    they exercised the settings default rather than the value production runs.
+
+    What production actually does, measured against the live `/health/` probe on
+    2026-10-02 rather than inferred:
+
+      * Railway DISCARDS a client-supplied X-Forwarded-For. Sending
+        `10.0.0.1, 198.51.100.7` returned chain_length 2 and a resolved_ident
+        equal to the caller's own address — neither forged entry survived.
+      * The chain it presents is `[real_client, railway_hop]` — the real client
+        is LEFTMOST. So with NUM_PROXIES=2, get_ident's `addrs[-2]` is the real
+        caller. With NUM_PROXIES=1 it would be Railway's own rotating edge
+        address, which is exactly the breakage ROADMAP item 16 recorded on
+        2026-09-09: three reloads from one caller yielding three different
+        idents, all unrelated to the caller.
+
+    SO READ THE SPOOF TESTS BELOW FOR WHAT THEY ARE. In-process they can only
+    prove DRF's arithmetic picks the position we intend; they CANNOT prove the
+    edge strips a hostile header, because nothing here goes through the edge.
+    Unforgeability on this platform rests on that stripping behaviour, and the
+    only thing that verifies it is the live probe. If Railway changes its edge,
+    or a CDN or WAF is put in front, re-run it — see `_proxy_probe`
+    (tokenwalla/urls.py:41) and the top of ROADMAP's Next.
     """
 
     def setUp(self):
@@ -703,15 +731,17 @@ class ThrottleIdentSpoofTests(TestCase):
             req.META['HTTP_X_FORWARDED_FOR'] = xff
         return self.throttle.get_ident(req)
 
-    def test_a_spoofed_prefix_cannot_mint_a_new_bucket(self):
-        # Railway appends the real address; the attacker chooses the prefix.
+    def test_a_spoofed_suffix_cannot_mint_a_new_bucket(self):
+        # Railway's chain is [real_client, railway_hop] and it discards whatever
+        # the client sent, so a hostile value can only ever appear where the
+        # hop is. Pin that: varying the right-hand entry must not change the key.
         real = '198.51.100.7'
-        idents = {self._ident(f'{fake}, {real}') for fake in
+        idents = {self._ident(f'{real}, {fake}') for fake in
                   ('10.0.0.1', '10.0.0.2', '10.0.0.3', 'not-an-ip', '')}
         self.assertEqual(
             idents, {real},
-            'Every spoofed prefix must collapse to the address Railway appended '
-            '— otherwise one host gets unlimited buckets.')
+            'The key must stay on the real client (leftmost of Railway\'s '
+            '2-hop chain) — otherwise one host gets unlimited buckets.')
 
     def test_two_genuinely_different_clients_still_separate(self):
         # The fix must not over-group: real clients need their own buckets, or
@@ -731,7 +761,8 @@ class ThrottleIdentSpoofTests(TestCase):
         def req(fake):
             r = self.factory.post('/api/auth/otp/request/', {}, format='json')
             r.META['REMOTE_ADDR'] = '203.0.113.9'
-            r.META['HTTP_X_FORWARDED_FOR'] = f'{fake}, 198.51.100.7'
+            # Real client leftmost, per the topology in the class docstring.
+            r.META['HTTP_X_FORWARDED_FOR'] = f'198.51.100.7, {fake}'
             return r
 
         with override_settings(OTP_MAX_SENDS_PER_IP_PER_DAY=3):
@@ -746,15 +777,40 @@ class ThrottleIdentSpoofTests(TestCase):
         # deployment. /health/ echoes back what the throttles resolved so the
         # setting can be confirmed against production instead of assumed.
         res = self.client.get(
-            '/health/', HTTP_X_FORWARDED_FOR='10.0.0.1, 198.51.100.7')
+            '/health/', HTTP_X_FORWARDED_FOR='198.51.100.7, 10.0.0.1')
         self.assertEqual(res.status_code, 200)
         proxy = res.json()['proxy']
         self.assertEqual(proxy['resolved_ident'], '198.51.100.7')
         self.assertEqual(proxy['chain_length'], 2)
-        self.assertEqual(proxy['num_proxies'], 1)
+        self.assertEqual(proxy['num_proxies'], settings.NUM_PROXIES)
 
     def test_health_does_not_echo_the_raw_forwarded_header(self):
         # The count diagnoses the setting; the chain itself is not echoed.
         res = self.client.get(
-            '/health/', HTTP_X_FORWARDED_FOR='10.0.0.1, 198.51.100.7')
+            '/health/', HTTP_X_FORWARDED_FOR='198.51.100.7, 10.0.0.1')
         self.assertNotIn('10.0.0.1', res.content.decode())
+
+    def test_num_proxies_still_matches_the_measured_deployment(self):
+        # The regression this class missed for three weeks: it asserted a
+        # hard-coded 1 while production ran 2, so the suite verified the settings
+        # default and never the deployed value.
+        #
+        # Deliberately pinned to 2, not derived from settings — a test that
+        # reads NUM_PROXIES and then checks behaviour consistent with it passes
+        # at ANY value and catches nothing. 2 is the MEASURED value: Railway
+        # presents [real_client, railway_hop] and discards client-supplied
+        # X-Forwarded-For, verified against the live /health/ probe 2026-10-02.
+        #
+        # If this fails, do NOT edit the number to match. Re-run the probe:
+        #   GET /health/ x3                        -> resolved_ident stable, = your own address
+        #   GET /health/ -H 'X-Forwarded-For: 1.2.3.4' -> resolved_ident unchanged
+        # and change the number only once those say so. Getting this wrong in
+        # either direction silently turns every per-IP control off: too low
+        # keys on Railway's rotating edge (ROADMAP item 16, 2026-09-09), too
+        # high reads into entries a client could supply.
+        self.assertEqual(
+            settings.NUM_PROXIES, 2,
+            'NUM_PROXIES changed. Re-run the live /health/ probe before '
+            'touching this assertion — see the class docstring.')
+        # And the behaviour that value is supposed to buy, on prod's real chain.
+        self.assertEqual(self._ident('198.51.100.7, 10.0.0.1'), '198.51.100.7')

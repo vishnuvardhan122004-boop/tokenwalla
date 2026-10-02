@@ -264,6 +264,35 @@ recommends: moved the text into a script file instead of a heredoc, and phrased
 the command descriptively so this file does not trip the hook for the next
 session that edits near it. Do not disable the hook over this.
 
+**Late in the session: `NUM_PROXIES` default raised 1 -> 2 at Vishnu's
+instruction — and it exposed that the security suite was testing the wrong
+deployment.** The one-line change turned 4 `ThrottleIdentSpoofTests` red. Those
+tests assumed "Railway appends the real address; the attacker chooses the
+prefix" — real client rightmost, consistent only with `NUM_PROXIES=1` — and had
+been green for three weeks after item 16 closed purely because they exercised
+the settings default rather than the value prod runs.
+
+Settled by measurement, not by editing tests to suit. Sending the tests' own
+forged chain to prod:
+
+```
+X-Forwarded-For: 10.0.0.1, 198.51.100.7  -> chain_length 2, resolved_ident = the caller's own address
+X-Forwarded-For: 10.0.0.1                -> chain_length 2, resolved_ident = the caller's own address
+```
+
+Railway **discards** a client-supplied header and presents
+`[real_client, railway_hop]`, real client leftmost. Fixtures re-pointed, the
+`num_proxies` assertion pinned to the measured `2` with the probe written beside
+it, and a new test added that fails on drift in either direction — confirmed by
+running the class at `NUM_PROXIES=1`, where 5 of 7 fail. **578 backend tests (2
+skipped, was 577), `makemigrations --check` clean, zero `graph.facebook.com`
+lines under `-v 2`.**
+
+Residual risk filed as its own ROADMAP item rather than buried: unforgeability
+at `2` rests on Railway's stripping behaviour, which is platform behaviour and
+not guaranteed. `1` would be structurally safe and functionally broken. There is
+no setting that is both.
+
 **Corrected while wrapping:** this file and ROADMAP said app **versionCode 41**.
 That was a 2026-09-17 projection; #103, written by the session that ran the
 builds, records **43** (2026-09-18) and **44** (2026-10-02) with "submit vc 44".

@@ -3134,8 +3134,39 @@ Privacy/Refund Policy static pages, Contact/support screens end to end.
 
 ## Next
 
-- **`NUM_PROXIES` defaults to `1` in code while prod runs `2` — one line,
-  Vishnu's call** 🟡 new 2026-10-02. `settings.py`:
+- ~~**`NUM_PROXIES` defaults to `1` in code while prod runs `2`**~~ ✅ **DONE
+  2026-10-02 — set to 2 at Vishnu's instruction, and it uncovered something
+  worse than the thing it fixed.** `settings.py` now reads `default=2`, so a
+  deleted Railway variable no longer drops prod back to the 2026-09-09 failure.
+  Nothing changes locally: with no proxy there is no `X-Forwarded-For`, and
+  `get_ident` returns `REMOTE_ADDR` when `xff is None` whatever this is set to.
+  **The real find: the change turned 4 security tests red, and they were the
+  ones that were wrong.** `tokenwalla.tests_security.ThrottleIdentSpoofTests`
+  was built on "Railway appends the real address; the attacker chooses the
+  prefix" — real client RIGHTMOST, which is only consistent with
+  `NUM_PROXIES=1`. **It is not this deployment**, and the class went green for
+  three weeks after item 16 closed only because it exercised the settings
+  default and never the value production runs. A suite that tests a
+  configuration prod does not use is not covering prod.
+  **Corrected against measurement, not argument.** Sending the tests' own
+  forged chain to prod — `X-Forwarded-For: 10.0.0.1, 198.51.100.7` — returned
+  `chain_length: 2` and a `resolved_ident` equal to the caller's real address.
+  Neither forged entry survived: **Railway discards a client-supplied
+  `X-Forwarded-For`** and presents `[real_client, railway_hop]`, real client
+  LEFTMOST. So `addrs[-2]` is the caller at `NUM_PROXIES=2`, and at `1` it is
+  Railway's own rotating edge — item 16's exact breakage. Fixtures re-pointed,
+  `num_proxies` assertion now pinned to the measured `2` with the probe written
+  beside it, and one new test added that fails if the value drifts in either
+  direction (verified by running the class at `NUM_PROXIES=1`: 5 of 7 fail).
+  **578 backend tests (2 skipped, was 577), `makemigrations --check` clean,
+  zero `graph.facebook.com` lines under `-v 2`.**
+  **The residual risk, stated rather than buried — see the new item below.**
+  Unforgeability at `2` rests on Railway stripping hostile `X-Forwarded-For`
+  headers. That is platform behaviour, verified 2026-10-02 and not guaranteed
+  forever. No setting is both structurally safe and functional here: `1` is
+  structurally safe and broken, `2` is correct and platform-dependent.
+  The reasoning that produced the original question is kept below, because the
+  next person to touch this number needs it. `settings.py`:
   `NUM_PROXIES = config('NUM_PROXIES', default=1, cast=int)`.
   The default only applies when the env var is absent, so it is **not** today's
   prod value and it does nothing locally (no proxy, no `X-Forwarded-For`, so
@@ -3152,6 +3183,28 @@ Privacy/Refund Policy static pages, Contact/support screens end to end.
   `tokenwalla.tests_security`.** If a CDN or WAF is ever put in front of
   Railway, this number changes again and the probe (three `/health/` reads plus
   the forged-header read) is what settles it, not this file.
+- **The per-IP controls' unforgeability depends on Railway stripping hostile
+  `X-Forwarded-For` headers** 🟡 new 2026-10-02 — a standing assumption, not a
+  bug, and deliberately not "fixed".
+  At `NUM_PROXIES=2` `get_ident` reads `addrs[-2]`, the LEFTMOST entry of
+  Railway's 2-hop chain. That is the real caller **because Railway discards
+  whatever the client sent** — verified by sending `10.0.0.1, 198.51.100.7` and
+  `10.0.0.1` to the live `/health/` probe and getting the caller's own address
+  back both times, with `chain_length` staying 2. If Railway ever started
+  *appending* to a client-supplied header instead, that leftmost entry becomes
+  attacker-chosen and every per-IP control (`AnonRateThrottle`, the OTP send
+  burst, the 2000/day paid-SMS ceiling, the 10/hour `ADMIN_SETUP_KEY` guard)
+  would key on a value the caller picks — silently, with nothing failing.
+  **Why not just set it to 1 and be structurally safe:** because `1` reads
+  `addrs[-1]`, which is Railway's own rotating edge address — item 16's
+  2026-09-09 breakage, where every user shared one bucket and one user split
+  across many. There is no value that is both structurally safe and functional
+  on this platform.
+  **What to actually do:** nothing routine. Re-run the two-line probe whenever
+  Railway changes its edge, a CDN or WAF is put in front, or the platform is
+  changed at all. `tests_security.ThrottleIdentSpoofTests` pins the expectation
+  and its docstring carries the probe, so a drift fails CI rather than going
+  quiet — that is the mitigation, and it is the realistic one.
 - ~~**`NUM_PROXIES` is 2 on Railway; it should be 1**~~ ❌ **WITHDRAWN
   2026-10-02 — the claim was wrong, and acting on it would have re-broken a
   security control.** Kept rather than deleted because the reasoning error is

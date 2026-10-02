@@ -251,13 +251,19 @@ PASS_ENABLED = config('PASS_ENABLED', default=True, cast=bool)
 # Both hold as of 2026-10-02. Re-run them if Railway changes its edge topology,
 # or if a CDN or WAF is ever put in front.
 #
-# The DEFAULT below stays 1 deliberately, and is NOT the prod value. It only
-# applies when the env var is absent — i.e. local dev, where there is no proxy
-# and no X-Forwarded-For, so get_ident returns REMOTE_ADDR whatever this says.
-# Raising it to 2 would be a real hardening (prod would survive someone
-# deleting the Railway variable) but it is a behaviour change to a security
-# control, so it is Vishnu's call, not a drive-by edit.
-NUM_PROXIES = config('NUM_PROXIES', default=1, cast=int)
+# The DEFAULT is 2, matching prod, raised from 1 on 2026-10-02 at Vishnu's
+# instruction. The default only applies when the env var is absent, and the
+# point of the change is the one case where that happens by accident: if the
+# Railway variable is ever deleted, the service now keeps resolving the real
+# caller instead of silently falling back to the value ROADMAP item 16 recorded
+# as broken, which keyed every per-IP control to Railway's rotating edge.
+#
+# It changes nothing locally. With no proxy there is no X-Forwarded-For, and
+# get_ident returns REMOTE_ADDR when xff is None whatever this is set to.
+#
+# This is still not a value to infer from code. If Railway changes its edge
+# topology, or a CDN or WAF is put in front, the probe above decides it.
+NUM_PROXIES = config('NUM_PROXIES', default=2, cast=int)
 
 # ── REST Framework ────────────────────────────────────────────────────────────
 REST_FRAMEWORK = {
