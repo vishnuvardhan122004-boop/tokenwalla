@@ -70,6 +70,30 @@ class SendDoctorDelayAlertTests(TestCase):
             WhatsAppLog.objects.filter(booking=self.booking, event_type='doctor_delay').count(), 1)
 
     @mock.patch('notifications.whatsapp.send_template', return_value=SENT)
+    def test_an_escalating_delay_re_sends_inside_the_window(self, send):
+        """30 -> 60 has to reach the patient even two minutes later. Suppressing
+        it leaves them believing 30 and arriving half an hour early — worse than
+        a second text. doctors.views.set_delay sets escalated by comparing
+        against the stored value."""
+        send_doctor_delay_alert(self.booking, 30, '09:30 AM')
+        send_doctor_delay_alert(self.booking, 60, '10:00 AM', escalated=True)
+
+        self.assertEqual(send.call_count, 2)
+        self.assertEqual(send.call_args.kwargs['params'][2], '60')
+        self.assertEqual(
+            WhatsAppLog.objects.filter(booking=self.booking, event_type='doctor_delay').count(), 2)
+
+    @mock.patch('notifications.whatsapp.send_template', return_value=SENT)
+    def test_escalated_still_respects_the_patients_opt_out(self, send):
+        """Bypassing the re-send guard must not bypass consent."""
+        self.patient.whatsapp_opt_in = False
+        self.patient.save(update_fields=['whatsapp_opt_in'])
+
+        send_doctor_delay_alert(self.booking, 60, '10:00 AM', escalated=True)
+
+        send.assert_not_called()
+
+    @mock.patch('notifications.whatsapp.send_template', return_value=SENT)
     def test_a_nudge_after_the_window_sends_again(self, send):
         send_doctor_delay_alert(self.booking, 15, '09:15 AM')
         WhatsAppLog.objects.filter(booking=self.booking).update(

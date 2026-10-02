@@ -58,6 +58,7 @@ class WhatsAppLog(models.Model):
         ('appointment_prep',      'Appointment Preparation'),
         ('pass_expiring',         'Appointment Pass Expiring'),
         ('doctor_delay',          'Doctor Running Late'),
+        ('doctor_new_booking',    'Doctor New Booking'),
     ]
     STATUS_CHOICES = [
         ('sent',   'Sent'),

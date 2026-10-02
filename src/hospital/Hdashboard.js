@@ -43,13 +43,14 @@ const LANDLINE_RE = /^0[1-9][0-9]{1,3}[- ]?[0-9]{6,8}$/;
 
 const EMPTY_DOCTOR = {
   name: "", specialization: "", keywords: "", experience: "",
-  mobile: "", landline: "", available: true, fee: "", slots: [], days: [], max_per_slot: 10,
+  mobile: "", landline: "", whatsapp_number: "",
+  available: true, fee: "", slots: [], days: [], max_per_slot: 10,
   booking_cutoff_hours: "",   // "" = use the platform default (2h)
 };
 
 const EMPTY_ERRORS = {
-  name: "", specialization: "", mobile: "", landline: "", experience: "",
-  fee: "", max_per_slot: "", slots: "", days: "",
+  name: "", specialization: "", mobile: "", landline: "", whatsapp_number: "",
+  experience: "", fee: "", max_per_slot: "", slots: "", days: "",
 };
 
 const validate = (formData) => {
@@ -63,6 +64,10 @@ const validate = (formData) => {
   if (mobile && !MOBILE_RE.test(mobile)) { errors.mobile = "Enter a valid 10-digit Indian mobile number"; valid = false; }
   if (landline && !LANDLINE_RE.test(landline)) { errors.landline = "Enter a valid landline with the STD code, e.g. 08812-234567"; valid = false; }
   if (!mobile && !landline) { errors.mobile = "Enter a mobile number or a landline"; valid = false; }
+  // Optional — blank means the doctor isn't WhatsApped about bookings. A typo is
+  // silent in production (nothing ever arrives), so catch it here.
+  const whatsapp = formData.whatsapp_number.trim();
+  if (whatsapp && !MOBILE_RE.test(whatsapp)) { errors.whatsapp_number = "Enter a valid 10-digit Indian mobile number"; valid = false; }
   if (formData.experience !== "" && (isNaN(formData.experience) || Number(formData.experience) < 0))
     { errors.experience = "Experience must be a positive number"; valid = false; }
   if (formData.fee !== "" && (isNaN(formData.fee) || Number(formData.fee) < 0))
@@ -398,7 +403,10 @@ const Hdashboard = () => {
   };
 
   // ── Doctor Running Late ──────────────────────────────────────────────────────
-  const DELAY_PRESETS = [10, 15, 20, 30];
+  // The endpoint has always accepted 45 and 60 (doctors/views.py
+  // DELAY_MINUTES_CHOICES) — only this list capped the UI at 30.
+  const DELAY_PRESETS = [10, 15, 20, 30, 45, 60];
+  const delayLabel = (m) => (m === 60 ? "+1h" : `+${m}m`);
 
   const setDoctorDelay = async (doctor, minutes) => {
     const docId = doctor.id;
@@ -411,7 +419,7 @@ const Hdashboard = () => {
       const label = providerLabel(doctor.name, 'DOCTOR');
       showToast(
         minutes > 0
-          ? `${label} marked ${minutes}m late. ${data.notified_count} patients notified.`
+          ? `${label} marked ${minutes === 60 ? '1h' : `${minutes}m`} late. ${data.notified_count} patients notified.`
           : `${label}'s delay cleared.`
       );
     } catch (err) {
@@ -451,6 +459,9 @@ const Hdashboard = () => {
       experience:     doctor.experience     || "",
       mobile:         doctor.mobile         || "",
       landline:       doctor.landline       || "",
+      // Only the owning hospital is served this field — see
+      // DoctorSerializer.to_representation. Absent for anyone else.
+      whatsapp_number: doctor.whatsapp_number || "",
       available:      doctor.available      ?? true,
       fee:            doctor.fee            ?? "",
       slots:          doctor.slots          || [],
@@ -506,6 +517,7 @@ const Hdashboard = () => {
       fd.append("experience",     Number(formData.experience)  || 0);
       fd.append("mobile",         formData.mobile.trim());
       fd.append("landline",       formData.landline.trim());
+      fd.append("whatsapp_number", formData.whatsapp_number.trim());
       fd.append("available",      formData.available);
       fd.append("fee",            Number(formData.fee) || 0);
       fd.append("max_per_slot",   Number(formData.max_per_slot) || 10);
@@ -1401,6 +1413,27 @@ const Hdashboard = () => {
                     </div>
 
                     <div className="col-md-4">
+                      <label htmlFor="hd-whatsapp-number" className="form-label fw-semibold">
+                        <i className="bi bi-whatsapp text-success me-1" />
+                        Doctor's WhatsApp <small className="text-muted">(optional)</small>
+                      </label>
+                      <div className="input-group">
+                        <span className="input-group-text text-muted">+91</span>
+                        <input id="hd-whatsapp-number"
+                          className={`form-control ${errors.whatsapp_number ? "is-invalid" : formData.whatsapp_number && MOBILE_RE.test(formData.whatsapp_number) ? "is-valid" : ""}`}
+                          type="tel" placeholder="9000000000" maxLength={10}
+                          value={formData.whatsapp_number}
+                          onChange={e => handleChange("whatsapp_number", e.target.value.replace(/\D/, "").slice(0, 10))}
+                        />
+                      </div>
+                      <FieldError msg={errors.whatsapp_number} />
+                      <div className="form-text">
+                        Add a number and the doctor gets a WhatsApp message each time a
+                        patient books them. Leave it blank for no messages.
+                      </div>
+                    </div>
+
+                    <div className="col-md-4">
                       <label htmlFor="hd-max-patients-per-slot" className="form-label fw-semibold">Max Patients Per Slot</label>
                       <input id="hd-max-patients-per-slot"
                         className={`form-control ${errors.max_per_slot ? "is-invalid" : ""}`}
@@ -1612,7 +1645,7 @@ const Hdashboard = () => {
                             <small className="fw-semibold text-muted d-block mb-1">
                               <i className="bi bi-alarm me-1" />Running Late
                               {doc.running_delay_minutes > 0 && (
-                                <span className="text-warning-emphasis"> · +{doc.running_delay_minutes}m</span>
+                                <span className="text-warning-emphasis"> · {delayLabel(doc.running_delay_minutes)}</span>
                               )}
                             </small>
                             <div className="d-flex flex-wrap gap-1">
@@ -1624,7 +1657,7 @@ const Hdashboard = () => {
                                   onClick={() => setDoctorDelay(doc, m)}
                                   disabled={isDelaySaving}
                                 >
-                                  +{m}m
+                                  {delayLabel(m)}
                                 </button>
                               ))}
                               <button

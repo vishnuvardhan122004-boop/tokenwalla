@@ -2,6 +2,7 @@ import re
 
 from rest_framework import serializers
 
+from tokenwalla.permissions import IsDoctorOwnerHospitalOrAdmin
 from tokenwalla.utils import (
     MAX_BOOKING_CUTOFF_HOURS, is_valid_landline, is_valid_mobile,
 )
@@ -49,7 +50,8 @@ class DoctorSerializer(serializers.ModelSerializer):
         model  = Doctor
         fields = [
             "id", "name", "specialization", "keywords", "experience",
-            "mobile", "landline", "available", "fee", "slots", "days", "max_per_slot",
+            "mobile", "landline", "whatsapp_number",
+            "available", "fee", "slots", "days", "max_per_slot",
             "booking_cutoff_hours",
             "view_count",
             "payment_collection_mode", "fee_breakdown",
@@ -66,6 +68,9 @@ class DoctorSerializer(serializers.ModelSerializer):
             # One of mobile / landline is required — see validate() below.
             "mobile":         {"required": False, "allow_blank": True},
             "landline":       {"required": False, "allow_blank": True},
+            # Optional — blank means "don't WhatsApp this doctor about bookings".
+            # Readable only by the owning hospital / admin (to_representation).
+            "whatsapp_number": {"required": False, "allow_blank": True},
             "experience":     {"required": False},
             "max_per_slot":   {"required": False},
             # Ranking signal only — a client must never be able to set it.
@@ -104,10 +109,16 @@ class DoctorSerializer(serializers.ModelSerializer):
         inst   = self.instance
         mobile   = (attrs.get("mobile",   getattr(inst, "mobile", "")   if inst else "") or "").strip()
         landline = (attrs.get("landline", getattr(inst, "landline", "") if inst else "") or "").strip()
+        whatsapp = (attrs.get("whatsapp_number",
+                              getattr(inst, "whatsapp_number", "") if inst else "") or "").strip()
 
         errors = {}
         if mobile and not is_valid_mobile(mobile):
             errors["mobile"] = "Enter a valid 10-digit Indian mobile number."
+        # Same rule as `mobile`: WhatsApp only reaches a real handset, and a typo
+        # here is silent — the doctor simply never hears about a booking.
+        if whatsapp and not is_valid_mobile(whatsapp):
+            errors["whatsapp_number"] = "Enter a valid 10-digit Indian mobile number."
         if landline and not is_valid_landline(landline):
             errors["landline"] = "Enter a valid landline with the STD code, e.g. 08812-234567."
         # A doctor patients cannot reach at all is not worth listing — but which
@@ -121,6 +132,8 @@ class DoctorSerializer(serializers.ModelSerializer):
             attrs["mobile"] = mobile
         if "landline" in attrs:
             attrs["landline"] = landline
+        if "whatsapp_number" in attrs:
+            attrs["whatsapp_number"] = whatsapp
         return attrs
 
     def get_image_url(self, obj):
@@ -147,6 +160,16 @@ class DoctorSerializer(serializers.ModelSerializer):
         # Remove the extra url fields
         rep.pop('image_url', None)
         rep.pop('hospital_image_url', None)
+        # The doctor's own handset is not public. This serializer feeds the
+        # anonymous doctor list/detail, so the number is stripped for everyone
+        # except the hospital that entered it (and admins), who need to read it
+        # back to edit the form. Fail CLOSED: no request in context (e.g. the
+        # availability-toggle fast path in DoctorViewSet.update, which
+        # serialises without one) means hide it.
+        request = self.context.get('request')
+        if not (request and IsDoctorOwnerHospitalOrAdmin().has_object_permission(
+                request, None, instance)):
+            rep.pop('whatsapp_number', None)
         return rep
 
 

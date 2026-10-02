@@ -441,6 +441,14 @@ WHATSAPP_TEMPLATE_PASS_EXPIRING  = config('WHATSAPP_TEMPLATE_PASS_EXPIRING', def
 # Doctor Running Late broadcast — WHATSAPP_TEMPLATES.md section 16. NOT
 # submitted to Meta yet, so this one is inert until approved (same as above).
 WHATSAPP_TEMPLATE_DOCTOR_DELAY   = config('WHATSAPP_TEMPLATE_DOCTOR_DELAY', default='doctor_running_late')
+# Doctor's own WhatsApp ping when a patient books them (Doctor.whatsapp_number).
+# Defaults to the APPROVED `hospital_new_booking` body on purpose — the seven
+# params mean the same thing to a doctor as to the hospital team, so this ships
+# delivering instead of waiting in Meta's review queue. Point it at a
+# doctor-worded template (WHATSAPP_TEMPLATES.md §17) once one is approved; the
+# params are identical, so that is this one line and nothing else.
+WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING = config(
+    'WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING', default='hospital_new_booking')
 WHATSAPP_TEMPLATE_LANG           = config('WHATSAPP_TEMPLATE_LANG', default='en')
 ADMIN_SETUP_KEY = config('ADMIN_SETUP_KEY', default='')
 

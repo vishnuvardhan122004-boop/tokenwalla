@@ -21,7 +21,8 @@ import threading
 
 from datetime import datetime, timedelta
 from notifications.whatsapp import (
-    send_booking_confirmation, send_hospital_new_booking, send_appointment_prep,
+    send_booking_confirmation, send_hospital_new_booking, send_doctor_new_booking,
+    send_appointment_prep,
 )
 from notifications.push import push_booking_confirmed, push_new_booking_to_hospital
 from django.conf import settings
@@ -201,6 +202,14 @@ def _dispatch_booking_notifications(booking):
                 send_hospital_new_booking(booking)
             except Exception as exc:
                 logger.warning('WhatsApp hospital new-booking alert failed for booking %s: %s', booking.id, exc)
+            try:
+                # No-ops unless the hospital put a number in
+                # Doctor.whatsapp_number. Rides this existing thread rather than
+                # starting a seventh one, so the test patch table in CLAUDE.md is
+                # unchanged — _dispatch_booking_notifications already covers it.
+                send_doctor_new_booking(booking)
+            except Exception as exc:
+                logger.warning('WhatsApp doctor new-booking alert failed for booking %s: %s', booking.id, exc)
             try:
                 push_new_booking_to_hospital(booking)
             except Exception as exc:

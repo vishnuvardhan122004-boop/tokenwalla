@@ -63,3 +63,19 @@ test('Clear sends delay_minutes 0 and is disabled when there is nothing to clear
   expect(await screen.findByText(/Dr\. Kumar's delay cleared/i)).toBeTruthy();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled());
 });
+
+test('the hour preset reads +1h, posts 60, and says 1h in the toast', async () => {
+  // The backend has always accepted 60; only the preset list capped the UI at
+  // 30. "+60m" is a worse read than "+1h" for the longest delay on the row.
+  setup(doctor());
+  API.post.mockResolvedValue({ data: { id: 7, running_delay_minutes: 60, notified_count: 2 } });
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await openDoctorsTab();
+
+  expect(screen.getByRole('button', { name: '+45m' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: '+1h' }));
+
+  expect(API.post).toHaveBeenCalledWith('/doctors/7/set-delay/', { delay_minutes: 60 });
+  expect(await screen.findByText(/marked 1h late\. 2 patients notified/i)).toBeTruthy();
+  await waitFor(() => expect(screen.getByRole('button', { name: '+1h' }).className).toMatch(/btn-warning/));
+});
