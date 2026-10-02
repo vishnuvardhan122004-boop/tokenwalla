@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import API from "../services/api";
+import { normaliseIfsc } from "../services/payout";
 import { computeFeeBreakdown } from "../services/fees";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -532,7 +533,7 @@ const HPayments = ({ hospital, showToast }) => {
                       <label htmlFor="hpay-hdfc0001234" className="form-label fw-semibold small mb-1">IFSC Code</label>
                       <input id="hpay-hdfc0001234" className={`form-control text-uppercase ${formErrors.ifsc_code ? "is-invalid" : ""}`}
                              placeholder="HDFC0001234" value={form.ifsc_code}
-                             onChange={(e) => setField("ifsc_code", e.target.value)} />
+                             onChange={(e) => setField("ifsc_code", normaliseIfsc(e.target.value))} />
                       {formErrors.ifsc_code && <div className="invalid-feedback">{formErrors.ifsc_code}</div>}
                     </div>
                   </>
