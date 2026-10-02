@@ -3,16 +3,23 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip `cce18d5` (PR #107 — an empty squash on top of
-  #106; see 2026-10-02 below), **deployed and serving**. App `main` tip
-  `18fe4f4` (PR #29, the photo viewer) — **ahead of the store**, which is on
-  1.5.0 / versionCode 41 as of 2026-10-02. PR #100 merged 2026-09-17.
+- **Branch:** website `main` tip `f42c867`, **deployed and serving**; working
+  tree clean apart from pre-existing `.DS_Store` noise. App `main` tip
+  `18fe4f4` (PR #29, the photo viewer) — **ahead of the store**, so the viewer
+  ships with the next build, not the one that is live now.
   **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `cce18d5`, app `18fe4f4`, both on
-  `main`. Still open and waiting on Vishnu: #103 (`main` has no branch
-  protection), #105, #102. #85 and #83 are 2026-09-10 docs-wraps, now
-  CONFLICTING — close them rather than rebase.
-- **Last updated:** 2026-10-02 — **app 1.5.0 is live on the Play Store and
+- **Latest commit at last update:** website `f42c867`, app `18fe4f4`. Open and
+  waiting on Vishnu: **#105** (admin delete patient) and **#102** (GST receipt
+  in My Bookings) — both green, both unrelated to today. The docs backlog is
+  empty for the first time in three weeks.
+- **Last updated:** 2026-10-02 (**session wrap**) — four PRs merged (#108,
+  #103, #109, #110), #85 and #83 closed after checking what they held. **The
+  find: #103 was asking for `NUM_PROXIES` 2 -> 1, which would have re-broken
+  the control item 16 fixed** — disproved with a forged-header probe,
+  withdrawn, and its root cause (a stale `settings.py` comment) fixed. One
+  decision left for Vishnu at the top of ROADMAP's **Next**: the `NUM_PROXIES`
+  *default*. Full detail in the dated section below.
+- **Previously:** 2026-10-02 (first session) — **app 1.5.0 is live on the Play Store and
   `APP_LATEST_VERSION=1.5.0` is set and verified against
   `GET /api/app-version/`**, which closes the 2026-09-17 release sequence.
   Item 17 is now unblocked but **not closeable**: the `otp_token_missing:<date>`
@@ -189,6 +196,80 @@ Newest entry on top. Update the **Status** columns as things land.
 - After you commit, bump the two lines above: `Latest commit` = `git rev-parse --short HEAD`, `Last updated` = `date +%Y-%m-%d`.
 - Save the log with your work: `git add WORKLOG.md && git commit -m "docs: update worklog"` (then `git push`).
 - Keep entries short — one line per change, link the commit hash so it's traceable.
+
+---
+
+## 2026-10-02 (session wrap) — Docs backlog cleared, and a wrong security item caught before it was acted on
+
+Four PRs merged, no product code touched. `main` `cce18d5` -> `f42c867`.
+
+| PR | What |
+|---|---|
+| #108 | `APP_LATEST_VERSION=1.5.0` verified live; item 17's measuring window opened |
+| #103 | CI-gating docs + three stacked session headers merged up; the `NUM_PROXIES` item withdrawn |
+| #109 | the 2026-09-10/11 QA sweep salvaged from PR #85 as **item 24** |
+| #110 | the stale `NUM_PROXIES` comment in `settings.py` corrected |
+
+#85 and #83 closed as superseded.
+
+**The one that mattered.** #103's top-of-**Next** asked Vishnu to set
+`NUM_PROXIES` from `2` to `1`, citing `settings.py`'s own comment. `1` is the
+value item 16 recorded as BROKEN on 2026-09-09. The claim was testable, so it
+was tested rather than argued:
+
+```
+GET /health/ x3             -> resolved_ident identical, = the caller's own address
+GET /health/ + XFF 1.2.3.4  -> chain_length 2, resolved_ident UNCHANGED
+```
+
+Railway **replaces** a client-supplied `X-Forwarded-For` rather than appending,
+so with a 2-long chain `addrs[-2]` is the real caller and the per-IP caps hold
+at `2`. Withdrawn with the reasoning kept; the comment that caused it fixed in
+#110. `tokenwalla.tests_security` + `users.tests_otp_token` — 61 tests, OK.
+
+**Left as a decision, not taken:** `NUM_PROXIES` still defaults to `1` in code.
+Raising it to `2` would mean prod survives the Railway variable being deleted,
+but it is a behaviour change to a security control, so it is documented at the
+line and filed at the top of **Next**.
+
+**Two process errors, both from today.**
+
+1. **A squash-merged PR looks unmerged to a `main..HEAD` log forever**, because
+   the squashed commit carries a different SHA. The morning check-in trusted
+   that, reported the already-live web lightbox as unmerged local work, and
+   opened a redundant #107 — which merged as an empty commit on top of #106.
+   Deployed `main` was checked rather than assumed: one `PhotoViewer`, 277
+   lines, identical to what was reviewed. Ask
+   `gh pr list --state merged --head <branch>`, and never sweep with
+   `--state open` alone.
+2. **A stale docs PR can be the only copy of something.** #85 had sat three
+   weeks; `main` had no record of the QA sweep it described, including two
+   findings never fixed — `DoctorsDetails.js` rendering English-only regardless
+   of selected language, and the admin dashboard beyond Doctor Payouts never
+   swept. Read before closing.
+
+**Both conflicts were resolved by merging `main` in rather than replaying the
+branch.** The production guard refuses a force-push and refuses a destructive
+hard checkout, correctly in both cases; a merge needs neither and rewrites
+nothing. #103's branch had accumulated three unmerged session headers, so the
+resolution kept `main`'s live header on top, demoted the branch's `Last updated`
+entries to `Previously` in date order, and dropped its Branch/Latest-commit
+bullets — every tip they named was behind `main`.
+
+**A guard false positive worth knowing about, hit while writing this file.**
+The hook matches command *text*, so a heredoc containing prose that merely
+quotes a destructive git subcommand trips it — exactly the behaviour CLAUDE.md
+already documents for the live-key prefix in `/ship`. Resolved the way that note
+recommends: moved the text into a script file instead of a heredoc, and phrased
+the command descriptively so this file does not trip the hook for the next
+session that edits near it. Do not disable the hook over this.
+
+**Corrected while wrapping:** this file and ROADMAP said app **versionCode 41**.
+That was a 2026-09-17 projection; #103, written by the session that ran the
+builds, records **43** (2026-09-18) and **44** (2026-10-02) with "submit vc 44".
+Which one reached the store is not in this repo — `APP_LATEST_VERSION` keys on
+the version string, so the nag is right either way, but confirm the versionCode
+in the Play Console.
 
 ---
 

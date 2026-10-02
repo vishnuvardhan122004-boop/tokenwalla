@@ -7,7 +7,39 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-02 — **the 2026-09-17 release sequence is
+- **Last updated:** 2026-10-02 (**session wrap**) — **the docs backlog is
+  gone and a wrong security item was caught before it was acted on.** Four PRs
+  merged: #108 (the release-sequence record), #103 (CI-gating docs, three
+  stacked session headers, and the withdrawal below), #109 (the salvaged QA
+  sweep, now **item 24**), #110 (the stale `NUM_PROXIES` comment). #85 and #83
+  closed as superseded. `main` tip `f42c867`.
+  **The find that mattered: #103 was asking Vishnu to set `NUM_PROXIES` 2 → 1**,
+  reasoning from `settings.py`'s comment rather than from the probe the comment
+  defers to. `1` is the state item 16 recorded as BROKEN on 2026-09-09. The
+  forgeability claim was testable so it was tested — a request carrying
+  `X-Forwarded-For: 1.2.3.4` came back with `chain_length: 2` and the caller's
+  own `resolved_ident`, unchanged, so Railway replaces client XFF rather than
+  appending and the per-IP caps hold at `2`. Withdrawn in **Next** with the
+  reasoning kept; root cause (the comment) fixed in #110.
+  **One open decision, Vishnu's:** `NUM_PROXIES` still defaults to `1` in code.
+  See the new **Next** item — it is one line, and it is the difference between
+  prod surviving a deleted Railway variable and silently reverting to the
+  2026-09-09 failure.
+  **Corrected while wrapping:** the previous bullet says app **versionCode 41**.
+  That was a projection carried forward from 2026-09-17, and #103 — written by
+  the session that actually ran the builds — records **43** (2026-09-18) and
+  **44** (2026-10-02), with "submit vc 44". Which one reached the store is NOT
+  in this repo. `APP_LATEST_VERSION` keys on the version *string* (`1.5.0`), so
+  the nag is correct either way; the versionCode only matters for knowing what
+  is actually out there. **Confirm it in the Play Console.**
+  **Process, both from today and both now written down where they'll be read:**
+  `git log origin/main..HEAD` cannot tell you whether work has landed in a repo
+  that squash-merges, and a prod config claim is never settled by a code
+  comment. The first cost a redundant PR (#107, merged as an empty commit on
+  top of #106); the second nearly cost a live security control.
+  **Still open and waiting on Vishnu:** #105 (admin delete patient), #102 (GST
+  receipt in My Bookings) — both green, both unrelated to today.
+- **Previously:** 2026-10-02 (first session) — **the 2026-09-17 release sequence is
   finished.** App 1.5.0 is live on the Play Store (versionCode 41) and
   `APP_LATEST_VERSION=1.5.0` is set on Railway by Vishnu and **verified against
   the live deployment**, not assumed: `GET /api/app-version/` returns
@@ -3102,6 +3134,24 @@ Privacy/Refund Policy static pages, Contact/support screens end to end.
 
 ## Next
 
+- **`NUM_PROXIES` defaults to `1` in code while prod runs `2` — one line,
+  Vishnu's call** 🟡 new 2026-10-02. `settings.py`:
+  `NUM_PROXIES = config('NUM_PROXIES', default=1, cast=int)`.
+  The default only applies when the env var is absent, so it is **not** today's
+  prod value and it does nothing locally (no proxy, no `X-Forwarded-For`, so
+  `get_ident` returns `REMOTE_ADDR` whatever it says). It matters in exactly one
+  scenario: **if the Railway variable is ever deleted, prod silently falls back
+  to the value item 16 recorded as broken** — every per-IP control keyed to
+  Railway's rotating edge address, which is a security control quietly becoming
+  not one. Raising the default to `2` closes that.
+  **Why a session did not just do it:** it is a behaviour change to a security
+  control, and the correct value depends on real proxy topology that cannot be
+  derived from code — the same mistake #103 made in the other direction. It is
+  documented in the comment block at the line itself rather than taken.
+  **If you say yes it is a one-line diff plus a re-run of
+  `tokenwalla.tests_security`.** If a CDN or WAF is ever put in front of
+  Railway, this number changes again and the probe (three `/health/` reads plus
+  the forged-header read) is what settles it, not this file.
 - ~~**`NUM_PROXIES` is 2 on Railway; it should be 1**~~ ❌ **WITHDRAWN
   2026-10-02 — the claim was wrong, and acting on it would have re-broken a
   security control.** Kept rather than deleted because the reasoning error is
@@ -3134,7 +3184,13 @@ Privacy/Refund Policy static pages, Contact/support screens end to end.
   thing that settles it"). **Never conclude a proxy-depth bug from the
   comment or from the echoed number — run the three-read probe, and add the
   forged header.**
-- **Three docs-wrap PRs are unmerged and ROADMAP on `main` is ~2 weeks
+- ~~**Three docs-wrap PRs are unmerged and ROADMAP on `main` is ~2 weeks
+  stale**~~ ✅ **CLOSED 2026-10-02.** #103 merged; #85 and #83 closed as
+  superseded, but **only after checking what they held** — #85 was the sole
+  copy of the 2026-09-10/11 QA sweep, salvaged as item 24 in #109. The lesson
+  is the check, not the cleanup: a stale docs PR can be the only record of
+  something, so read it before closing it. Original text follows.
+- **[SUPERSEDED] Three docs-wrap PRs are unmerged and ROADMAP on `main` is ~2 weeks
   stale.** New 2026-10-02. #83 and #85 (2026-09-10) and #103 (2026-09-18,
   now also carrying the 2026-10-02 wrap) all edit the top of ROADMAP, so they
   will conflict with each other — merge oldest first, or close the two 09-10
