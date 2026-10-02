@@ -7,7 +7,33 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-02 — **both repos shipped, and the app
+- **Last updated:** 2026-10-02 — **the 2026-09-17 release sequence is
+  finished.** App 1.5.0 is live on the Play Store (versionCode 41) and
+  `APP_LATEST_VERSION=1.5.0` is set on Railway by Vishnu and **verified against
+  the live deployment**, not assumed: `GET /api/app-version/` returns
+  `latest_version: "1.5.0"` with `min_version` still `""`, so the nag points
+  forward again and the hard block stays off. That endpoint is public and
+  read-only (`urls.py:95`), so unlike `PASS_ENABLED` this flag can be proven
+  from a one-line curl instead of a human opening a checkout.
+  **Item 17 is unblocked but NOT closeable, and today is the start of the
+  clock, not the end of it.** The `otp_token_missing:<date>` tally
+  (`users/auth_views.py:136`, readable at `/admin` → Rate counters) only begins
+  reflecting a 1.5.0 world as installs update, and `APP_LATEST_VERSION` is a
+  *dismissible* nag — a 1.4.0 user can decline it indefinitely. Retire the
+  `otp_verified` fallback when that counter reads zero across a real stretch of
+  days, or accept the cost of setting `APP_MIN_VERSION` deliberately. Do not
+  retire it on "1.5.0 has been out a while".
+  Shipped alongside: the facility photo viewer on both repos — website #106/#107
+  (live), app #29 (on `main`, **not** in the 1.5.0 build, so it rides the next
+  one). No `/api/*` change in either.
+  **One process lesson, written up in WORKLOG and worth more than the feature:**
+  `git log origin/main..HEAD` cannot tell you whether work has landed in a repo
+  that squash-merges — the squashed commit has a different SHA, so the branch
+  commit reads as unmerged forever. This session trusted it, reported an
+  already-live feature as unmerged, and opened a redundant PR that merged as an
+  empty commit. Ask `gh pr list --state merged --head <branch>` instead, and
+  never sweep with `--state open` alone.
+- **Previously:** 2026-10-02 — **both repos shipped, and the app
   registration bug was never the backend.** Website PR #104 merged
   (`720e87d`, live on Vercel); app PR #28 merged (`9d733bf`).
   **Website:** `ScrollManager` in `src/Router/Routing.js` — scroll to top on a
@@ -2472,7 +2498,7 @@ the raw header is deliberately not returned.
 
 ---
 
-### 17. `otp_verified` is a bearer flag, and the real fix is breaking 🟢 — nonce SHIPPED; adoption metric written (PR #100, unmerged); app release still the blocker — 2026-09-17
+### 17. `otp_verified` is a bearer flag, and the real fix is breaking 🟢 — nonce SHIPPED; adoption metric merged (PR #100); app 1.5.0 live 2026-10-02, so the measuring window is now OPEN — retire only on a zero reading
 
 > ✅ **Corrected 2026-09-17: this item's own text was stale and was under-selling
 > how done it is.** It still read "the real fix is breaking … not a quiet
@@ -2976,21 +3002,38 @@ were left alone (nothing force-pushed, nothing deleted).
 
 ## Next
 
-- **`NUM_PROXIES` is 2 on Railway; it should be 1 — every per-IP limit is
-  currently bypassable with a header.** New 2026-10-02, found by reading the
-  public `/health/` probe, which reports
-  `{"proxy": {"num_proxies": 2, "chain_length": 2, ...}}`. `settings.py:239`
-  documents the value and warns in both directions: too HIGH "reads further
-  left into attacker-supplied entries, re-opening this." With 2 proxies
-  declared against a 2-hop chain, DRF's `get_ident` takes the LEFTMOST entry
-  — the one the client itself can send — so the OTP per-IP daily ceiling
-  (`_reserve_otp_send_for_ip`), `OTP_IP_RATE` and every anon throttle key on
-  a value the caller chooses. **Not the cause of any current bug** (the caps
-  are 2000/day and 20/min, far above today's traffic) — it's a security
-  control that silently isn't one. **Vishnu's to change:** `NUM_PROXIES` is a
-  Railway variable and is NOT in CLAUDE.md's feature-flag carve-out table, so
-  a session may not set it. One variable, `2` → `1`, no deploy needed.
-  The per-NUMBER caps were never affected.
+- ~~**`NUM_PROXIES` is 2 on Railway; it should be 1**~~ ❌ **WITHDRAWN
+  2026-10-02 — the claim was wrong, and acting on it would have re-broken a
+  security control.** Kept rather than deleted because the reasoning error is
+  worth not repeating.
+  **What it claimed:** prod `/health/` reports `num_proxies: 2` while
+  `settings.py` documents 1 as correct, so `get_ident` reads a client-supplied
+  entry and every per-IP cap is bypassable with a header. It asked Vishnu to
+  set `NUM_PROXIES` back to `1`.
+  **Why it is wrong.** It reasoned from the **code comment**, not from the
+  probe the comment itself defers to. `NUM_PROXIES=1` is the state ROADMAP
+  item 16 recorded as **broken** on 2026-09-09: three reloads from one stable
+  caller returned three *different* idents in a Singapore hosting ASN —
+  Railway's own rotating edge — which is what keyed every per-IP throttle to
+  the wrong value. `2` is what fixed it, verified then and re-verified now:
+  three consecutive `/health/` reads return `resolved_ident` **identical** and
+  equal to the caller's real address, which is the success condition in
+  `_proxy_probe`'s docstring (`backend/tokenwalla/urls.py:41`).
+  **And the forgeability claim is directly testable, so it was tested:**
+  the same request with `X-Forwarded-For: 1.2.3.4` attached returned
+  `chain_length: 2` and the caller's own `resolved_ident`, unchanged. Railway
+  replaces a client-supplied XFF rather than appending to it, so the leftmost
+  entry is not attacker-controlled here and the caps are not bypassable.
+  Setting `NUM_PROXIES=1` would have restored the 2026-09-09 failure.
+  **The real defect is a stale comment, and that is the thing to fix:**
+  `settings.py` still says "1 is correct for Railway fronting the app
+  directly (the current deployment)" — written before the topology was
+  measured, and the only reason a later session read a healthy deployment as
+  a live vulnerability. Item 16 warned about exactly this ("`num_proxies: 2`
+  echoed back only proves the variable took… `resolved_ident` is the only
+  thing that settles it"). **Never conclude a proxy-depth bug from the
+  comment or from the echoed number — run the three-read probe, and add the
+  forged header.**
 - **Three docs-wrap PRs are unmerged and ROADMAP on `main` is ~2 weeks
   stale.** New 2026-10-02. #83 and #85 (2026-09-10) and #103 (2026-09-18,
   now also carrying the 2026-10-02 wrap) all edit the top of ROADMAP, so they

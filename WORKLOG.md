@@ -3,11 +3,24 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** `chore/ci-gating-gap` (`tokenwalla`, PR #103, still open), now
-  also carrying the 2026-10-02 wrap and merged up to `origin/main`.
-- **Latest commit:** website `720e87d` on `main` (PR #104, merged and live on
-  Vercel); app `9d733bf` on `main` (PR #28, merged).
-- **Last updated:** 2026-10-02 — **two user-reported bugs fixed across both
+- **Branch:** website `main` tip `cce18d5` (PR #107 — an empty squash on top of
+  #106; see 2026-10-02 below), **deployed and serving**. App `main` tip
+  `18fe4f4` (PR #29, the photo viewer) — **ahead of the store**, which is on
+  1.5.0 / versionCode 41 as of 2026-10-02. PR #100 merged 2026-09-17.
+  **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `cce18d5`, app `18fe4f4`, both on
+  `main`. Still open and waiting on Vishnu: #103 (`main` has no branch
+  protection), #105, #102. #85 and #83 are 2026-09-10 docs-wraps, now
+  CONFLICTING — close them rather than rebase.
+- **Last updated:** 2026-10-02 — **app 1.5.0 is live on the Play Store and
+  `APP_LATEST_VERSION=1.5.0` is set and verified against
+  `GET /api/app-version/`**, which closes the 2026-09-17 release sequence.
+  Item 17 is now unblocked but **not closeable**: the `otp_token_missing:<date>`
+  window starts today, and the fallback can only be retired once it reads zero
+  across a real stretch of days. The photo viewer shipped on both repos. Two
+  process errors are written up below — a squash-merged PR looks unmerged to
+  `origin/main..HEAD` forever, which is how a redundant PR got opened.
+- **Previously:** 2026-10-02 — **two user-reported bugs fixed across both
   repos; the app one was never a backend fault.**
 
   | Change | Repo | What it fixes | Proof |
@@ -41,10 +54,7 @@ Newest entry on top. Update the **Status** columns as things land.
 - **Previously:** this second half of 2026-09-18's session worked in the
   **other** repo, `~/Desktop/app/Tokenwalla` (`main`, clean, no commits made
   there that day).
-- **Latest commit:** unchanged from below (`1ebccc8`/`a626809` on
-  `chore/ci-gating-gap`, unmerged) — today's second session made no new
-  commits in either repo; the app repo was already sitting at `1.5.0`.
-- **Last updated:** 2026-09-18 (second session) — **built v1.5.0 for
+- **Previously:** 2026-09-18 (second session) — **built v1.5.0 for
   Android (versionCode 43); did not submit it.** `eas build --profile
   production --platform android --non-interactive` from the app repo, on
   Vishnu's explicit go-ahead. Clean build, no errors. Artifact:
@@ -61,18 +71,7 @@ Newest entry on top. Update the **Status** columns as things land.
   bumping it to `1.5.0` once this is live on Play is Vishnu's action
   directly, not a session's, unless that table gets a deliberate row added
   first. Full detail in ROADMAP's top entry for today.
-- **Branch:** `chore/ci-gating-gap`, pushed, **open as PR #103** — no
-  application code changes, this fix is entirely a GitHub repo setting; the
-  PR carries the ROADMAP/WORKLOG write-up. **Two other PRs already sit open,
-  untouched by this session:** `#100` (item 17's `otp_token` adoption metric,
-  CI green, unmerged) and `#102` (`feat/patient-receipt-view` — wires the GST
-  receipt endpoint into My Bookings, 67 frontend tests, verified live,
-  unmerged). **#102's session ended without running `/wrap`, so this is the
-  first WORKLOG entry to record it exists** — nothing wrong with the work
-  itself, just flagging the gap so it isn't mistaken for something this
-  session did. **All three PRs are green and waiting on a merge, nothing
-  else.**
-- **Last updated:** 2026-09-18 — **`main` had no branch protection at all;
+- **Previously:** 2026-09-18 — **`main` had no branch protection at all;
   fixed.** Picked up the "CI does not always run on a PR" note from the top
   of ROADMAP's Next and root-caused it properly instead of re-guessing. PR
   #96's first commit has **zero** workflow runs against it, ever — confirmed
@@ -102,22 +101,7 @@ Newest entry on top. Update the **Status** columns as things land.
   gate holds and unblocks correctly, including for the admin. Docs +
   repo-settings only, zero app code touched. **Not done this session:**
   merging #100, #102 or #103 — that's Vishnu's, as always.
-- **Latest commit:** `1ebccc8` (docs, `chore/ci-gating-gap`, PR #103 —
-  **not merged**). `main` itself is still at `9e455f4`, unchanged by this
-  session; the branch-protection change is a live GitHub setting, not a
-  commit, so it took effect immediately without waiting on any merge.
-- **Previously:** 2026-09-17 (second session) tip `9e455f4` (PR #99, this
-  morning's wrap). **PR #100 open, not merged** — item 17's otp_token adoption metric
-  (`feat/otp-token-adoption-metric`, `9a896c8`), CI green (`Backend tests` +
-  `Website tests & build`, both real runs — checked, not assumed). App `main`
-  unchanged at `7a2e66d`, **still unbuilt since v1.4.0 / versionCode 40 on
-  2026-08-29** — that build is still tomorrow's first move, untouched by this
-  session. **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `9e455f4` on `main`, all merged
-  and deployed as of this morning's wrap. This session's own work is pushed
-  and CI-green on `feat/otp-token-adoption-metric` but **not merged** —
-  that's Vishnu's, same as everything else waiting on him right now.
-- **Last updated:** 2026-09-17 (**second session**) — **item 17's real next
+- **Previously:** 2026-09-17 (**second session**) — **item 17's real next
   step is written, not just described: `check_otp_proof()` now measures its
   own fallback instead of leaving retirement to a guess.** All 6 consumers
   (patient + hospital register/reset/mobile-change) already route through
@@ -205,6 +189,76 @@ Newest entry on top. Update the **Status** columns as things land.
 - After you commit, bump the two lines above: `Latest commit` = `git rev-parse --short HEAD`, `Last updated` = `date +%Y-%m-%d`.
 - Save the log with your work: `git add WORKLOG.md && git commit -m "docs: update worklog"` (then `git push`).
 - Keep entries short — one line per change, link the commit hash so it's traceable.
+
+---
+
+## 2026-10-02 — App 1.5.0 live on the Play Store, `APP_LATEST_VERSION` retargeted, the photo viewer shipped on both
+
+**Production config change.** `APP_LATEST_VERSION=1.5.0` on the Railway
+`tokenwalla-backend` project, **set by Vishnu in the dashboard at ~09:40 IST**,
+not by the session — `APP_LATEST_VERSION` is not in CLAUDE.md's carve-out table
+(only `PASS_ENABLED` is), so a session may read it but never write it. This
+completes the 2026-09-17 release sequence: build 1.5.0 → submit → confirm live
+on Play → retarget the variable.
+
+**Verified live, and this one can be** — unlike `PASS_ENABLED`:
+
+```
+GET /api/app-version/   →  {"min_version": "", "latest_version": "1.5.0", ...}
+GET /health/            →  status ok, commit cce18d56, cache redis ok, num_proxies 2
+```
+
+`/api/app-version/` is public and read-only by design (`urls.py:95`), so a
+config change to it ends in a one-line curl rather than in a human opening a
+checkout screen. Worth remembering next time one of these flags is flipped:
+the pass flag needed Vishnu's eyes, this one did not.
+
+`min_version` is still `""` — **the hard block stays off.** 1.4.0 users now get
+a *dismissible* nag toward 1.5.0, which is the intent; nobody is locked out.
+
+**Direction:** this one costs nothing and moves no money. It turns a nag that
+pointed at the version people already had back into a nag that points forward.
+
+### The photo viewer, both repos
+
+| Repo | PR | State |
+|---|---|---|
+| website | #106, then #107 | both MERGED — **live on the site** |
+| app | #29 | MERGED to `main` (`18fe4f4`) — **not in the 1.5.0 store build**, rides the next one |
+
+Website 69 frontend tests / 15 suites (was 63), 6 new; app 190 / 18 suites, 5
+new on `photoIndexAt`. No `/api/*` change in either, no migration, no backend
+diff — so no contract risk to installed apps.
+
+### Two things this session got wrong, and the reason is reusable
+
+**1. The website lightbox was already merged before the session started.** PR
+**#106** squashed it into `main` at 2026-10-01 20:23 UTC. The session reported it
+as unmerged, opened a redundant **#107** for the same branch, and #107 merged as
+an **empty commit** (`cce18d5`) on top of it. Harmless — checked rather than
+assumed: deployed `main` has exactly one `PhotoViewer`, 277 lines, byte-identical
+to what was reviewed, no duplicated JSX or CSS. The cost was one empty commit in
+`main`'s history and one wasted CI run.
+
+**2. The check that caused it.** `git log --oneline origin/main..HEAD` lists
+commits whose **SHA** is not in `main`. This repo squash-merges every PR, so the
+squashed commit is a *different* SHA and the original branch commit looks
+unmerged **forever**:
+
+```
+$ git log --oneline origin/main..feat/photo-lightbox
+4722893 feat(web): tap a facility photo ...      # already live via #106
+```
+
+`origin/main..HEAD` answers "is this SHA in main", which under squash-merge is
+never the same question as "has this work landed". Ask the one you meant:
+
+```bash
+gh pr list --state merged --head "$(git branch --show-current)"
+```
+
+The session's start-of-day sweep also used `gh pr list --state open`, which
+cannot see a PR merged overnight. **Check merged-today too, not just open.**
 
 ---
 
