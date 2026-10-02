@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import { authCSS } from '../componets/authStyles';
 import useAuthKeyboard from '../componets/useAuthKeyboard';
 
@@ -25,7 +26,13 @@ export default function Hlogin() {
   const [showPass,   setShowPass]   = useState(false);
   const [error,      setError]      = useState('');
 
-  const handleChange = e => setDetails(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  // Mobile normalises through the shared helper; maxLength is deliberately
+  // absent because it clips a paste before this runs (see services/phone.js),
+  // which makes this filter the length cap too.
+  const handleChange = e => setDetails(prev => ({
+    ...prev,
+    [e.target.name]: e.target.name === 'mobile' ? tenDigitMobile(e.target.value) : e.target.value,
+  }));
 
   const requestOTP = async () => {
     if (!details.mobile) { setError('Enter mobile number first'); return; }
@@ -151,7 +158,6 @@ export default function Hlogin() {
                   placeholder="Registered mobile number"
                   value={details.mobile}
                   onChange={handleChange}
-                  maxLength={10}
                 />
               </div>
             </div>

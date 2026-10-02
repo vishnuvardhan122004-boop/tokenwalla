@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import API, { logoutUser } from "../services/api";
+import { tenDigitMobile } from "../services/phone";
 import LocationSearch from "../componets/LocationSearch";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
@@ -564,9 +565,9 @@ const Hprofile = () => {
 
               <label htmlFor="hp-10-digit-mobile" className="form-label fw-semibold small">Mobile Number</label>
               <input id="hp-10-digit-mobile"
-                className="form-control mb-2" type="tel" maxLength={10}
+                className="form-control mb-2" type="tel"
                 value={form.mobile}
-                onChange={e => { setField("mobile", e.target.value.replace(/\D/g, "").slice(0, 10)); setOtpSent(false); setOtpVerified(false); }}
+                onChange={e => { setField("mobile", tenDigitMobile(e.target.value)); setOtpSent(false); setOtpVerified(false); }}
                 placeholder="10-digit mobile"
               />
 
@@ -580,7 +581,7 @@ const Hprofile = () => {
                   ) : (
                     <>
                       <div className="d-flex gap-2 mb-2">
-                        <input className="form-control" type="tel" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="Enter OTP" />
+                        <input className="form-control" type="tel" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter OTP" />
                         <button className="btn btn-primary" onClick={verifyOtp} disabled={otpLoading}>
                           {otpLoading ? <span className="spinner-border spinner-border-sm" /> : "Verify"}
                         </button>
@@ -594,7 +595,7 @@ const Hprofile = () => {
 
               <label htmlFor="hp-08812-234567" className="form-label fw-semibold small"><i className="bi bi-telephone me-1" />Landline (optional)</label>
               <input id="hp-08812-234567"
-                className="form-control mb-1" type="tel" maxLength={15}
+                className="form-control mb-1" type="tel"
                 value={form.landline}
                 onChange={e => setField("landline", e.target.value.replace(/[^\d\-\s]/g, "").slice(0, 15))}
                 placeholder="08812-234567"

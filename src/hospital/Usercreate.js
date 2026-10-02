@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import { authCSS } from '../componets/authStyles';
 import useAuthKeyboard from '../componets/useAuthKeyboard';
 import LocationSearch from '../componets/LocationSearch';
@@ -59,7 +60,9 @@ const Husercreate = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    const v = name === 'mobile' ? value.replace(/\D/g, '').slice(0, 10) : value;
+    // maxLength is deliberately absent from the mobile box: it clips a paste
+    // before this runs (see services/phone.js), so this is the length cap too.
+    const v = name === 'mobile' ? tenDigitMobile(value) : value;
     setHospital(prev => ({ ...prev, [name]: v }));
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
     // Editing the mobile invalidates a prior verification.
@@ -420,7 +423,7 @@ const Husercreate = () => {
                   <span className="auth-input-icon">📱</span>
                   <input id="hsignup-mobile"
                     className={`auth-input ${errors.mobile ? 'has-error' : ''}`}
-                    name="mobile" placeholder="10-digit mobile" maxLength={10} inputMode="numeric"
+                    name="mobile" placeholder="10-digit mobile" inputMode="numeric"
                     value={hospital.mobile} onChange={handleChange} disabled={otpVerified}
                   />
                 </div>
@@ -443,7 +446,7 @@ const Husercreate = () => {
                     <span className="auth-input-icon">🔢</span>
                     <input
                       className="auth-input"
-                      placeholder="6-digit code" maxLength={6} inputMode="numeric"
+                      placeholder="6-digit code" inputMode="numeric"
                       value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     />
                   </div>

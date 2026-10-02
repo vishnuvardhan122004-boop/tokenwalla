@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
 import SEO from './SEO';
@@ -22,7 +23,11 @@ export default function Profilecreate() {
 
   const changeUser = (e) => {
     const { name, value } = e.target;
-    setUser(prev => ({ ...prev, [name]: value.trimStart() }));
+    // Mobile normalises through the shared helper; maxLength is deliberately
+    // absent because it clips a paste before this runs (see services/phone.js),
+    // which makes this filter the length cap too.
+    const v = name === 'mobile' ? tenDigitMobile(value) : value.trimStart();
+    setUser(prev => ({ ...prev, [name]: v }));
     setErrors(prev => ({ ...prev, [name]: '' }));
   };
 
@@ -198,7 +203,7 @@ export default function Profilecreate() {
                   <input id="signup-mobile"
                     className={`auth-input ${errors.mobile ? 'has-error' : ''}`}
                     type="text" name="mobile" placeholder="10-digit mobile"
-                    value={user.mobile} onChange={changeUser} maxLength={10}
+                    value={user.mobile} onChange={changeUser}
                     disabled={otpVerified}
                   />
                 </div>
@@ -218,7 +223,7 @@ export default function Profilecreate() {
                   <span className="auth-input-icon"><i className="bi bi-123 me-1" /></span>
                   <input
                     className="auth-input" type="text" placeholder="6-digit OTP"
-                    value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} maxLength={6}
+                    value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   />
                 </div>
                 <button
