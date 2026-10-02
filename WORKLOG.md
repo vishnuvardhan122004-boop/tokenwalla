@@ -3,16 +3,66 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip `cce18d5` (PR #107 — an empty squash on top of
-  #106; see 2026-10-02 below), **deployed and serving**. App `main` tip
-  `18fe4f4` (PR #29, the photo viewer) — **ahead of the store**, which is on
-  1.5.0 / versionCode 41 as of 2026-10-02. PR #100 merged 2026-09-17.
-  **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `cce18d5`, app `18fe4f4`, both on
-  `main`. Still open and waiting on Vishnu: #103 (`main` has no branch
-  protection), #105, #102. #85 and #83 are 2026-09-10 docs-wraps, now
-  CONFLICTING — close them rather than rebase.
-- **Last updated:** 2026-10-02 — **app 1.5.0 is live on the Play Store and
+- **Branch:** website `main` tip `f58e5c7` (PR #113, the template-header
+  reconcile) with **#112 (`40635f8`) below it**, **deployed and serving**. App `main` tip `18fe4f4` (PR #29, the
+  photo viewer) — **ahead of the store**, which is on 1.5.0 / versionCode 41 as
+  of 2026-10-02. **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `f58e5c7`, app `18fe4f4`, both on
+  `main`. **#112 merged 2026-10-02 06:43Z as `40635f8` and is live.** Still open
+  and waiting on Vishnu: **tokenwalla.app#30** (the app half of #112), #105,
+  #102. #85 and #83 are 2026-09-10
+  docs-wraps, now CONFLICTING — close them rather than rebase.
+- **Last updated:** 2026-10-02 (**feature session**) — **doctors now get a
+  WhatsApp when a patient books them, and the running-late control goes to 1
+  hour.** **#112 merged as `40635f8` and is live**; app #30 still open. No
+  config was needed — the template setting has a default and Railway ran
+  `doctors/0016` + `notifications/0013` itself.
+
+  **Post-deploy probe, not assumed:** `GET /api/doctors/` → 200 with 22 rows
+  (so the migration applied — a missing column would 500), `whatsapp_number`
+  absent for an anonymous caller, `mobile` still present. The owner-gate holds
+  in production and the strip is targeted.
+
+  | Change | Repo | What it does | Proof |
+  |---|---|---|---|
+  | `Doctor.whatsapp_number` + `send_doctor_new_booking` | backend | doctor is WhatsApped on every new booking; blank field = off | 17 new tests |
+  | `to_representation` strip | backend | the number never reaches the public doctor list/detail; fails closed with no request | 6 tests (anon, patient, other hospital, owner, admin, list) |
+  | `escalated=True` on a growing delay | backend | 30 → 60 reaches patients instead of being eaten by the 15-min guard | 6 tests |
+  | `DELAY_PRESETS` → `[…,45,60]`, `delayLabel` | web + app | 1h button; endpoint already accepted it, so no API change | 1 web test, browser |
+  | `tenDigitMobile` on both phone inputs | web + app | a pasted `"+91 98765 43210"` saves as `9876543210`, not `"91 98765 4"` | 1 web test, 6 app tests, browser |
+  | `WHATSAPP_TEMPLATES.md` §16 fix + §17 | backend | §16 claimed unsubmitted; §17 documents the template reuse and its exit | — |
+
+  **No new Meta template, deliberately.** The doctor alert reuses the approved
+  `hospital_new_booking` body — legitimate only because all seven params mean
+  the same thing to a doctor. §17 records the two costs (the body's closing line
+  points at an app a doctor has no login for; `{{3}}` is the patient's mobile)
+  and carries a doctor-worded replacement that is **one env var** away, since
+  the params are identical.
+
+  **The two bugs nobody reported.** The 1-hour button would have shipped silent
+  — the delay sender suppresses a second text inside 15 minutes, so 30 → 60
+  would have left every patient believing 30. And `replace(/\D/, "")` with no
+  `g` flag kept only the FIRST non-digit. **Adding the `g` alone would have been
+  worse**: `"+91 98765 43210"` then lands as `"9198765432"`, ten digits starting
+  with 9, which `MOBILE_RE` accepts — a wrong number saving clean, in the one
+  phone field that never logs in and so never errors.
+
+  **Process lesson: jsdom cannot show you a paste.** 74 passing web tests did
+  not find it. Opening the form in a browser found it in two minutes. A test
+  that simulates an interaction is not the interaction.
+
+  **Two things moved under this session while it was wrapping**, and both are
+  the same lesson: `git fetch` before writing anything down. The spun-out
+  template-headers session merged as #113 (§11–§15, leaving §16 to #112) — so
+  `origin/main` was merged in and both suites re-run (600 / 74) rather than
+  assuming adjacent edits were safe. And **#112 itself was merged by Vishnu
+  mid-wrap**, which is why the wrap commit pushed after it is orphaned on the
+  feature branch and arrives as its own docs PR. The tell was `gh pr view`
+  reporting `mergeable: UNKNOWN` with a stale `headRefOid` — which reads like
+  API lag and is not; `state: MERGED` is the field that settles it.
+  Baselines in `/ship` (574/61) and `CLAUDE.md` (495/47) were stale *before*
+  this branch; now 600 / 74.
+- **Previously:** 2026-10-02 — **app 1.5.0 is live on the Play Store and
   `APP_LATEST_VERSION=1.5.0` is set and verified against
   `GET /api/app-version/`**, which closes the 2026-09-17 release sequence.
   Item 17 is now unblocked but **not closeable**: the `otp_token_missing:<date>`
