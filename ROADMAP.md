@@ -9,9 +9,9 @@ the things that can lose money or break a live booking come first.
 
 - **Last updated:** 2026-10-02 (**feature session**) — **doctors now get
   WhatsApped when a patient books them, and the running-late control goes to
-  1 hour.** **#112 is MERGED (`40635f8`) and live**; the app half,
-  [tokenwalla.app#30](https://github.com/vishnuvardhan122004-boop/tokenwalla.app/pull/30),
-  is still open. Full detail in **item 25**.
+  1 hour.** **Both halves are MERGED**: website+backend #112 (`40635f8`, live on
+  Railway + Vercel) and app #30 (`f72c474`, on `main` — **not in a build**, so
+  it rides the next EAS release). Full detail in **item 25**.
   **Verified against the live deployment, not assumed:** `GET /api/doctors/`
   returns 200 with 22 rows, so migration `doctors/0016` ran (a missing column
   would 500), and `whatsapp_number` is **absent** for an anonymous caller while
@@ -3144,7 +3144,7 @@ rendered at the tested viewport width — worth checking at desktop width),
 the hospital Scans/Services-management screens beyond Add Doctor, Terms/
 Privacy/Refund Policy static pages, Contact/support screens end to end.
 
-### 25. Doctors get WhatsApped when a patient books them 🟢 — website+backend MERGED and live 2026-10-02; app PR still open
+### 25. Doctors get WhatsApped when a patient books them 🟢 — both repos MERGED 2026-10-02; web live, app awaiting a build
 
 **Vishnu's ask, one slice, two PRs:** a `Doctor.whatsapp_number` field on the
 doctor add/edit form, and a 1-hour option on the running-late control.
@@ -3152,7 +3152,13 @@ doctor add/edit form, and a 1-hour option on the running-late control.
 | | PR | State | What it holds |
 |---|---|---|---|
 | website + backend | [#112](https://github.com/vishnuvardhan122004-boop/tokenwalla/pull/112) | ✅ **merged `40635f8`, live** | the column, the sender, the owner-gate, both UI changes, the paste fix |
-| app | [tokenwalla.app#30](https://github.com/vishnuvardhan122004-boop/tokenwalla.app/pull/30) | 🟡 open | the same two UI changes, `utils/phone.ts` |
+| app | [tokenwalla.app#30](https://github.com/vishnuvardhan122004-boop/tokenwalla.app/pull/30) | ✅ **merged `f72c474`** — on `main`, **not in a build** | the same two UI changes, `utils/phone.ts` |
+
+**The asymmetry CLAUDE.md warns about is live right now:** the website shipped
+the moment #112 merged, the app's copy sits on `main` until someone builds and
+the store approves. A hospital using the app will not see the WhatsApp field
+until then — but the backend already honours any number the *website* saves, so
+the feature works today for anyone using the web dashboard.
 
 **Nothing needed configuring.** `WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING` defaults
 to the approved `hospital_new_booking`, and Railway ran both migrations
@@ -3216,10 +3222,11 @@ route through `tenDigitMobile`, which drops a leading country code at exactly
 12 digits. **The lesson: jsdom cannot show you a paste. The browser check was
 the only thing that found this, and it took two minutes.**
 
-**Still unverified:** the app's form has never been seen on a handset — jest
-there covers pure `utils/` logic and the screen has no component harness, so it
-has tsc + lint behind it and nothing else. Worth a look before #30 rides a
-release.
+**Still unverified, and now merged anyway:** the app's form has never been seen
+on a handset — jest there covers pure `utils/` logic and the screen has no
+component harness, so it has tsc + lint and `utils/phone.ts`'s 6 tests behind it
+and nothing else. It is on `main` but **not in a build**, so there is still time:
+check it in the simulator before the next EAS release rather than after.
 
 **Out of scope on purpose:** four sibling inputs still carry the non-global
 filter — `src/ADMIN/Admin.js:372,477` and `src/componets/ForgotPassword.js:252,277`.

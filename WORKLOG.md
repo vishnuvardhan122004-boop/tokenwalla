@@ -4,18 +4,21 @@ A running record of changes so we can cross-check what's done and what's pending
 Newest entry on top. Update the **Status** columns as things land.
 
 - **Branch:** website `main` tip `f58e5c7` (PR #113, the template-header
-  reconcile) with **#112 (`40635f8`) below it**, **deployed and serving**. App `main` tip `18fe4f4` (PR #29, the
-  photo viewer) — **ahead of the store**, which is on 1.5.0 / versionCode 41 as
-  of 2026-10-02. **Do NOT delete** `develop`, which deploys to staging.
+  reconcile) with **#112 (`40635f8`) below it**, **deployed and serving**. App
+  `main` tip **`f72c474`** (PR #30, the doctor WhatsApp field) over `18fe4f4`
+  (#29, the photo viewer) — **both ahead of the store**, which is on 1.5.0 /
+  versionCode 41 as of 2026-10-02. **Do NOT delete** `develop`, which deploys
+  to staging.
 - **Latest commit at last update:** website `f58e5c7`, app `18fe4f4`, both on
-  `main`. **#112 merged 2026-10-02 06:43Z as `40635f8` and is live.** Still open
-  and waiting on Vishnu: **tokenwalla.app#30** (the app half of #112), #105,
-  #102. #85 and #83 are 2026-09-10
+  `main`. **Both halves merged 2026-10-02: #112 (`40635f8`, live) and
+  tokenwalla.app#30 (`f72c474`, on `main`, not yet in a build).** Still open and
+  waiting on Vishnu: #105, #102. #85 and #83 are 2026-09-10
   docs-wraps, now CONFLICTING — close them rather than rebase.
 - **Last updated:** 2026-10-02 (**feature session**) — **doctors now get a
   WhatsApp when a patient books them, and the running-late control goes to 1
-  hour.** **#112 merged as `40635f8` and is live**; app #30 still open. No
-  config was needed — the template setting has a default and Railway ran
+  hour.** **Both halves merged** — #112 (`40635f8`) is live on Railway + Vercel,
+  app #30 (`f72c474`) is on `main` and rides the next EAS build. No config was
+  needed — the template setting has a default and Railway ran
   `doctors/0016` + `notifications/0013` itself.
 
   **Post-deploy probe, not assumed:** `GET /api/doctors/` → 200 with 22 rows
