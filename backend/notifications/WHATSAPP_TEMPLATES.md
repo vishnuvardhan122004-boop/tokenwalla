@@ -676,7 +676,7 @@ It expires on {{3}} — the service fee is already paid, so book before then to 
 
 ---
 
-## 16. `doctor_running_late`  ⏳ SUBMIT THIS (added 2026-09-07, not yet submitted)
+## 16. `doctor_running_late`  ✅ approved & delivering (confirmed on a real phone 2026-09-09)
 
 Sent when hospital staff mark a doctor delayed via `POST
 /api/doctors/<id>/set-delay/`, to every patient with a **today, CONFIRMED**
@@ -725,6 +725,50 @@ Your appointment is now expected around {{4}}. Thank you for your patience.
 > `event_type='doctor_delay'`.
 
 > Gated on the patient's `whatsapp_opt_in`, same as every other sender here.
+
+---
+
+## 17. The doctor's own new-booking alert — **no new template**
+
+Sent to **`Doctor.whatsapp_number`** (the doctor's own handset, not the clinic's
+public `mobile`) when a patient's booking is paid and confirmed. Sender:
+`notifications.whatsapp.send_doctor_new_booking(booking)`. Opt-in is the
+presence of the number — blank is the off switch, and there is no second
+boolean.
+
+**It reuses the approved `hospital_new_booking` body from §2 verbatim**, via
+`WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING` (default `hospital_new_booking`). Nothing
+to submit, so this shipped delivering instead of joining the review queue.
+
+That is legitimate here and nowhere else in this file: all seven params carry
+the **same meaning** for a doctor as for the hospital team, so the rendered
+sentence is true as written. The hazard the rest of this document warns about
+(see §12) is reusing an approved body whose params would be *meaningless* —
+which is a different thing from reusing one whose params are identical.
+
+**Two known costs, both accepted deliberately:**
+
+1. The body closes with *"Open the TokenWalla hospital app to view the queue."*
+   A doctor has no login for it. Harmless, but wrong.
+2. `{{3}}` is the **patient's mobile number**, and a 7-variable approved body
+   cannot drop a variable. The hospital's own number already receives this exact
+   content, and the recipient is the treating clinician, so this is a widening
+   of who sees it rather than a new disclosure.
+
+**To fix both, submit a doctor-worded body and point the setting at it** — the
+param list is unchanged, so that is one line in `settings.py` (or one Railway
+env var) and no code change. Suggested body, Utility / English / no
+header-footer-buttons, same seven variables in the same order:
+
+```
+New appointment at {{1}}.
+
+{{2}} (mobile {{3}}) has booked with {{4}} on {{5}} at {{6}}. Booking reference {{7}}.
+```
+
+Logged as `event_type='doctor_new_booking'`. Not gated on the patient's
+`whatsapp_opt_in` — that flag governs messages to the patient; this is the
+provider's operational alert, exactly like §2.
 
 ---
 

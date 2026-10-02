@@ -171,7 +171,7 @@ class SetDelayRecipientFilteringTests(TestCase):
             r = self.client.post(self.url(), {'delay_minutes': 15}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.data['notified_count'], 2)
-        dispatch.assert_called_once_with(self.doctor.id, 15)
+        dispatch.assert_called_once_with(self.doctor.id, 15, escalated=True)
 
     def test_clearing_to_zero_never_dispatches(self):
         self._booking()
@@ -187,6 +187,52 @@ class SetDelayRecipientFilteringTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.data['notified_count'], 0)
         dispatch.assert_not_called()
+
+    # ── Escalation flag ───────────────────────────────────────────────────────
+    # The WhatsApp sender suppresses a second alert inside 15 minutes. That is
+    # right for a repeated click and wrong for 30 -> 60, which is the case the
+    # 1-hour preset makes likely: every patient would be left believing 30.
+
+    def test_a_growing_delay_is_flagged_as_escalated(self):
+        self._booking()
+        self.doctor.running_delay_minutes = 30
+        self.doctor.save(update_fields=['running_delay_minutes'])
+
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(self.url(), {'delay_minutes': 60}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        dispatch.assert_called_once_with(self.doctor.id, 60, escalated=True)
+
+    def test_the_same_delay_again_is_not_escalated(self):
+        self._booking()
+        self.doctor.running_delay_minutes = 30
+        self.doctor.save(update_fields=['running_delay_minutes'])
+
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(self.url(), {'delay_minutes': 30}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        dispatch.assert_called_once_with(self.doctor.id, 30, escalated=False)
+
+    def test_a_shrinking_delay_is_not_escalated(self):
+        self._booking()
+        self.doctor.running_delay_minutes = 60
+        self.doctor.save(update_fields=['running_delay_minutes'])
+
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(self.url(), {'delay_minutes': 15}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        dispatch.assert_called_once_with(self.doctor.id, 15, escalated=False)
+
+    def test_an_hour_is_accepted_by_the_endpoint(self):
+        """The UI ceiling was 30 minutes; the endpoint has always allowed 45/60,
+        so the preset buttons need no backend change. Pin it so a future tidy-up
+        of DELAY_MINUTES_CHOICES cannot silently break the 1-hour button."""
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications'):
+            for minutes in (45, 60):
+                r = self.client.post(self.url(), {'delay_minutes': minutes}, format='json')
+                self.assertEqual(r.status_code, 200, r.content)
+                self.doctor.refresh_from_db()
+                self.assertEqual(self.doctor.running_delay_minutes, minutes)
 
 
 class RunDailyPayoutsResetsDelayTests(TestCase):

@@ -235,6 +235,58 @@ def send_hospital_new_booking(booking):
     )
 
 
+def send_doctor_new_booking(booking):
+    """Ping the DOCTOR's own WhatsApp that a patient has booked them.
+
+    Opt-in by presence: no-ops unless the hospital put a number in
+    `Doctor.whatsapp_number`. A blank field is the off switch — see the model.
+
+    Reuses the already-approved `hospital_new_booking` template rather than
+    waiting on a new Meta submission. This is safe here and ONLY here because
+    all seven params carry the same meaning for a doctor as for the hospital
+    team — the hazard the rest of this module warns about (see
+    send_centre_payout_paid) is reusing an approved body whose params would be
+    *meaningless*, not one whose params are identical. The cost is the body's
+    closing line, which tells the reader to open the hospital app; a doctor has
+    no login for it. Swap `WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING` to a
+    doctor-worded template once one is approved — the params are unchanged, so
+    that is a settings change, not a code change.
+
+    Not gated on the patient's `whatsapp_opt_in`: that flag governs messages to
+    the patient, and this is the provider's own operational alert — the same
+    reasoning as send_hospital_new_booking, which already sends this exact
+    content (patient name and mobile included) to the hospital's number.
+    """
+    from .models import WhatsAppLog
+
+    doctor = booking.doctor
+    # A scan booking has no doctor, and there is nothing to send to when the
+    # hospital never filled the field in.
+    if booking.is_scan or not doctor or not doctor.whatsapp_number:
+        return
+
+    result = send_template(
+        to_mobile=doctor.whatsapp_number,
+        template_name=settings.WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING,
+        params=[
+            booking.hospital.name,
+            booking.patient_display_name,
+            booking.patient_display_mobile,
+            booking.provider_name,
+            str(booking.date),
+            booking.slot,
+            booking.token,
+        ],
+    )
+    WhatsAppLog.objects.create(
+        booking=booking,
+        event_type='doctor_new_booking',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )
+
+
 def send_appointment_reminder(booking):
     from .models import WhatsAppLog
 
@@ -708,17 +760,27 @@ def send_pass_expiring(appointment_pass):
     )
 
 
-def send_doctor_delay_alert(booking, delay_minutes, updated_time):
+def send_doctor_delay_alert(booking, delay_minutes, updated_time, escalated=False):
     """Tell the patient their doctor is running late and give the new time.
 
     Template body (see notifications/WHATSAPP_TEMPLATES.md) params:
       {{1}} patient name  {{2}} doctor name  {{3}} delay in minutes  {{4}} updated time
 
-    Idempotency guard: a receptionist can nudge the delay more than once in a
-    few minutes (10 → 15 → 20 as the doctor keeps slipping), and each nudge
-    fires this per affected booking — so skip if this booking already got a
-    delay alert in the last 15 minutes, sent or failed, rather than re-texting
-    the patient every time the value changes.
+    Idempotency guard: a receptionist can re-send the same delay more than once
+    in a few minutes, and each click fires this per affected booking — so skip
+    if this booking already got a delay alert in the last 15 minutes, sent or
+    failed, rather than re-texting the patient every time.
+
+    `escalated=True` bypasses the guard, and the caller
+    (doctors.views.set_delay) sets it when the delay GREW. A bigger number is
+    new information the patient has to have: suppressing 30 → 60 leaves them
+    believing 30 and arriving half an hour early, which is worse than a second
+    text. Note the default is False, so a caller that doesn't know the previous
+    value keeps the old behaviour.
+
+    ponytail: any growth re-sends, so 10 → 15 → 20 now costs three texts where
+    it used to cost one. Add a minimum-growth threshold here if receptionists
+    report the noise; don't add it on a guess.
     """
     from .models import WhatsAppLog
 
@@ -727,7 +789,7 @@ def send_doctor_delay_alert(booking, delay_minutes, updated_time):
         return
 
     window_start = timezone.now() - timedelta(minutes=15)
-    if WhatsAppLog.objects.filter(
+    if not escalated and WhatsAppLog.objects.filter(
         booking=booking, event_type='doctor_delay', created__gte=window_start,
     ).exists():
         return

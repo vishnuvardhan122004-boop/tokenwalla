@@ -83,12 +83,18 @@ def _notify_doctor_unavailable(doctor_id):
 DELAY_MINUTES_CHOICES = (0, 10, 15, 20, 30, 45, 60)
 
 
-def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes):
+def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=False):
     """Broadcast a running-late alert (push + WhatsApp) to today's CONFIRMED
     patients for this doctor. Off-thread for the same reason as
     _notify_doctor_unavailable above — see CLAUDE.md's background-thread table,
     this is another row in it. Best-effort: a single patient's failed send
     never blocks the rest.
+
+    `escalated` means the delay GREW (set_delay compares against the stored
+    value). It overrides send_doctor_delay_alert's 15-minute re-send guard,
+    because the guard otherwise swallows the one case that matters most: staff
+    clicking 30 and then 60 as the doctor keeps slipping would leave every
+    patient believing 30. The guard still absorbs a same-or-smaller repeat.
     """
     def _run():
         from django.db import connection
@@ -115,7 +121,8 @@ def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes):
                 except Exception as exc:
                     logger.warning('doctor_delay push failed for booking %s: %s', b.id, exc)
                 try:
-                    send_doctor_delay_alert(b, delay_minutes, updated_time)
+                    send_doctor_delay_alert(b, delay_minutes, updated_time,
+                                            escalated=escalated)
                 except Exception as exc:
                     logger.warning('doctor_delay WhatsApp failed for booking %s: %s', b.id, exc)
             logger.info('Doctor %s delay set to %s min — notified %d patient(s) for %s',
@@ -667,6 +674,11 @@ class DoctorViewSet(viewsets.ModelViewSet):
             )
         reason = str(request.data.get('reason', '') or '').strip()[:200]
 
+        # Read before the write: a delay that GREW has to reach patients even
+        # inside the WhatsApp sender's 15-minute re-send window, or 30 → 60 as
+        # the doctor keeps slipping leaves everyone believing 30.
+        escalated = delay_minutes > doctor.running_delay_minutes
+
         doctor.running_delay_minutes = delay_minutes
         doctor.delay_updated_at = timezone.now()
         doctor.save(update_fields=['running_delay_minutes', 'delay_updated_at'])
@@ -677,7 +689,8 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 doctor=doctor, date=timezone.localdate(), status=Booking.CONFIRMED,
             ).count()
             if notified_count:
-                _dispatch_doctor_delay_notifications(doctor.id, delay_minutes)
+                _dispatch_doctor_delay_notifications(
+                    doctor.id, delay_minutes, escalated=escalated)
 
         logger.info('Doctor %s delay set to %s min by user %s (reason=%r)',
                     doctor.id, delay_minutes, request.user.id, reason)
