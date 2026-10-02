@@ -69,3 +69,13 @@ test('a pasted OTP keeps only its digits — and no country-code strip', async (
   await userEvent.paste(otpBox, '914567');
   expect(otpBox.value).toBe('914567');
 });
+
+test('neither box carries maxLength — it clips a paste before onChange', async () => {
+  API.post.mockResolvedValue({ data: {} });
+  render(<MemoryRouter><ForgotPassword /></MemoryRouter>);
+  expect(mobileBox()).not.toHaveAttribute('maxlength');
+
+  await userEvent.paste(mobileBox(), '9876543210');
+  await userEvent.click(screen.getByRole('button', { name: /send otp/i }));
+  expect(await screen.findByPlaceholderText('Enter 6-digit OTP')).not.toHaveAttribute('maxlength');
+});

@@ -42,3 +42,14 @@ test('the create-admin mobile does too', async () => {
     expect(box().value).toBe(expected);
   }
 });
+
+test('neither mobile box carries maxLength — it clips a paste before onChange', async () => {
+  // The attribute, not the paste, is the thing to guard: verified in Chrome 152,
+  // maxLength=10 hands the handler "+91 98765 " and tenDigitMobile cannot
+  // recover the lost characters.
+  render(<MemoryRouter><Admin /></MemoryRouter>);
+  expect(screen.getByPlaceholderText('10-digit mobile')).not.toHaveAttribute('maxlength');
+
+  await userEvent.click(screen.getByRole('button', { name: /create admin/i }));
+  expect(screen.getByPlaceholderText('10-digit mobile number')).not.toHaveAttribute('maxlength');
+});
