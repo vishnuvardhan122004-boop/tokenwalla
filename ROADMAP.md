@@ -7,7 +7,53 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-02 — **the 2026-09-17 release sequence is
+- **Last updated:** 2026-10-02 (**feature session**) — **doctors now get
+  WhatsApped when a patient books them, and the running-late control goes to
+  1 hour.** **Both halves are MERGED**: website+backend #112 (`40635f8`, live on
+  Railway + Vercel) and app #30 (`f72c474`, on `main` — **not in a build**, so
+  it rides the next EAS release). Full detail in **item 25**.
+  **Verified against the live deployment, not assumed:** `GET /api/doctors/`
+  returns 200 with 22 rows, so migration `doctors/0016` ran (a missing column
+  would 500), and `whatsapp_number` is **absent** for an anonymous caller while
+  `mobile` is still served — the owner-gate holds in production and the strip is
+  targeted. That is the same one-curl discipline item 17 used for
+  `APP_LATEST_VERSION`, and it is available here for the same reason: the
+  doctor list is public and read-only.
+  **The decision that bought a week: no new Meta template.** The doctor alert
+  reuses the already-approved `hospital_new_booking` body, so it ships
+  delivering instead of joining the three templates still in review. Only
+  legitimate because all seven params mean the same thing to a doctor as to the
+  hospital team — `WHATSAPP_TEMPLATES.md` §17 records the two costs and carries
+  a doctor-worded replacement that is one env var away.
+  **Two bugs found that nobody reported.** (1) The 1-hour button would have
+  shipped silent: the delay sender suppresses a second text inside 15 minutes,
+  so 30 → 60 would have left every patient believing 30. A growing delay now
+  bypasses the guard. (2) `replace(/\D/, "")` with no `g` flag kept only the
+  FIRST non-digit, so a pasted `"+91 98765 43210"` became `"91 98765 4"` in the
+  Mobile box this feature copied from. **Adding the `g` alone would have been
+  worse** — the paste then lands as a plausible-but-wrong `"9198765432"` that
+  passes validation, and this field never logs in, so nothing would ever have
+  errored and the doctor would simply never hear anything.
+  **The process lesson:** jsdom cannot show you a paste. Seventy-four passing
+  web tests did not find it; opening the form in a browser found it in two
+  minutes. A test that simulates an interaction is not the interaction.
+  **Also corrected:** `WHATSAPP_TEMPLATES.md` §16 claimed `doctor_running_late`
+  was unsubmitted when item 22 has it Active and proven on a handset since
+  2026-09-09 — wrong in exactly the file you read to decide what can be sent.
+  Four more headers are wrong the same way; spun out to its own session. The
+  test baselines in `/ship` (574/61) and `CLAUDE.md` (495/47) were both stale
+  *before* this branch; now **600 backend / 74 web** (app 196).
+  **The spun-out template-headers session finished and merged first, as #113**
+  (`f58e5c7`, §11–§15 reconciled — it left §16 to this branch, correctly).
+  `origin/main` was merged into #112 and the two sets of header edits now
+  coexist; suites re-run green after it (600 / 74). **So the merge-order
+  warning this bullet originally carried is spent** — recorded because the
+  near-miss is the point: two sessions editing the same file is the normal
+  case now, and `git fetch` before writing a merge-order note is what caught it.
+  **⚠️ Still live: this bullet edits the top of ROADMAP**, which is the
+  conflict the **Next** section warns about — #103, #85 and #83 all do too.
+  Whichever lands first, take #112's **item 25** and keep both dated bullets.
+- **Previously:** 2026-10-02 — **the 2026-09-17 release sequence is
   finished.** App 1.5.0 is live on the Play Store (versionCode 41) and
   `APP_LATEST_VERSION=1.5.0` is set on Railway by Vishnu and **verified against
   the live deployment**, not assumed: `GET /api/app-version/` returns
@@ -3097,6 +3143,98 @@ improvise mid-sweep.
 rendered at the tested viewport width — worth checking at desktop width),
 the hospital Scans/Services-management screens beyond Add Doctor, Terms/
 Privacy/Refund Policy static pages, Contact/support screens end to end.
+
+### 25. Doctors get WhatsApped when a patient books them 🟢 — both repos MERGED 2026-10-02; web live, app awaiting a build
+
+**Vishnu's ask, one slice, two PRs:** a `Doctor.whatsapp_number` field on the
+doctor add/edit form, and a 1-hour option on the running-late control.
+
+| | PR | State | What it holds |
+|---|---|---|---|
+| website + backend | [#112](https://github.com/vishnuvardhan122004-boop/tokenwalla/pull/112) | ✅ **merged `40635f8`, live** | the column, the sender, the owner-gate, both UI changes, the paste fix |
+| app | [tokenwalla.app#30](https://github.com/vishnuvardhan122004-boop/tokenwalla.app/pull/30) | ✅ **merged `f72c474`** — on `main`, **not in a build** | the same two UI changes, `utils/phone.ts` |
+
+**The asymmetry CLAUDE.md warns about is live right now:** the website shipped
+the moment #112 merged, the app's copy sits on `main` until someone builds and
+the store approves. A hospital using the app will not see the WhatsApp field
+until then — but the backend already honours any number the *website* saves, so
+the feature works today for anyone using the web dashboard.
+
+**Nothing needed configuring.** `WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING` defaults
+to the approved `hospital_new_booking`, and Railway ran both migrations
+(`doctors/0016`, `notifications/0013`) itself.
+
+**Post-deploy probe, 2026-10-02:** `GET /api/doctors/` → 200, 22 rows,
+`whatsapp_number` absent, `mobile` present. Migration applied, owner-gate
+holding, nothing else stripped.
+
+**What is NOT yet proven, and cannot be from a session:** no doctor has
+received one of these messages, because that needs a real booking against a
+doctor with a number on file. The template itself is confirmed delivering
+(Vishnu, 2026-10-02) and the params are pinned by tests, so the remaining risk
+is narrow — but the first real one is worth watching for a `doctor_new_booking`
+row in `WhatsAppLog` with `status='sent'`. **Until a hospital actually fills in
+a number, the feature is inert by design**, which is also why merging it was
+low-risk.
+
+**Four decisions worth not re-litigating:**
+
+1. **Presence is the opt-in.** A blank `whatsapp_number` is the off switch;
+   there is no second boolean, because a boolean can drift out of sync with the
+   number it guards. Every existing doctor migrates to `''`, so the migration
+   starts no messages.
+2. **It is NOT `mobile`.** That field is the clinic's public call-us number,
+   often the front desk's phone. Which is why `whatsapp_number` is stripped from
+   the anonymous doctor list/detail in `DoctorSerializer.to_representation` —
+   it is served only to the owning hospital and admins, and fails **closed**
+   with no request in context. Six tests pin that; a regression publishes a
+   doctor's personal number on a public endpoint.
+3. **No new Meta template, deliberately.** `send_doctor_new_booking` reuses the
+   **approved** `hospital_new_booking` body, so it ships delivering rather than
+   joining the review queue. Legitimate only because all seven params mean the
+   same thing to a doctor — the hazard this codebase warns about is reusing a
+   body whose params would be *meaningless*. The two costs are written up in
+   `WHATSAPP_TEMPLATES.md` §17, which also carries a paste-ready doctor-worded
+   replacement: adopting it is **one env var**, no code change, because the
+   params are identical.
+4. **45m and 60m needed no backend change.** `DELAY_MINUTES_CHOICES` has always
+   been `0|10|15|20|30|45|60`; only the two UI arrays capped it at 30. So an
+   older installed app and a new one both work.
+
+**The bug the 1-hour button would have shipped.** `send_doctor_delay_alert`
+skips a booking that got a delay text in the last 15 minutes — right for a
+repeated click, wrong for 30 → 60 as the doctor keeps slipping, which would
+leave every patient believing 30 and arriving half an hour early. `set_delay`
+now reads the stored value before writing and passes `escalated=True` when the
+delay **grew**, which bypasses the guard. Opt-out is still honoured. Marked
+`ponytail:` — any growth re-sends, so 10 → 15 → 20 now costs three texts;
+add a minimum-growth threshold only if receptionists report the noise.
+
+**The find that only a browser produced.** `replace(/\D/, "")` with no `g` flag
+strips just the FIRST non-digit, so a pasted `"+91 98765 43210"` became
+`"91 98765 4"`. Typing never hit it, which is how it survived in the Mobile box
+this feature copied from. **Adding the `g` alone would have made it worse** —
+that paste then lands as `"9198765432"`, ten digits starting with 9, which
+`MOBILE_RE` *accepts*: a wrong number saving clean. Every other phone box in
+this app is used to log in and fails loudly at the OTP; this one never logs in,
+so nothing errors and the doctor simply never hears anything. Both inputs now
+route through `tenDigitMobile`, which drops a leading country code at exactly
+12 digits. **The lesson: jsdom cannot show you a paste. The browser check was
+the only thing that found this, and it took two minutes.**
+
+**Still unverified, and now merged anyway:** the app's form has never been seen
+on a handset — jest there covers pure `utils/` logic and the screen has no
+component harness, so it has tsc + lint and `utils/phone.ts`'s 6 tests behind it
+and nothing else. It is on `main` but **not in a build**, so there is still time:
+check it in the simulator before the next EAS release rather than after.
+
+**Out of scope on purpose:** four sibling inputs still carry the non-global
+filter — `src/ADMIN/Admin.js:372,477` and `src/componets/ForgotPassword.js:252,277`.
+All auth flows; changing a login input inside a feature PR makes it harder to
+review. Spun out to its own session 2026-10-02 — **still running at wrap time**,
+so check for its PR before touching those files. It was told the OTP box at
+`ForgotPassword.js:277` takes the `g` flag only and **not** the country-code
+strip; a 6-digit code must not be rewritten.
 
 ---
 
