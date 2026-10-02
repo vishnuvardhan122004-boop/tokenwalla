@@ -20,6 +20,87 @@ Newest entry on top. Update the **Status** columns as things land.
   across a real stretch of days. The photo viewer shipped on both repos. Two
   process errors are written up below — a squash-merged PR looks unmerged to
   `origin/main..HEAD` forever, which is how a redundant PR got opened.
+- **Previously:** 2026-10-02 — **two user-reported bugs fixed across both
+  repos; the app one was never a backend fault.**
+
+  | Change | Repo | What it fixes | Proof |
+  |---|---|---|---|
+  | `ScrollManager` in `src/Router/Routing.js` | web | Tapping a doctor opened their page already scrolled down (1800 → 1514 of 2545px); back now restores the saved offset | 63 tests, clean build, browser-verified at 375x812 both directions |
+  | doctors header → `ListHeaderComponent` | app | ~340pt of a 812pt screen was fixed chrome; 2 cards visible → 3–4 | simulator, iPhone 17 Pro |
+  | suggestion box 6 → 4 rows, tighter | app | dropdown covered the filters (~240pt → ~120pt) | simulator |
+  | typeahead reopens on press/change | app | scroll cleared the flag and `onFocus` never refires, so tapping did nothing | simulator |
+  | `apiMessage()` in `services/api.ts` | app | reads message → detail → **first field key**; `/auth/register/` answers field-keyed with no `message` | 7 unit tests |
+  | `passwordComplaint()` in `utils/password.ts` | app | app accepted `123456`, server refused it; mirrors `profilecreate.js` | 4 unit tests, simulator |
+
+  **Root cause of "registration failed", stated plainly:** the app validated
+  `length >= 6` only, while the server also refuses all-numeric, common and
+  mobile-similar passwords — and it refuses through a *serializer*, so the
+  body is `{"password":[...]}` with no `message` key the app knew to read.
+  The website filters client-side, so **"the website works fine" was the
+  clue, not a counter-example.**
+  **Two traps worth remembering.** Bootstrap's reboot sets
+  `:root { scroll-behavior: smooth }`, under which `window.scrollTo(0, 0)`
+  and `documentElement.scrollTop = 0` are *silently ignored* — only
+  `behavior: 'instant'` works. And a programmatic `scrollTo` fires **no
+  scroll events** in the browser-automation harness, which made a working
+  back-restore look broken; a real wheel scroll proved it fine.
+  **Build queued, not submitted:** `ae69a04b-7b7e-43ba-9d10-77f93f0e650b`,
+  v1.5.0 / **versionCode 44**, commit `9d733bf`. Two artifacts now share the
+  name 1.5.0 (vc 43 from 09-18, vc 44 today) — **submit vc 44**.
+  `play-service-account.json` is still missing, so `eas submit` still can't run.
+  **Found, not fixed:** prod reports `num_proxies: 2`; `settings.py:239` says
+  1. Every per-IP throttle currently keys on a client-supplied header.
+  Railway variable, outside the carve-out → Vishnu's.
+- **Previously:** this second half of 2026-09-18's session worked in the
+  **other** repo, `~/Desktop/app/Tokenwalla` (`main`, clean, no commits made
+  there that day).
+- **Previously:** 2026-09-18 (second session) — **built v1.5.0 for
+  Android (versionCode 43); did not submit it.** `eas build --profile
+  production --platform android --non-interactive` from the app repo, on
+  Vishnu's explicit go-ahead. Clean build, no errors. Artifact:
+  `expo.dev/artifacts/eas/iElj3wPkNKDto3_5sjYpnIHkY2BvdO5Cpl35JlkH9w0.aab`;
+  build record: `expo.dev/.../builds/6b0510bb-71ac-479e-93eb-1df42f4e0e06`.
+  **`eas submit` was NOT run** — `play-service-account.json` isn't present
+  in the app repo (checked directly) or in `~/Desktop`/`~/Downloads`
+  (bounded search). Confirmed live that the Play Store is still on 1.4.0
+  (`/api/app-version/` on the real backend). **Caught and corrected a stale
+  fact while doing this:** versionCode went 42→43, not the 40→41 ROADMAP's
+  last build note assumed — unlogged builds happened in between. **Also
+  worth keeping straight for whoever does the submit:** `APP_LATEST_VERSION`
+  is not in CLAUDE.md's flag carve-out table (only `PASS_ENABLED` is), so
+  bumping it to `1.5.0` once this is live on Play is Vishnu's action
+  directly, not a session's, unless that table gets a deliberate row added
+  first. Full detail in ROADMAP's top entry for today.
+- **Previously:** 2026-09-18 — **`main` had no branch protection at all;
+  fixed.** Picked up the "CI does not always run on a PR" note from the top
+  of ROADMAP's Next and root-caused it properly instead of re-guessing. PR
+  #96's first commit has **zero** workflow runs against it, ever — confirmed
+  via `gh api .../actions/runs?head_sha=...` returning empty, not inferred.
+  Ruled out the two obvious causes before calling it a platform gap: not a
+  draft PR (no `ready_for_review` event in its timeline), not Actions being
+  disabled (`allowed_actions: all`). `deploy.yml`'s trigger is plain `on:
+  pull_request:` with no `types:`/path filter, so there's no config bug in
+  this repo to fix — reads as a GitHub-side delivery miss on the `opened`
+  event. **What actually mattered, and is fixable: `GET
+  .../branches/main/protection` returned `404 Branch not protected`.**
+  Nothing on GitHub's side was ever gating a merge — a PR with zero runs and
+  a PR with two green runs were equally mergeable, which is the real bug
+  regardless of why any one run does or doesn't fire. Closed with `gh api PUT
+  .../branches/main/protection`: required status checks `Backend tests` +
+  `Website tests & build` (the exact job names in `deploy.yml`), `strict:
+  false` (doesn't force branches up to date — narrower than the bug being
+  closed), **`enforce_admins: true`**, Vishnu's explicit call since he's the
+  one who merges everything and a rule that exempts the admin doesn't gate
+  anything in practice. Verified two ways: read the protection back to
+  confirm it stuck, and checked PR #102's `mergeable_state` — reports
+  `clean` under the new rule, so existing green work isn't disrupted.
+  **Confirmed end to end, not just via the API response:** opened PR #103
+  for this doc update and watched it directly — `mergeStateStatus` read
+  `BLOCKED` immediately after opening, then flipped to `CLEAN` the moment
+  `Backend tests` and `Website tests & build` both reported `SUCCESS`. The
+  gate holds and unblocks correctly, including for the admin. Docs +
+  repo-settings only, zero app code touched. **Not done this session:**
+  merging #100, #102 or #103 — that's Vishnu's, as always.
 - **Previously:** 2026-09-17 (**second session**) — **item 17's real next
   step is written, not just described: `check_otp_proof()` now measures its
   own fallback instead of leaving retirement to a guess.** All 6 consumers
