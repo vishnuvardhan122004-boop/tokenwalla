@@ -226,16 +226,37 @@ PASS_ENABLED = config('PASS_ENABLED', default=True, cast=bool)
 # one number is still capped at 10/day, and the login and OTP attempt caps
 # still hold. The exposure was breadth: one host walking many numbers, unmetered.
 #
-# With NUM_PROXIES = 1, get_ident takes `addrs[-1]` — the address Railway itself
-# appended, which a client cannot forge.
+# get_ident takes `addrs[-min(NUM_PROXIES, len(addrs))]`, i.e. it counts hops
+# from the RIGHT. Railway's chain is 2 long and Railway REPLACES a
+# client-supplied X-Forwarded-For rather than appending to it, so `addrs[-2]`
+# is the caller's real address and is not forgeable.
 #
 # Env-overridable, and the value MATTERS in both directions:
 #   too HIGH  → reads further left into attacker-supplied entries, re-opening this.
 #   0         → returns REMOTE_ADDR, which behind a proxy is the PROXY's own
 #               address, so every user on the platform shares one bucket and
 #               everyone gets 429s. Never set this to 0 on Railway.
-# 1 is correct for Railway fronting the app directly (the current deployment).
-# Add a hop only if something else is ever put in front (a CDN, a WAF).
+# 2 is correct for the current Railway deployment, and is what is set in prod.
+# This line said 1 until 2026-10-02. It was written before the topology was ever
+# measured, and 1 is the value ROADMAP item 16 recorded as BROKEN on 2026-09-09:
+# three reloads from one caller returned three different idents in Railway's
+# rotating edge ASN, keying every per-IP control to the wrong value. A later
+# session read this stale comment, saw prod serving 2, and filed a live
+# vulnerability that did not exist — so the comment itself was the bug.
+#
+# Do not change this from a code comment or from the echoed number. Settle it
+# with the probe (`_proxy_probe`, tokenwalla/urls.py:41), which is public:
+#   GET /health/ three times  → `resolved_ident` identical, and your own address
+#   GET /health/ with `X-Forwarded-For: 1.2.3.4` → `resolved_ident` unchanged
+# Both hold as of 2026-10-02. Re-run them if Railway changes its edge topology,
+# or if a CDN or WAF is ever put in front.
+#
+# The DEFAULT below stays 1 deliberately, and is NOT the prod value. It only
+# applies when the env var is absent — i.e. local dev, where there is no proxy
+# and no X-Forwarded-For, so get_ident returns REMOTE_ADDR whatever this says.
+# Raising it to 2 would be a real hardening (prod would survive someone
+# deleting the Railway variable) but it is a behaviour change to a security
+# control, so it is Vishnu's call, not a drive-by edit.
 NUM_PROXIES = config('NUM_PROXIES', default=1, cast=int)
 
 # ── REST Framework ────────────────────────────────────────────────────────────
