@@ -7,7 +7,33 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-09-17 (second session) — **item 17's real next step
+- **Last updated:** 2026-10-02 — **the 2026-09-17 release sequence is
+  finished.** App 1.5.0 is live on the Play Store (versionCode 41) and
+  `APP_LATEST_VERSION=1.5.0` is set on Railway by Vishnu and **verified against
+  the live deployment**, not assumed: `GET /api/app-version/` returns
+  `latest_version: "1.5.0"` with `min_version` still `""`, so the nag points
+  forward again and the hard block stays off. That endpoint is public and
+  read-only (`urls.py:95`), so unlike `PASS_ENABLED` this flag can be proven
+  from a one-line curl instead of a human opening a checkout.
+  **Item 17 is unblocked but NOT closeable, and today is the start of the
+  clock, not the end of it.** The `otp_token_missing:<date>` tally
+  (`users/auth_views.py:136`, readable at `/admin` → Rate counters) only begins
+  reflecting a 1.5.0 world as installs update, and `APP_LATEST_VERSION` is a
+  *dismissible* nag — a 1.4.0 user can decline it indefinitely. Retire the
+  `otp_verified` fallback when that counter reads zero across a real stretch of
+  days, or accept the cost of setting `APP_MIN_VERSION` deliberately. Do not
+  retire it on "1.5.0 has been out a while".
+  Shipped alongside: the facility photo viewer on both repos — website #106/#107
+  (live), app #29 (on `main`, **not** in the 1.5.0 build, so it rides the next
+  one). No `/api/*` change in either.
+  **One process lesson, written up in WORKLOG and worth more than the feature:**
+  `git log origin/main..HEAD` cannot tell you whether work has landed in a repo
+  that squash-merges — the squashed commit has a different SHA, so the branch
+  commit reads as unmerged forever. This session trusted it, reported an
+  already-live feature as unmerged, and opened a redundant PR that merged as an
+  empty commit. Ask `gh pr list --state merged --head <branch>` instead, and
+  never sweep with `--state open` alone.
+- **Previously:** 2026-09-17 (second session) — **item 17's real next step
   (instrument the six consumers for otp_token adoption) is written, tested,
   and open as PR #100 — not merged.** `check_otp_proof()`
   (`backend/users/auth_views.py`) is the one chokepoint all 6 consumers
@@ -2342,7 +2368,7 @@ the raw header is deliberately not returned.
 
 ---
 
-### 17. `otp_verified` is a bearer flag, and the real fix is breaking 🟢 — nonce SHIPPED; adoption metric written (PR #100, unmerged); app release still the blocker — 2026-09-17
+### 17. `otp_verified` is a bearer flag, and the real fix is breaking 🟢 — nonce SHIPPED; adoption metric merged (PR #100); app 1.5.0 live 2026-10-02, so the measuring window is now OPEN — retire only on a zero reading
 
 > ✅ **Corrected 2026-09-17: this item's own text was stale and was under-selling
 > how done it is.** It still read "the real fix is breaking … not a quiet
