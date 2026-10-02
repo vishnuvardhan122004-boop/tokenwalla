@@ -1403,7 +1403,7 @@ const Hdashboard = () => {
                       </label>
                       <input id="hd-08812-234567"
                         className={`form-control ${errors.landline ? "is-invalid" : formData.landline && LANDLINE_RE.test(formData.landline) ? "is-valid" : ""}`}
-                        type="tel" placeholder="08812-234567" maxLength={15}
+                        type="tel" placeholder="08812-234567"
                         value={formData.landline}
                         onChange={e => handleChange("landline", e.target.value.replace(/[^\d\-\s]/g, "").slice(0, 15))}
                       />

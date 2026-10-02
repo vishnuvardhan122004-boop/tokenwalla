@@ -133,3 +133,10 @@ test('neither phone field carries maxLength — it clips a paste before onChange
   expect(whatsapp).not.toHaveAttribute('maxlength');
   expect(screen.getAllByPlaceholderText('9000000000')[0]).not.toHaveAttribute('maxlength');
 });
+
+test('the landline box carries no maxLength either', async () => {
+  setup(doctor());
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await openEdit();
+  expect(screen.getByPlaceholderText('08812-234567')).not.toHaveAttribute('maxlength');
+});
