@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import API, { logoutUser } from "../services/api";
 import { tenDigitMobile } from "../services/phone";
+import { normaliseIfsc } from "../services/payout";
 import LocationSearch from "../componets/LocationSearch";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
@@ -786,7 +787,7 @@ const Hprofile = () => {
                   <label htmlFor="hp-hdfc0001234" className="form-label fw-semibold small">IFSC Code *</label>
                   <input id="hp-hdfc0001234" className={`form-control text-uppercase ${payErrors.ifsc_code ? "is-invalid" : "mb-1"}`}
                          placeholder="HDFC0001234" value={payForm.ifsc_code}
-                         onChange={e => setPayField("ifsc_code", e.target.value)} />
+                         onChange={e => setPayField("ifsc_code", normaliseIfsc(e.target.value))} />
                   {payErrors.ifsc_code
                     ? <div className="invalid-feedback">{payErrors.ifsc_code}</div>
                     : <div className="form-text mb-3">11-character branch code, found on your cheque / passbook.</div>}
