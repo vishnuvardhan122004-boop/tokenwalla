@@ -23,3 +23,6 @@ src/.env
 .claude/launch.json
 dashboard.html
 Claude outputs/
+
+# macOS directory metadata — never belongs in a repo
+.DS_Store
