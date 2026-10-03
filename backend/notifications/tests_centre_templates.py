@@ -7,10 +7,17 @@ body, fails at send time against a real customer. The template names themselves
 are unapproved until someone fills in the form — an unapproved template is inert
 (send_template logs and returns), never an exception.
 """
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.test import TestCase
+from django.utils import timezone
+
+# Never hard-code a date in a test (see CLAUDE.md): a literal silently rots into
+# the past and then starts failing rules that compare against now. Tomorrow is
+# what a prep reminder is actually about, so compute it.
+BOOKING_DATE = timezone.localdate() + timedelta(days=1)
 
 from bookings.models import Booking
 from doctors.models import Doctor
@@ -110,7 +117,7 @@ class CentreBookingTests(TestCase):
         )
         self.booking = Booking.objects.create(
             user=self.user, scan=self.scan, hospital=self.centre,
-            date='2026-09-02', slot='08:00 AM', token='TW-TEST-0001',
+            date=BOOKING_DATE, slot='08:00 AM', token='TW-TEST-0001',
             status=Booking.CONFIRMED, amount=Decimal('300.00'),
         )
 
@@ -133,7 +140,7 @@ class CentreBookingTests(TestCase):
         self.assertEqual(kwargs['to_mobile'], '9000000020')
         self.assertEqual(kwargs['params'], [
             'Rahul', 'Complete Blood Count', 'Vijaya Diagnostics',
-            '2026-09-02', 'Fast for 8 hours. Water is fine.', 'TW-TEST-0001',
+            str(BOOKING_DATE), 'Fast for 8 hours. Water is fine.', 'TW-TEST-0001',
         ])
         # The whole point of one_line(): Meta rejects either of these outright.
         self.assertNotIn('\n', kwargs['params'][4])
