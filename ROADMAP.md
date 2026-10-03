@@ -7,7 +7,119 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-02 (**feature session**) — **doctors now get
+- **Last updated:** 2026-10-03 (**third session — an audit of all three
+  codebases**) — **ten findings, all ten fixed and merged the same session.**
+  Web #119 (`905cbb19`) and #120 (`56f66fb0`) are **live and verified** against
+  the deployment; app #36 (`3c047551`) is on `main` and **rides the next build
+  — note it is NOT in vc47**, see item 26. Full detail in **item 28**.
+
+  **The three that mattered:** the **app was still on the v1 pass rule** and
+  hid the Appointment Pass at a FULL doctor, so a credit-holder in the app paid
+  the service fee twice while the same patient on the website spent the credit
+  (invisible only because no real doctor is on `FULL` yet); **every browse list
+  silently stopped at 50 rows** because no viewset overrode the global
+  `PAGE_SIZE` and **neither client reads `next`**, so doctor 51 did not exist
+  to a patient; and **`PASS_ENABLED` defaulted to True**, a kill switch failing
+  open. That last one was the only real risk in the change — flipping it would
+  have taken the pass off sale if Railway relied on the default — and the live
+  `GET /api/payment/pass/` came back **`enabled: true` after merge**, so the
+  variable is explicitly set and the default is never read.
+
+  **⚠️ Item 14's text is now stale** where it says the pass is "v1 SERVICE_ONLY
+  doctors only, for both buying and redeeming". That has been false since
+  2026-09-07, and believing it is how the app's gap survived a month. CLAUDE.md
+  has the current rule.
+
+  **The process lesson, and it cost more than the bugs:** the 13-agent audit
+  fan-out **died with every agent reporting `You've hit your session limit`**
+  after ~1.1M subagent tokens, returning nothing. The work was redone inline by
+  one reader — so the coverage gap in item 28 is real, and re-running the
+  workflow over the files it never reached is the honest follow-up, not a
+  formality.
+
+- **Previously:** 2026-10-03 (**second session — a live OTP-flood report**) —
+  **a real patient-facing complaint, diagnosed from production logs, fixed in
+  both repos, and the website is LIVE.** Reported as "my brother is getting
+  five to seven OTPs every minute without doing anything." **Every backend cap
+  held.** The real rate was **5 SMS in 4 minutes — one per minute — with 13
+  requests 429'd in between**, taps arriving every 6-8 seconds. web **#118**
+  (`22e9736`) is merged and **verified in the deployed bundles**: 6 of 31 live
+  JS chunks on `www.tokenwalla.com` now carry the countdown label, one per
+  screen changed. App **#35** (`2e2a2e9`) is merged and **in build 47**.
+  **The cause was invisible, not absent.** `RequestOTPView` enforces a 60s
+  per-number cooldown and a hard 10/day ceiling; both worked. But every OTP
+  button in both repos was `disabled={otpLoading}` only — true for about
+  200ms — so the 429 rendered as an ordinary transient error and the button
+  came back live immediately. Each tap that landed the instant a cooldown
+  lapsed sent a real SMS. One text per minute, for as long as someone kept
+  tapping. `useOtpCooldown` now counts down from 60 in the UI, **and starts on
+  a 429 as well as on a success** — that second branch is what actually breaks
+  the loop, because a 429 means the next tap can only produce another one.
+  **Web 6 send sites, app 9** — three more, and two of the app's had no
+  `disabled` prop at all (`(hospital)/profile.tsx` and
+  `(patient)/edit-profile.tsx` "Resend OTP"). `Hforgotpassword` has two senders
+  against one number, so they share a countdown.
+  **WARNING: build 47 SUPERSEDES build 46 — item 26 is rewritten for it.** vc46
+  does not contain this fix, and Play refuses a duplicate versionCode, so
+  uploading 46 would both ship without the fix and burn the lower code.
+  **The first answer this session gave was wrong, and the logs are what
+  corrected it.** "Five to seven per minute" was read as a sustained rate; the
+  10/day cap makes that impossible, so the conclusion was "not this codebase"
+  — plausible, and wrong. The actual shape was 5-7 *total* at ~1/minute, which
+  the code does by design. **The lesson: get the rate and the sender IDs before
+  reasoning from the caps.** `railway logs --service tokenwalla` prints `OTP
+  sent via SMS to mobile ...NNNN` per send and `OTP daily send cap reached`
+  when the ceiling fires, so the three cases — client retry, SMS-bomber
+  service, real incident — are separable from logs alone. Many different sender
+  brands means a bomber and nothing here to fix; ~1/minute from our sender
+  means the cooldown UI; hundreds/hour from our sender is a real incident.
+  **`eas submit` is still blocked, and now confirmed harder than item 26 knew:**
+  the Play service-account key is not merely missing from the app root, it is
+  **nowhere on this Mac**. A filename sweep of `~` found no `api-*.json` or
+  `pc-api-*.json`; the only JSON keys present are three `google-services.json`
+  (Firebase/FCM), which the release checklist explicitly says will not work.
+  The interactive submit prompts for a path and fails. Manual upload stands.
+  **Three production-guard false positives worth recognising.** The hook matches
+  command *text*, not intent, so it blocked a `grep` of the hook file for one
+  of its own blocked subcommand names, a read-only `gh api` call because the
+  deploy platform's name sat in an `echo`, and then **this very ROADMAP edit**,
+  because the paragraph you are reading quoted one of those names. Reworded
+  rather than bypassed. All surfaced, none worked around.
+- **Also 2026-10-03** (**app-config session**) — **Play Console's four
+  recommendations on 1.5.1, answered: two fixed, two parked, and one fix BACKED
+  OUT after a device test caught it breaking every image in the app.** App repo
+  only — nothing in this repo changed. `tokenwalla.app` `main` is **`c038bf8`**
+  (PRs #32 + #34) and the **production AAB 1.5.2 / versionCode 46 is built and
+  verified**. **The Play upload is Vishnu's — item 26.**
+  **What shipped:** `android:screenOrientation` is stripped from MainActivity by
+  a new `plugins/withPlayFixes.js` config plugin — Android only, iOS stays
+  portrait off app.json's `orientation` — and the two `StatusBar
+  backgroundColor` props that called the deprecated `setStatusBarColor` are
+  gone. Edge-to-edge already ignored them, so the removal is invisible.
+  **The trap, which is why this session was worth a device:** "Optimisation
+  isn't enabled" is a real finding — the Expo template passes
+  `proguard-android.txt`, which contains `-dontoptimize`, so R8 shrinks and
+  obfuscates but never optimises. Swapping in `proguard-android-optimize.txt`
+  (#32) does enable it **and breaks expo-image**: `Cannot cast 'DynamicFromMap'
+  to 'Either<List<SourceMap>, …>'`, because expo-modules-core resolves view
+  props through Kotlin type reflection. Every remote image renders as an empty
+  box — **no crash, no stack trace, nothing a code review or the test suite
+  would catch.** Backed out in #34. Measured rather than assumed: the optimised
+  APK is one 8.41 MB dex, the reverted one is two dex files totalling 12.35 MB.
+  **There was no Android SDK on this Mac** — installed one, booted an Android 16
+  Pixel 7 AVD, drove the APK over adb, and that is how the image bug surfaced.
+  Torn down afterwards at Vishnu's request; the recipe lives in session memory,
+  including the one trap that costs a cycle: this Mac's resolver is IPv6-only,
+  which the emulator's NAT cannot forward, so without `-dns-server 8.8.8.8`
+  every lookup dies and a perfectly good build reads as broken.
+  **Then verified on Vishnu's own handset, not only the emulator:** images load,
+  the hospital dashboard's doctor WhatsApp field works, rotation is clean.
+  **A stale line corrected:** WORKLOG said the store was on 1.5.0 / versionCode
+  41. Play has **1.5.1 / versionCode 45** — that is the release its own
+  recommendations are addressed to. `APP_LATEST_VERSION` on Railway is still
+  `1.5.0` though, confirmed by curl today, so the in-app nag points two
+  releases back. Item 26 step 3.
+- **Previously:** 2026-10-02 (**feature session**) — **doctors now get
   WhatsApped when a patient books them, and the running-late control goes to
   1 hour.** **Both halves are MERGED**: website+backend #112 (`40635f8`, live on
   Railway + Vercel) and app #30 (`f72c474`, on `main` — **not in a build**, so
@@ -1878,6 +1990,17 @@ and unbuilt. See 5b.
 
 ### 14. The Appointment Pass — ₹35 for two visits, 30 days 🟡 — ON, guest-visible on web + app as of 2026-09-07
 
+> **⚠️ STALE BELOW, in one specific way (flagged 2026-10-03, item 28).** This
+> item is the v1 plan and still says **"v1 is SERVICE_ONLY doctors only, for
+> both buying and redeeming"** and "a FULL doctor → the pass is neither offered
+> nor redeemable (400)". **That stopped being true on 2026-09-07.**
+> `pass_eligible` is universal; at a FULL doctor a redemption is a **paid**
+> checkout for the consultation fee alone (`redeemPass: true`, priced
+> `PASS_REDEEM`, order tag `pass: 'redeem'`), and only the ₹0 `RedeemPassView`
+> still refuses FULL. **CLAUDE.md has the current rule — trust it over the
+> prose below.** The app shipped the v1 gate and kept it for a month because
+> this text reads as current; that was item 28's first finding.
+
 **Where it stands, 2026-09-06: ON.** `PASS_ENABLED=True` on the Railway
 `tokenwalla-backend` project, set by Vishnu in the dashboard at ~01:10 IST and
 confirmed by opening a logged-in checkout and seeing the ₹25 / ₹35 options
@@ -3237,6 +3360,207 @@ so check for its PR before touching those files. It was told the OTP box at
 strip; a 6-digit code must not be rewritten.
 
 ---
+
+### 26. Upload 1.5.2 to Play, and point the update nag at it 🟡 — **upload versionCode 47, NOT 46** (rewritten 2026-10-03, second session; app #36 note added third session)
+
+**Nothing from 2026-10-03 reaches a patient until this happens.**
+
+**⚠️ But build 47 is no longer everything.** vc47 was built from app `2e2a2e9`,
+and **app #36 (`3c047551`, the pass at FULL doctors — item 28) merged after
+it**. So uploading 47 ships the Play fixes and the OTP cooldown but **not** the
+pass fix, and the website/app divergence at a FULL doctor survives the upload.
+That is acceptable — no real doctor is on `FULL` yet (item 7), so nothing
+reaches a patient either way — but it means **either** upload 47 now and accept
+that item 28's app half waits for the build after it, **or** cut a vc48 from
+current `main` and upload that instead. Don't upload 47 believing it carries
+everything merged today.
+
+**WARNING: upload build 47, not 46.** Build `ec33883d`, **v1.5.2 / versionCode
+47**, from app `main` **`2e2a2e9`**, finished 2026-10-03. Artifact:
+`https://expo.dev/artifacts/eas/CImMFC6M4e_OQIshzlOzTT-cDNoOFFe8lGARa-E-hoU.aab`
+It carries the Play-recommendation fixes **and** the OTP cooldown (item 27).
+**vc46 (`2e9b6e5e`) is obsolete** — it predates the cooldown fix, and Play
+refuses a duplicate versionCode, so uploading 46 would ship without the fix
+*and* spend the lower code, leaving no way to correct it except another build.
+**vc47 was not put on a handset; vc46 was.** The only delta between them is the
+OTP button, covered by tests in both repos — but if you want a device pass
+before a staged rollout, that is the gap to close.
+
+1. **Upload.** Play Console → Production → Create new release → drop the
+   `.aab`. Release name `tokenwalla-1.5.2`. Notes: *"The app now rotates — use
+   TokenWalla in landscape on phones, tablets and foldable screens. Updated for
+   Android 15 and 16 display behaviour."* **Staged at 20%**, not 100% —
+   rotation is a code path no user has ever exercised.
+   (`eas submit` is wired to `track: production` / `releaseStatus: completed`,
+   i.e. straight to everyone, and needs `play-service-account.json` in the app
+   root, which is not there. The manual upload avoids both.)
+2. **Confirm the two recommendations clear** once Play scans vc46 — the
+   deprecated status-bar APIs and the orientation restriction. The MLKit
+   scanner's own portrait lock will still be listed: that is GMS's activity,
+   not ours.
+3. **Set `APP_LATEST_VERSION=1.5.2` on Railway** — it reads `1.5.0` today, so
+   the nag is two releases stale. Vishnu's variable, same as item 13/17.
+4. **Watch Sentry** for landscape crashes in the first day.
+
+**Parked, with a reason, not forgotten** — all four wait on the next Expo SDK
+bump: optimised resource shrinking (needs AGP ≥ 8.12; RN 0.81 pins 8.11),
+AGP 9 (needs a newer SDK), the manual bitmap decode (it is
+`expo-notifications`' own `downloadImage`), and **a retry of R8 optimisation —
+which must come with a full on-device pass including the authenticated flows,
+because expo-image proved it fails silently.**
+
+**Loose end:** app `origin/docs/changelog-1.5.0` is the last remote branch and
+holds an unmerged 27-line `CHANGELOG.md` for 1.5.0 (no PR, `main` has no
+changelog). Land it with 1.5.1 + 1.5.2 entries added, or delete it. Every other
+branch in that repo was pruned 2026-10-03.
+
+### 27. OTP flood report — the cooldown was invisible 🟢 — both repos MERGED 2026-10-03; web LIVE, app in build 47
+
+**Closed except for the app reaching phones (item 26).** Diagnosed from
+production logs, not from a reproduction.
+
+**What was reported:** a family member receiving continuous OTPs, "around five
+to seven", every minute, with nobody using his account.
+
+**What the logs showed** for `...8622` on 2026-10-03:
+
+```
+02:19:33  OTP sent via SMS          02:21:42  OTP sent via SMS
+02:19:43  429  x5 over 50s          02:21:50  429  x4
+02:20:34  OTP sent via SMS   (61s)  02:22:44  OTP sent via SMS   (62s)
+02:20:43  429  x3                   02:23:31  429
+                                    02:23:50  OTP sent via SMS   (66s)
+                                    02:24:07  OTP verified
+```
+
+5 sends, 13 refusals, 18 requests, taps every 6-8 seconds.
+
+**Every backend cap held and nothing server-side changed.** The 60s
+per-number cooldown refused all but one send per minute; the 10/day per-number
+ceiling never fired and would have stopped it at ten. `_reserve_otp_send` and
+`RateCounter.bump` are not implicated.
+
+**The defect was client-side, in both repos.** `disabled={otpLoading}` is true
+for ~200ms, so the button returned to life instantly and the 429 read as a
+transient error. Each tap landing after a lapsed window sent a real SMS.
+
+| Repo | Sites | Guard | Tests |
+|---|---|---|---|
+| web #118 `22e9736` | 6 | `useOtpCooldown` + `cooldown > 0` on every button | 3 behavioural in `useOtpCooldown.test.js`; 132/25 green |
+| app #35 `2e2a2e9` | 9 | same hook + `isCooldown429` helper | 27 in `hooks/useOtpCooldown.test.ts`, a source scan; 235/22 green |
+
+**Why the app's test is a source scan.** There is no React renderer in that
+suite — every other test is pure logic — so it asserts each OTP screen imports
+the hook, starts the countdown on both paths, and gates its button, and it
+holds the list of nine so a tenth screen fails by name. **Confirmed to have
+teeth:** reverting `register.tsx` alone fails 3 of its tests. The behavioural
+tests live in the web repo against the same logic.
+
+**Also in #35:** `resend_in` added to all four i18n dictionaries (en/hi/te/kn)
+for the two screens that use `t()`; the other six carry hardcoded copy and keep
+it. And `Hforgotpassword`'s "Calling…" / "Call again" — leftovers from the
+voice-OTP era on a function that posts `via: 'SMS'` — became "Sending…" /
+"Send again", because "Call again" beside a new "Resend in 43s" reads as two
+different features.
+
+**Deliberately not done:** no new rate limit. 10/day already holds under test,
+and a second guard over a working one is dead code that would not stop messages
+we are not sending. If the flood ever needs stopping without an app release,
+the lever is lowering `OTP_MAX_SENDS_PER_DAY` — Vishnu's call, a live limit.
+
+**Verified live, not assumed:** `www.tokenwalla.com` returns 200 and 6 of its
+31 JS chunks contain the countdown label — exactly the six screens changed.
+
+
+### 28. Audit of all three codebases — ten findings, all ten merged 🟢 — 2026-10-03 (third session); web LIVE, app awaiting a build
+
+**Asked for: "check complete app and website with backend, did we make
+mistakes."** Ten findings. All ten fixed and merged the same session: web
+**#119** (`905cbb19`, housekeeping), web **#120** (`56f66fb0`, behaviour), app
+**#36** (`3c047551`). Full table in WORKLOG 2026-10-03 (third session).
+
+**The method failed before the work did, and that is the part worth keeping.**
+The planned 13-agent fan-out — one finder per risk dimension, every finding
+then adversarially verified by an independent skeptic — **died with all 13
+agents reporting `You've hit your session limit`** after ~1.1M subagent tokens,
+and returned an empty result. The audit was redone inline by one reader. So
+**this was one pass, not thirteen, and the coverage gap below is real** rather
+than a formality.
+
+**The three that mattered:**
+
+1. **The app was still on the v1 pass rule.** It required
+   `collection_mode === 'SERVICE_ONLY'` before showing the Appointment Pass at
+   all, which the backend and website left behind on **2026-09-07** when
+   `pass_eligible` went universal. A credit-holder booking a FULL doctor in the
+   app was shown no pass, paid the ₹25.37 service fee again, and kept a credit
+   that could expire — while the same patient on the website paid only the
+   consultation fee and spent the credit. **Nothing errored**, because the app
+   simply never called the path `RedeemPassView` would have refused. This is
+   the website/app release asymmetry landing on a money path, and it was
+   invisible only because no real doctor has opted into `FULL` yet (item 7).
+   **Item 14 below still describes the v1 SERVICE_ONLY-only rule as current —
+   that text is now stale, and reading it is how this gap survived a month.**
+2. **Every browse list silently stopped at 50 rows.** Global `PAGE_SIZE=50`, no
+   viewset overrode it, and **neither client reads `next`** — all twelve list
+   call sites unwrap `results` and stop. Doctor 51 did not exist to a patient,
+   on either client, with no error anywhere. 22 doctors today made it invisible
+   rather than absent; the Hindupur pilot adds hospitals with several doctors
+   each.
+3. **`PASS_ENABLED` defaulted to `True`** — a kill switch that failed OPEN. A
+   cleared variable or a new environment would have started selling passes
+   (~₹11.84 of revenue each) with nobody having chosen to.
+
+**The flag flip was the one real risk, and it is now closed by evidence.**
+Changing the default to `False` would have taken the pass off sale if Railway
+were relying on the default. It was flagged in the PR for Vishnu to check, and
+**after merge the live answer came back `enabled: true`** from the public
+`GET /api/payment/pass/` — so the variable holds an explicit value and the new
+default is never consulted. Same one-curl discipline as `APP_LATEST_VERSION`.
+
+**Two bugs found by fixing a bug, which is the argument for fixing properly
+rather than narrowly.** Making the pass universal in the app exposed that the
+pass-PURCHASE total was `Number(passData.price)` — the ₹35 price with **no
+consultation-fee term**. Harmless for as long as the pass only ever appeared at
+SERVICE_ONLY doctors, where `doctor_fee` is 0; the moment finding 1 shipped it
+would have displayed ₹35 and opened Razorpay for ₹235. And `pay_pass_covered`
+("no payment needed") is simply false next to a Pay ₹200 button. Flipping
+`PASS_ENABLED`'s default likewise exposed `PassRedeemDoubleTapTests` as the one
+class in `tests_pass.py` that never set the flag itself and passed only by
+inheriting the old default.
+
+**Two new tests were verified to FAIL without their fix**, because a guard that
+cannot go red was itself one of the findings: the pagination tests catch the
+real envelope (`count: 51, next: ?page=2, results: 50`), and the new fee-pin
+test goes red when `PLATFORM_FEE` is perturbed to `22.00`. That pin is the
+first thing that actually enforces the three-repo fee mirror — `fees.js` has
+always said "keep in sync" and `fees.test.js` pinned the mirror to *itself*, so
+a change made only in `fees.py` drifted with nothing noticing.
+
+**Also: the baselines in CLAUDE.md and `/ship` were stale by 59 tests** (74 vs
+a real 132), because #114, #116 and #118 each added web tests and left the line
+alone — the exact thing `ship.md` forbids in the sentence that defines it. Now
+600 / 133.
+
+**Verified against the live deployment:** `/health/` → `commit: 56f66fb0` =
+`origin/main`; `/api/doctors/` a bare list of 22, `/api/hospitals/` 18,
+`?page=1` still an envelope so opt-in paging survived; `www.tokenwalla.com`
+200. **One correction to the audit's own first draft:** `/api/hospitals/` was
+never affected by the cap — it is an APIView returning a bare list already.
+
+**What is left — the coverage gap, and it is the next audit, not this one.**
+Not read deeply by the inline pass: `src/hospital/Hdashboard.js` (1713 LOC),
+`app/(hospital)/dashboard.tsx` (2158 LOC), `backend/hospitals/views.py`, the
+scans app, `notifications/whatsapp.py` template parameter counts against
+`WHATSAPP_TEMPLATES.md`, and i18n key coverage. Re-run the 13-dimension
+workflow over exactly those — the subagent limit resets at 8am IST, and the
+script is saved and resumable at
+`.claude/projects/…/workflows/scripts/tokenwalla-full-audit-wf_19f4d401-a2d.js`.
+**Do not re-audit what this session already cleared** (the six notification
+threads all patched, no committed secrets, no model drift, all 45 app API paths
+resolving, ownership on cancel/reschedule/receipt, money aggregation reading
+`final_amount`) — that list is in WORKLOG.
+
 
 ## Next
 

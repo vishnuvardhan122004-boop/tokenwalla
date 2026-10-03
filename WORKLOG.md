@@ -3,17 +3,151 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip `f58e5c7` (PR #113, the template-header
-  reconcile) with **#112 (`40635f8`) below it**, **deployed and serving**. App
-  `main` tip **`f72c474`** (PR #30, the doctor WhatsApp field) over `18fe4f4`
-  (#29, the photo viewer) — **both ahead of the store**, which is on 1.5.0 /
-  versionCode 41 as of 2026-10-02. **Do NOT delete** `develop`, which deploys
-  to staging.
-- **Latest commit at last update:** website `f58e5c7`, app `18fe4f4`, both on
-  `main`. **Both halves merged 2026-10-02: #112 (`40635f8`, live) and
-  tokenwalla.app#30 (`f72c474`, on `main`, not yet in a build).** Still open and
-  waiting on Vishnu: #105, #102. #85 and #83 are 2026-09-10
-  docs-wraps, now CONFLICTING — close them rather than rebase.
+- **Branch:** website `main` tip **`56f66fb0`** (PR #120, the audit fixes —
+  **deployed and verified live**, `/health/` reports `commit: 56f66fb0`). App
+  `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
+  NOT in a build**, so it rides the next EAS release). **The store is on 1.5.1
+  / versionCode 45.** **1.5.2 / versionCode 47 is BUILT and is the one to
+  upload** — vc46 is obsolete, see ROADMAP item 26. **Note vc47 predates app
+  #36**, so uploading it does NOT ship the pass fix. **Do NOT delete**
+  `develop`, which deploys to staging. Every merged branch in the app repo was
+  pruned 2026-10-03; only `origin/docs/changelog-1.5.0` survives, and it is
+  unmerged.
+- **Latest commit at last update:** website **`56f66fb0`**, app **`3c047551`**,
+  both on `main`. Still open and waiting on Vishnu: #117 (this wrap), #105,
+  #102. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
+  rather than rebase.
+- **Last updated:** 2026-10-03 (**third session**) — **a full audit of all
+  three codebases; ten findings, all ten fixed and merged.**
+
+  The planned 13-agent fan-out (one finder per risk dimension, each finding
+  adversarially verified) **died on the subagent session limit** after ~1.1M
+  tokens and returned nothing. The audit was redone inline by hand instead, so
+  it is one pass by one reader, not thirteen — see the coverage gap at the
+  bottom.
+
+  **Baselines were measured, not trusted:** backend **600** (2 skipped) ✓
+  matched; web was **132**, not the 74 in CLAUDE.md and `/ship`; app **235**,
+  not ROADMAP's 196. Zero `graph.facebook.com` lines under `-v 2`, so no
+  notification thread escaped.
+
+  | # | Finding | Where | Proof |
+  |---|---|---|---|
+  | 1 | **App never offered the pass at a FULL doctor** — still on the v1 SERVICE_ONLY rule the backend and web left behind on 2026-09-07. A credit-holder booking a FULL doctor in the app paid the ₹25.37 service fee again and kept a credit that could expire | app #36 | 240/22 green, 5 new; `tsc` clean; i18n parity test proves all 4 languages |
+  | 1b | **Found while fixing #1:** the app's pass-PURCHASE total was the ₹35 price with no consultation-fee term. Invisible while the pass was SERVICE_ONLY-only (`doctor_fee` is 0 there); the moment #1 made it universal it would have shown ₹35 and charged ₹235 | app #36 | `checkoutPayable` extracted to `utils/payment.ts` and pinned, incl. the ₹235 case |
+  | 1c | `pay_pass_covered` says "no payment needed" — false at a FULL doctor, next to a Pay ₹200 button | app #36 | new `pay_pass_covered_fee_due` in en/hi/te/kn |
+  | 2 | **Local dev DB was 2 migrations behind** → `/api/doctors/` 500'd locally with `no such column: doctors_doctor.whatsapp_number` | fixed in place | `manage.py migrate`; production was always fine |
+  | 3 | **Doctor and scan lists silently capped at 50 rows** — global `PAGE_SIZE=50`, no viewset overrode it, and **neither client reads `next`**. Doctor 51 did not exist to a patient, on web or app, with no error | web #120 | 3 new tests, **verified to fail without the fix** (they catch `count: 51, next: ?page=2, results: 50`) |
+  | 4 | **`PASS_ENABLED` defaulted to True** — a kill switch failing OPEN. A cleared variable or a new environment would start selling passes (~₹11.84 each) with nobody choosing it | web #120 | **verified live after merge: `/api/payment/pass/` → `enabled: true`**, so Railway holds an explicit value and the new default is never read |
+  | 4b | Flipping that default exposed `PassRedeemDoubleTapTests` as the only class in `tests_pass.py` without `@override_settings(PASS_ENABLED=True)` — it passed by inheriting the old default | web #120 | states its own requirement now |
+  | 5 | Test baselines stale by 59 tests; #114, #116 and #118 each added web tests and left the line alone, which `ship.md` explicitly forbids | web #119 | now 600 / 133 |
+  | 6 | 4 tracked `.DS_Store` files, and `.gitignore` never ignored them | web #119 | untracked + ignored |
+  | 7 | No synchronous double-submit guard on the website's pay/redeem (only `setLoading`, which lands a render later). The app has always used a ref | web #120 | one `endPay()` for every exit; not a double charge — the server already refuses a repeat |
+  | 8 | Two tests carried hard-coded past dates — inert today, but the pattern CLAUDE.md bans and the one that already cost a session | web #119 | computed from `timezone.localdate()` |
+  | 9 | CI ran Python 3.11; production runs 3.12.8 | web #119 | #119's green backend job is the first run on 3.12 |
+  | 10 | Fee constants mirrored in 3 repos with **nothing enforcing the sync** — `fees.test.js` pinned the mirror to itself | web #119 | new test reads `backend/payments/fees.py`; **verified red** when `PLATFORM_FEE` is perturbed to 22.00 |
+
+  **Verified against the live deployment, not assumed.** `/health/` →
+  `commit: 56f66fb0` = `origin/main`, cache `redis`/`ok`. `/api/doctors/` is a
+  **bare list of 22**, `/api/scans/` a bare list (0 rows — product state, not a
+  regression), `/api/hospitals/` a bare list of 18, and `?page=1` still returns
+  an envelope, so opt-in paging survived. `www.tokenwalla.com` 200.
+
+  **One report correction:** `/api/hospitals/` was never affected by the
+  pagination cap — it is an APIView returning a bare list already. The first
+  draft implied otherwise; calling all three endpoints is what settled it.
+
+  **Checks:** web #119 600/133, web #120 603/132, both with CI green on
+  **Backend tests** and **Website tests & build**; `makemigrations --check`
+  clean; no migration in any of the three PRs. The two response-shape changes
+  were checked against **all twelve** list call sites in both repos before
+  shipping — every one already unwraps both shapes (web inline, app via
+  `utils/scanCenters.asList`), so installed builds keep working.
+
+  **Coverage gap, because the fan-out died:** not audited deeply —
+  `src/hospital/Hdashboard.js` (1713 LOC), `app/(hospital)/dashboard.tsx`
+  (2158 LOC), `backend/hospitals/views.py`, the scans app,
+  `notifications/whatsapp.py` template parameter counts against
+  `WHATSAPP_TEMPLATES.md`, and i18n key coverage. Re-running the workflow on
+  those is ROADMAP item 27.
+
+- **Previously:** 2026-10-03 (**second session**) — **a live OTP-flood
+  complaint, diagnosed from production logs and fixed in both repos. The
+  website is live; the app is in build 47.**
+
+  **The report:** a family member getting continuous OTPs, "around five to
+  seven", every minute, unprompted.
+
+  **What the logs actually showed** for `...8622`: 5 SMS in 4 minutes, one per
+  minute, **13 requests 429'd in between**, taps every 6-8 seconds. **Every
+  backend cap held** — the 60s per-number cooldown refused all but one per
+  minute, and the 10/day ceiling never fired. Nothing server-side changed.
+
+  **The defect:** every OTP button in both repos was `disabled={otpLoading}`
+  only — true for ~200ms. The button returned to life instantly, the 429 read
+  as a transient error, and each tap landing after a lapsed window sent a real
+  SMS. The wait was real but invisible.
+
+  | Change | Repo | What it does | Proof |
+  |---|---|---|---|
+  | `useOtpCooldown` + 6 buttons | web #118 `22e9736` | 60s countdown, button disabled; starts on success **and on a 429** | 3 behavioural tests; 132/25 green; 6 of 31 live JS chunks on `www.tokenwalla.com` carry the label |
+  | `useOtpCooldown` + `isCooldown429` + 9 buttons | app #35 `2e2a2e9` | same, across 3 more send sites | 27 tests in a source scan; 235/22 green; reverting one screen fails 3 of them |
+  | `resend_in` in en/hi/te/kn | app #35 | countdown label for the two i18n screens | `i18n.keys.test.ts` passes — key set and `{seconds}` var align |
+  | "Calling…" → "Sending…" | app #35 | `Hforgotpassword` copy left from the voice-OTP era on an SMS sender | same lines as the fix; flagged in the PR |
+
+  **Checks:** web 132/25 and `CI=true react-scripts build` clean; app 235/22,
+  `tsc --noEmit` clean, eslint clean, localhost sweep clean, `apiBaseUrl` is
+  the Railway production URL. **Backend untouched** — no migration, no env var,
+  no new rate limit. The `users` suite was run (34 tests, 2 skipped) to confirm
+  the 10/day cap still bites; the full 600-test backend suite was **not** run,
+  because nothing in `backend/` changed.
+
+  **Build 47 supersedes 46.** `ec33883d`, v1.5.2 / vc47, from app `2e2a2e9`.
+  vc46 predates the cooldown fix and Play refuses a duplicate versionCode.
+
+  **`eas submit` is blocked and now better understood:** the Play
+  service-account key is **nowhere on this Mac** (filename sweep of `~` found
+  no `api-*.json`/`pc-api-*.json`; only three Firebase `google-services.json`,
+  which the checklist says will not work). Manual upload stands.
+
+  **A correction worth keeping:** the first diagnosis this session gave was
+  wrong — "5-7 per minute" was read as sustained, the 10/day cap makes that
+  impossible, so the answer was "not this codebase". The real shape was 5-7
+  *total* at ~1/minute, which the code does by design. Get the rate and the
+  sender IDs before reasoning from the caps.
+
+- **Previously:** 2026-10-03 (**app-config session**) — **answered Play
+  Console's four recommendations on 1.5.1; one of the fixes turned out to break
+  every image in the app and was backed out before it could ship.** App repo
+  only. Production AAB **1.5.2 / versionCode 46** is built and verified on a
+  handset; **the upload is Vishnu's** (ROADMAP item 26).
+
+  **The find:** "Optimisation isn't enabled" is genuine — the Expo template
+  passes `proguard-android.txt`, which carries `-dontoptimize`, so R8 shrinks
+  and obfuscates and never optimises. Enabling it breaks expo-image, because
+  expo-modules-core resolves view props by Kotlin type reflection: `Cannot cast
+  'DynamicFromMap' to 'Either<List<SourceMap>, …>'`. Every remote image becomes
+  an empty box, with **no crash and no stack trace** — invisible to review and
+  to 198 passing tests. Only installing the APK on a device showed it.
+
+  | Change | Repo | What it does | Proof |
+  |---|---|---|---|
+  | `plugins/withPlayFixes.js` | app #32 | strips `android:screenOrientation` from MainActivity; Android only, iOS stays portrait | emulator reported a 2400x1080 app window after rotation, layouts reflowed, process survived; merged manifest's only remaining lock is GMS's scanner activity |
+  | `StatusBar backgroundColor` removed | app #32 | drops the two `setStatusBarColor` callers Play flagged | home renders with the bar above the header, dark icons; edge-to-edge already ignored the prop |
+  | `proguard-android-optimize.txt` | app #32 → **reverted in #34** | would have enabled R8 optimisation | broke expo-image on-device; optimised APK = one 8.41 MB dex, reverted = two dex totalling 12.35 MB |
+  | version 1.5.2 | app #32 | `app.json` + `package.json` (the latter had lagged at 1.5.0) | production build `2e9b6e5e` = v1.5.2 / vc46 |
+
+  **Checks:** jest 198/198, `tsc --noEmit` clean, eslint clean, `expo export
+  --platform android` clean, localhost sweep clean, and `expo prebuild` output
+  inspected directly (no `screenOrientation` in the manifest,
+  `proguard-android.txt` restored). **Website and backend untouched — no
+  deploy, no migration, no env var.**
+
+  **Verified on Vishnu's handset:** images load, hospital dashboard's doctor
+  WhatsApp field works, rotation clean. **Not tested by anyone yet:** Razorpay
+  checkout, QR scan, scan upload, push — that build carries the live Razorpay
+  key, so a session cannot exercise them.
+
 - **Last updated:** 2026-10-02 (**feature session**) — **doctors now get a
   WhatsApp when a patient books them, and the running-late control goes to 1
   hour.** **Both halves merged** — #112 (`40635f8`) is live on Railway + Vercel,
