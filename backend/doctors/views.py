@@ -14,6 +14,7 @@ from hospitals.models import (
     Hospital, in_segment, exclude_test_hospitals, show_test_hospitals_to,
 )
 from payments.payout_utils import payout_target
+from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin
 from tokenwalla.utils import cutoff_hours_for, is_slot_bookable
 
@@ -137,6 +138,11 @@ def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=Fal
 
 class DoctorViewSet(viewsets.ModelViewSet):
     serializer_class = DoctorSerializer
+    # The global default (PageNumberPagination, PAGE_SIZE=50) silently capped
+    # this list at 50 doctors, and no client reads `next` — so doctor 51 would
+    # simply not exist to a patient, on the website and in the app, with no
+    # error. Answer with the whole list unless the caller asks for a page.
+    pagination_class = OptionalPagination
     # Reads are public; any write (create/update/partial_update/destroy) requires
     # an authenticated hospital-staff or admin account. Without this, the
     # class-level default let anonymous callers create, edit, and delete doctors

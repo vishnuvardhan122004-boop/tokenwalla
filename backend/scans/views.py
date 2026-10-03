@@ -22,6 +22,7 @@ from rest_framework.views import APIView
 from hospitals.models import (
     Hospital, exclude_test_hospitals, show_test_hospitals_to,
 )
+from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsScanOwnerCenterOrAdmin
 from tokenwalla.utils import cutoff_hours_for, is_slot_bookable
 
@@ -33,6 +34,9 @@ logger = logging.getLogger('tokenwalla')
 
 class ScanViewSet(viewsets.ModelViewSet):
     serializer_class = ScanSerializer
+    # See DoctorViewSet: the global PAGE_SIZE=50 capped this list and no client
+    # follows `next`, so scan 51 was invisible rather than absent.
+    pagination_class = OptionalPagination
     permission_classes = [AllowAny]
 
     _PUBLIC_ACTIONS = {'list', 'retrieve', 'slot_availability', 'record_view'}
