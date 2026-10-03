@@ -7,7 +7,37 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-03 (**second session — a live OTP-flood report**) —
+- **Last updated:** 2026-10-03 (**third session — an audit of all three
+  codebases**) — **ten findings, all ten fixed and merged the same session.**
+  Web #119 (`905cbb19`) and #120 (`56f66fb0`) are **live and verified** against
+  the deployment; app #36 (`3c047551`) is on `main` and **rides the next build
+  — note it is NOT in vc47**, see item 26. Full detail in **item 28**.
+
+  **The three that mattered:** the **app was still on the v1 pass rule** and
+  hid the Appointment Pass at a FULL doctor, so a credit-holder in the app paid
+  the service fee twice while the same patient on the website spent the credit
+  (invisible only because no real doctor is on `FULL` yet); **every browse list
+  silently stopped at 50 rows** because no viewset overrode the global
+  `PAGE_SIZE` and **neither client reads `next`**, so doctor 51 did not exist
+  to a patient; and **`PASS_ENABLED` defaulted to True**, a kill switch failing
+  open. That last one was the only real risk in the change — flipping it would
+  have taken the pass off sale if Railway relied on the default — and the live
+  `GET /api/payment/pass/` came back **`enabled: true` after merge**, so the
+  variable is explicitly set and the default is never read.
+
+  **⚠️ Item 14's text is now stale** where it says the pass is "v1 SERVICE_ONLY
+  doctors only, for both buying and redeeming". That has been false since
+  2026-09-07, and believing it is how the app's gap survived a month. CLAUDE.md
+  has the current rule.
+
+  **The process lesson, and it cost more than the bugs:** the 13-agent audit
+  fan-out **died with every agent reporting `You've hit your session limit`**
+  after ~1.1M subagent tokens, returning nothing. The work was redone inline by
+  one reader — so the coverage gap in item 28 is real, and re-running the
+  workflow over the files it never reached is the honest follow-up, not a
+  formality.
+
+- **Previously:** 2026-10-03 (**second session — a live OTP-flood report**) —
   **a real patient-facing complaint, diagnosed from production logs, fixed in
   both repos, and the website is LIVE.** Reported as "my brother is getting
   five to seven OTPs every minute without doing anything." **Every backend cap
@@ -1960,6 +1990,17 @@ and unbuilt. See 5b.
 
 ### 14. The Appointment Pass — ₹35 for two visits, 30 days 🟡 — ON, guest-visible on web + app as of 2026-09-07
 
+> **⚠️ STALE BELOW, in one specific way (flagged 2026-10-03, item 28).** This
+> item is the v1 plan and still says **"v1 is SERVICE_ONLY doctors only, for
+> both buying and redeeming"** and "a FULL doctor → the pass is neither offered
+> nor redeemable (400)". **That stopped being true on 2026-09-07.**
+> `pass_eligible` is universal; at a FULL doctor a redemption is a **paid**
+> checkout for the consultation fee alone (`redeemPass: true`, priced
+> `PASS_REDEEM`, order tag `pass: 'redeem'`), and only the ₹0 `RedeemPassView`
+> still refuses FULL. **CLAUDE.md has the current rule — trust it over the
+> prose below.** The app shipped the v1 gate and kept it for a month because
+> this text reads as current; that was item 28's first finding.
+
 **Where it stands, 2026-09-06: ON.** `PASS_ENABLED=True` on the Railway
 `tokenwalla-backend` project, set by Vishnu in the dashboard at ~01:10 IST and
 confirmed by opening a logged-in checkout and seeing the ₹25 / ₹35 options
@@ -3320,9 +3361,19 @@ strip; a 6-digit code must not be rewritten.
 
 ---
 
-### 26. Upload 1.5.2 to Play, and point the update nag at it 🟡 — **upload versionCode 47, NOT 46** (rewritten 2026-10-03, second session)
+### 26. Upload 1.5.2 to Play, and point the update nag at it 🟡 — **upload versionCode 47, NOT 46** (rewritten 2026-10-03, second session; app #36 note added third session)
 
 **Nothing from 2026-10-03 reaches a patient until this happens.**
+
+**⚠️ But build 47 is no longer everything.** vc47 was built from app `2e2a2e9`,
+and **app #36 (`3c047551`, the pass at FULL doctors — item 28) merged after
+it**. So uploading 47 ships the Play fixes and the OTP cooldown but **not** the
+pass fix, and the website/app divergence at a FULL doctor survives the upload.
+That is acceptable — no real doctor is on `FULL` yet (item 7), so nothing
+reaches a patient either way — but it means **either** upload 47 now and accept
+that item 28's app half waits for the build after it, **or** cut a vc48 from
+current `main` and upload that instead. Don't upload 47 believing it carries
+everything merged today.
 
 **WARNING: upload build 47, not 46.** Build `ec33883d`, **v1.5.2 / versionCode
 47**, from app `main` **`2e2a2e9`**, finished 2026-10-03. Artifact:
@@ -3419,6 +3470,96 @@ the lever is lowering `OTP_MAX_SENDS_PER_DAY` — Vishnu's call, a live limit.
 
 **Verified live, not assumed:** `www.tokenwalla.com` returns 200 and 6 of its
 31 JS chunks contain the countdown label — exactly the six screens changed.
+
+
+### 28. Audit of all three codebases — ten findings, all ten merged 🟢 — 2026-10-03 (third session); web LIVE, app awaiting a build
+
+**Asked for: "check complete app and website with backend, did we make
+mistakes."** Ten findings. All ten fixed and merged the same session: web
+**#119** (`905cbb19`, housekeeping), web **#120** (`56f66fb0`, behaviour), app
+**#36** (`3c047551`). Full table in WORKLOG 2026-10-03 (third session).
+
+**The method failed before the work did, and that is the part worth keeping.**
+The planned 13-agent fan-out — one finder per risk dimension, every finding
+then adversarially verified by an independent skeptic — **died with all 13
+agents reporting `You've hit your session limit`** after ~1.1M subagent tokens,
+and returned an empty result. The audit was redone inline by one reader. So
+**this was one pass, not thirteen, and the coverage gap below is real** rather
+than a formality.
+
+**The three that mattered:**
+
+1. **The app was still on the v1 pass rule.** It required
+   `collection_mode === 'SERVICE_ONLY'` before showing the Appointment Pass at
+   all, which the backend and website left behind on **2026-09-07** when
+   `pass_eligible` went universal. A credit-holder booking a FULL doctor in the
+   app was shown no pass, paid the ₹25.37 service fee again, and kept a credit
+   that could expire — while the same patient on the website paid only the
+   consultation fee and spent the credit. **Nothing errored**, because the app
+   simply never called the path `RedeemPassView` would have refused. This is
+   the website/app release asymmetry landing on a money path, and it was
+   invisible only because no real doctor has opted into `FULL` yet (item 7).
+   **Item 14 below still describes the v1 SERVICE_ONLY-only rule as current —
+   that text is now stale, and reading it is how this gap survived a month.**
+2. **Every browse list silently stopped at 50 rows.** Global `PAGE_SIZE=50`, no
+   viewset overrode it, and **neither client reads `next`** — all twelve list
+   call sites unwrap `results` and stop. Doctor 51 did not exist to a patient,
+   on either client, with no error anywhere. 22 doctors today made it invisible
+   rather than absent; the Hindupur pilot adds hospitals with several doctors
+   each.
+3. **`PASS_ENABLED` defaulted to `True`** — a kill switch that failed OPEN. A
+   cleared variable or a new environment would have started selling passes
+   (~₹11.84 of revenue each) with nobody having chosen to.
+
+**The flag flip was the one real risk, and it is now closed by evidence.**
+Changing the default to `False` would have taken the pass off sale if Railway
+were relying on the default. It was flagged in the PR for Vishnu to check, and
+**after merge the live answer came back `enabled: true`** from the public
+`GET /api/payment/pass/` — so the variable holds an explicit value and the new
+default is never consulted. Same one-curl discipline as `APP_LATEST_VERSION`.
+
+**Two bugs found by fixing a bug, which is the argument for fixing properly
+rather than narrowly.** Making the pass universal in the app exposed that the
+pass-PURCHASE total was `Number(passData.price)` — the ₹35 price with **no
+consultation-fee term**. Harmless for as long as the pass only ever appeared at
+SERVICE_ONLY doctors, where `doctor_fee` is 0; the moment finding 1 shipped it
+would have displayed ₹35 and opened Razorpay for ₹235. And `pay_pass_covered`
+("no payment needed") is simply false next to a Pay ₹200 button. Flipping
+`PASS_ENABLED`'s default likewise exposed `PassRedeemDoubleTapTests` as the one
+class in `tests_pass.py` that never set the flag itself and passed only by
+inheriting the old default.
+
+**Two new tests were verified to FAIL without their fix**, because a guard that
+cannot go red was itself one of the findings: the pagination tests catch the
+real envelope (`count: 51, next: ?page=2, results: 50`), and the new fee-pin
+test goes red when `PLATFORM_FEE` is perturbed to `22.00`. That pin is the
+first thing that actually enforces the three-repo fee mirror — `fees.js` has
+always said "keep in sync" and `fees.test.js` pinned the mirror to *itself*, so
+a change made only in `fees.py` drifted with nothing noticing.
+
+**Also: the baselines in CLAUDE.md and `/ship` were stale by 59 tests** (74 vs
+a real 132), because #114, #116 and #118 each added web tests and left the line
+alone — the exact thing `ship.md` forbids in the sentence that defines it. Now
+600 / 133.
+
+**Verified against the live deployment:** `/health/` → `commit: 56f66fb0` =
+`origin/main`; `/api/doctors/` a bare list of 22, `/api/hospitals/` 18,
+`?page=1` still an envelope so opt-in paging survived; `www.tokenwalla.com`
+200. **One correction to the audit's own first draft:** `/api/hospitals/` was
+never affected by the cap — it is an APIView returning a bare list already.
+
+**What is left — the coverage gap, and it is the next audit, not this one.**
+Not read deeply by the inline pass: `src/hospital/Hdashboard.js` (1713 LOC),
+`app/(hospital)/dashboard.tsx` (2158 LOC), `backend/hospitals/views.py`, the
+scans app, `notifications/whatsapp.py` template parameter counts against
+`WHATSAPP_TEMPLATES.md`, and i18n key coverage. Re-run the 13-dimension
+workflow over exactly those — the subagent limit resets at 8am IST, and the
+script is saved and resumable at
+`.claude/projects/…/workflows/scripts/tokenwalla-full-audit-wf_19f4d401-a2d.js`.
+**Do not re-audit what this session already cleared** (the six notification
+threads all patched, no committed secrets, no model drift, all 45 app API paths
+resolving, ownership on cancel/reschedule/receipt, money aggregation reading
+`final_amount`) — that list is in WORKLOG.
 
 
 ## Next
