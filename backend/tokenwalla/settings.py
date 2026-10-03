@@ -199,7 +199,28 @@ ANON_RATE = config('ANON_RATE', default='300/minute')
 # off switch that isn't a deploy. Set PASS_ENABLED=False on Railway to stop
 # selling and stop redeeming immediately; passes already sold keep their data
 # and simply can't be spent until it is switched back on.
-PASS_ENABLED = config('PASS_ENABLED', default=True, cast=bool)
+#
+# The default is False because this is a kill switch, and a kill switch must
+# fail SAFE. It defaulted to True, which meant a cleared variable or a freshly
+# created environment would start selling passes — ~₹11.84 of revenue per
+# fully-redeemed pass — with nobody having chosen to. That is the same argument
+# APP_MIN_VERSION already makes for itself further down this file: an action
+# with a real cost has to be switched on deliberately.
+#
+# Production is unaffected: ROADMAP item 14 records Vishnu setting this in the
+# Railway dashboard twice (2026-09-06 and again 2026-09-07), so the variable
+# holds an explicit value and the default is never consulted. The warning below
+# exists because that is an assumption about a thing a session cannot read —
+# if it is ever wrong, the log says so on the next boot instead of the pass
+# quietly going off sale.
+PASS_ENABLED = config('PASS_ENABLED', default=False, cast=bool)
+# Only worth saying where it would be a surprise: on Railway. Locally the
+# variable is routinely absent, and under `manage.py test` every pass test sets
+# the flag itself with override_settings — a warning in either place would just
+# be noise in the one log the thread-leak check needs to stay readable.
+if not DEBUG and 'test' not in sys.argv and config('PASS_ENABLED', default=None) is None:
+    print('WARNING: PASS_ENABLED is not set — the Appointment Pass is OFF. '
+          'Set it explicitly on Railway to sell or redeem passes.')
 
 # ── How many proxies sit in front of us ───────────────────────────────────────
 # This one line decides whether EVERY per-IP limit in the product actually
