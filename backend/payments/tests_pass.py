@@ -898,8 +898,14 @@ class ConcurrentCancelTests(TestCase):
         self.assertEqual(self.booking.status, Booking.CANCELLED)
 
 
+@override_settings(PASS_ENABLED=True)
 class PassRedeemDoubleTapTests(TestCase):
     """A double-tapped redemption must spend ONE credit, not two.
+
+    The decorator is not decoration: every other class in this file carries it,
+    this one did not, and it passed only because PASS_ENABLED used to default to
+    True. A test of the pass has to turn the pass on itself rather than inherit
+    it from a deployment default it does not control.
 
     A redemption is a ₹0 booking with a blank payment_id, and the partial unique
     index only covers non-blank ones — so nothing collapsed a repeat the way the

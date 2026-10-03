@@ -6,13 +6,13 @@ from datetime import timedelta
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.pagination import PageNumberPagination
 from django.db import connection, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
+from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
 from payments.refunds import (
     process_cancellation_refund, record_absence_refund, RefundNotAllowed,
@@ -94,27 +94,6 @@ def _claim_transition(booking, expected, new_status, **extra_fields):
         for field, value in extra_fields.items():
             setattr(booking, field, value)
     return bool(claimed)
-
-
-class StandardPagination(PageNumberPagination):
-    page_size             = 50
-    page_size_query_param = 'page_size'
-    max_page_size         = 200
-
-
-class OptionalPagination(StandardPagination):
-    """Same page sizing as StandardPagination, but off unless the caller asks.
-
-    MyBookingsView's bare-array response is a live contract with the website
-    and the mobile app (a separate repo, released on its own schedule) —
-    neither sends a `page` param today, so this must stay opt-in rather than
-    always-on like AllBookingsView's pagination.
-    """
-
-    def paginate_queryset(self, queryset, request, view=None):
-        if self.page_query_param not in request.query_params:
-            return None
-        return super().paginate_queryset(queryset, request, view)
 
 
 def _get_user_hospital_id(user):
