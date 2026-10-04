@@ -11,13 +11,45 @@ Newest entry on top. Update the **Status** columns as things land.
   1.5.1 / versionCode 45.** vc47 is built but **predates all five**, so
   uploading it ships none of them and burns the lower code — **cut a vc48,
   ROADMAP item 26.** **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website **`399c74a`**, app **`cb312f9`**,
+- **Latest commit at last update:** website **`7bd812a`**, app main **`6c33e88`**
+  (app #42 open on `fix/hospital-no-patient-booking` at `3dd414c`). **vc49 is
+  BUILT** from `6c33e887`. Previously: website **`399c74a`**, app **`cb312f9`**,
   both on `main`. Still open: **web #111** (`NUM_PROXIES` — already live on
   Railway, so the PR is docs/tests), **#105**, **#102**. #85 and #83 are
   2026-09-10 docs-wraps, now CONFLICTING — close them rather than rebase.
   Nothing from today is left open: #126, app #39 and app #40 were all merged
   the same evening.
-- **Last updated:** 2026-10-04 (**fourth session**) — **nine more audit
+- **Last updated:** 2026-10-05 (**fourth session, continued past midnight**)
+  — **vc49 built after vc48 failed; and a hospital-booking fix that did not
+  work the first time, now verified on a device.**
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | app #41 **merged** | **app `main` did not bundle** — a test file I put under `app/` in #39 was bundled as a route and died on `import fs` | `expo export` succeeds; new guard test **verified red** with a decoy under `app/` |
+  | **vc49 built** | the five fixes, #36–#40, in one artifact | EAS `FINISHED`, commit `6c33e887`; vc48 `ERRORED` and spent the code |
+  | app #42 `af72f6e` | hid Doctors/My Bookings from a hospital — **DID NOT WORK** | **Vishnu's device showed four tabs.** Role read on mount, before login |
+  | app #42 `3dd414c` | role re-read on focus; booking routes unregistered via `Tabs.Protected`; dead Home/About buttons hidden | iOS simulator: hospital → **2 tabs, no booking UI**; patient unchanged. New test **18/26 red** against `af72f6e` |
+
+  **Three green suites hid three real defects today**, which is the pattern
+  worth carrying forward. #39's test file broke the production bundle with
+  jest, `tsc` and lint all green. #42's first commit hid tabs with a
+  source-scan test green while the device showed all four. And the build's
+  own exit codes said 0 twice — once from a `tail` pipe, once while EAS was
+  still compiling. **The checks that actually caught them: `expo export`, a
+  simulator run, and `eas build:list` status.**
+
+  **Corrected mid-session:** I first told Vishnu the fix "isn't on your phone
+  yet" — plausible, since #42 was unmerged and in no build — and then that he
+  had "very likely" tested the broken branch through Metro. The evidence
+  supports neither firmly: Metro was serving the branch, but the only emulator
+  was headless. **Both explanations end in the same place** — `af72f6e` was
+  broken in the normal flow, which the code and the red test establish
+  independently of what he ran.
+
+  **Open:** #42 to merge (and vc50 if it ships with vc49); item 29's **server
+  gate**, the only control that covers installed builds and direct API calls.
+
+- **Previously:** 2026-10-04 (**fourth session**) — **nine more audit
   findings fixed across three PRs, all merged; item 28's queue is down to six.**
 
   | PR | Defect | Proof |

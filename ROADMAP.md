@@ -726,9 +726,16 @@ the things that can lose money or break a live booking come first.
 > **claim 15 is the website, not the app**. After those, the two dimensions
 > that never ran at all: `src/hospital/Hdashboard.js` and the scans app.
 >
-> **The open thread outside this repo is the APP BUILD.** `main` is
-> `cb312f9` and carries **four unbuilt PRs** — #37, #38, #39, #40. Nothing
-> a patient or a hospital holds has any of them yet. **Item 26.**
+> **The open thread outside this repo is the APP RELEASE.** **vc49 is
+> BUILT** (from `6c33e887`, five fixes) and waiting for a manual upload —
+> **item 26**. App **#42** (hospitals no longer see patient booking —
+> **item 29**) is OPEN and verified on a simulator, but **not in vc49**: merge
+> it and rebuild as vc50 if it should ship together.
+>
+> **Item 29's server gate is the open money risk.** Until `CreateOrderView` /
+> `VerifyPaymentView` refuse a hospital role, any installed build or direct API
+> call can still place an order from a hospital account. The UI fix in #42 does
+> not change that.
 >
 > **Still open and unrelated to item 28:** web #111 (`NUM_PROXIES`, already
 > live on Railway so the PR is docs/tests), #105, #102. This banner does not
@@ -3429,7 +3436,7 @@ strip; a 6-digit code must not be rewritten.
 
 ---
 
-### 26. Get the app's FIVE merged fixes to a handset 🟡 — **cut a vc48; vc47 carries none of them** (count raised again 2026-10-04, fourth session)
+### 26. Get the app's fixes to a handset 🟡 — **vc49 is BUILT and carries five; #42 (hospital booking gate) would need a vc50** (rewritten 2026-10-05)
 
 **Nothing merged in the app repo on 2026-10-03 or 2026-10-04 reaches a patient
 or a hospital until this happens** — **five** PRs now, including one that is
@@ -3437,6 +3444,32 @@ still destroying data on installed builds every time a hospital edits a doctor.
 
 **Release notes are written and ready to paste — step 1 below.** They were
 stale until 2026-10-04 (they described only the rotation work).
+
+#### The build — done 2026-10-04/05, and it took two
+
+| Build | Commit | Result |
+|---|---|---|
+| **vc49** | `6c33e887` (app `main` after #41) | ✅ **FINISHED** — `https://expo.dev/artifacts/eas/mGtOda-z2_90_BSqfXid2f96wTe72UcEgsPByZhWrfE.aab` |
+| vc48 | `cb312f9c` | ❌ ERRORED in *Bundle JavaScript* — and it spent the versionCode |
+
+**vc48 failed because of a session mistake, now fixed and guarded.** App #39
+put a test file at `app/(hospital)/queueState.test.ts`. Everything under
+`app/` is an expo-router route, so Metro bundled the test into the app and
+died on `import fs`. **jest, `tsc` and `expo lint` were all green** — only a
+real bundle shows it. App **#41** moved it to `services/` and added a test
+that fails if any `.test.*` file ever lands under `app/` again. **Before
+claiming an app change is safe, run `npx expo export --platform android`;**
+it takes about a minute and is the only local check that bundles.
+
+**Two exit codes lied during the build, so do not trust them.** The first run
+was piped through `tail`, so it returned `tail`'s 0 on a failed build. The
+second returned 0 while the build was still `IN_PROGRESS` remotely. **The only
+trustworthy signal is `eas build:list` / `build:view` status.**
+
+**vc49 does NOT contain app #42** (the hospital booking gate below — item
+29). Either ship vc49 now and #42 rides the next build, or merge #42 first
+and rebuild as **vc50**. If vc50, add one line to the release notes:
+*"Hospital accounts no longer see patient booking."*
 
 **⚠️ vc47 carries NONE of the five fixes merged since it was built.** It came
 from app `2e2a2e9`. App `main` is now **`cb312f9`**, and all five sit above it.
@@ -3930,6 +3963,58 @@ without it is worth about four in five.
 all patched, no committed secrets, no model drift, all 45 app API paths
 resolving, ownership on cancel/reschedule/receipt, money aggregation reading
 `final_amount`) — that list is in WORKLOG, 2026-10-03.
+
+
+### 29. A hospital login could see — and reach — patient booking 🟡 — app #42 OPEN, verified on a device; server gate NOT done
+
+**Asked for by Vishnu, and it was never written here — which is the only
+reason it had not been done.** Recorded 2026-10-05 so it cannot be lost a
+second time.
+
+**The defect.** A logged-in hospital lands in the patient area for real: the
+dashboard's back button goes to `/(patient)/home`, which is the patient tab
+bar — Home, **Doctors**, **My Bookings**, Profile. From there it could browse
+and book, and `CreateOrderView` / `VerifyPaymentView` are `IsAuthenticated`
+with **no role check**, so the order would have gone through and taken real
+money. **The website was already correct** (`Navbar.js` gates `my-bookings`
+on `isPatient || isAdmin`); this was the app only.
+
+**app #42 — two commits, and the first did not work.**
+- `af72f6e` hid the two tabs with `href: isHospital ? null`, reading the role
+  in a mount-only `useEffect`. **Vishnu tested it and reported "showing normal
+  now also" — correctly.** The patient layout mounts at app launch, before
+  login, and hospital login is pushed on top of it, so the mount-time answer
+  was "not a hospital" for the whole session. Its source-scan test was green
+  throughout. And `href: null` only hides a button; Home still pushed into the
+  booking routes from seven places.
+- `3dd414c` is the working fix: the role is re-read **on focus**
+  (`useCurrentUser({ refetchOnFocus: true })`), and the seven booking screens
+  sit inside `<Tabs.Protected guard={!isHospital}>`, which **unregisters**
+  them. Home's and About's booking controls are hidden so nothing is a dead
+  tap. `notifications` stays outside the guard — the dashboard opens it.
+
+**Verified on the iOS simulator** against a test hospital user seeded into
+local storage with no tokens: **two tabs, no booking control on Home**; and
+with no user, the patient view unchanged. The new test goes **18/26 red**
+against `af72f6e`. **Not reproduced:** the in-session path itself (log in
+while the tab bar is mounted, then back) — it needs a real hospital login.
+**Check that on a handset before upload.**
+
+**What is left:**
+1. **Merge app #42**, then rebuild (**vc50**) if it should ship with vc49's
+   fixes — see item 26.
+2. **The server gate — not started, and the only real control.** Make
+   `CreateOrderView` and `VerifyPaymentView` (`payments/views.py:277`, `:554`)
+   refuse a `role == 'hospital'` user. It is a behaviour change on a money
+   endpoint installed apps call, so: additive only, a clear error code the app
+   can render, and its own PR with the API-contract callout `/ship` checks for.
+   **Until it exists, every installed app build — and any direct API call —
+   can still place an order from a hospital account.**
+
+**The lesson, which is item 14's again:** a test that asserts what the source
+*says* can be green while the screen does the opposite. Two of today's three
+app defects (#39's bundle break, #42's stale role) passed jest, `tsc` and
+lint; a bundle and a simulator caught them.
 
 
 ## Next
