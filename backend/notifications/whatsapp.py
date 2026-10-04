@@ -12,6 +12,8 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 
+from tokenwalla.utils import whatsapp_recipient
+
 logger = logging.getLogger('tokenwalla')
 
 
@@ -73,9 +75,10 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
         )
         return {'success': False, 'message_id': None, 'error': 'WhatsApp send skipped in DEBUG mode.'}
 
-    to = to_mobile.strip()
-    if not to.startswith('91'):
-        to = f'91{to}'
+    # Length, not prefix — a valid Indian mobile can itself start with 91, and
+    # the old `startswith('91')` check then sent Meta a 10-digit number it
+    # cannot route, silently. See tokenwalla.utils.whatsapp_recipient.
+    to = whatsapp_recipient(to_mobile)
 
     lang = getattr(settings, 'WHATSAPP_TEMPLATE_LANG', 'en')
 
