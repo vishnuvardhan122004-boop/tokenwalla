@@ -647,6 +647,88 @@ class ForceDeleteFinancialGuardTests(TestCase):
             'Booking.user is CASCADE, so deleting this account would destroy '
             'its Payment and Refund rows and the GST charged on them')
 
+    def _admin_req(self):
+        class _Req:
+            def __init__(self, u): self.user = u
+        req = _Req(self.patient)
+        req.user.is_superuser = True
+        return req
+
+    # ── The same hole, with an admin button in front of it ───────────────────
+    # financial_rows_for guarded the API force-delete endpoints and the User
+    # admin, but hospitals/admin.py and doctors/admin.py both delete Bookings
+    # to get around PROTECT and were never wired to it. Four unguarded paths.
+
+    def test_a_hospital_with_payments_cannot_be_deleted_from_the_admin(self):
+        from hospitals.admin import HospitalAdmin
+        from hospitals.models import Hospital
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = HospitalAdmin(Hospital, site)
+        self.assertFalse(
+            admin_obj.has_delete_permission(self._admin_req(), self.hospital),
+            'deleting this hospital would cascade through its Bookings into '
+            'Payment, Refund and PayoutBatch rows')
+
+    def test_a_doctor_with_payments_cannot_be_deleted_from_the_admin(self):
+        from doctors.admin import DoctorAdmin
+        from doctors.models import Doctor
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = DoctorAdmin(Doctor, site)
+        self.assertFalse(
+            admin_obj.has_delete_permission(self._admin_req(), self.doctor))
+
+    def test_the_bulk_hospital_action_skips_one_with_payments_and_says_why(self):
+        from hospitals.admin import HospitalAdmin
+        from hospitals.models import Hospital
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = HospitalAdmin(Hospital, site)
+        said = []
+        admin_obj.message_user = lambda req, msg, *a, **kw: said.append(str(msg))
+
+        admin_obj.safe_delete_hospitals(
+            self._admin_req(), Hospital.objects.filter(pk=self.hospital.pk))
+
+        # Nothing destroyed, and the refusal names what it would have cost.
+        self.assertTrue(Hospital.objects.filter(pk=self.hospital.pk).exists())
+        self.assertEqual(Payment.objects.count(), 1)
+        self.assertTrue(any('refusing to delete' in m for m in said), said)
+        self.assertTrue(any('payments' in m for m in said), said)
+
+    def test_the_bulk_doctor_action_skips_one_with_payments(self):
+        from doctors.admin import DoctorAdmin
+        from doctors.models import Doctor
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = DoctorAdmin(Doctor, site)
+        said = []
+        admin_obj.message_user = lambda req, msg, *a, **kw: said.append(str(msg))
+
+        admin_obj.safe_delete_doctors(
+            self._admin_req(), Doctor.objects.filter(pk=self.doctor.pk))
+
+        self.assertTrue(Doctor.objects.filter(pk=self.doctor.pk).exists())
+        self.assertEqual(Payment.objects.count(), 1)
+        self.assertTrue(any('refusing to delete' in m for m in said), said)
+
+    def test_a_clean_hospital_can_still_be_bulk_deleted(self):
+        # The case these actions exist for — an abandoned registration or a
+        # test fixture. Guarding must not break it.
+        from hospitals.admin import HospitalAdmin
+        from hospitals.models import Hospital
+        from django.contrib.admin.sites import site
+        clean = Hospital.objects.create(
+            name='Empty Clinic', city='Hyd', mobile='9800000077', password='x')
+        admin_obj = HospitalAdmin(Hospital, site)
+        admin_obj.message_user = lambda *a, **kw: None
+
+        admin_obj.safe_delete_hospitals(
+            self._admin_req(), Hospital.objects.filter(pk=clean.pk))
+
+        self.assertFalse(Hospital.objects.filter(pk=clean.pk).exists())
+
     def test_a_patient_with_no_payments_can_still_be_deleted(self):
         from users.admin import CustomUserAdmin
         from django.contrib.admin.sites import site

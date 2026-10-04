@@ -138,7 +138,29 @@ class HospitalAdmin(admin.ModelAdmin):
         deleted_hospitals = []
         errors = []
  
+        from payments.models import financial_rows_for
+
         for hospital in queryset:
+            # Same guard the API force-delete has carried since it was found
+            # there (hospitals/views.py), and the same one the User admin
+            # applies. Step 2 below deletes this hospital's Bookings, and every
+            # money model behind a Booking is CASCADE — so without this, one
+            # click here erases every Payment row for the provider, the GST
+            # charged on it, every Refund, and every PROCESSED PayoutBatch
+            # carrying a hand-entered UTR. Skip and say what it would have
+            # destroyed, rather than succeeding quietly.
+            blocking = financial_rows_for(hospital=hospital)
+            if blocking:
+                detail = ', '.join(f'{n} {label}' for label, n in blocking.items())
+                errors.append(
+                    f'{hospital.name}: refusing to delete — this would destroy '
+                    f'{detail}. Those rows are the record that money was '
+                    f'collected, that GST was charged on it, and that payouts '
+                    f'were wired; they must outlive the provider. Reject or '
+                    f'deactivate instead.'
+                )
+                continue
+
             try:
                 with transaction.atomic():
                     hospital_name = hospital.name
@@ -189,6 +211,26 @@ class HospitalAdmin(admin.ModelAdmin):
  
     # ── Prevent single-object delete from the change view too ─────────────────
  
+    def has_delete_permission(self, request, obj=None):
+        """Refuse to delete a hospital that carries money history.
+
+        `delete_model` below deletes this hospital's Bookings to get around
+        `on_delete=PROTECT`, and every money model behind a Booking is CASCADE
+        (see payments.models.financial_rows_for). Blocking the button is how
+        the User admin already handles the identical hole — greying it out is
+        better than a `delete_model` with no way to report a refusal.
+
+        Blocking rather than anonymising is deliberate: no migration, and it is
+        reversible. Deactivate instead — that is what `status` exists for.
+        """
+        if obj is None:
+            return super().has_delete_permission(request, obj)
+        from payments.models import financial_rows_for
+        if financial_rows_for(hospital=obj):
+            return False
+        return super().has_delete_permission(request, obj)
+
+
     def delete_model(self, request, obj):
         """
         Called when an admin clicks Delete on the hospital detail page.
