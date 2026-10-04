@@ -17,6 +17,7 @@ import API from '../services/api';
 import Hero from './Hero';
 import AllDoctor from './AllDoctor';
 import DoctorDetails from './DoctorsDetails';
+import Footer from './Footer';
 
 jest.mock('../services/api', () => ({
   __esModule: true,
@@ -124,4 +125,36 @@ test('the doctor list drops the Book pill for a hospital account only', async ()
   render(<MemoryRouter><AllDoctor /></MemoryRouter>);
   await screen.findByText('Dr. Rao');
   expect(screen.getAllByText(BOOK_PILL).length).toBeGreaterThan(0);
+});
+
+
+// ── The footer: the one place a walk found still offering patient doors ──────
+
+test('the footer drops Patient Login, Register and My Bookings for a hospital account', () => {
+  // Found by driving the real pages, not by reading them: every CTA was gone
+  // and the footer still listed three patient-only destinations. /my-bookings
+  // bounces to /Hdashboard, so nothing was broken — it was just three doors
+  // that lead nowhere for this account.
+  signInAs('hospital');
+  render(<MemoryRouter><Footer /></MemoryRouter>);
+
+  expect(screen.queryByText(/patient login/i)).toBeNull();
+  expect(screen.queryByText(/my bookings/i)).toBeNull();
+  // Browsing and the hospital column stay.
+  expect(screen.getByText(/find doctors/i)).toBeTruthy();
+  expect(screen.getByText(/dashboard/i)).toBeTruthy();
+});
+
+test('a patient still gets the full footer', () => {
+  signInAs('patient');
+  render(<MemoryRouter><Footer /></MemoryRouter>);
+
+  expect(screen.getByText(/patient login/i)).toBeTruthy();
+  expect(screen.getByText(/my bookings/i)).toBeTruthy();
+});
+
+test('a signed-out visitor still gets the full footer', () => {
+  render(<MemoryRouter><Footer /></MemoryRouter>);
+  expect(screen.getByText(/patient login/i)).toBeTruthy();
+  expect(screen.getByText(/my bookings/i)).toBeTruthy();
 });

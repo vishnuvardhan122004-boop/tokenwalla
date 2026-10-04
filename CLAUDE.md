@@ -268,8 +268,10 @@ booking entry point: the CTAs are hidden on the landing page, the doctor list,
 the doctor page and the centre page (`isHospitalAccount()` in
 `src/services/role.js`), and `RequireAuth` in `src/Router/Routing.js` sends them
 to `/Hdashboard` instead of `/payment`, `/booking-token`, `/my-bookings` or
-`/my-documents`. Admins are patient-capable and pass through, as they always
-have in the nav.
+`/my-documents`. The footer drops Patient Login / Register / My Bookings too —
+found by driving the real pages, not by reading them, which is the argument for
+walking a UI change before it merges. Admins are patient-capable and pass
+through, as they always have in the nav.
 
 The backend enforces it too, in **exactly two places, both before money moves**
 — `_provider_account_refusal()` in `payments/views.py`, called at the top of
@@ -283,8 +285,8 @@ separately. Captured money always gets its booking. Do not "tighten" this.
 ## Testing
 
 `cd backend && python manage.py test` (652 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (182) — baseline measured 2026-10-04,
-after the booking-chat slice (+38 backend, +36 web).
+react-scripts test --watchAll=false` (185) — baseline measured 2026-10-04,
+after the booking-chat slice (+38 backend, +39 web).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,

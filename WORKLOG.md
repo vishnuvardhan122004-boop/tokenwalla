@@ -65,6 +65,24 @@ Newest entry on top. Update the **Status** columns as things land.
   | No WhatsApp | **Written, inert.** `send_chat_reply()` texts the patient when the hospital answers — **one direction only**: the front desk already has an unread badge, a website buyer with no app has no other channel (ROADMAP 14c's argument). Operator text goes through `one_line()` because Meta rejects a param with a newline, tab or four spaces. **Template §18 is written but NOT submitted** — that is Vishnu's step in WhatsApp Manager; until then `send_template` logs a warning and a `failed` log row is written. No new thread: both channels ride the one the POST already starts, each failing independently. |
   | No app screen | **Blocked, specced.** Attaching `tokenwalla.app` was **refused by the permission layer**, so nothing was written. The full API contract and the five things the app must get right (align on the server's `side`, the 403/429 paths, one request for the badge) are in **ROADMAP item 30**, so that session is short. Installed builds are unaffected — the endpoints are additive and the push deep-links to `my-bookings`, which every build understands. |
 
+  **Then the screens were actually driven**, backend + CRA dev server on a local
+  sqlite with seeded demo data, headless Chromium, both viewports. Everything
+  the tests claim held up: the patient card showed the unread badge (`1`), the
+  badge cleared on reading, sending rendered the server's row, the hospital's
+  **Messages tab carried its badge while staff were still on the Queue tab**
+  (2 → 1 after replying), the lockout left zero Book CTAs anywhere and
+  `/my-bookings` bounced to `/Hdashboard`, no console errors, and neither
+  viewport scrolled horizontally (scrollWidth 390 at 390px).
+
+  **The walk found one thing no test did:** every CTA was gone but the
+  **footer still offered Patient Login, Register and My Bookings** to a provider
+  account. Not broken — the route guard bounces the last one — just three doors
+  that lead nowhere. Fixed, with three tests (**185 web**). Two apparent bugs
+  were my own driver's fault and are worth recording so nobody re-reports them:
+  bookings render newest-first (I clicked the wrong card), and an unread badge
+  read 0 because an earlier API probe of mine had already marked the thread
+  read — which is the endpoint doing its job.
+
   **Nothing is deployed.** `feat/booking-chat` is a branch with no PR: the next
   move is a PR. Open actions outside this repo: submit template §18, and attach
   the app repo if the app screen is wanted.

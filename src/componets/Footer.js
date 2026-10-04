@@ -1,8 +1,14 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { isHospitalAccount } from '../services/role';
 
 export default function Footer() {
   const { t } = useTranslation();
+  // Found by walking the real pages: the CTAs were gone from every screen but
+  // the footer still offered a provider account Patient Login, Register and My
+  // Bookings. The route guard bounces the last one to /Hdashboard, so nothing
+  // broke — it just advertised three doors that lead nowhere for them.
+  const staffAccount = isHospitalAccount();
   return (
     <>
       <style>{`
@@ -101,10 +107,15 @@ export default function Footer() {
             {/* Product */}
             <div className="footer-col" style={{ minWidth: 120, flex: '1 1 120px' }}>
               <h6>{t('footer.product')}</h6>
+              {/* Browsing stays for everyone; the patient-only doors go. */}
               <Link to="/alldoctor">{t('footer.findDoctors')}</Link>
-              <Link to="/login">{t('footer.patientLogin')}</Link>
-              <Link to="/profilecreate">{t('footer.register')}</Link>
-              <Link to="/my-bookings">{t('footer.myBookings')}</Link>
+              {!staffAccount && (
+                <>
+                  <Link to="/login">{t('footer.patientLogin')}</Link>
+                  <Link to="/profilecreate">{t('footer.register')}</Link>
+                  <Link to="/my-bookings">{t('footer.myBookings')}</Link>
+                </>
+              )}
             </div>
 
             {/* Hospital */}
