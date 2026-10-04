@@ -83,6 +83,24 @@ Newest entry on top. Update the **Status** columns as things land.
   read 0 because an earlier API probe of mine had already marked the thread
   read — which is the endpoint doing its job.
 
+  **Then asked for a thank-you on a patient's first message**, so they feel heard
+  instead of staring at silence. Built (**664 backend / 189 web**) with one rule
+  driving every decision: it must not be mistakable for a human reply, because a
+  patient who thinks they have been answered stops waiting for an answer. So it
+  is labelled **"Automatic reply"** in its own muted dashed bubble on both sides,
+  written **already read** (no badge), sends **no push and no WhatsApp**, is
+  **kept out of the hospital's list preview** (staff still see the unanswered
+  question, still red), and **promises no response time**. One per booking
+  thread, serialised on the booking row; none when staff opened the thread.
+  Each of those four safeguards was removed locally and the matching test
+  confirmed red.
+
+  **Driving it again paid for itself twice:** the CSS comment I added used
+  backticks, which **terminated the `<style>` template literal** and broke the
+  build (jest had already passed — the compiler caught it), and the "AUTOMATIC
+  REPLY" tag ran straight into the first word of the body, because an inline tag
+  inside a `white-space: pre-wrap` bubble has no line of its own.
+
   **Nothing is deployed.** `feat/booking-chat` is a branch with no PR: the next
   move is a PR. Open actions outside this repo: submit template §18, and attach
   the app repo if the app screen is wanted.

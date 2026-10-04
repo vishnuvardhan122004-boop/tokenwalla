@@ -12,9 +12,11 @@ the things that can lose money or break a live booking come first.
   message the hospital from a booking card, staff reply from a new **Messages**
   tab, and a `role='hospital'` account is no longer offered a booking anywhere
   on the website — **nor accepted by the checkout endpoints**, which was the
-  first of the three deliberate omissions and is now closed. 74 new tests; both
-  suites green at **652 backend / 182 web**, and the CLAUDE.md baseline is
-  bumped in the same branch. Full detail in **item 29**.
+  first of the three deliberate omissions and is now closed. A patient's **first**
+  message also gets an automatic thank-you that is built so it cannot be
+  mistaken for a human reply. 93 new tests; both suites green at
+  **664 backend / 189 web**, and the CLAUDE.md baseline is bumped in the same
+  branch. Full detail in **item 29**.
 
   **Two of the three omissions are closed.** The backend gate landed (refused
   at create-order and pass-redeem, **never at `/verify/`** — captured money
@@ -3736,8 +3738,9 @@ resolving, ownership on cancel/reschedule/receipt, money aggregation reading
 **Asked for, verbatim: "in mybooking user can chat with hospital and in hospital
 darshboard can chat with patients questions ... and if you hospital in then
 remove the booking options for hospital user."** Three deliverables, all three
-in one branch, 58 new tests (22 backend, 36 web), both suites green
-(**636 / 182**).
+in one branch, and grown twice since (the backend lockout, the WhatsApp reply,
+then the first-message thank-you): **93 new tests**, both suites green
+(**664 / 189**).
 
 | Piece | Where |
 |---|---|
@@ -3791,6 +3794,15 @@ rather than by review:**
 - **No WhatsApp.** See above — needs a template submitted to Meta.
 - **No typing indicators, attachments or read receipts shown to the patient.**
   `read_at` is stored and visible in the admin; nothing renders a double tick.
+
+**Added 2026-10-04, after the walk:** a patient's **first** message on a thread
+gets an automatic thank-you (`AUTO_ACK_TEMPLATE`), so nobody is left wondering
+whether it sent. Everything about it is built so it cannot be mistaken for a
+human reply — labelled "Automatic reply" in its own muted bubble, written
+already-read so it raises no badge, no push, no WhatsApp, kept out of the
+hospital's list preview so the unanswered question is still what staff see, and
+it promises no response time. Full rules in CLAUDE.md; each of the four
+safeguards was removed locally and the matching test confirmed red.
 
 **Next move on this item:** it is a branch, not a PR — `/ship` it and open one,
 then decide whether the app gets the same screen (and whether a
