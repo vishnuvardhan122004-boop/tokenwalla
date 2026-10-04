@@ -8,8 +8,11 @@ Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
 - **Last updated:** 2026-10-04 — **the coverage-gap audit ran, and five more
-  defects are fixed and merged.** web #121 and #122 are **live**; web #123 and
-  app #37/#38 are open. The worst of them: **the hospital and doctor admin
+  defects are fixed and merged.** All of them landed: web #121, #122, #123 and
+  #124 are **live and verified** (`/health/` → `21674cff`, pass still
+  `enabled: true`); app #37 (`aa40864`) and #38 (`6eed727`) are on `main` and
+  **not in any build — see item 26, which now says cut a vc48**. The worst of
+  them: **the hospital and doctor admin
   delete destroyed every Payment, Refund and PayoutBatch row for that
   provider** behind a green success banner, using a guard that already existed
   and was simply never wired to those two paths. Full detail in **item 28**.
@@ -3381,22 +3384,47 @@ strip; a 6-digit code must not be rewritten.
 
 ---
 
-### 26. Upload 1.5.2 to Play, and point the update nag at it 🟡 — **upload versionCode 47, NOT 46** (rewritten 2026-10-03, second session; app #36 note added third session)
+### 26. Get the app's three merged fixes to a handset 🟡 — **cut a vc48; vc47 carries none of them** (rewritten 2026-10-04)
 
-**Nothing from 2026-10-03 reaches a patient until this happens.**
+**Nothing merged in the app repo on 2026-10-03 or 2026-10-04 reaches a patient
+until this happens** — three fixes, including one that is still destroying data
+on installed builds.
 
-**⚠️ But build 47 is no longer everything.** vc47 was built from app `2e2a2e9`,
-and **app #36 (`3c047551`, the pass at FULL doctors — item 28) merged after
-it**. So uploading 47 ships the Play fixes and the OTP cooldown but **not** the
-pass fix, and the website/app divergence at a FULL doctor survives the upload.
-That is acceptable — no real doctor is on `FULL` yet (item 7), so nothing
-reaches a patient either way — but it means **either** upload 47 now and accept
-that item 28's app half waits for the build after it, **or** cut a vc48 from
-current `main` and upload that instead. Don't upload 47 believing it carries
-everything merged today.
+**⚠️ vc47 carries NONE of the three fixes merged since it was built.** It came
+from app `2e2a2e9`. App `main` is now **`6eed727`**, and all three of these sit
+above it:
 
-**WARNING: upload build 47, not 46.** Build `ec33883d`, **v1.5.2 / versionCode
-47**, from app `main` **`2e2a2e9`**, finished 2026-10-03. Artifact:
+| Commit | PR | What it fixes |
+|---|---|---|
+| `6eed727` | app #38 | **logout left the push token registered** — the previous account's booking pushes, carrying the patient's name, kept arriving on that handset |
+| `aa40864` | app #37 | **editing a doctor wiped their WhatsApp alert number** — every edit from the app erased it, silently, with a success toast |
+| `3c04755` | app #36 | **the pass was never offered at a FULL doctor** — a credit-holder paid the service fee twice |
+
+**So the recommendation has flipped: cut a vc48 from `main` (`6eed727`) and
+upload that.** Uploading 47 spends a versionCode on a build that fixes none of
+the above, and Play refuses a duplicate — so the next correction needs yet
+another build anyway. The earlier text here said "either 47 now, or a vc48"; at
+one pending fix that was a real choice, at three it is not.
+
+**app #37 is why this is not cosmetic.** The code no longer erases the number,
+but **the installed build still does** — every hospital that edits a doctor
+from the app today loses that doctor's booking alert, and the doctor simply
+stops hearing about bookings. Numbers already wiped stay wiped; they are
+re-enterable from the website's hospital dashboard. Nothing else in the three
+is actively destructive: #38 leaks notifications to whoever next holds the
+handset (orphaned `DeviceToken` rows from past logouts also stay orphaned,
+clearable only against prod), and #36 is harmless while no real doctor is on
+`FULL` (item 7).
+
+**What a vc48 needs:** `eas build` from `main`, versionCode 48, same release
+notes and the same staged-at-20% rollout as below. vc47's artifact can simply
+be abandoned — it was never put on a handset (vc46 was), so nothing is lost by
+skipping it, and the rotation code path it was built to exercise is in vc48 too.
+
+**For the record, on vc46 vs vc47** — both are now superseded by the vc48
+above, and this is kept only so nobody resurrects either. Build `ec33883d`,
+**v1.5.2 / versionCode 47**, from app `main` **`2e2a2e9`**, finished
+2026-10-03. Artifact:
 `https://expo.dev/artifacts/eas/CImMFC6M4e_OQIshzlOzTT-cDNoOFFe8lGARa-E-hoU.aab`
 It carries the Play-recommendation fixes **and** the OTP cooldown (item 27).
 **vc46 (`2e9b6e5e`) is obsolete** — it predates the cooldown fix, and Play
