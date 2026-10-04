@@ -34,6 +34,7 @@ Newest entry on top. Update the **Status** columns as things land.
   | The thread | `BookingMessage` + migration `0015` (a **new table only** — safe to run before the code that reads it) | 22 backend tests |
   | The API | `GET`/`POST /api/bookings/<pk>/messages/` and `GET /api/bookings/messages/threads/`, all additive | access rules **verified red** by neutering the hospital-id check, the read-marking filter and the 14-day window |
   | Both UIs | one `BookingChat.js` rendered by MyBookings (per card, unread badge) and by the dashboard's new **Messages** tab (badge on the tab, live while staff are on the queue) | 36 web tests |
+  | Notifications | push both ways; WhatsApp hospital→patient only, on the same (7th) thread | routing **verified red** by sending both directions |
   | No booking for provider accounts | CTAs hidden on Hero / AllDoctor / DoctorsDetails / ScanCenterDetails via `isHospitalAccount()`; `RequireAuth` sends `role='hospital'` to `/Hdashboard` | **verified red** by removing the guard and one CTA condition |
 
   **Two of my own mistakes, both caught by a check rather than by review:**
@@ -55,14 +56,18 @@ Newest entry on top. Update the **Status** columns as things land.
   429ing itself on whichever test happened to be there. `cache.clear()` in
   `setUp`, the same way `tests_security.py` does it.
 
-  **Deliberately out of scope** (all written up in ROADMAP item 29): no backend
-  role gate on `/payment/create-order/` (that is the money path, and the ask was
-  about the hospital user's screens), no app screen (separate repo, separate
-  release cycle — the endpoints are additive so nothing installed breaks), no
-  WhatsApp template (needs a Meta submission, see item 9).
+  **Then asked to continue the left-out work. Two of the three are now closed**
+  (same branch, +16 more backend tests → **652**):
+
+  | Omission | Outcome |
+  |---|---|
+  | No backend role gate on checkout | **Done.** `_provider_account_refusal()` refuses a `role='hospital'` account at `CreateOrderView` (no Razorpay order created) and `RedeemPassView` (₹0, nothing to give back). **`/verify/` deliberately NOT gated** — the card is charged by then, so refusing strands the money, and an order created before the rule deployed would never reconcile. A test pins that an in-flight paid order still becomes a booking. Admins still check out. |
+  | No WhatsApp | **Written, inert.** `send_chat_reply()` texts the patient when the hospital answers — **one direction only**: the front desk already has an unread badge, a website buyer with no app has no other channel (ROADMAP 14c's argument). Operator text goes through `one_line()` because Meta rejects a param with a newline, tab or four spaces. **Template §18 is written but NOT submitted** — that is Vishnu's step in WhatsApp Manager; until then `send_template` logs a warning and a `failed` log row is written. No new thread: both channels ride the one the POST already starts, each failing independently. |
+  | No app screen | **Blocked, specced.** Attaching `tokenwalla.app` was **refused by the permission layer**, so nothing was written. The full API contract and the five things the app must get right (align on the server's `side`, the 403/429 paths, one request for the badge) are in **ROADMAP item 30**, so that session is short. Installed builds are unaffected — the endpoints are additive and the push deep-links to `my-bookings`, which every build understands. |
 
   **Nothing is deployed.** `feat/booking-chat` is a branch with no PR: the next
-  move is `/ship` and open one.
+  move is a PR. Open actions outside this repo: submit template §18, and attach
+  the app repo if the app screen is wanted.
 
 - **Previously:** 2026-10-04 — **the coverage-gap audit ran; five more
   defects fixed and merged, 16 left unverified.**

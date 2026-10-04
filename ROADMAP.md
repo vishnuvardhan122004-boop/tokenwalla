@@ -11,11 +11,19 @@ the things that can lose money or break a live booking come first.
   **booking chat is built on `feat/booking-chat` and is NOT merged.** Patients
   message the hospital from a booking card, staff reply from a new **Messages**
   tab, and a `role='hospital'` account is no longer offered a booking anywhere
-  on the website. 58 new tests; both suites green at **636 backend / 182 web**,
-  and the baseline line in CLAUDE.md is bumped in the same branch. Full detail,
-  including what was deliberately left out (no backend role gate on checkout, no
-  app screen, no WhatsApp template), in **item 29**. **The next move is `/ship`
-  and a PR** — nothing is live.
+  on the website — **nor accepted by the checkout endpoints**, which was the
+  first of the three deliberate omissions and is now closed. 74 new tests; both
+  suites green at **652 backend / 182 web**, and the CLAUDE.md baseline is
+  bumped in the same branch. Full detail in **item 29**.
+
+  **Two of the three omissions are closed.** The backend gate landed (refused
+  at create-order and pass-redeem, **never at `/verify/`** — captured money
+  always gets its booking). The WhatsApp reply sender is written and wired,
+  one direction only, and is **inert until Vishnu submits template §18** in
+  WhatsApp Manager — that submission is the only open action on this repo's
+  side. The third, the **app screen, is specced in item 30 and not started**:
+  attaching the app repo was refused by the permission layer this session.
+  **The next move is a PR** — nothing is live.
 
 - **Previously:** 2026-10-04 — **the coverage-gap audit ran, and five more
   defects are fixed and merged.** All of them landed: web #121, #122, #123 and
@@ -3787,6 +3795,68 @@ rather than by review:**
 **Next move on this item:** it is a branch, not a PR — `/ship` it and open one,
 then decide whether the app gets the same screen (and whether a
 `booking_chat_reply` template is worth the queue).
+
+
+### 30. Booking chat in the mobile app 🟡 — specced 2026-10-04, not started (needs the app repo attached)
+
+The one piece of the chat ask that is NOT done. The website has both ends; the
+app has neither, and the app cannot be updated on this repo's schedule — so this
+is its own slice in the OTHER repo (`tokenwalla.app`). A session tried to attach
+that repo on 2026-10-04 and was refused by the permission layer, which is why
+this is a spec rather than a diff.
+
+**Nothing is broken in the meantime.** The endpoints are additive, so installed
+builds are unaffected; they simply have no chat. The push alert is already
+shaped for them: `send_chat_reply`'s push payload deep-links to
+`screen: 'my-bookings'`, a screen **every** build already understands, so an
+older app shows the notification and lands somewhere sensible rather than
+nowhere.
+
+**The contract, so the app session does not have to re-derive it** (server code:
+`backend/bookings/chat_views.py`):
+
+```
+GET /api/bookings/<id>/messages/
+  → { booking: { id, token, status, date, slot, patient_name,
+                 hospital_name, provider_name },
+      side: "PATIENT" | "HOSPITAL" | "ADMIN",
+      messages: [ { id, booking, sender_role, sender_name, body,
+                    read_at, created } ],   // oldest first
+      can_post: bool,
+      closed_reason: "" }                    // why not, when can_post is false
+
+POST /api/bookings/<id>/messages/   { "body": "…" }
+  → 201 with the created message row
+  → 400 blank body or over 1000 chars · 403 thread closed · 404 not a party
+    · 429 over 20 sends/minute
+
+GET /api/bookings/messages/threads/
+  → { threads: [ { booking_id, token, status, date, slot, patient_name,
+                   patient_mobile, hospital_name, provider_name,
+                   message_count, unread, last_body, last_sender, last_at } ],
+      unread_total: n }
+```
+
+**What the app should build:**
+
+1. **Patient side** — a thread on the booking card / booking detail in
+   `my-bookings`, plus an unread badge fed by ONE call to
+   `messages/threads/` (never one call per booking).
+2. **Hospital side** — only if the app's hospital mode is where staff actually
+   work; the website dashboard already covers the desk. Decide before building.
+3. **Align bubbles on the `side` the SERVER returns**, not on the cached user —
+   the website learned this the hard way, and there is a test there for it
+   (`BookingChat.test.js`, "the SERVER wins"). A stale cached role otherwise
+   credits the hospital's words to the patient.
+4. **Handle 403 by hiding the input** (a thread can close between the GET and
+   the POST) and 429 with "wait a minute", not a generic failure.
+5. Reuse `providerLabel()` from `utils/booking.ts` for provider names, as the
+   website does — a scan must not render as "Dr. MRI Brain".
+
+**Done when:** a patient on a build can read and answer a hospital reply, the
+badge clears, and the app's test count rises. Mirror the website's test list —
+access is already covered server-side, so the app's tests are about the
+alignment rule, the 403/429 paths and the one-request badge.
 
 
 ## Next
