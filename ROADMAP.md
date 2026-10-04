@@ -7,7 +7,17 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-04 — **the coverage-gap audit ran, and five more
+- **Last updated:** 2026-10-04 (**fourth session — a feature, not a fix**) —
+  **booking chat is built on `feat/booking-chat` and is NOT merged.** Patients
+  message the hospital from a booking card, staff reply from a new **Messages**
+  tab, and a `role='hospital'` account is no longer offered a booking anywhere
+  on the website. 58 new tests; both suites green at **636 backend / 182 web**,
+  and the baseline line in CLAUDE.md is bumped in the same branch. Full detail,
+  including what was deliberately left out (no backend role gate on checkout, no
+  app screen, no WhatsApp template), in **item 29**. **The next move is `/ship`
+  and a PR** — nothing is live.
+
+- **Previously:** 2026-10-04 — **the coverage-gap audit ran, and five more
   defects are fixed and merged.** All of them landed: web #121, #122, #123 and
   #124 are **live and verified** (`/health/` → `21674cff`, pass still
   `enabled: true`); app #37 (`aa40864`) and #38 (`6eed727`) are on `main` and
@@ -3711,6 +3721,72 @@ without it is worth about four in five.
 all patched, no committed secrets, no model drift, all 45 app API paths
 resolving, ownership on cancel/reschedule/receipt, money aggregation reading
 `final_amount`) — that list is in WORKLOG, 2026-10-03.
+
+
+### 29. Booking chat — patients and hospitals can message each other 🟢 — 2026-10-04 (fourth session), branch `feat/booking-chat`, NOT MERGED
+
+**Asked for, verbatim: "in mybooking user can chat with hospital and in hospital
+darshboard can chat with patients questions ... and if you hospital in then
+remove the booking options for hospital user."** Three deliverables, all three
+in one branch, 58 new tests (22 backend, 36 web), both suites green
+(**636 / 182**).
+
+| Piece | Where |
+|---|---|
+| The conversation, per booking | `BookingMessage` (migration `0015`, a new table only) + `bookings/chat_views.py` |
+| `GET`/`POST /api/bookings/<pk>/messages/`, `GET /api/bookings/messages/threads/` | all three additive; no installed app build calls them |
+| One React thread, both sides | `src/componets/BookingChat.js` — rendered by MyBookings and by the dashboard's new **Messages** tab |
+| No booking entry points for a provider account | `src/services/role.js` + `RequireAuth` in `Routing.js`; CTAs hidden on Hero, AllDoctor, DoctorsDetails, ScanCenterDetails |
+
+**The design decisions worth not re-litigating** (the full rules are in
+CLAUDE.md, "Booking chat"):
+
+- A thread hangs off a **booking**, not a (patient, hospital) pair. Every
+  question patients actually ask is about one appointment, and it gives access
+  control a single already-trusted answer: the booking's two parties.
+- **404, never 403**, for anyone who is not a party — a 403 confirms a
+  guessable booking id.
+- **Age closes a thread, not outcome.** 14 days after the appointment date;
+  CANCELLED and COMPLETED stay writable, because "where is my refund?" and
+  "where is my report?" are the two real questions.
+- **Push, no WhatsApp.** There is no approved Meta template for this and adding
+  one is a form, not a code change — see item 9 for how long that queue is.
+- **`read_at` means "read by the other side"**, one column, because a message
+  only travels one way.
+
+**Two bugs this slice caught in itself, both before merge, both by a test
+rather than by review:**
+
+1. `ChatThrottle` started as a `ScopedRateThrottle`. That class reads its scope
+   off a `throttle_scope` attribute on the **view** and throttles **nothing**
+   when the view has none — the rate sat in settings looking configured and
+   applied to nobody. Found by the test that asserts the 21st send gets a 429.
+2. The bubble-alignment test "proved" the server decides who wrote what while
+   actually proving nothing: in both cases the prop and the payload agreed, so
+   neutering the server-side read kept it green. There is now a test where a
+   **stale cached role disagrees with the server**, and it fails when the prop
+   wins.
+
+**What is deliberately NOT in this slice:**
+
+- **No backend role check on booking creation.** Hiding the CTAs and guarding
+  the routes is UX; `/payment/create-order/` still accepts any authenticated
+  account. Adding a role gate there touches the money path, and the ask was
+  about the hospital user's screens. If it is wanted, it is its own slice with
+  its own tests — say so and it goes on this list.
+- **No app support.** The mobile app ships on its own cycle (item 26) and
+  cannot be updated on this repo's schedule. The endpoints are additive so
+  nothing installed breaks; the chat simply does not exist in the app yet. The
+  push alert deliberately deep-links to `my-bookings`, a screen **every** build
+  already understands, so an older build shows the alert and lands somewhere
+  sensible instead of nowhere.
+- **No WhatsApp.** See above — needs a template submitted to Meta.
+- **No typing indicators, attachments or read receipts shown to the patient.**
+  `read_at` is stored and visible in the admin; nothing renders a double tick.
+
+**Next move on this item:** it is a branch, not a PR — `/ship` it and open one,
+then decide whether the app gets the same screen (and whether a
+`booking_chat_reply` template is worth the queue).
 
 
 ## Next

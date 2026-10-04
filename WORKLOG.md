@@ -3,8 +3,11 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`7248614`** (PR #122, the WhatsApp 91-prefix
-  fix) over #121 — both **deployed**. App `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
+- **Branch:** website work is on **`feat/booking-chat`** (booking chat +
+  provider-account booking lockout, **no PR yet, nothing deployed**) cut from
+  `main` at **`dc824dc`**. Website `main` tip **`dc824dc`**; the last
+  behaviour change deployed from it is PR #122 (the WhatsApp 91-prefix fix)
+  over #121. App `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
   NOT in a build**, so it rides the next EAS release). **The store is on 1.5.1
   / versionCode 45.** **1.5.2 / versionCode 47 is BUILT and is the one to
   upload** — vc46 is obsolete, see ROADMAP item 26. **Note vc47 predates app
@@ -17,7 +20,51 @@ Newest entry on top. Update the **Status** columns as things land.
   **app #37** and **app #38** (both from today's audit), plus the older #105,
   #102 and #111. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
   rather than rebase.
-- **Last updated:** 2026-10-04 — **the coverage-gap audit ran; five more
+- **Last updated:** 2026-10-04 (**fourth session**) — **booking chat, built and
+  tested on `feat/booking-chat`; NOT merged, NOT live.**
+
+  Asked for: *"in mybooking user can chat with hospital and in hospital
+  darshboard can chat with patients questions ... and if you hospital in then
+  remove the booking options for hospital user."* All three delivered in one
+  branch. **636 backend / 182 web, both green** (from 614 / 146), and the
+  CLAUDE.md baseline line is bumped in the same branch rather than left to rot.
+
+  | Piece | What landed | Proof |
+  |---|---|---|
+  | The thread | `BookingMessage` + migration `0015` (a **new table only** — safe to run before the code that reads it) | 22 backend tests |
+  | The API | `GET`/`POST /api/bookings/<pk>/messages/` and `GET /api/bookings/messages/threads/`, all additive | access rules **verified red** by neutering the hospital-id check, the read-marking filter and the 14-day window |
+  | Both UIs | one `BookingChat.js` rendered by MyBookings (per card, unread badge) and by the dashboard's new **Messages** tab (badge on the tab, live while staff are on the queue) | 36 web tests |
+  | No booking for provider accounts | CTAs hidden on Hero / AllDoctor / DoctorsDetails / ScanCenterDetails via `isHospitalAccount()`; `RequireAuth` sends `role='hospital'` to `/Hdashboard` | **verified red** by removing the guard and one CTA condition |
+
+  **Two of my own mistakes, both caught by a check rather than by review:**
+
+  1. `ChatThrottle` was a `ScopedRateThrottle`, which reads its scope from a
+     `throttle_scope` attribute on the **view** and silently throttles nothing
+     without one. The rate sat in settings looking configured and applied to
+     **nobody**. The test asserting a 429 on the 21st send is the only reason
+     it was found; it is now a `UserRateThrottle`.
+  2. The bubble-alignment test proved nothing — prop and server payload agreed
+     in both cases, so neutering the server-side read left it green. Added the
+     disagreement case (a stale cached role) and confirmed it fails without the
+     fix. *A test that cannot go red is a comment.*
+
+  **Also nearly shipped a flake:** the chat tests share one throttle bucket
+  (DRF counters live in the cache, which the runner does not reset between
+  tests, and SQLite reissues the same user pk after each rollback). ~20 sends
+  across the module put it exactly at the cap, so the module would have started
+  429ing itself on whichever test happened to be there. `cache.clear()` in
+  `setUp`, the same way `tests_security.py` does it.
+
+  **Deliberately out of scope** (all written up in ROADMAP item 29): no backend
+  role gate on `/payment/create-order/` (that is the money path, and the ask was
+  about the hospital user's screens), no app screen (separate repo, separate
+  release cycle — the endpoints are additive so nothing installed breaks), no
+  WhatsApp template (needs a Meta submission, see item 9).
+
+  **Nothing is deployed.** `feat/booking-chat` is a branch with no PR: the next
+  move is `/ship` and open one.
+
+- **Previously:** 2026-10-04 — **the coverage-gap audit ran; five more
   defects fixed and merged, 16 left unverified.**
 
   | PR | Defect | Proof |
