@@ -113,26 +113,45 @@ def _post_closed_reason(booking):
 
 
 def _notify_chat_message_async(message, side):
-    """Tell the OTHER side a message arrived — push only, off-thread.
+    """Tell the OTHER side a message arrived — off-thread, best-effort.
 
     THIS IS THE SEVENTH BACKGROUND THREAD IN THE CODEBASE, and like the other
-    six it does a DB write (push prunes tokens Expo reports as dead). Any test
-    that reaches POST /api/bookings/<pk>/messages/ MUST patch
+    six it does a DB write (push prunes tokens Expo reports as dead, and the
+    WhatsApp sender writes a `WhatsAppLog` row). Any test that reaches
+    POST /api/bookings/<pk>/messages/ MUST patch
     `bookings.chat_views._notify_chat_message_async`, or the thread outlives the
     test, opens its own connection, and collides with a LATER, UNRELATED test's
     first write against the shared-cache in-memory SQLite. See CLAUDE.md.
 
-    Push and not WhatsApp: a WhatsApp send needs a Meta-approved template, and
-    there is none for this. The website's own polling covers a patient who is
-    looking at the page; this covers the one who isn't.
+    Both channels for a HOSPITAL reply, push only for a patient question — and
+    that asymmetry is deliberate. The hospital end is a staff member in front
+    of the dashboard, with an unread badge on the Messages tab and a 20s poll;
+    the patient end is someone who bought on the website, has no app installed,
+    and finds out when they next happen to look. WhatsApp is the only channel
+    that reaches them, which is the same argument ROADMAP 14c settled for the
+    pass nudge. Texting the front desk about something already on their screen
+    is not.
+
+    Each sender declines on its own terms (push on having no registered device,
+    WhatsApp on `whatsapp_opt_in` and on the template not being approved yet),
+    and neither failure may stop the other or fail the request — the message is
+    already committed and visible in the thread.
     """
     def _run():
         from django.db import connection
         from notifications.push import push_chat_message
+        from notifications.whatsapp import send_chat_reply
         try:
-            push_chat_message(message, side)
-        except Exception as exc:
-            logger.warning('chat push failed for message %s: %s', message.id, exc)
+            try:
+                push_chat_message(message, side)
+            except Exception as exc:
+                logger.warning('chat push failed for message %s: %s', message.id, exc)
+            if side == BookingMessage.HOSPITAL:
+                try:
+                    send_chat_reply(message)
+                except Exception as exc:
+                    logger.warning('chat WhatsApp failed for message %s: %s',
+                                   message.id, exc)
         finally:
             connection.close()
 

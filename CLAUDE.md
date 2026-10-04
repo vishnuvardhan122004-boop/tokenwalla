@@ -247,9 +247,12 @@ hospital dashboard's Messages tab.
   appointment date; a CANCELLED or COMPLETED booking stays writable, because
   "where is my refund?" and "where is my report?" are the two questions patients
   actually ask. Reading never closes.
-- **Push, not WhatsApp.** There is no Meta-approved template for this, and
-  adding one is not a code change. The alert is the 7th background thread — see
-  the trap table below.
+- **Push both ways, WhatsApp only hospital→patient.** The sender
+  (`send_chat_reply`, WHATSAPP_TEMPLATES.md §18 — written, **not submitted to
+  Meta yet**, so inert until Vishnu submits it) exists for the one direction
+  where the recipient has no other channel: a website buyer with no app. The
+  front desk is already looking at an unread badge, so texting it is noise.
+  Both channels ride the 7th background thread — see the trap table below.
 - **One request per poll, both sides.** `GET /api/bookings/messages/threads/`
   returns every thread the caller is party to, with their own unread counts,
   scoped server-side (a hospital account cannot ask for another's; an admin must
@@ -266,14 +269,22 @@ the doctor page and the centre page (`isHospitalAccount()` in
 `src/services/role.js`), and `RequireAuth` in `src/Router/Routing.js` sends them
 to `/Hdashboard` instead of `/payment`, `/booking-token`, `/my-bookings` or
 `/my-documents`. Admins are patient-capable and pass through, as they always
-have in the nav. The BACKEND is unchanged — nothing refuses a booking by role
-there — so this is UX, not an enforcement boundary.
+have in the nav.
+
+The backend enforces it too, in **exactly two places, both before money moves**
+— `_provider_account_refusal()` in `payments/views.py`, called at the top of
+`CreateOrderView.post` (no Razorpay order is created) and `RedeemPassView.post`
+(a ₹0 booking, so nothing to give back). **`/verify/` is deliberately NOT
+gated:** by then the card is charged, and refusing there is the
+charge-then-refuse shape this repo has twice removed — it would also strand any
+order created before the rule deployed, since Railway migrates and ships
+separately. Captured money always gets its booking. Do not "tighten" this.
 
 ## Testing
 
-`cd backend && python manage.py test` (636 tests, 2 skipped) and `CI=true npx
+`cd backend && python manage.py test` (652 tests, 2 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (182) — baseline measured 2026-10-04,
-after the booking-chat slice (+22 backend, +36 web).
+after the booking-chat slice (+38 backend, +36 web).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,

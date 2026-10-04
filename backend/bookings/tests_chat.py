@@ -27,10 +27,12 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from bookings import chat_views
 from bookings.chat_views import CHAT_POST_WINDOW_DAYS
 from bookings.models import Booking, BookingMessage
 from doctors.models import Doctor
 from hospitals.models import Hospital
+from notifications.models import WhatsAppLog
 
 User = get_user_model()
 
@@ -355,3 +357,143 @@ class ChatThrottleTests(ChatWorldMixin, TestCase):
         self.client.force_authenticate(user=self.patient)
         codes = {self.client.get(self.thread_url()).status_code for _ in range(25)}
         self.assertEqual(codes, {200})
+
+
+class ChatNotificationTests(ChatWorldMixin, TestCase):
+    """What leaves the building when a message is sent.
+
+    These call the notify helper's INNER work directly rather than letting the
+    endpoint start a thread — a thread in a test is the flake documented in
+    CLAUDE.md, and what matters here is the routing decision, not the
+    threading. The endpoint's own call is pinned separately above
+    (`test_a_message_survives_in_order_and_fires_one_notification`).
+    """
+
+    def _message(self, side, body='No fasting needed.'):
+        return BookingMessage.objects.create(
+            booking=self.booking,
+            sender=self.staff if side == BookingMessage.HOSPITAL else self.patient,
+            sender_role=side,
+            body=body,
+        )
+
+    def _dispatch(self, message, side):
+        """Run the thread body inline, with the real senders patched."""
+        with mock.patch('notifications.push.push_chat_message') as push, \
+             mock.patch('notifications.whatsapp.send_chat_reply') as whatsapp, \
+             mock.patch('threading.Thread') as thread:
+            chat_views._notify_chat_message_async(message, side)
+            # One thread, started once — and then run its target here.
+            self.assertEqual(thread.call_count, 1)
+            thread.call_args.kwargs['target']()
+        return push, whatsapp
+
+    def test_a_hospital_reply_goes_out_on_both_channels(self):
+        push, whatsapp = self._dispatch(
+            self._message(BookingMessage.HOSPITAL), BookingMessage.HOSPITAL)
+        self.assertEqual(push.call_count, 1)
+        self.assertEqual(whatsapp.call_count, 1)
+
+    def test_a_patient_question_gets_push_only(self):
+        """No WhatsApp to the front desk: the dashboard already shows an unread
+        badge, and texting staff about what is on their screen is noise."""
+        push, whatsapp = self._dispatch(
+            self._message(BookingMessage.PATIENT, 'Do I need to fast?'),
+            BookingMessage.PATIENT)
+        self.assertEqual(push.call_count, 1)
+        whatsapp.assert_not_called()
+
+    def test_a_failing_push_does_not_stop_the_whatsapp(self):
+        """Two best-effort channels; neither may take the other down."""
+        message = self._message(BookingMessage.HOSPITAL)
+        with mock.patch('notifications.push.push_chat_message',
+                        side_effect=RuntimeError('expo down')), \
+             mock.patch('notifications.whatsapp.send_chat_reply') as whatsapp, \
+             mock.patch('threading.Thread') as thread:
+            chat_views._notify_chat_message_async(message, BookingMessage.HOSPITAL)
+            thread.call_args.kwargs['target']()
+        self.assertEqual(whatsapp.call_count, 1)
+
+    def test_a_failing_whatsapp_is_swallowed(self):
+        message = self._message(BookingMessage.HOSPITAL)
+        with mock.patch('notifications.push.push_chat_message'), \
+             mock.patch('notifications.whatsapp.send_chat_reply',
+                        side_effect=RuntimeError('meta down')), \
+             mock.patch('threading.Thread') as thread:
+            chat_views._notify_chat_message_async(message, BookingMessage.HOSPITAL)
+            # Must not raise: the message is already committed and in the thread.
+            thread.call_args.kwargs['target']()
+
+
+class ChatWhatsAppSenderTests(ChatWorldMixin, TestCase):
+    """The sender itself — params, opt-out, and the log row."""
+
+    def _reply(self, body='No fasting needed.'):
+        return BookingMessage.objects.create(
+            booking=self.booking, sender=self.staff,
+            sender_role=BookingMessage.HOSPITAL, body=body)
+
+    def test_the_params_are_in_the_documented_order(self):
+        from notifications.whatsapp import send_chat_reply
+        with mock.patch('notifications.whatsapp.send_template',
+                        return_value={'success': True, 'message_id': 'wamid.1',
+                                      'error': None}) as send:
+            send_chat_reply(self._reply())
+
+        kwargs = send.call_args.kwargs
+        self.assertEqual(kwargs['params'],
+                         ['Rahul', 'Sri Sarwodhaya', 'TW-CHAT-1',
+                          'No fasting needed.'])
+        self.assertEqual(kwargs['to_mobile'], '9000000503')
+
+    def test_a_multiline_reply_is_flattened_before_meta_sees_it(self):
+        """Meta rejects a body param containing a newline, a tab or four
+        consecutive spaces — and a receptionist pressing Enter mid-reply is the
+        normal case, not the edge one."""
+        from notifications.whatsapp import send_chat_reply
+        with mock.patch('notifications.whatsapp.send_template',
+                        return_value={'success': True, 'message_id': 'wamid.2',
+                                      'error': None}) as send:
+            send_chat_reply(self._reply('Line one\nLine two\t\tand    more'))
+
+        body_param = send.call_args.kwargs['params'][3]
+        for forbidden in ('\n', '\t', '    '):
+            self.assertNotIn(forbidden, body_param)
+
+    def test_a_long_reply_is_truncated_not_rejected(self):
+        from notifications.whatsapp import send_chat_reply
+        with mock.patch('notifications.whatsapp.send_template',
+                        return_value={'success': True, 'message_id': 'w', 'error': None}) as send:
+            send_chat_reply(self._reply('x' * 500))
+        self.assertLessEqual(len(send.call_args.kwargs['params'][3]), 160)
+
+    def test_an_opted_out_patient_is_not_texted(self):
+        from notifications.whatsapp import send_chat_reply
+        self.patient.whatsapp_opt_in = False
+        self.patient.save(update_fields=['whatsapp_opt_in'])
+        # Re-read the booking so the sender sees the saved flag.
+        booking = Booking.objects.select_related('user', 'hospital').get(pk=self.booking.pk)
+        message = BookingMessage.objects.create(
+            booking=booking, sender=self.staff,
+            sender_role=BookingMessage.HOSPITAL, body='hello')
+
+        with mock.patch('notifications.whatsapp.send_template') as send:
+            send_chat_reply(message)
+        send.assert_not_called()
+        self.assertEqual(WhatsAppLog.objects.count(), 0)
+
+    def test_an_unapproved_template_writes_a_failed_row_and_raises_nothing(self):
+        """The state this ships in: §18 is not submitted yet, so every send
+        comes back failed. That must be a log row, not an exception."""
+        from notifications.whatsapp import send_chat_reply
+        with mock.patch('notifications.whatsapp.send_template',
+                        return_value={'success': False, 'message_id': None,
+                                      'error': 'Template name does not exist'}):
+            send_chat_reply(self._reply())
+
+        row = WhatsAppLog.objects.get()
+        self.assertEqual(row.event_type, 'chat_reply')
+        self.assertEqual(row.status, 'failed')
+        self.assertEqual(row.booking_id, self.booking.id)
+        # And the choice is registered, so the admin's filter can see it.
+        self.assertIn('chat_reply', dict(WhatsAppLog.EVENT_CHOICES))

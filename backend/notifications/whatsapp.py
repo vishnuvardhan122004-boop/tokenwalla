@@ -815,3 +815,55 @@ def send_doctor_delay_alert(booking, delay_minutes, updated_time, escalated=Fals
         wa_message_id=result.get('message_id') or '',
         error=result.get('error') or '',
     )
+
+
+def send_chat_reply(message):
+    """Tell a patient the hospital answered their question on a booking.
+
+    ONE direction only, and that asymmetry is the point. The hospital end of a
+    conversation is a staff member sitting in front of the dashboard, which
+    carries an unread badge on the Messages tab and polls every 20 seconds; the
+    patient end is someone who bought on the website, has no app installed, and
+    will not find out otherwise. Push covers the minority who have the app;
+    this is the channel that actually arrives. A patient→hospital WhatsApp is
+    deliberately NOT sent — it would text the front desk about something already
+    on their screen.
+
+    Params: {{1}} patient {{2}} hospital {{3}} booking reference {{4}} the reply.
+    "Booking reference", never "token": the word token beside a code-like value
+    trips Meta's Authentication/OTP classifier and gets the template rejected
+    (WHATSAPP_TEMPLATES.md §2).
+
+    {{4}} is staff-typed free text, so it goes through `one_line` — Meta rejects
+    a body parameter containing a newline, a tab or four consecutive spaces, and
+    a receptionist pressing Enter mid-reply is the normal case, not the edge one.
+
+    The template is NOT approved yet (WHATSAPP_TEMPLATES.md §18). Until it is,
+    `send_template` logs a warning, returns, and this writes a `failed` row.
+    Inert, not broken — the push still fires, and the message is already in the
+    thread either way.
+    """
+    from .models import WhatsAppLog
+
+    booking = message.booking
+    user    = booking.user
+    if not getattr(user, 'whatsapp_opt_in', True):
+        return
+
+    result = send_template(
+        to_mobile=booking.patient_display_mobile or user.mobile,
+        template_name=settings.WHATSAPP_TEMPLATE_CHAT_REPLY,
+        params=[
+            booking.patient_display_name,
+            booking.hospital.name,
+            booking.token,
+            one_line(message.body, 160),
+        ],
+    )
+    WhatsAppLog.objects.create(
+        booking=booking,
+        event_type='chat_reply',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )

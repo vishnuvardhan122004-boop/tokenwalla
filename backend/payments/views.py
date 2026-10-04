@@ -64,6 +64,41 @@ logger = logging.getLogger('tokenwalla')
 PASS_REDEEM_DEDUPE_SECONDS = 15
 
 
+def _provider_account_refusal(user):
+    """Why this account may not BUY a booking, or None when it may.
+
+    A `role='hospital'` account is a provider's staff login: it manages
+    doctors, the queue and payouts. It is not a patient and cannot be one —
+    there is no patient profile behind it, and a token bound to it shows up on
+    no queue screen and in nobody's My Bookings. The website now offers such an
+    account no booking entry point at all (`isHospitalAccount()` in
+    `src/services/role.js`, plus `RequireAuth` in `src/Router/Routing.js`);
+    this is that same rule at the only layer a client cannot route around.
+
+    Checked BEFORE any money moves, and deliberately in exactly two places:
+
+      * `CreateOrderView` — refused before a Razorpay order exists,
+      * `RedeemPassView`  — a ₹0 booking, so there is nothing to give back.
+
+    **`/verify/` is deliberately NOT gated.** By the time it runs the card has
+    been charged, so refusing there would be the charge-then-refuse shape this
+    codebase has twice gone out of its way to delete — and it would strand any
+    order created before this deploys, since Railway migrates and ships in
+    separate steps. An in-flight order still reconciles, bound by its
+    server-written tags to the account that paid. The same reasoning as the
+    legacy-`FULL` carve-out in CLAUDE.md: never punish a captured payment for a
+    rule that arrived after it.
+
+    Admins pass. They are patient-capable everywhere else (the nav has always
+    offered them My Bookings) and support books to reproduce things.
+    """
+    if getattr(user, 'role', None) == 'hospital':
+        return ('This is a hospital account, and booking is for patients. '
+                'Sign in with a patient account to book, or manage '
+                'appointments from your dashboard.')
+    return None
+
+
 def _refund_unfulfillable_booking(*, payment_id, amount_inr, breakdown, reason, user_id):
     """Refund a captured payment for a booking we could not create.
 
@@ -285,6 +320,15 @@ class CreateOrderView(APIView):
         }
 
     def post(self, request):
+        # A provider's staff account cannot be the patient on a booking. First,
+        # before any branch below and before the gateway is touched, so no
+        # order is ever created for one. See _provider_account_refusal.
+        refusal = _provider_account_refusal(request.user)
+        if refusal:
+            logger.warning('Hospital account %s tried to start a checkout.',
+                           request.user.id)
+            return Response({'message': refusal}, status=403)
+
         # ── New-booking checkout: the FULL patient bill is computed server-side
         #    from the doctor's consultation fee. The client sends only doctorId
         #    and is never trusted for the amount. ───────────────────────────────
@@ -1192,6 +1236,15 @@ class RedeemPassView(VerifyPaymentView):
 
     def post(self, request):
         from doctors.models import Doctor
+
+        # Before the feature flag, so the answer is the same 403 whether or not
+        # the pass is on sale — and so a ₹0 booking is never created for an
+        # account that cannot hold one.
+        refusal = _provider_account_refusal(request.user)
+        if refusal:
+            logger.warning('Hospital account %s tried to redeem a pass.',
+                           request.user.id)
+            return Response({'success': False, 'message': refusal}, status=403)
 
         if not settings.PASS_ENABLED:
             return Response({'success': False,

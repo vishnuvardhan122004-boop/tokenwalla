@@ -782,6 +782,69 @@ provider's operational alert, exactly like §2.
 
 ---
 
+## 18. `chat_reply`  ⏳ NOT submitted (written 2026-10-04, needs Vishnu)
+
+Sent when **hospital staff reply** to a patient's question on a booking, from
+the Messages tab of the hospital dashboard (`POST
+/api/bookings/<pk>/messages/`). Sender:
+`notifications.whatsapp.send_chat_reply(message)`.
+
+**One direction only, and that is deliberate.** There is no template here for
+the patient→hospital direction and there should not be: the hospital end of a
+conversation is a staff member in front of the dashboard, which carries an
+unread badge on the Messages tab and polls every 20 seconds. The patient end is
+someone who bought on the website, has no app installed, and finds out when
+they next happen to open the page. This is the only channel that reaches them —
+the same argument ROADMAP 14c settled for the pass nudge. Texting the front desk
+about something already on their screen is not.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `chat_reply` |
+| **Category** | **Utility** (transactional — it answers a question about an existing booking) |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Buttons** | None |
+
+**Body** (paste exactly):
+
+```
+Hi {{1}}, {{2}} has replied to your question about booking {{3}}.
+
+"{{4}}"
+
+Open TokenWalla to reply.
+```
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Patient name | Rahul |
+| `{{2}}` | Hospital / centre name | Sri Sarwodhaya Hospital |
+| `{{3}}` | Booking reference | TW-000123 |
+| `{{4}}` | The staff reply, flattened to one line | No fasting needed. Please come 10 minutes early. |
+
+> **`{{4}}` is operator-typed free text**, so the sender passes it through
+> `one_line(body, 160)`. Meta rejects a body parameter containing a newline, a
+> tab or four consecutive spaces, and a receptionist pressing Enter mid-reply is
+> the normal case rather than the edge one — the same treatment
+> `Scan.prep_instructions` gets in §14.
+
+> **"booking reference", never "token".** The word *token* beside a code-like
+> value trips Meta's Authentication/OTP classifier and gets the template
+> rejected. See §2, which learned this the hard way.
+
+> **No link, by design.** The thread is behind a login (access is re-checked on
+> every request — a chat is not "anyone with the link"), and a WhatsApp message
+> is forwardable. Same reasoning as §11.
+
+> Gated on the patient's `whatsapp_opt_in`, same as every other patient-facing
+> sender here. Until Meta activates the template, `send_template` logs a
+> warning, returns, and a `failed` `WhatsAppLog` row is written — **inert, not
+> broken**: the push still fires and the reply is already in the thread.
+
+---
+
 ## Submission checklist
 
 1. WhatsApp Manager → **Message templates** → **Create template**.

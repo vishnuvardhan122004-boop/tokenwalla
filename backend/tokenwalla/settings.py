@@ -475,6 +475,11 @@ WHATSAPP_TEMPLATE_DOCTOR_DELAY   = config('WHATSAPP_TEMPLATE_DOCTOR_DELAY', defa
 # params are identical, so that is this one line and nothing else.
 WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING = config(
     'WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING', default='hospital_new_booking')
+# Booking chat — the hospital's reply to a patient question.
+# WHATSAPP_TEMPLATES.md section 18, NOT approved yet: until Meta activates it
+# `send_template` logs a warning and returns, so the push still fires and the
+# message is in the thread regardless. One direction only — see send_chat_reply.
+WHATSAPP_TEMPLATE_CHAT_REPLY     = config('WHATSAPP_TEMPLATE_CHAT_REPLY', default='chat_reply')
 WHATSAPP_TEMPLATE_LANG           = config('WHATSAPP_TEMPLATE_LANG', default='en')
 ADMIN_SETUP_KEY = config('ADMIN_SETUP_KEY', default='')
 
