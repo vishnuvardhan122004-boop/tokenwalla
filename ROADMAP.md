@@ -3432,8 +3432,11 @@ strip; a 6-digit code must not be rewritten.
 ### 26. Get the app's FIVE merged fixes to a handset 🟡 — **cut a vc48; vc47 carries none of them** (count raised again 2026-10-04, fourth session)
 
 **Nothing merged in the app repo on 2026-10-03 or 2026-10-04 reaches a patient
-until this happens** — three fixes, including one that is still destroying data
-on installed builds.
+or a hospital until this happens** — **five** PRs now, including one that is
+still destroying data on installed builds every time a hospital edits a doctor.
+
+**Release notes are written and ready to paste — step 1 below.** They were
+stale until 2026-10-04 (they described only the rotation work).
 
 **⚠️ vc47 carries NONE of the five fixes merged since it was built.** It came
 from app `2e2a2e9`. App `main` is now **`cb312f9`**, and all five sit above it.
@@ -3491,17 +3494,46 @@ OTP button, covered by tests in both repos — but if you want a device pass
 before a staged rollout, that is the gap to close.
 
 1. **Upload.** Play Console → Production → Create new release → drop the
-   `.aab`. Release name `tokenwalla-1.5.2`. Notes: *"The app now rotates — use
-   TokenWalla in landscape on phones, tablets and foldable screens. Updated for
-   Android 15 and 16 display behaviour."* **Staged at 20%**, not 100% —
+   `.aab`. Release name `tokenwalla-1.5.2`. **Staged at 20%**, not 100% —
    rotation is a code path no user has ever exercised.
+
+   **"What's new" — paste this (444 chars; Play's limit is 500):**
+
+   > TokenWalla now works in landscape on phones, tablets and foldables, and
+   > is updated for Android 15 and 16.
+   >
+   > Hospitals: today's analytics now count today only, with a new On Hold
+   > total. Editing a doctor no longer clears their WhatsApp booking alerts,
+   > and a scan photo no longer lands on the wrong scan.
+   >
+   > Patients: the Appointment Pass now works at every doctor, and the login
+   > and payment screens are fully translated in Hindi, Telugu and Kannada.
+
+   **The old draft here said only the rotation line**, because it was written
+   on 2026-10-03 when 1.5.2 *was* only the Play-recommendation fixes. The
+   build now carries five PRs, and the rotation line alone does not tell a
+   hospital that the WhatsApp-wipe is fixed — which is the one defect in this
+   release that is actively destroying data on installed builds. Rewritten
+   2026-10-04 (fourth session).
+
+   **Deliberately NOT in the notes**, because no user can act on them: the
+   logout push-token cleanup (#38 — phrasing it publicly amounts to "the
+   previous owner of your phone could see your bookings"), and the i18n
+   groundwork that is invisible in English. Both are in WORKLOG.
+
+   **Version numbering is already correct and needs no edit.** `app.json`
+   says `1.5.2` and `versionCode` is `null` with `autoIncrement: true` on the
+   production profile, so EAS assigns vc48 itself. The store has never seen
+   1.5.2 — it is on 1.5.1 / vc45 — so the number is still free. If vc47 ever
+   does get uploaded, this becomes 1.5.3 and the notes need the same
+   treatment again.
    (`eas submit` is wired to `track: production` / `releaseStatus: completed`,
    i.e. straight to everyone, and needs `play-service-account.json` in the app
    root, which is not there. The manual upload avoids both.)
-2. **Confirm the two recommendations clear** once Play scans vc46 — the
-   deprecated status-bar APIs and the orientation restriction. The MLKit
-   scanner's own portrait lock will still be listed: that is GMS's activity,
-   not ours.
+2. **Confirm the two recommendations clear** once Play scans **vc48** (not
+   vc46 — that build is obsolete and is not being uploaded) — the deprecated
+   status-bar APIs and the orientation restriction. The MLKit scanner's own
+   portrait lock will still be listed: that is GMS's activity, not ours.
 3. **Set `APP_LATEST_VERSION=1.5.2` on Railway** — it reads `1.5.0` today, so
    the nag is two releases stale. Vishnu's variable, same as item 13/17.
 4. **Watch Sentry** for landscape crashes in the first day.
