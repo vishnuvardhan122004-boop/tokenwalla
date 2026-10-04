@@ -172,3 +172,77 @@ test('a thread that cannot be loaded says so instead of rendering an empty chat'
   render(<BookingChat bookingId={9} side="patient" />);
   expect(await screen.findByText(/not available/i)).toBeTruthy();
 });
+
+
+// ── The automatic acknowledgement ───────────────────────────────────────────
+// Its whole job is to stop a patient wondering whether the message sent. Its
+// whole risk is being mistaken for a receptionist having answered — so these
+// tests are about how it LOOKS, not that it exists.
+
+const autoMsg = (over) => msg({
+  id: 99, sender_role: 'HOSPITAL', sender_name: 'Automatic reply', is_auto: true,
+  body: 'Thank you for your message 🙏 It has reached the front desk at City Hospital, '
+      + 'and someone will reply here as soon as they can.',
+  ...over,
+});
+
+test('the acknowledgement is labelled automatic and does not wear the hospital\'s bubble', async () => {
+  API.get.mockResolvedValue({ data: thread({ messages: [msg(), autoMsg()] }) });
+
+  render(<BookingChat bookingId={9} side="patient" />);
+
+  await screen.findByText(/Thank you for your message/);
+  const bubble = screen.getByText(/Thank you for your message/, { selector: '.bc-msg' });
+  expect(bubble.className).toContain('auto');
+  // Not the patient's own bubble, and not the hospital's either.
+  expect(bubble.className).not.toContain('mine');
+  expect(bubble.className).not.toContain('theirs');
+  expect(bubble.textContent).toMatch(/automatic reply/i);
+});
+
+test('the hospital sees the same line marked automatic, not as its own words', async () => {
+  // It carries sender_role=HOSPITAL, so without the is_auto branch the
+  // dashboard would render it right-aligned as "You" — staff would believe
+  // someone there had already answered.
+  API.get.mockResolvedValue({ data: thread({ side: 'HOSPITAL', messages: [msg(), autoMsg()] }) });
+
+  render(<BookingChat bookingId={9} side="hospital" />);
+
+  await screen.findByText(/Thank you for your message/);
+  const bubble = screen.getByText(/Thank you for your message/, { selector: '.bc-msg' });
+  expect(bubble.className).toContain('auto');
+  expect(bubble.className).not.toContain('mine');
+  expect(bubble.textContent).not.toMatch(/\bYou\b/);
+});
+
+test('sending the first message renders the acknowledgement immediately', async () => {
+  // It rides along with the 201 precisely so it does not appear up to one poll
+  // (8s) later, which would read as a delayed human reply.
+  API.get.mockResolvedValue({ data: thread({ messages: [] }) });
+  API.post.mockResolvedValue({ data: { ...msg({ id: 7, body: 'Do I need to fast?' }),
+                                       auto_reply: autoMsg() } });
+
+  render(<BookingChat bookingId={9} side="patient" />);
+
+  await userEvent.type(await screen.findByLabelText(/ask the hospital/i), 'Do I need to fast?');
+  await userEvent.click(screen.getByRole('button', { name: /send/i }));
+
+  expect(await screen.findByText('Do I need to fast?')).toBeTruthy();
+  expect(await screen.findByText(/Thank you for your message/)).toBeTruthy();
+  // The envelope key must not leak into the rendered message row.
+  expect(screen.queryByText(/auto_reply/)).toBeNull();
+});
+
+test('a reply with no acknowledgement appends exactly one message', async () => {
+  API.get.mockResolvedValue({ data: thread({ messages: [msg()] }) });
+  API.post.mockResolvedValue({ data: msg({ id: 8, body: 'And parking?' }) });
+
+  render(<BookingChat bookingId={9} side="patient" />);
+
+  await userEvent.type(await screen.findByLabelText(/ask the hospital/i), 'And parking?');
+  await userEvent.click(screen.getByRole('button', { name: /send/i }));
+
+  await screen.findByText('And parking?');
+  expect(screen.queryByText(/Thank you for your message/)).toBeNull();
+  expect(document.querySelectorAll('.bc-msg').length).toBe(2);
+});

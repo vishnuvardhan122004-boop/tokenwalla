@@ -286,6 +286,14 @@ class BookingMessage(models.Model):
         related_name='booking_messages')
     sender_role = models.CharField(max_length=10, choices=SENDER_ROLES)
     body        = models.TextField()
+    # True for the acknowledgement the server posts when a patient opens a
+    # conversation. It carries sender_role=HOSPITAL because it speaks for the
+    # hospital, so without this column it would be indistinguishable from a
+    # receptionist's own words — and a patient who reads an automatic line as a
+    # human reply has been misled by us. Everything that treats a hospital
+    # message as "a person answered" asks this first: the unread badge, the push,
+    # the WhatsApp, and the last-message preview on both dashboards.
+    is_auto     = models.BooleanField(default=False)
     read_at     = models.DateTimeField(null=True, blank=True)
     created     = models.DateTimeField(auto_now_add=True)
 

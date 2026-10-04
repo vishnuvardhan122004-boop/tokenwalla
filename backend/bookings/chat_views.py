@@ -23,6 +23,7 @@ import logging
 import threading
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -52,6 +53,32 @@ CHAT_THREAD_LOOKBACK_DAYS = 60
 # Hard cap on one page of threads. Ordered newest-message-first, so the cap
 # drops the quietest conversations, never the live ones.
 CHAT_THREAD_LIMIT = 100
+
+
+# The acknowledgement a patient gets the moment they open a conversation.
+#
+# It exists because the alternative is silence: a patient types a question into
+# a product they have no other channel into, and nothing comes back until a
+# receptionist happens to look. One line that says "this arrived somewhere real"
+# is the difference between waiting and wondering whether it sent at all.
+#
+# Two things it deliberately does NOT do:
+#
+#   * It does not promise a time. "We will reply within an hour" is a promise
+#     the front desk never agreed to and cannot keep on a busy morning, and a
+#     missed promise is worse than none. "As soon as they can" is true.
+#   * It does not pretend to be a person. It is labelled as automatic in both
+#     front ends, it never sends a push or a WhatsApp, and it never counts as an
+#     unread reply — see _maybe_auto_acknowledge.
+#
+# It also points at the phone for anything urgent, because a chat thread is not
+# an emergency channel and must never be mistaken for one.
+AUTO_ACK_TEMPLATE = (
+    'Thank you for your message 🙏 It has reached the front desk at {hospital}, '
+    'and someone will reply here as soon as they can.\n\n'
+    'This is an automatic acknowledgement — if your question is urgent, please '
+    'call the hospital directly.'
+)
 
 
 def _hospital_id_for(user):
@@ -157,6 +184,51 @@ def _notify_chat_message_async(message, side):
 
     threading.Thread(
         target=_run, name=f'chat-msg-{message.id}', daemon=True).start()
+
+
+def _maybe_auto_acknowledge(booking, patient_message):
+    """Post the thank-you, but only for the message that OPENS a conversation.
+
+    "First message" means first on this booking's thread, not the patient's
+    first ever: each booking is its own conversation, and a patient with a
+    second appointment is opening a second one that nobody has looked at either.
+    A reply the patient sends after staff have answered gets nothing — a human
+    is already in the loop, and greeting them again would be noise.
+
+    Three properties it must keep, each of which is a way this could mislead:
+
+      * `read_at` is stamped NOW, so it never becomes an unread badge. The
+        patient is looking at the thread they just typed into; a red "1" for a
+        line the server wrote would be a notification about ourselves.
+      * no push, no WhatsApp. `_notify_chat_message_async` is not called — the
+        patient would get "💬 Hospital replied" for a message no hospital wrote.
+      * it does not touch the HOSPITAL's unread count. The patient's question is
+        still unanswered and still has to show up red on the dashboard.
+
+    Serialised on the booking row, so a double-tap that lands two "first"
+    messages at once produces one greeting rather than two.
+    """
+    greeting = AUTO_ACK_TEMPLATE.format(
+        hospital=booking.hospital.name if booking.hospital_id else 'the hospital')
+
+    with transaction.atomic():
+        Booking.objects.select_for_update().filter(pk=booking.pk).first()
+        prior = (BookingMessage.objects
+                 .filter(booking=booking)
+                 .exclude(pk=patient_message.pk))
+        # Anything before this message — the patient's own earlier question, a
+        # staff reply, or a greeting already posted — means the conversation is
+        # open and needs no opening line.
+        if prior.exists():
+            return None
+        return BookingMessage.objects.create(
+            booking     = booking,
+            sender      = None,          # nobody typed it
+            sender_role = BookingMessage.HOSPITAL,
+            is_auto     = True,
+            body        = greeting,
+            read_at     = timezone.now(),
+        )
 
 
 class ChatThrottle(UserRateThrottle):
@@ -277,9 +349,22 @@ class BookingMessageListCreateView(APIView):
         # send — the sender would retry and the message would be stored twice.
         _notify_chat_message_async(message, sender_role)
 
-        logger.info('Chat message %s on booking %s by %s (%s)',
-                    message.id, booking.id, request.user.id, sender_role)
-        return Response(BookingMessageSerializer(message).data, status=201)
+        # The opening acknowledgement, if this message opened the conversation.
+        # Deliberately NOT notified: see _maybe_auto_acknowledge.
+        auto = (_maybe_auto_acknowledge(booking, message)
+                if sender_role == BookingMessage.PATIENT else None)
+
+        logger.info('Chat message %s on booking %s by %s (%s)%s',
+                    message.id, booking.id, request.user.id, sender_role,
+                    ' + auto-ack' if auto else '')
+        data = BookingMessageSerializer(message).data
+        # Returned alongside rather than instead: the client appends both, so
+        # the greeting lands under the patient's own words immediately instead
+        # of appearing up to one poll later. Additive — a client that ignores
+        # the key behaves exactly as before.
+        if auto:
+            data['auto_reply'] = BookingMessageSerializer(auto).data
+        return Response(data, status=201)
 
 
 class MyChatThreadsView(APIView):
@@ -323,8 +408,12 @@ class MyChatThreadsView(APIView):
             qs   = qs.filter(user=user)
             side = BookingMessage.PATIENT
 
+        # The preview is "what was last actually said", so the automatic
+        # greeting is excluded: with it, a hospital's list would show
+        # "You: Thank you for your message…" as the last line of a conversation
+        # nobody has answered yet, which reads as handled.
         latest = (BookingMessage.objects
-                  .filter(booking=OuterRef('pk'))
+                  .filter(booking=OuterRef('pk'), is_auto=False)
                   .order_by('-created', '-id'))
 
         # Two aggregates over ONE relation — a single join, so they cannot

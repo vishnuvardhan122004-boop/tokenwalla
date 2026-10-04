@@ -243,6 +243,19 @@ hospital dashboard's Messages tab.
   only travels one way. The patient's unread set is
   `sender_role=HOSPITAL, read_at=None`; the hospital's is the mirror. A GET on
   the thread stamps them in one UPDATE.
+- **The first patient message on a thread gets an automatic thank-you**
+  (`AUTO_ACK_TEMPLATE` + `_maybe_auto_acknowledge`), because the alternative is
+  silence on a channel the patient has no other way into. It is the one piece of
+  this feature that can actively mislead, so four things hold it in place and a
+  test pins each: it is stored `is_auto=True` and **labelled "Automatic reply"**
+  in both front ends (never the hospital's bubble, never "You" on the
+  dashboard); it is written **already read**, so it can never raise an unread
+  badge; it fires **no push and no WhatsApp**; and it is **excluded from the
+  thread-list preview**, so a hospital's list still shows the unanswered
+  question rather than our own greeting. It also **promises no response time** —
+  "as soon as they can", never "within an hour", which is a promise the front
+  desk never made. One per booking thread, serialised on the booking row so a
+  double-tap greets once; a reply to a conversation staff opened gets none.
 - **Age closes a thread, not outcome.** `CHAT_POST_WINDOW_DAYS = 14` after the
   appointment date; a CANCELLED or COMPLETED booking stays writable, because
   "where is my refund?" and "where is my report?" are the two questions patients
@@ -284,9 +297,9 @@ separately. Captured money always gets its booking. Do not "tighten" this.
 
 ## Testing
 
-`cd backend && python manage.py test` (652 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (185) — baseline measured 2026-10-04,
-after the booking-chat slice (+38 backend, +39 web).
+`cd backend && python manage.py test` (664 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (189) — baseline measured 2026-10-04,
+after the booking-chat slice (+50 backend, +43 web).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,

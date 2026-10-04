@@ -130,9 +130,15 @@ class ChatAccessTests(ChatWorldMixin, TestCase):
 
         read = self.get_as(self.patient)
         self.assertEqual(read.status_code, 200)
-        self.assertEqual([m['body'] for m in read.data['messages']],
-                         ['Do I need to fast before the visit?',
-                          'No fasting needed. Please come 10 mins early.'])
+        bodies = [m['body'] for m in read.data['messages']]
+        # Three, not two: the automatic acknowledgement sits between the
+        # question and the human answer, which is where the patient saw it.
+        self.assertEqual(len(bodies), 3)
+        self.assertEqual(bodies[0], 'Do I need to fast before the visit?')
+        self.assertTrue(bodies[1].startswith('Thank you for your message'))
+        self.assertEqual(bodies[2], 'No fasting needed. Please come 10 mins early.')
+        self.assertEqual([m['is_auto'] for m in read.data['messages']],
+                         [False, True, False])
         self.assertEqual(read.data['side'], BookingMessage.PATIENT)
         self.assertEqual(read.data['booking']['token'], 'TW-CHAT-1')
 
@@ -145,7 +151,11 @@ class ChatAccessTests(ChatWorldMixin, TestCase):
         self.post_as(self.patient, 'private question')
         self.assertEqual(self.get_as(self.other_staff).status_code, 404)
         self.assertEqual(self.post_as(self.other_staff, 'butting in').status_code, 404)
-        self.assertEqual(BookingMessage.objects.count(), 1)
+        # Counting human messages, not rows: the patient's question also drew
+        # the automatic acknowledgement. What matters is that the intruder's
+        # words are nowhere.
+        self.assertEqual(BookingMessage.objects.filter(is_auto=False).count(), 1)
+        self.assertFalse(BookingMessage.objects.filter(body='butting in').exists())
 
     def test_anonymous_is_rejected(self):
         self.client.force_authenticate(user=None)
@@ -203,7 +213,9 @@ class ChatUnreadTests(ChatWorldMixin, TestCase):
         self.assertEqual(len(hosp.data['threads']), 1)
         self.assertEqual(hosp.data['unread_total'], 2)          # the two questions
         self.assertEqual(hosp.data['threads'][0]['unread'], 2)
-        self.assertEqual(hosp.data['threads'][0]['message_count'], 3)
+        # Four rows: q1, the acknowledgement, q2, a1. message_count is the
+        # thread's true size; only the PREVIEW skips the automatic line.
+        self.assertEqual(hosp.data['threads'][0]['message_count'], 4)
         self.assertEqual(hosp.data['threads'][0]['last_body'], 'a1')
         self.assertEqual(hosp.data['threads'][0]['last_sender'], BookingMessage.HOSPITAL)
         self.assertEqual(hosp.data['threads'][0]['booking_id'], self.booking.id)
@@ -497,3 +509,129 @@ class ChatWhatsAppSenderTests(ChatWorldMixin, TestCase):
         self.assertEqual(row.booking_id, self.booking.id)
         # And the choice is registered, so the admin's filter can see it.
         self.assertIn('chat_reply', dict(WhatsAppLog.EVENT_CHOICES))
+
+
+class ChatAutoAcknowledgementTests(ChatWorldMixin, TestCase):
+    """The thank-you a patient gets for opening a conversation.
+
+    Every test here is really the same question asked five ways: can this line
+    be mistaken for a human reply? If it can — if it buzzes a phone, raises a
+    badge, or makes the dashboard look answered — it is worse than the silence
+    it replaces, because the patient stops waiting for a real answer.
+    """
+
+    def _bodies(self, booking=None):
+        return list(BookingMessage.objects
+                    .filter(booking=booking or self.booking)
+                    .order_by('created', 'id')
+                    .values_list('body', flat=True))
+
+    def test_the_first_patient_message_is_acknowledged_at_once(self):
+        posted = self.post_as(self.patient, 'Do I need to fast before the visit?')
+        self.assertEqual(posted.status_code, 201)
+
+        auto = BookingMessage.objects.get(is_auto=True)
+        self.assertIn('Thank you for your message', auto.body)
+        self.assertIn('Sri Sarwodhaya', auto.body)          # named, so it reads as theirs
+        self.assertIn('automatic acknowledgement', auto.body.lower())
+        self.assertIn('call the hospital', auto.body.lower())
+        # It speaks for the hospital but nobody typed it.
+        self.assertEqual(auto.sender_role, BookingMessage.HOSPITAL)
+        self.assertIsNone(auto.sender_id)
+
+        # Returned with the 201 so it lands under the patient's own words
+        # straight away rather than one poll later.
+        self.assertEqual(posted.data['auto_reply']['id'], auto.id)
+        self.assertTrue(posted.data['auto_reply']['is_auto'])
+
+    def test_it_promises_no_response_time(self):
+        """A promise the front desk never made is a promise we will break on a
+        busy morning."""
+        self.post_as(self.patient, 'question')
+        body = BookingMessage.objects.get(is_auto=True).body.lower()
+        for promise in ('within', 'minutes', 'hours', '24', 'shortly', 'immediately'):
+            self.assertNotIn(promise, body)
+
+    def test_it_is_signed_as_automatic_not_as_the_hospital(self):
+        self.post_as(self.patient, 'question')
+        read = self.get_as(self.patient)
+        auto = [m for m in read.data['messages'] if m['is_auto']][0]
+        self.assertEqual(auto['sender_name'], 'Automatic reply')
+        human = [m for m in read.data['messages'] if not m['is_auto']][0]
+        self.assertEqual(human['sender_name'], 'Rahul')
+
+    def test_it_never_becomes_an_unread_badge_for_the_patient(self):
+        """The patient is looking at the thread they just typed into. A red "1"
+        for a line the server wrote is a notification about ourselves."""
+        self.post_as(self.patient, 'question')
+        self.assertIsNotNone(BookingMessage.objects.get(is_auto=True).read_at)
+
+        self.client.force_authenticate(user=self.patient)
+        data = self.client.get('/api/bookings/messages/threads/').data
+        self.assertEqual(data['unread_total'], 0)
+
+    def test_it_does_not_answer_the_question_for_the_hospital(self):
+        """The patient's question must still be unread, and the dashboard's
+        preview must still show the QUESTION — not our own greeting, which
+        would read as a conversation already handled."""
+        self.post_as(self.patient, 'Do I need to fast?')
+
+        self.client.force_authenticate(user=self.staff)
+        data = self.client.get('/api/bookings/messages/threads/').data
+        thread = data['threads'][0]
+        self.assertEqual(data['unread_total'], 1)
+        self.assertEqual(thread['unread'], 1)
+        self.assertEqual(thread['last_body'], 'Do I need to fast?')
+        self.assertEqual(thread['last_sender'], BookingMessage.PATIENT)
+
+    def test_it_sends_no_push_and_no_whatsapp(self):
+        """"💬 Sri Sarwodhaya replied" for a message no one there wrote is the
+        single most misleading thing this feature could do."""
+        self.client.force_authenticate(user=self.patient)
+        with mock.patch('bookings.chat_views._notify_chat_message_async') as notify:
+            self.client.post(self.thread_url(), {'body': 'first'}, format='json')
+        # Exactly one dispatch — the patient's question to the hospital.
+        self.assertEqual(notify.call_count, 1)
+        message, side = notify.call_args[0]
+        self.assertFalse(message.is_auto)
+        self.assertEqual(side, BookingMessage.PATIENT)
+
+    def test_only_the_message_that_opens_the_thread_gets_one(self):
+        self.post_as(self.patient, 'first question')
+        self.post_as(self.patient, 'second question')
+        self.assertEqual(BookingMessage.objects.filter(is_auto=True).count(), 1)
+        self.assertEqual(self._bodies()[0], 'first question')
+        self.assertTrue(self._bodies()[1].startswith('Thank you'))
+        self.assertEqual(self._bodies()[2], 'second question')
+
+    def test_a_reply_to_the_hospital_gets_none(self):
+        """Staff opened the conversation, so a human is already in it."""
+        self.post_as(self.staff, 'Your appointment is confirmed for 9:30.')
+        self.post_as(self.patient, 'Thank you — should I fast?')
+        self.assertEqual(BookingMessage.objects.filter(is_auto=True).count(), 0)
+
+    def test_the_hospital_opening_a_thread_gets_none(self):
+        self.post_as(self.staff, 'Please come 10 minutes early.')
+        self.assertEqual(BookingMessage.objects.filter(is_auto=True).count(), 0)
+
+    def test_each_booking_is_its_own_conversation(self):
+        """A second appointment is a second thread nobody has looked at either."""
+        second = self.make_booking(token='TW-CHAT-2ND')
+        self.post_as(self.patient, 'about the first one')
+        self.post_as(self.patient, 'about the second one', booking=second)
+        self.assertEqual(
+            BookingMessage.objects.filter(is_auto=True, booking=self.booking).count(), 1)
+        self.assertEqual(
+            BookingMessage.objects.filter(is_auto=True, booking=second).count(), 1)
+
+    def test_a_double_tap_produces_one_greeting(self):
+        """Two "first" messages landing together must not greet twice."""
+        self.client.force_authenticate(user=self.patient)
+        with NO_PUSH:
+            self.client.post(self.thread_url(), {'body': 'tap one'}, format='json')
+            self.client.post(self.thread_url(), {'body': 'tap two'}, format='json')
+        self.assertEqual(BookingMessage.objects.filter(is_auto=True).count(), 1)
+
+    def test_an_admin_posting_as_support_does_not_trigger_one(self):
+        self.post_as(self.admin, 'Support here about your refund.')
+        self.assertEqual(BookingMessage.objects.filter(is_auto=True).count(), 0)

@@ -173,10 +173,15 @@ class BookingMessageSerializer(serializers.ModelSerializer):
     class Meta:
         model  = BookingMessage
         fields = ['id', 'booking', 'sender_role', 'sender_name', 'body',
-                  'read_at', 'created']
+                  'is_auto', 'read_at', 'created']
         read_only_fields = fields
 
     def get_sender_name(self, obj):
+        # An automatic line is signed as what it is. The hospital's name still
+        # appears in the body; what must not happen is a patient reading
+        # "Sri Sarwodhaya Hospital" over a sentence no one there wrote.
+        if obj.is_auto:
+            return 'Automatic reply'
         if obj.sender_role == BookingMessage.HOSPITAL:
             return obj.booking.hospital.name if obj.booking.hospital_id else 'Hospital'
         return obj.booking.patient_display_name

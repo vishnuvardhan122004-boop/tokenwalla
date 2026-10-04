@@ -122,7 +122,12 @@ export default function BookingChat({ bookingId, side = 'patient', onRead }) {
       // Append the server's row rather than an optimistic copy: it carries the
       // id, the timestamp and the sender name the next poll will also return,
       // so the message cannot appear twice or jump as it settles.
-      setMessages(prev => [...prev, data]);
+      //
+      // `auto_reply` rides along when this message opened the conversation, so
+      // the acknowledgement lands under the patient's own words immediately
+      // instead of up to one poll (8s) later — which is the whole point of it.
+      const { auto_reply: autoReply, ...row } = data;
+      setMessages(prev => (autoReply ? [...prev, row, autoReply] : [...prev, row]));
       setDraft('');
     } catch (err) {
       if (!mountedRef.current) return;
@@ -158,6 +163,16 @@ export default function BookingChat({ bookingId, side = 'patient', onRead }) {
         .bc-msg.mine { align-self: flex-end; background: var(--blue-600, #185FA5); color: #fff; border-bottom-right-radius: 4px; }
         .bc-msg.theirs { align-self: flex-start; background: #fff; color: var(--gray-800, #1E293B); border: 1px solid var(--blue-100, #D6E7FA); border-bottom-left-radius: 4px; }
         .bc-meta { font-size: 10.5px; margin-top: 4px; opacity: .75; }
+        /* The acknowledgement the server posts when a patient opens a thread.
+           Deliberately NOT the hospital's bubble: dashed, muted and labelled,
+           so nobody reads it as a receptionist having answered. */
+        .bc-msg.auto { align-self: flex-start; background: #FFFDF5; color: var(--gray-700, #334155); border: 1px dashed #E3D9B8; border-bottom-left-radius: 4px; }
+        /* block-level flex, NOT inline-flex: this whole CSS block is a JS
+           template literal and the bubble is white-space: pre-wrap, so an
+           inline tag butts straight into the first word —
+           "AUTOMATIC REPLYThank you for your message". Found by looking at it.
+           (And no backticks in here: they end the template literal.) */
+        .bc-auto-tag { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #8A7A3F; margin-bottom: 5px; }
         .bc-form { display: flex; gap: 8px; align-items: flex-end; }
         .bc-input { flex: 1; min-height: 40px; max-height: 120px; resize: vertical; border: 1px solid var(--blue-100, #D6E7FA); border-radius: 10px; padding: 9px 12px; font-family: inherit; font-size: 13.5px; color: var(--gray-800, #1E293B); background: #fff; }
         .bc-input:focus { outline: none; border-color: var(--blue-300, #86B6E8); }
@@ -177,6 +192,21 @@ export default function BookingChat({ bookingId, side = 'patient', onRead }) {
           // Compare against the SERVER's answer for who we are; fall back to the
           // prop only while the first request is still in flight.
           const mine = m.sender_role === (mySide || side.toUpperCase());
+          // An automatic line belongs to neither side. It carries the hospital's
+          // role so the patient sees it as coming from them, but it is never
+          // "mine" and never wears the hospital's colour — a patient who reads
+          // it as a human reply stops waiting for one.
+          if (m.is_auto) {
+            return (
+              <div className="bc-msg auto" key={m.id}>
+                <div className="bc-auto-tag">
+                  <i className="bi bi-robot" aria-hidden="true" />Automatic reply
+                </div>
+                {m.body}
+                <div className="bc-meta">{timeLabel(m.created)}</div>
+              </div>
+            );
+          }
           return (
             <div className={`bc-msg ${mine ? 'mine' : 'theirs'}`} key={m.id}>
               {m.body}
