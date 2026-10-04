@@ -522,3 +522,52 @@ def push_scan_report_ready(booking):
         )
     except Exception as exc:
         logger.warning('[push] scan report push failed for booking %s: %s', booking.id, exc)
+
+
+def push_chat_message(message, sender_role):
+    """Tell the OTHER side of a booking chat that a message arrived.
+
+    `sender_role` decides the direction. Both directions carry a trimmed
+    preview of the text: an alert that doesn't say what was asked is one the
+    recipient has to open just to triage, and a front desk will not open twenty
+    of those.
+
+    Deliberately NOT deep-linked to a screen the installed app has: the chat
+    lives on the website today (the app ships on its own cycle), so `screen`
+    points at my-bookings, which every build already understands. An older build
+    therefore shows the alert and lands somewhere sensible instead of nowhere.
+    """
+    booking = message.booking
+    preview = (message.body or '')[:120]
+    try:
+        if sender_role == 'PATIENT':
+            push_to_hospital(
+                booking.hospital_id,
+                title=f'💬 {booking.patient_display_name} asked a question',
+                body=f'Token {booking.token}: {preview}',
+                data={
+                    'screen': 'queue',
+                    'type': 'booking_chat',
+                    'appId': f'chat-{message.id}',
+                    'audience': 'hospital',
+                    'token': booking.token,
+                    'bookingId': str(booking.id),
+                },
+            )
+        else:
+            push_to_user(
+                booking.user,
+                title=f'💬 {booking.hospital.name} replied',
+                body=preview or 'Open TokenWalla to read the reply.',
+                data={
+                    'screen': 'my-bookings',
+                    'type': 'booking_chat',
+                    'appId': f'chat-{message.id}',
+                    'audience': 'patient',
+                    'token': booking.token,
+                    'bookingId': str(booking.id),
+                },
+                role='patient',
+            )
+    except Exception as exc:
+        logger.warning('[push] chat push failed for message %s: %s', message.id, exc)

@@ -19,6 +19,10 @@ from .views import (
     RescheduleBookingView,
     ScanQRView,
 )
+from .chat_views import (
+    BookingMessageListCreateView,
+    MyChatThreadsView,
+)
 from scans.views import (
     MyReportsView, ScanReportDetailView, ScanReportDownloadView,
     ScanReportListCreateView,
@@ -44,6 +48,14 @@ urlpatterns = [
     path('<int:pk>/reports/',                        ScanReportListCreateView.as_view()),
     path('<int:pk>/reports/<int:report_id>/',        ScanReportDetailView.as_view()),
     path('<int:pk>/reports/<int:report_id>/download/', ScanReportDownloadView.as_view()),
+
+    # ── Booking chat (patient ↔ hospital) ────────────────────────────────────
+    # Nested under the booking for the same reason the reports routes are:
+    # access is decided by the BOOKING's two parties, never by a message id.
+    # `messages/threads/` is listed first only for readability — 'messages'
+    # never matches <int:pk>.
+    path('messages/threads/',        MyChatThreadsView.as_view()),
+    path('<int:pk>/messages/',       BookingMessageListCreateView.as_view()),
 
     # ── QR Scanner endpoints ──────────────────────────────────────────────────
     # GET  /api/bookings/scan/<token>/  → look up booking info

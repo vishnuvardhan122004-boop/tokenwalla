@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router';
 import API from '../services/api';
 import SEO from './SEO';
 import ProviderAboutPanel from './ProviderAboutPanel';
+import { isHospitalAccount } from '../services/role';
 
 /**
  * /scan-center/:id — a scanning centre and its menu of scans.
@@ -63,6 +64,9 @@ export default function ScanCenterDetails() {
   const [availLoading, setAvailLoading] = useState(false);
 
   const user = JSON.parse(localStorage.getItem('user') || 'null');
+  // Staff accounts manage a provider; they have no patient profile to book
+  // against. Same rule as the doctor page.
+  const staffAccount = isHospitalAccount(user);
 
   // ── Load the centre and its scans ─────────────────────────────────────────
   useEffect(() => {
@@ -117,6 +121,7 @@ export default function ScanCenterDetails() {
   };
 
   const handleBook = () => {
+    if (staffAccount) return;      // not a patient — the CTA is hidden too
     if (!user) { navigate('/login'); return; }
     if (!selectedScan || !selectedSlot) return;
     if (slotAvail[selectedSlot]?.full) {
@@ -314,7 +319,14 @@ export default function ScanCenterDetails() {
                           {/* No slot to sell means no token to sell. The CTA
                               stays disabled rather than taking money for a slot
                               that was never chosen. */}
-                          {SCAN_CHECKOUT_ENABLED ? (
+                          {SCAN_CHECKOUT_ENABLED && staffAccount ? (
+                            <p className="sc-note">
+                              You are signed in as a provider account. Booking is
+                              for patients — open your{' '}
+                              <a href="/Hdashboard">dashboard</a> to manage
+                              appointments.
+                            </p>
+                          ) : SCAN_CHECKOUT_ENABLED ? (
                             <>
                               <button
                                 className="sc-book"

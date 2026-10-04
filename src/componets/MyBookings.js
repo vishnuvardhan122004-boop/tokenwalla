@@ -5,6 +5,7 @@ import { useVisiblePolling } from '../services/useVisiblePolling';
 import { downloadBookingTicket } from '../services/downloadTicket';
 import { downloadReport as fetchReportFile } from '../services/downloadReport';
 import BookingQR from './BookingQR';
+import BookingChat from './BookingChat';
 import { providerLabel } from '../services/providerLabel';
 
 const STATUS_MAP = {
@@ -146,6 +147,14 @@ export default function MyBookings() {
   const [reports,           setReports]           = useState({});
   const [downloading,       setDownloading]       = useState(null);
   const [downloadingId,     setDownloadingId]     = useState(null);
+  // Which booking's conversation is expanded. One at a time: two open threads
+  // means two polls, and a patient reading two conversations at once is not a
+  // thing that happens.
+  const [chatOpenId,        setChatOpenId]        = useState(null);
+  // { [bookingId]: unreadCount } — ONE request for every badge on the page,
+  // from /bookings/messages/threads/. Asking per card would be a request per
+  // booking on every poll, for a number that is usually zero.
+  const [chatUnread,        setChatUnread]        = useState({});
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -181,9 +190,29 @@ export default function MyBookings() {
   ), []);
   useEffect(() => { fetchPass(); }, [fetchPass]);
 
-  // Auto-refresh only when there are active bookings, pauses when tab hidden
+  // Unread chat counts, keyed by booking. A backend without the endpoint just
+  // means no badges — never a broken page, same contract as the pass banner.
+  const fetchChatUnread = useCallback(() => (
+    API.get('/bookings/messages/threads/')
+      .then(({ data }) => setChatUnread(
+        Object.fromEntries((data.threads || []).map(t => [t.booking_id, t.unread]))
+      ))
+      .catch(() => {})
+  ), []);
+  useEffect(() => { fetchChatUnread(); }, [fetchChatUnread]);
+
+  // Auto-refresh, paused when the tab is hidden.
+  //
+  // The timer itself is always on now, where it used to be gated on there being
+  // an active booking: a hospital can reply on a booking that is already
+  // COMPLETED or CANCELLED (the refund question lives there), and a badge that
+  // only updates for active bookings would never show it. The expensive call —
+  // the bookings list — is still only made when something is actually moving.
   const hasActive = bookings.some(b => b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS');
-  useVisiblePolling(() => fetchBookings(true), 15000, hasActive);
+  useVisiblePolling(() => {
+    if (hasActive) fetchBookings(true);
+    fetchChatUnread();
+  }, 15000, true);
 
   // Doctor Running Late: { [doctorId]: running_delay_minutes }. Bookings carry
   // only the doctor's id, not their live delay, so it's fetched separately for
@@ -505,6 +534,9 @@ export default function MyBookings() {
         .mb-card:hover { border-color: var(--blue-200); box-shadow: var(--shadow-md); }
         .mb-card-top { display: flex; align-items: stretch; }
         .mb-reports { padding: 14px 18px; border-top: 1px solid var(--blue-50); background: #F8FAFC; }
+        .mb-chat-btn { border: 1px solid var(--blue-200); background: #fff; color: var(--blue-700); font-family: var(--font-body); font-size: 13px; font-weight: 700; padding: 9px 16px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+        .mb-chat-btn:hover { background: var(--blue-50); }
+        .mb-chat-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 100px; background: var(--color-error-text, #B42318); color: #fff; font-size: 11px; font-weight: 700; }
         .mb-reports-title { font-size: 12.5px; font-weight: 700; color: var(--gray-700); margin-bottom: 8px; }
         .mb-report-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; }
         .mb-report-name { font-size: 13.5px; color: var(--gray-800); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -712,6 +744,42 @@ export default function MyBookings() {
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>Auto-refreshes every 15s</div>
                       </div>
+                    )}
+
+                    {/* ── MESSAGE THE HOSPITAL ──
+                        Offered on every status, not just active ones: the two
+                        questions patients actually have after the fact are
+                        "where is my refund?" (cancelled) and "where is my
+                        report?" (completed). The thread itself only mounts —
+                        and only polls — once it is opened. */}
+                    <div className="mb-action-panel">
+                      <div>
+                        <div className="mb-action-title">
+                          <i className="bi bi-chat-dots me-1" />Message the hospital
+                        </div>
+                        <div className="mb-action-desc">
+                          Ask about fasting, documents, delays or a refund — staff reply from their dashboard
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mb-chat-btn"
+                        aria-expanded={chatOpenId === booking.id}
+                        onClick={() => setChatOpenId(id => (id === booking.id ? null : booking.id))}
+                      >
+                        {chatOpenId === booking.id ? 'Hide messages' : 'Messages'}
+                        {chatUnread[booking.id] > 0 && (
+                          <span className="mb-chat-badge">{chatUnread[booking.id]}</span>
+                        )}
+                      </button>
+                    </div>
+
+                    {chatOpenId === booking.id && (
+                      <BookingChat
+                        bookingId={booking.id}
+                        side="patient"
+                        onRead={fetchChatUnread}
+                      />
                     )}
 
                     {/* ── SHARED DOCUMENTS ──

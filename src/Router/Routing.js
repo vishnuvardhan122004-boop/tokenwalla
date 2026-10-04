@@ -75,11 +75,25 @@ function getUser() {
   } catch { return null; }
 }
 
-function RequireAuth({ children, redirectTo = '/login' }) {
+/**
+ * Every route behind this is a PATIENT route — checkout, the token, my bookings,
+ * my documents. Hiding the Book buttons from a provider's staff account (see
+ * services/role.js) stops them being offered one; this is what stops a typed
+ * URL, a bookmark from a shared device, or a stale tab landing them in a
+ * checkout their account cannot complete. They go to their own dashboard
+ * instead of a login screen, because they ARE logged in — just not as a
+ * patient.
+ *
+ * Admins are patient-capable and pass through, same as in the nav.
+ */
+export function RequireAuth({ children, redirectTo = '/login' }) {
   const user = getUser();
   const location = useLocation();
   if (!user || !localStorage.getItem('access')) {
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
+  }
+  if (user.role === 'hospital') {
+    return <Navigate to="/Hdashboard" replace />;
   }
   return children;
 }

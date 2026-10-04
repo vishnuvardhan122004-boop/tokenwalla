@@ -5,6 +5,7 @@ import API from '../services/api';
 import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
 import { providerLabel } from '../services/providerLabel';
+import { isHospitalAccount } from '../services/role';
 
 const STEP_ICONS = ['bi-search', 'bi-calendar-check', 'bi-credit-card', 'bi-hospital'];
 const FEATURE_ICONS = ['bi-geo-alt', 'bi-shield-lock', 'bi-hospital', 'bi-arrow-repeat', 'bi-clipboard-pulse', 'bi-phone'];
@@ -144,6 +145,10 @@ const SPECIALTIES = [
 export default function Hero() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // A provider's staff account gets the same landing page minus the two "book"
+  // CTAs: there is no patient profile on it, so every path they lead to ends in
+  // a screen that cannot complete.
+  const staffAccount = isHospitalAccount();
   const [doctors,   setDoctors]   = useState([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [heroSearch, setHeroSearch] = useState('');
@@ -554,11 +559,15 @@ API.get('/doctors/').then(({ data }) => {
                   <button type="submit" className="hero-search-btn">{t('hero.searchBtn')}</button>
                 </form>
 
-                {/* Primary CTA */}
+                {/* Primary CTA — hidden for a provider account, which has no
+                    patient profile to book with. The browse link stays: staff
+                    look up doctors and centres all the time. */}
                 <div className="hero-actions">
-                  <Link to="/alldoctor" className="btn-primary hero-book-btn">
-                    {t('hero.bookAppointment')}
-                  </Link>
+                  {!staffAccount && (
+                    <Link to="/alldoctor" className="btn-primary hero-book-btn">
+                      {t('hero.bookAppointment')}
+                    </Link>
+                  )}
                   <Link to="/alldoctor" className="hero-browse-link">
                     {t('hero.doctorsPreview.viewAll')}
                   </Link>
@@ -732,9 +741,14 @@ API.get('/doctors/').then(({ data }) => {
                   <li key={f}><span className="price-check">✓</span> {f}</li>
                 ))}
               </ul>
-              <Link to="/alldoctor" className="btn-white-outline" style={{ width: '100%', justifyContent: 'center' }}>
-                {t('hero.pricing.cta')}
-              </Link>
+              {/* Same rule as the hero CTA: the price list is information a
+                  provider's staff may well want to read, the Book button is
+                  the part their account cannot act on. */}
+              {!staffAccount && (
+                <Link to="/alldoctor" className="btn-white-outline" style={{ width: '100%', justifyContent: 'center' }}>
+                  {t('hero.pricing.cta')}
+                </Link>
+              )}
             </div>
             {passOffer?.enabled && (
               <div className="price-card">
@@ -744,9 +758,11 @@ API.get('/doctors/').then(({ data }) => {
                 <div className="price-sub">
                   {t('hero.pricing.passSub', { bookings: passOffer.bookings, days: passOffer.days })}
                 </div>
-                <Link to="/alldoctor" className="btn-white-outline" style={{ width: '100%', justifyContent: 'center' }}>
-                  {t('hero.pricing.cta')}
-                </Link>
+                {!staffAccount && (
+                  <Link to="/alldoctor" className="btn-white-outline" style={{ width: '100%', justifyContent: 'center' }}>
+                    {t('hero.pricing.cta')}
+                  </Link>
+                )}
               </div>
             )}
           </div>
@@ -759,7 +775,9 @@ API.get('/doctors/').then(({ data }) => {
               <h2 className="cta-title">{t('hero.cta.title')}</h2>
               <p className="cta-sub">{t('hero.cta.sub')}</p>
               <div className="cta-actions">
-                <Link to="/alldoctor" className="btn-white-outline">{t('hero.cta.bookNow')}</Link>
+                {!staffAccount && (
+                  <Link to="/alldoctor" className="btn-white-outline">{t('hero.cta.bookNow')}</Link>
+                )}
                 <Link to="/Husercreate" className="btn-white-outline">{t('hero.cta.registerHospital')}</Link>
                 {/* Centres reach the SAME form — the query param only preselects
                     the toggle. Without a link that says the words "scanning

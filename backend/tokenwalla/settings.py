@@ -305,6 +305,11 @@ REST_FRAMEWORK = {
         'otp':  OTP_IP_RATE,   # per-IP burst on OTP sends; see the block above
         'otp_verify': '30/minute',  # verifying / checking (cheap, several per flow)
         'admin_setup': '10/hour',   # /auth/create-admin/ — anti brute-force on the setup key
+        # Booking chat SENDS only (reads are polled and uncapped beyond 'user').
+        # The first endpoint where one account's text is shown to another human,
+        # so the first that can be used to flood someone. 20/minute is well
+        # above anyone typing and well below anyone scripting.
+        'chat': '20/minute',
     },
 }
 

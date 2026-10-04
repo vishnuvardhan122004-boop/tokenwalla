@@ -5,6 +5,7 @@ import API from '../services/api';
 import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
 import { providerLabel } from '../services/providerLabel';
+import { isHospitalAccount } from '../services/role';
 
 // Maps a hero specialty chip (and any typed word) to the substrings that may
 // appear in the free-text `specialization` field hospitals enter, so e.g. the
@@ -52,6 +53,9 @@ function SkeletonCard() {
 
 export default function AllDoctor() {
   const { t } = useTranslation();
+  // Provider staff may browse the list; they are just not offered a booking on
+  // it. See services/role.js.
+  const staffAccount = isHospitalAccount();
   const [searchParams] = useSearchParams();
   // 'doctors' | 'SCAN_CENTER' | 'BLOOD_CENTER'. The doctor path below is
   // untouched by this: the centre path sits BESIDE it rather than generalising
@@ -792,7 +796,12 @@ export default function AllDoctor() {
                           <span className="card-fee-amount">₹{doc.fee || 15}</span>
                           <span className="card-fee-sub">{t('doctors.perVisit')}</span>
                         </div>
-                        <span className="book-btn">{t('doctors.bookNow')}</span>
+                        {/* The whole card is a link to the doctor's page, and
+                            staff are welcome to read that — it is the Book pill
+                            that promises something their account cannot do. */}
+                        {!staffAccount && (
+                          <span className="book-btn">{t('doctors.bookNow')}</span>
+                        )}
                       </div>
                     </div>
                   </Link>

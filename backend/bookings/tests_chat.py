@@ -1,0 +1,357 @@
+"""
+Booking chat — who may read it, who may write it, and what "unread" means.
+
+Everything here is an access-control test wearing a feature's clothes. A chat
+thread is the first place in this product where one user's free text is shown to
+another, so the questions that matter are:
+
+  * can a stranger read a conversation they are not party to? (no — and the
+    answer must be a 404, not a 403: a 403 confirms the booking exists)
+  * can ANOTHER hospital's staff account read it? (no — the hospital id in
+    User.last_name is the whole check, the same convention every ownership rule
+    in this codebase uses)
+  * does the unread count mean the same thing on both sides? (yes, mirrored)
+  * does reading as support (admin) quietly clear the hospital's badge? (no —
+    that would hide a question from the only people who can answer it)
+
+Every test that POSTs patches `_notify_chat_message_async`. That is not
+belt-and-braces: the thread it starts does a DB write, outlives the test, and
+fails a LATER, UNRELATED test about one run in four. See CLAUDE.md.
+"""
+from datetime import timedelta
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from bookings.chat_views import CHAT_POST_WINDOW_DAYS
+from bookings.models import Booking, BookingMessage
+from doctors.models import Doctor
+from hospitals.models import Hospital
+
+User = get_user_model()
+
+# Every POST in this module goes through here. A lambda, not a Mock, so a stray
+# assertion about call counts can't pass by accident.
+NO_PUSH = mock.patch('bookings.chat_views._notify_chat_message_async',
+                     lambda message, side: None)
+
+
+class ChatWorldMixin:
+    """Two hospitals, two patients, one booking each — the minimum shape that
+    can tell "my thread" from "someone else's"."""
+
+    def setUp(self):
+        self.client = APIClient()
+        # DRF throttle counters live in the cache, which the test runner does
+        # NOT reset between tests — and the chat send cap is keyed on the user
+        # pk, which SQLite hands back out after each rollback. Without this,
+        # every POST in this module counts against ONE bucket and the module
+        # starts 429ing itself somewhere around the twentieth test, on whichever
+        # test happens to be there. Same reason tests_security.py clears it.
+        cache.clear()
+
+        self.hospital = Hospital.objects.create(
+            name='Sri Sarwodhaya', city='Hindupur',
+            mobile='9000000501', status='active', password='x')
+        self.other_hospital = Hospital.objects.create(
+            name='Rival Clinic', city='Hindupur',
+            mobile='9000000502', status='active', password='x')
+
+        self.doctor = Doctor.objects.create(
+            name='Dr. Hari krishna', specialization='Orthopedic Surgeon',
+            hospital=self.hospital, fee=200, max_per_slot=10,
+            slots=['09:00 AM', '10:00 AM'])
+
+        self.patient = User.objects.create(
+            username='patient', mobile='9000000503', first_name='Rahul')
+        self.stranger = User.objects.create(
+            username='stranger', mobile='9000000504', first_name='Nobody')
+
+        # Hospital staff accounts. The hospital they manage lives in last_name
+        # as a STRING — that is the production convention, so the tests use it.
+        self.staff = User.objects.create(
+            username='frontdesk', mobile='9000000505', role='hospital',
+            last_name=str(self.hospital.id))
+        self.other_staff = User.objects.create(
+            username='rivaldesk', mobile='9000000506', role='hospital',
+            last_name=str(self.other_hospital.id))
+        self.admin = User.objects.create(
+            username='admin', mobile='9000000507', role='admin')
+
+        self.today = timezone.localdate()
+        self.booking = self.make_booking(token='TW-CHAT-1')
+
+    def make_booking(self, *, token, date=None, user=None, hospital=None):
+        return Booking.objects.create(
+            user     = user or self.patient,
+            doctor   = self.doctor,
+            hospital = hospital or self.hospital,
+            date     = date or self.today,
+            slot     = '09:00 AM',
+            token    = token,
+            status   = Booking.CONFIRMED,
+            amount   = 200,
+        )
+
+    def thread_url(self, booking=None):
+        return f'/api/bookings/{(booking or self.booking).id}/messages/'
+
+    def post_as(self, user, body, booking=None):
+        self.client.force_authenticate(user=user)
+        with NO_PUSH:
+            return self.client.post(
+                self.thread_url(booking), {'body': body}, format='json')
+
+    def get_as(self, user, booking=None, **params):
+        self.client.force_authenticate(user=user)
+        return self.client.get(self.thread_url(booking), params)
+
+
+class ChatAccessTests(ChatWorldMixin, TestCase):
+
+    def test_patient_and_their_hospital_can_both_read_and_write(self):
+        ask = self.post_as(self.patient, 'Do I need to fast before the visit?')
+        self.assertEqual(ask.status_code, 201)
+        self.assertEqual(ask.data['sender_role'], BookingMessage.PATIENT)
+        # The patient signs as the person the appointment is for.
+        self.assertEqual(ask.data['sender_name'], 'Rahul')
+
+        reply = self.post_as(self.staff, 'No fasting needed. Please come 10 mins early.')
+        self.assertEqual(reply.status_code, 201)
+        self.assertEqual(reply.data['sender_role'], BookingMessage.HOSPITAL)
+        # The hospital signs as the hospital, never as the receptionist.
+        self.assertEqual(reply.data['sender_name'], 'Sri Sarwodhaya')
+
+        read = self.get_as(self.patient)
+        self.assertEqual(read.status_code, 200)
+        self.assertEqual([m['body'] for m in read.data['messages']],
+                         ['Do I need to fast before the visit?',
+                          'No fasting needed. Please come 10 mins early.'])
+        self.assertEqual(read.data['side'], BookingMessage.PATIENT)
+        self.assertEqual(read.data['booking']['token'], 'TW-CHAT-1')
+
+    def test_a_stranger_gets_404_not_403(self):
+        """404, because a 403 would confirm the booking id is real."""
+        self.assertEqual(self.get_as(self.stranger).status_code, 404)
+        self.assertEqual(self.post_as(self.stranger, 'hello').status_code, 404)
+
+    def test_another_hospitals_staff_cannot_read_or_write(self):
+        self.post_as(self.patient, 'private question')
+        self.assertEqual(self.get_as(self.other_staff).status_code, 404)
+        self.assertEqual(self.post_as(self.other_staff, 'butting in').status_code, 404)
+        self.assertEqual(BookingMessage.objects.count(), 1)
+
+    def test_anonymous_is_rejected(self):
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get(self.thread_url()).status_code, 401)
+
+    def test_staff_account_with_a_junk_hospital_id_is_not_a_party(self):
+        """last_name is free text on the User model, so it can be anything. A
+        staff row that doesn't parse must fail CLOSED rather than matching."""
+        broken = User.objects.create(
+            username='broken', mobile='9000000508', role='hospital', last_name='')
+        self.assertEqual(self.get_as(broken).status_code, 404)
+
+    def test_admin_may_read_and_writes_as_the_hospital(self):
+        posted = self.post_as(self.admin, 'Support here — your refund is on its way.')
+        self.assertEqual(posted.status_code, 201)
+        self.assertEqual(posted.data['sender_role'], BookingMessage.HOSPITAL)
+        self.assertEqual(posted.data['sender_name'], 'Sri Sarwodhaya')
+        self.assertEqual(self.get_as(self.admin).data['side'], 'ADMIN')
+
+
+class ChatUnreadTests(ChatWorldMixin, TestCase):
+
+    def test_reading_marks_only_the_other_sides_messages(self):
+        self.post_as(self.patient, 'question one')
+        self.post_as(self.staff, 'answer one')
+
+        # The hospital opens the thread: the PATIENT's message is now read, its
+        # own reply is untouched (the patient hasn't looked yet).
+        self.get_as(self.staff)
+        self.assertIsNotNone(
+            BookingMessage.objects.get(body='question one').read_at)
+        self.assertIsNone(
+            BookingMessage.objects.get(body='answer one').read_at)
+
+        self.get_as(self.patient)
+        self.assertIsNotNone(
+            BookingMessage.objects.get(body='answer one').read_at)
+
+    def test_admin_reading_does_not_clear_the_hospitals_unread(self):
+        """Support must be able to look without hiding the question from the
+        people who can answer it."""
+        self.post_as(self.patient, 'still unanswered')
+        self.get_as(self.admin)
+        self.assertIsNone(
+            BookingMessage.objects.get(body='still unanswered').read_at)
+
+    def test_threads_endpoint_mirrors_the_count_for_each_side(self):
+        self.post_as(self.patient, 'q1')
+        self.post_as(self.patient, 'q2')
+        self.post_as(self.staff, 'a1')
+
+        self.client.force_authenticate(user=self.staff)
+        hosp = self.client.get('/api/bookings/messages/threads/')
+        self.assertEqual(hosp.status_code, 200)
+        self.assertEqual(len(hosp.data['threads']), 1)
+        self.assertEqual(hosp.data['unread_total'], 2)          # the two questions
+        self.assertEqual(hosp.data['threads'][0]['unread'], 2)
+        self.assertEqual(hosp.data['threads'][0]['message_count'], 3)
+        self.assertEqual(hosp.data['threads'][0]['last_body'], 'a1')
+        self.assertEqual(hosp.data['threads'][0]['last_sender'], BookingMessage.HOSPITAL)
+        self.assertEqual(hosp.data['threads'][0]['booking_id'], self.booking.id)
+        # Staff need to be able to ring the patient back.
+        self.assertEqual(hosp.data['threads'][0]['patient_mobile'], '9000000503')
+
+        self.client.force_authenticate(user=self.patient)
+        pat = self.client.get('/api/bookings/messages/threads/')
+        self.assertEqual(pat.data['unread_total'], 1)           # the one reply
+        # A patient's own number is not news to them, and the hospital's list is
+        # the only place a mobile belongs.
+        self.assertEqual(pat.data['threads'][0]['patient_mobile'], '')
+
+    def test_threads_omits_bookings_nobody_has_written_on(self):
+        self.make_booking(token='TW-CHAT-QUIET')
+        self.post_as(self.patient, 'only on the first booking')
+
+        self.client.force_authenticate(user=self.patient)
+        data = self.client.get('/api/bookings/messages/threads/').data
+        self.assertEqual([t['token'] for t in data['threads']], ['TW-CHAT-1'])
+
+    def test_threads_are_scoped_to_the_caller(self):
+        """A patient sees their own, a hospital sees its own, and neither sees
+        the other hospital's conversation."""
+        rival_booking = self.make_booking(
+            token='TW-CHAT-RIVAL', user=self.stranger, hospital=self.other_hospital)
+        self.post_as(self.stranger, 'rival question', booking=rival_booking)
+        self.post_as(self.patient, 'my question')
+
+        self.client.force_authenticate(user=self.staff)
+        mine = self.client.get('/api/bookings/messages/threads/').data
+        self.assertEqual([t['token'] for t in mine['threads']], ['TW-CHAT-1'])
+
+        self.client.force_authenticate(user=self.patient)
+        pat = self.client.get('/api/bookings/messages/threads/').data
+        self.assertEqual([t['token'] for t in pat['threads']], ['TW-CHAT-1'])
+
+    def test_admin_threads_need_a_hospital_param(self):
+        self.post_as(self.patient, 'q')
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(
+            self.client.get('/api/bookings/messages/threads/').status_code, 400)
+        scoped = self.client.get(
+            '/api/bookings/messages/threads/', {'hospital': self.hospital.id})
+        self.assertEqual(scoped.status_code, 200)
+        self.assertEqual(len(scoped.data['threads']), 1)
+
+    def test_threads_are_newest_conversation_first(self):
+        second = self.make_booking(token='TW-CHAT-2')
+        self.post_as(self.patient, 'older', booking=self.booking)
+        self.post_as(self.patient, 'newer', booking=second)
+
+        self.client.force_authenticate(user=self.staff)
+        data = self.client.get('/api/bookings/messages/threads/').data
+        self.assertEqual([t['token'] for t in data['threads']],
+                         ['TW-CHAT-2', 'TW-CHAT-1'])
+
+
+class ChatPostRulesTests(ChatWorldMixin, TestCase):
+
+    def test_blank_and_whitespace_only_are_refused(self):
+        for body in ('', '   ', '\n\t'):
+            with self.subTest(body=repr(body)):
+                self.assertEqual(self.post_as(self.patient, body).status_code, 400)
+        self.assertEqual(BookingMessage.objects.count(), 0)
+
+    def test_body_is_trimmed(self):
+        posted = self.post_as(self.patient, '  spaced out  ')
+        self.assertEqual(posted.data['body'], 'spaced out')
+
+    def test_over_the_length_cap_is_refused(self):
+        too_long = 'x' * (BookingMessage.MAX_BODY_CHARS + 1)
+        self.assertEqual(self.post_as(self.patient, too_long).status_code, 400)
+        at_the_cap = 'y' * BookingMessage.MAX_BODY_CHARS
+        self.assertEqual(self.post_as(self.patient, at_the_cap).status_code, 201)
+
+    def test_an_old_booking_is_read_only_for_both_sides(self):
+        """Age closes a thread, not outcome — see _post_closed_reason."""
+        old = self.make_booking(
+            token='TW-CHAT-OLD',
+            date=self.today - timedelta(days=CHAT_POST_WINDOW_DAYS + 1))
+        BookingMessage.objects.create(
+            booking=old, sender=self.patient,
+            sender_role=BookingMessage.PATIENT, body='asked back then')
+
+        read = self.get_as(self.patient, booking=old)
+        self.assertEqual(read.status_code, 200)          # still readable
+        self.assertFalse(read.data['can_post'])
+        self.assertTrue(read.data['closed_reason'])
+        self.assertEqual(len(read.data['messages']), 1)
+
+        self.assertEqual(self.post_as(self.patient, 'late question', booking=old).status_code, 403)
+        self.assertEqual(self.post_as(self.staff, 'late answer', booking=old).status_code, 403)
+
+    def test_a_cancelled_booking_stays_open(self):
+        """The refund question is the single most likely thing a patient asks,
+        and it only ever happens on a cancelled booking."""
+        self.booking.status = Booking.CANCELLED
+        self.booking.save(update_fields=['status'])
+        posted = self.post_as(self.patient, 'When does my refund land?')
+        self.assertEqual(posted.status_code, 201)
+        self.assertTrue(self.get_as(self.patient).data['can_post'])
+
+    def test_a_deleted_staff_account_does_not_turn_their_replies_into_the_patients(self):
+        """sender is SET_NULL; sender_role is what the transcript is read from.
+        Without the stored column, every reply would re-render as the patient's
+        own the moment a receptionist left."""
+        self.post_as(self.staff, 'This is the hospital speaking.')
+        self.staff.delete()
+
+        message = BookingMessage.objects.get()
+        self.assertIsNone(message.sender_id)
+        self.assertEqual(message.sender_role, BookingMessage.HOSPITAL)
+        self.assertEqual(
+            self.get_as(self.patient).data['messages'][0]['sender_name'],
+            'Sri Sarwodhaya')
+
+    def test_a_message_survives_in_order_and_fires_one_notification(self):
+        """The push is the 7th background thread in the codebase; this pins that
+        the POST path actually calls it, once, with the sender's side."""
+        self.client.force_authenticate(user=self.patient)
+        with mock.patch('bookings.chat_views._notify_chat_message_async') as notify:
+            self.client.post(self.thread_url(), {'body': 'ping'}, format='json')
+        self.assertEqual(notify.call_count, 1)
+        message, side = notify.call_args[0]
+        self.assertEqual(message.body, 'ping')
+        self.assertEqual(side, BookingMessage.PATIENT)
+
+
+class ChatThrottleTests(ChatWorldMixin, TestCase):
+
+    def test_sending_is_capped_per_account(self):
+        """20/minute, from settings. Pinned because the cap is the only thing
+        standing between one account and a flood of text at another human —
+        and because a throttle that silently stops being applied looks exactly
+        like a throttle that is working."""
+        self.client.force_authenticate(user=self.patient)
+        with NO_PUSH:
+            codes = [
+                self.client.post(
+                    self.thread_url(), {'body': f'message {i}'}, format='json'
+                ).status_code
+                for i in range(21)
+            ]
+        self.assertEqual(codes[:20], [201] * 20)
+        self.assertEqual(codes[20], 429)
+
+    def test_reading_is_not_capped(self):
+        """The thread is POLLED while it is open — a read cap would break the
+        feature it protects."""
+        self.client.force_authenticate(user=self.patient)
+        codes = {self.client.get(self.thread_url()).status_code for _ in range(25)}
+        self.assertEqual(codes, {200})

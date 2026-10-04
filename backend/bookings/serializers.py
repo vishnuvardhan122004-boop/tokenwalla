@@ -1,7 +1,7 @@
 from django.db.models import Q
 from rest_framework import serializers
 
-from .models import Booking
+from .models import Booking, BookingMessage
 
 
 class BookingSerializer(serializers.ModelSerializer):
@@ -155,3 +155,28 @@ def build_queue_map(bookings):
             queue_map[b.id] = 0
 
     return queue_map
+
+
+class BookingMessageSerializer(serializers.ModelSerializer):
+    """One chat message, as both front ends render it.
+
+    `sender_name` is deliberately NOT the staff member's own name. The patient
+    is talking to a hospital, not to a receptionist: naming the individual would
+    publish staff identities to patients for no benefit, and it would change
+    retroactively anyway (sender is SET_NULL). So the hospital side signs as the
+    hospital, and the patient side signs as whoever the appointment is FOR —
+    which is the name the hospital already sees on the booking, beneficiary
+    included.
+    """
+    sender_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = BookingMessage
+        fields = ['id', 'booking', 'sender_role', 'sender_name', 'body',
+                  'read_at', 'created']
+        read_only_fields = fields
+
+    def get_sender_name(self, obj):
+        if obj.sender_role == BookingMessage.HOSPITAL:
+            return obj.booking.hospital.name if obj.booking.hospital_id else 'Hospital'
+        return obj.booking.patient_display_name

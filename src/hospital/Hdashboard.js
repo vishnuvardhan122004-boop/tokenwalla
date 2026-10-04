@@ -7,6 +7,7 @@ import HPayments from './HPayments';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
+import BookingChat from '../componets/BookingChat';
 import { providerLabel } from '../services/providerLabel';
 import { tenDigitMobile } from '../services/phone';
 
@@ -115,6 +116,15 @@ const Hdashboard = () => {
   const [toggling,             setToggling]             = useState(new Set());
   const [delaySaving,          setDelaySaving]          = useState(new Set());
   const [toast,                setToast]                = useState(null);
+  // ── Patient messages ──
+  // The thread LIST (one request, all counts) and which thread is open. The
+  // list is polled with the queue so the tab's badge is live even while staff
+  // are looking at the queue — a question nobody notices is the only way this
+  // feature fails.
+  const [threads,              setThreads]              = useState([]);
+  const [chatUnreadTotal,      setChatUnreadTotal]      = useState(0);
+  const [chatBookingId,        setChatBookingId]        = useState(null);
+  const [threadsLoaded,        setThreadsLoaded]        = useState(false);
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -352,6 +362,35 @@ const Hdashboard = () => {
   // The hook keeps its own ref to the callback, so passing a fresh function
   // each render doesn't restart the timer.
   useVisiblePolling(loadQueue, 10000, !!hospital);
+
+  // ── Patient messages ──────────────────────────────────────────────────────
+  // One request for every thread and every count. Scoped server-side to THIS
+  // hospital (the staff account's own id), so there is no hospital param to get
+  // wrong here. A backend without the endpoint leaves the tab empty rather than
+  // breaking the dashboard.
+  const loadThreads = async () => {
+    try {
+      const { data } = await API.get('/bookings/messages/threads/');
+      setThreads(data.threads || []);
+      setChatUnreadTotal(data.unread_total || 0);
+    } catch {
+      setThreads([]);
+      setChatUnreadTotal(0);
+    } finally {
+      setThreadsLoaded(true);
+    }
+  };
+
+  useEffect(() => {
+    if (hospital) loadThreads();
+    // loadThreads is redefined every render; depending on it would refetch on
+    // every keystroke in the doctor form. Same reason the queue effect above
+    // lists only `hospital`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hospital]);
+  // 20s, not the queue's 10s: a question is not a token being called, and this
+  // runs all day on a desk that is also polling the queue.
+  useVisiblePolling(loadThreads, 20000, !!hospital);
 
   // ── Queue Actions ───────────────────────────────────────────────────────────
   const handleCall     = async (id) => {
@@ -679,6 +718,15 @@ const Hdashboard = () => {
         .tw-tab{border:0;background:transparent;color:#5b6672;font-size:14px;font-weight:600;padding:8px 16px;border-radius:9px;transition:all .15s ease;white-space:nowrap;cursor:pointer}
         .tw-tab:hover{color:#212529}
         .tw-tab--active{background:#fff;color:#185FA5;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+        /* ── Messages tab ── */
+        .tw-chat-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-left:7px;border-radius:100px;background:#b42318;color:#fff;font-size:11px;font-weight:700;vertical-align:middle}
+        .tw-thread-row{width:100%;text-align:left;border:1px solid #e7eef6;background:#fff;border-radius:12px;padding:11px 13px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s}
+        .tw-thread-row:hover{border-color:#86b6e8;background:#f8fbff}
+        .tw-thread-row.active{border-color:#185FA5;background:#f1f7ff}
+        .tw-thread-row.unread{border-left:3px solid #b42318}
+        .tw-thread-name{font-weight:700;font-size:14px;color:#1e293b}
+        .tw-thread-meta{font-size:11.5px;color:#64748b;margin-top:1px}
+        .tw-thread-last{font-size:12.5px;color:#475569;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
         /* Slot picker. Its own class rather than Bootstrap's .d-flex, so the
            mobile grid below can override it without an !important fight. */
@@ -843,6 +891,13 @@ const Hdashboard = () => {
               : isCentre
                 ? { key: "doctors", label: <><i className={`bi ${unit.icon} me-1`} />{unit.many}</> }
                 : { key: "doctors", label: <><i className="bi bi-person-badge me-1" />Doctors</> },
+            { key: "messages", label: (
+              <><i className="bi bi-chat-dots me-1" />Messages
+                {chatUnreadTotal > 0 && (
+                  <span className="tw-chat-badge">{chatUnreadTotal}</span>
+                )}
+              </>
+            ) },
             { key: "payments", label: <><i className="bi bi-credit-card me-1" />Payments</> },
             { key: "scanner",  label: <><i className="bi bi-qr-code-scan me-1" />Scanner</> },
           ].map(({ key, label }) => (
@@ -1693,6 +1748,87 @@ const Hdashboard = () => {
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {/* ── Patient Messages Tab ──
+            The questions patients ask about a booking, and the replies. The
+            list is every conversation on this hospital's bookings from the last
+            60 days, newest message first — unread ones carry the red rule, so
+            triage is "work down the list until the red stops". */}
+        {activeTab === "messages" && (
+          <div className="row g-3">
+            <div className="col-12 col-lg-5">
+              <div className="card border-0 shadow-sm h-100">
+                <div className="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
+                  <span><i className="bi bi-chat-dots me-2" />Conversations ({threads.length})</span>
+                  {chatUnreadTotal > 0 && (
+                    <span className="badge bg-white text-dark">{chatUnreadTotal} unread</span>
+                  )}
+                </div>
+                <div className="card-body p-2" style={{ maxHeight: 520, overflowY: 'auto' }}>
+                  {!threadsLoaded && (
+                    <p className="text-muted text-center small mt-3">Loading…</p>
+                  )}
+                  {threadsLoaded && threads.length === 0 && (
+                    <p className="text-muted text-center small mt-3">
+                      No patient messages yet. Patients can start a conversation
+                      from their bookings page.
+                    </p>
+                  )}
+                  {threads.map(t => (
+                    <button
+                      type="button"
+                      key={t.booking_id}
+                      className={`tw-thread-row ${chatBookingId === t.booking_id ? 'active' : ''} ${t.unread > 0 ? 'unread' : ''}`}
+                      onClick={() => setChatBookingId(t.booking_id)}
+                    >
+                      <div className="d-flex justify-content-between align-items-start gap-2">
+                        <span className="tw-thread-name">{t.patient_name || 'Patient'}</span>
+                        {t.unread > 0 && <span className="tw-chat-badge">{t.unread}</span>}
+                      </div>
+                      <div className="tw-thread-meta">
+                        {(t.token || '').replace('TW-', '#')} · {providerLabel(t.provider_name)} · {t.date} {t.slot}
+                      </div>
+                      {t.patient_mobile && (
+                        <div className="tw-thread-meta">
+                          <i className="bi bi-telephone me-1" />{t.patient_mobile}
+                        </div>
+                      )}
+                      <div className="tw-thread-last">
+                        {t.last_sender === 'HOSPITAL' ? 'You: ' : ''}{t.last_body}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="col-12 col-lg-7">
+              <div className="card border-0 shadow-sm h-100">
+                <div className="card-header bg-light fw-bold">
+                  <i className="bi bi-chat-left-text me-2" />
+                  {chatBookingId
+                    ? (threads.find(t => t.booking_id === chatBookingId)?.patient_name || 'Patient')
+                    : 'Pick a conversation'}
+                </div>
+                {chatBookingId ? (
+                  <BookingChat
+                    bookingId={chatBookingId}
+                    side="hospital"
+                    onRead={loadThreads}
+                  />
+                ) : (
+                  <div className="card-body">
+                    <p className="text-muted small mb-0">
+                      Choose a patient on the left to read and reply. Replies
+                      reach them on their bookings page and as a notification on
+                      the app.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 

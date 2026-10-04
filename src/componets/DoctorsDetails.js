@@ -4,6 +4,7 @@ import API from '../services/api';
 import { isTestHospital } from '../services/testHospitals';
 import ProviderAboutPanel from './ProviderAboutPanel';
 import { providerLabel } from '../services/providerLabel';
+import { isHospitalAccount } from '../services/role';
 
 // Local YYYY-MM-DD — must NOT use toISOString() (that converts to UTC and
 // for IST users at night shifts the date back a day, making every slot look
@@ -66,6 +67,11 @@ export default function DoctorDetails() {
   const [hospitalInfo, setHospitalInfo] = useState(null);
   const [loading,      setLoading]      = useState(true);
   const [user,         setUser]         = useState(null);
+  // A hospital/centre staff account is not a patient and must not be offered a
+  // booking. Read from storage rather than from the `user` state below, which
+  // an effect fills one render later — long enough for a staff account to see a
+  // Book button and tap it.
+  const staffAccount = isHospitalAccount();
   const [slotAvail,    setSlotAvail]    = useState({});   // { "09:00 AM": { booked, max, full } }
   const [availLoading, setAvailLoading] = useState(false);
 
@@ -151,6 +157,7 @@ export default function DoctorDetails() {
   };
 
   const handleBook = () => {
+    if (staffAccount) return;      // no patient profile, no booking — see below
     if (!user) { navigate('/login'); return; }
     if (!selectedSlot) { alert('Please select a time slot'); return; }
     // Double-check slot hasn't filled up since page load
@@ -1251,6 +1258,16 @@ export default function DoctorDetails() {
                     ) : (
                       <div className="dd-no-slots">Contact the hospital directly to visit.</div>
                     )
+                  ) : staffAccount ? (
+                    /* Signed in as a provider. There is no patient profile on
+                       this account to book against, so say so and send them
+                       where their work is instead of showing a button that
+                       cannot complete. */
+                    <div className="dd-no-slots">
+                      You are signed in as a hospital account. Booking is for
+                      patients — open your <a href="/Hdashboard">dashboard</a> to
+                      manage appointments.
+                    </div>
                   ) : user ? (
                     <button
                       className="dd-book-btn"

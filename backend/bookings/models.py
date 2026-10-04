@@ -237,3 +237,71 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.token} — {self.user.username}"
+
+class BookingMessage(models.Model):
+    """One message in the conversation that hangs off a booking.
+
+    The patient asks ("do I need to fast?", "is the doctor running late?") and
+    the hospital answers, both against ONE booking. Keyed to the booking rather
+    than to a (patient, hospital) pair on purpose: every question real patients
+    ask is about a specific appointment, and a thread scoped to the booking is
+    the only one where both sides already know the token, the slot and the
+    doctor without anyone having to say so.
+
+    `sender_role` is stored, not derived. It could be recomputed from
+    `sender` + the booking (booking.user_id == sender_id ⇒ patient), but that
+    read breaks the moment a staff account is deleted — `sender` is SET_NULL so
+    a removed receptionist never takes a patient's thread with them, and
+    without this column every message they ever sent would silently re-render
+    as the patient's own. Which side said what is the one fact a chat log must
+    not lose.
+
+    `read_at` is "read by the OTHER side", which is why it is one column and not
+    two: a message only ever travels one way, so there is exactly one party who
+    can read it. Unread-for-the-patient is therefore
+    `sender_role=HOSPITAL, read_at=None`, and the hospital's unread count is the
+    mirror image. A timestamp rather than a boolean so support can see WHEN a
+    hospital picked a question up, which is the number that says whether this
+    feature is working at all.
+    """
+    PATIENT  = 'PATIENT'
+    HOSPITAL = 'HOSPITAL'
+    SENDER_ROLES = [
+        (PATIENT,  'Patient'),
+        (HOSPITAL, 'Hospital'),
+    ]
+
+    # Length cap lives here so the view, the serializer and the tests all read
+    # ONE number. Generous enough for a real question, small enough that the
+    # endpoint can't be used to store a megabyte per request.
+    MAX_BODY_CHARS = 1000
+
+    booking     = models.ForeignKey(
+        Booking, on_delete=models.CASCADE, related_name='messages')
+    # Who typed it, for the audit trail. SET_NULL for the same reason
+    # ScanReport.uploaded_by is: removing a staff account must never delete a
+    # patient's conversation. Read `sender_role` for the side, never this.
+    sender      = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='booking_messages')
+    sender_role = models.CharField(max_length=10, choices=SENDER_ROLES)
+    body        = models.TextField()
+    read_at     = models.DateTimeField(null=True, blank=True)
+    created     = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # Oldest first — a transcript reads downwards. The id tiebreak keeps the
+        # order total: two messages posted in the same microsecond would
+        # otherwise come back in an arbitrary order, which a paginated or
+        # polled thread renders as messages swapping places under the reader.
+        ordering = ['created', 'id']
+        indexes = [
+            # The thread read: every message on one booking, in order.
+            models.Index(fields=['booking', 'created'], name='idx_bookingmsg_booking'),
+            # The unread counts on both sides, which is the query the badge in
+            # each dashboard runs on every poll.
+            models.Index(fields=['sender_role', 'read_at'], name='idx_bookingmsg_unread'),
+        ]
+
+    def __str__(self):
+        return f'{self.sender_role} on booking {self.booking_id}: {self.body[:40]}'

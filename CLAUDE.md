@@ -222,10 +222,58 @@ salaried doctor's money goes to their hospital) and *on which rail*
   ledger writes and mark-paid all re-check under `select_for_update()`. Preserve
   these when editing.
 
+## Booking chat (patient ↔ hospital)
+
+Added 2026-10-04. A conversation hangs off a BOOKING — `BookingMessage` in
+`bookings/models.py`, views in `bookings/chat_views.py`, one shared React
+component in `src/componets/BookingChat.js` rendered by both MyBookings and the
+hospital dashboard's Messages tab.
+
+- **Two parties, and an admin.** `_side_for()` is the whole access rule: the
+  patient who owns the booking, the hospital account whose `User.last_name` ==
+  `booking.hospital_id`, or an admin. Anyone else gets a **404, never a 403** —
+  a 403 confirms a guessable booking id exists. An admin may READ any thread and
+  posts AS the hospital, but reading as an admin deliberately does NOT clear the
+  hospital's unread count: that would hide a question from the only people who
+  can answer it.
+- **`sender_role` is stored, not derived.** `sender` is SET_NULL, so a deleted
+  staff account would otherwise turn every reply it ever sent into the patient's
+  own words.
+- **`read_at` means "read by the other side"** — one column, because a message
+  only travels one way. The patient's unread set is
+  `sender_role=HOSPITAL, read_at=None`; the hospital's is the mirror. A GET on
+  the thread stamps them in one UPDATE.
+- **Age closes a thread, not outcome.** `CHAT_POST_WINDOW_DAYS = 14` after the
+  appointment date; a CANCELLED or COMPLETED booking stays writable, because
+  "where is my refund?" and "where is my report?" are the two questions patients
+  actually ask. Reading never closes.
+- **Push, not WhatsApp.** There is no Meta-approved template for this, and
+  adding one is not a code change. The alert is the 7th background thread — see
+  the trap table below.
+- **One request per poll, both sides.** `GET /api/bookings/messages/threads/`
+  returns every thread the caller is party to, with their own unread counts,
+  scoped server-side (a hospital account cannot ask for another's; an admin must
+  pass `?hospital=`). Neither front end asks per booking.
+- Sends are capped at **20/minute per account** (`DEFAULT_THROTTLE_RATES['chat']`,
+  via `ChatThrottle`, a `UserRateThrottle`). Not `ScopedRateThrottle`: that one
+  reads its scope off a `throttle_scope` attribute on the **view** and throttles
+  nothing at all when the view has none — it looks configured and applies to
+  nobody. A test pins the 429.
+
+**Provider accounts are not patients.** A `role='hospital'` account gets no
+booking entry point: the CTAs are hidden on the landing page, the doctor list,
+the doctor page and the centre page (`isHospitalAccount()` in
+`src/services/role.js`), and `RequireAuth` in `src/Router/Routing.js` sends them
+to `/Hdashboard` instead of `/payment`, `/booking-token`, `/my-bookings` or
+`/my-documents`. Admins are patient-capable and pass through, as they always
+have in the nav. The BACKEND is unchanged — nothing refuses a booking by role
+there — so this is UX, not an enforcement boundary.
+
 ## Testing
 
-`cd backend && python manage.py test` (614 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (146) — baseline measured 2026-10-04.
+`cd backend && python manage.py test` (636 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (182) — baseline measured 2026-10-04,
+after the booking-chat slice (+22 backend, +36 web).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
@@ -245,7 +293,7 @@ collides with a LATER, UNRELATED test's first write and fails it with
 `database table is locked`. It reproduces about one run in four, on a different
 test each time, so a single green run proves nothing.
 
-There are six such threads. Any test that reaches one must patch it — and note
+There are seven such threads. Any test that reaches one must patch it — and note
 the `_whatsapp_async` row grew on 2026-08-16: the **call** and **QR scan**
 endpoints now fire one too (queue-advance WhatsApp), so a test of either that
 previously needed no patch does now. The sender writes a `WhatsAppLog` row, so
@@ -259,6 +307,7 @@ the thread does a **DB write**, which is the flake, with or without a token:
 | booking cancel / hold / no-show / **call** / **QR scan** | `bookings.views._whatsapp_async` |
 | **scan report upload** (added 2026-08-18) | `scans.views._notify_report_ready_async` |
 | **doctor delay set** (added 2026-09-07, `set-delay`) | `doctors.views._dispatch_doctor_delay_notifications` |
+| **booking chat send** (added 2026-10-04, `POST <pk>/messages/`) | `bookings.chat_views._notify_chat_message_async` |
 
 ```python
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
