@@ -108,3 +108,24 @@ def is_slot_bookable(date_val, slot_str, cutoff_hours=BOOKING_CUTOFF_HOURS):
         return False
 
     return slot_dt >= timezone.now() + timedelta(hours=cutoff_hours)
+
+def whatsapp_recipient(mobile) -> str:
+    """Meta's `to` field: an Indian mobile in full international form, no '+'.
+
+    Sniffing the prefix is wrong here, and it fails silently. A valid Indian
+    mobile can itself BEGIN with 91 — MOBILE_RE above permits 9123456789 — so
+    `startswith('91')` reads the subscriber's own first two digits as a country
+    code, concludes the number is already international, and hands Meta ten
+    digits it cannot route. `send_template` logs and returns rather than
+    raising, so those patients simply never hear from us and nothing errors.
+
+    Length is what actually distinguishes the two cases:
+        10 digits          -> a bare national number, prepend 91
+        12 digits with 91  -> already international, leave it
+        anything else      -> leave it alone and let the caller/Meta complain,
+                              rather than inventing a country code for it
+    """
+    digits = re.sub(r'\D', '', str(mobile or ''))
+    if len(digits) == 10:
+        return f'91{digits}'
+    return digits
