@@ -692,22 +692,28 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> ⚠️ **2026-10-02 — nothing numbered below is session-actionable.** Every
-> numbered item is closed, waiting on Meta/an app release, or explicitly
-> Vishnu-only (4c's live key swap, 14b's Railway dashboard step). Of the
-> three PRs this banner used to name: **#100 merged, #102 still open**
-> (GST receipt in My Bookings), **#103 still open** and now also carries the
-> 2026-10-02 wrap.
-> **Start at the top of `## Next`** — the `NUM_PROXIES` misconfiguration is
-> the highest-risk open item (a live security control that silently isn't
-> one), though the change itself is Vishnu's. The first *session-actionable*
-> item after it is `/ship`'s secret-scan false positive in
-> `guard-production.py`, a confirmed-still-open one-line fix.
-> **Today's work is already merged and needs nothing further in this repo.**
-> The open thread is the APP: build `ae69a04b` (v1.5.0 / **versionCode 44**)
-> was queued 2026-10-02 and still needs `play-service-account.json` before
-> `eas submit` can run. This banner does not update itself — re-check the PR
-> states above before trusting it.
+> ⚠️ **2026-10-04 (fourth session) — there IS session-actionable work, and it
+> is item 29.** `feat/booking-chat` is **pushed at `9017956`, 8 commits, with
+> NO PR open**, so GitHub has never run CI on any of it. **First move: open the
+> PR** — that is the only thing standing between this work and a review.
+> Everything in it is built, tested (**664 backend / 189 web**) and walked in a
+> real browser on both sides; nothing in it is deployed.
+>
+> **Three things in it are Vishnu-only and no session can do them:** submit
+> WhatsApp template **§18** (`chat_reply`) in WhatsApp Manager — until then that
+> sender is inert by design; grant `add_repo` if the **app** is to get the same
+> screen (**item 30** holds the full spec, and attaching the repo was refused
+> this session); and the older standing items below.
+>
+> After item 29 lands, the queue is unchanged: **`NUM_PROXIES`** at the top of
+> `## Next` is still the highest-risk open item (a live security control that
+> silently isn't one, and the change is Vishnu's), and the first
+> session-actionable one after it is `/ship`'s secret-scan false positive in
+> `guard-production.py` — **confirmed still open: it fired again this session**
+> on `/ship`'s own grep, exactly as predicted. **Older PRs still open: #102**
+> (GST receipt in My Bookings), **#103**, #105, #111; **#85 and #83 are
+> CONFLICTING docs-wraps — close them rather than rebase.** This banner does not
+> update itself; re-check PR states before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -3733,7 +3739,22 @@ resolving, ownership on cancel/reschedule/receipt, money aggregation reading
 `final_amount`) — that list is in WORKLOG, 2026-10-03.
 
 
-### 29. Booking chat — patients and hospitals can message each other 🟢 — 2026-10-04 (fourth session), branch `feat/booking-chat`, NOT MERGED
+### 29. Booking chat — patients and hospitals can message each other 🟡 — built 2026-10-04, branch `feat/booking-chat` at `9017956`, **NO PR, NOT MERGED, NOT DEPLOYED**
+
+> **What is actually left, in order:**
+> 1. **Open the PR** from `feat/booking-chat` → `main`. CI only runs on
+>    `pull_request`, so nothing here has been through GitHub's checks; both
+>    suites and `makemigrations --check` are green locally.
+> 2. Call out in the PR body that `/api/bookings/*` gains **three new paths and
+>    no changed shapes** — `/api/payment/*` is byte-for-byte untouched, so no
+>    installed app build is affected.
+> 3. On merge, Railway runs **two additive migrations** (`bookings.0015` new
+>    table, `bookings.0016` new column with a default, plus
+>    `notifications.0014`, choices only). All three are safe to run before the
+>    code that uses them.
+> 4. After deploy, verify against the live service the way #121–#124 were:
+>    `/health/` returns the merge commit, then one real chat round trip.
+> 5. Only then, item 30 (the app) and template §18.
 
 **Asked for, verbatim: "in mybooking user can chat with hospital and in hospital
 darshboard can chat with patients questions ... and if you hospital in then

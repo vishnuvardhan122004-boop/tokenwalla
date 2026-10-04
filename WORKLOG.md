@@ -3,11 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website work is on **`feat/booking-chat`** (booking chat +
-  provider-account booking lockout, **no PR yet, nothing deployed**) cut from
-  `main` at **`dc824dc`**. Website `main` tip **`dc824dc`**; the last
-  behaviour change deployed from it is PR #122 (the WhatsApp 91-prefix fix)
-  over #121. App `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
+- **Branch:** website work is on **`feat/booking-chat`**, pushed at
+  **`9017956`** — 8 commits (booking chat both sides, the provider-account
+  lockout in UI *and* backend, the WhatsApp reply sender, the first-message
+  thank-you). **NO PR IS OPEN, so CI has never run on it**, and nothing is
+  deployed. Cut from `main` at **`dc824dc`**, which is still the `main` tip;
+  the last behaviour change deployed from it is PR #122 (the WhatsApp
+  91-prefix fix) over #121. App `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
   NOT in a build**, so it rides the next EAS release). **The store is on 1.5.1
   / versionCode 45.** **1.5.2 / versionCode 47 is BUILT and is the one to
   upload** — vc46 is obsolete, see ROADMAP item 26. **Note vc47 predates app
@@ -15,10 +17,10 @@ Newest entry on top. Update the **Status** columns as things land.
   `develop`, which deploys to staging. Every merged branch in the app repo was
   pruned 2026-10-03; only `origin/docs/changelog-1.5.0` survives, and it is
   unmerged.
-- **Latest commit at last update:** website **`7248614`**, app **`3c047551`**,
-  both on `main`. Still open and waiting on Vishnu: **web #123** (Telugu keys),
-  **app #37** and **app #38** (both from today's audit), plus the older #105,
-  #102 and #111. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
+- **Latest commit at last update:** website `main` **`dc824dc`** with
+  **`9017956`** waiting unmerged on `feat/booking-chat`; app **`3c047551`** on
+  `main`. Still open and waiting on Vishnu: **the booking-chat PR (not yet
+  opened)**, plus the older #105, #102 and #111. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
   rather than rebase.
 - **Last updated:** 2026-10-04 (**fourth session**) — **booking chat, built and
   tested on `feat/booking-chat`; NOT merged, NOT live.**
@@ -101,9 +103,27 @@ Newest entry on top. Update the **Status** columns as things land.
   REPLY" tag ran straight into the first word of the body, because an inline tag
   inside a `white-space: pre-wrap` bubble has no line of its own.
 
-  **Nothing is deployed.** `feat/booking-chat` is a branch with no PR: the next
-  move is a PR. Open actions outside this repo: submit template §18, and attach
-  the app repo if the app screen is wanted.
+  **Session wrap (the state to pick up cold).** 8 commits on
+  `feat/booking-chat`, pushed, **no PR**, nothing deployed. 35 files, +3505
+  lines. Verified before stopping: **664 backend (2 skipped) / 189 web**,
+  `makemigrations --check` clean, `npm run build` clean with no warnings,
+  `manage.py test -v 2` with **zero** `graph.facebook.com` / `exp.host` lines
+  (no notification thread escaped), secret scan over the whole diff clean (only
+  `password='x'` fixtures and `rzp_test_x` mocks), and both screens driven in a
+  real browser at 1280px and 390px with no console errors.
+
+  **The one unavoidably manual check after merge:** this is the first feature
+  where two humans talk to each other, so the thing to watch is not a number —
+  it is whether a real patient's question is answered. Look at
+  `/secure-admin-tw/` → Booking chat messages a day after launch: `read_at`
+  tells you how long the front desk took to pick one up. If that column stays
+  null, the badge is not being noticed and the next slice is the push, not more
+  chat.
+
+  **Open actions nobody in a session can do:** submit WhatsApp template **§18**
+  (`chat_reply`) in WhatsApp Manager — the sender is wired and inert until then;
+  grant `add_repo` for `tokenwalla.app` if the app is to get the same screen
+  (**ROADMAP item 30** is the full spec).
 
 - **Previously:** 2026-10-04 — **the coverage-gap audit ran; five more
   defects fixed and merged, 16 left unverified.**
