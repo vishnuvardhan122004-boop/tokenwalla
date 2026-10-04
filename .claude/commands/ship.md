@@ -12,12 +12,13 @@ cd backend && python manage.py test
 CI=true npx react-scripts test --watchAll=false
 ```
 
-Paste the real pass/fail counts. Baseline as of 2026-10-04: **603 backend (2
+Paste the real pass/fail counts. Baseline as of 2026-10-04: **614 backend (2
 skipped), 146 frontend**. If either number dropped, something got deleted; say
 so. If it rose, update this line in the same PR — a stale baseline defeats the
-check. Count what YOUR branch produces, not what main will read after other
-open PRs land: #121 and #122 each add backend tests and are unmerged, so
-603 is right here and will need bumping again when they merge.
+check. Count what YOUR branch produces AFTER merging current `main` into it —
+not what your branch alone reads. This line said 603 while #121 and #122 sat
+unmerged with backend tests in them; they landed, and the real number was 614.
+Measure, don't reason: `manage.py test` prints it.
 
 ## 2. Money paths still green
 
