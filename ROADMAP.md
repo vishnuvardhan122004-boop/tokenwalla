@@ -7,7 +7,27 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-03 (**third session — an audit of all three
+- **Last updated:** 2026-10-04 — **the coverage-gap audit ran, and five more
+  defects are fixed and merged.** web #121 and #122 are **live**; web #123 and
+  app #37/#38 are open. The worst of them: **the hospital and doctor admin
+  delete destroyed every Payment, Refund and PayoutBatch row for that
+  provider** behind a green success banner, using a guard that already existed
+  and was simply never wired to those two paths. Full detail in **item 28**.
+
+  **16 findings are left and are written into item 28 as tomorrow's queue, all
+  UNVERIFIED** — the second workflow lost every one of its 14 verifiers to the
+  subagent limit, and today proved a finder's claim is right about four times
+  in five. Verify before fixing. Two dimensions never ran at all:
+  `src/hospital/Hdashboard.js` and the scans app, so those are unexamined
+  rather than clean.
+
+  **⚠️ Item 14's stale text is still the lesson of the week.** It says the pass
+  is "SERVICE_ONLY doctors only"; that has been false since 2026-09-07, the app
+  believed it for a month, and the same shape turned up again today in the
+  WhatsApp template comments (item 28, claim 5). Prose that reads as current is
+  how this codebase actually breaks.
+
+- **Previously:** 2026-10-03 (**third session — an audit of all three
   codebases**) — **ten findings, all ten fixed and merged the same session.**
   Web #119 (`905cbb19`) and #120 (`56f66fb0`) are **live and verified** against
   the deployment; app #36 (`3c047551`) is on `main` and **rides the next build
@@ -3548,18 +3568,121 @@ alone — the exact thing `ship.md` forbids in the sentence that defines it. Now
 200. **One correction to the audit's own first draft:** `/api/hospitals/` was
 never affected by the cap — it is an APIView returning a bare list already.
 
-**What is left — the coverage gap, and it is the next audit, not this one.**
-Not read deeply by the inline pass: `src/hospital/Hdashboard.js` (1713 LOC),
-`app/(hospital)/dashboard.tsx` (2158 LOC), `backend/hospitals/views.py`, the
-scans app, `notifications/whatsapp.py` template parameter counts against
-`WHATSAPP_TEMPLATES.md`, and i18n key coverage. Re-run the 13-dimension
-workflow over exactly those — the subagent limit resets at 8am IST, and the
-script is saved and resumable at
-`.claude/projects/…/workflows/scripts/tokenwalla-full-audit-wf_19f4d401-a2d.js`.
-**Do not re-audit what this session already cleared** (the six notification
-threads all patched, no committed secrets, no model drift, all 45 app API paths
+**The coverage-gap audit RAN, 2026-10-04, and it is the queue below.** The
+second workflow covered the five areas the inline pass missed. It also died on
+the subagent limit, but later: **4 of 6 finders finished and returned 23
+findings, and then every single one of the 14 verifiers died.** So what came
+back is 23 RAW, UNVERIFIED claims. Five were verified by hand and fixed (see
+the next bullet); **16 are still unverified and are listed below**.
+
+**Five more fixed and merged the same day**, each verified by hand first
+because the adversarial stage never ran:
+
+| PR | Defect | Severity |
+|---|---|---|
+| web #121 (`905cbb19`… merged) | **The hospital and doctor ADMIN delete destroyed every money row.** `financial_rows_for()` already existed and guarded the API force-delete and the User admin; it was never wired to the two provider admins, which delete Bookings deliberately to get around PROTECT. One click erased every Payment for that provider, the GST on it, every Refund, and every PROCESSED PayoutBatch with its hand-entered UTR — with a green success banner | critical |
+| web #122 (merged) | **A mobile starting with 91 never received a single WhatsApp.** `startswith('91')` read the subscriber's own first two digits as a country code and handed Meta ten digits it cannot route. `send_template` logs and returns rather than raising, so it failed silently and permanently | high |
+| web #123 | **Telugu was missing 20 of 137 keys** — the homepage search bar and all sixteen specialty chips — and the website had **no key-parity guard**, which is why it shipped. Telugu is the pilot language | high |
+| app #37 | **Editing a doctor from the app wiped their WhatsApp alert number.** The list GET went out unauthenticated, the serializer fails closed on `whatsapp_number`, the form prefilled `''`, and saving any other field erased it. Killed item 25's feature two days after it shipped | high |
+| app #38 | **Logout left the push token registered**, so the previous account's booking pushes — carrying the patient's name — kept arriving on that handset. The backend's DELETE for this had existed all along and nothing called it. Also cleared the cached notification history, which is keyed by audience, not by user | high |
+
+**Two things the hand-verification caught that matter more than the fixes.**
+The WhatsApp finding ALSO claimed the OTP SMS path was broken the same way; it
+is not — 2Factor takes the native 10-digit Indian format, so those digits
+deliver, and "fixing" it would have changed a working OTP path on the agent's
+word. And the first attempt at app #38 used a dynamic `import()`, which throws
+under jest where the surrounding try/catch swallowed it, leaving the cleanup
+**silently dead in the exact shape being fixed**; the test caught it only
+because it asserted the real modules register themselves rather than the test's
+own stubs. **Treat every claim below as a lead, not a bug.**
+
+#### The 16 unverified claims — tomorrow's queue
+
+Ordered by the finder's own severity, which was wrong at least once today.
+**Verify before fixing.** Nothing here loses money, data or privacy on the
+evidence available; that is why they were left.
+
+*backend / hospitals*
+1. (med) **Capabilities ticked at registration go live unreviewed** — the
+   approval screen renders none of them. `hospitals/views.py:176-188` sets the
+   chosen ones ACTIVE; `src/ADMIN/Hospitals.js:203-205`, `:660-700` is the card
+   that is supposed to catch them; `src/hospital/Usercreate.js:276-287` sends them.
+2. (med) **Pending and rejected hospitals are readable by any anonymous caller**
+   at `/api/hospitals/<pk>/`, kept open by a comment whose justification stopped
+   being true on 2026-09-06. `hospitals/views.py:390-414`, contradicted by
+   `doctors/views.py:206`, `scans/views.py:86` and
+   `hospitals/tests_facility_status_visibility.py:110-122`.
+3. (low) **A hospital changing its mobile to one a patient account already holds
+   500s** — the duplicate check misses the User table.
+   `hospitals/views.py:503-513`; contrast `:142-151` and `users/auth_views.py:712`.
+
+*notifications / WhatsApp*
+4. (med) **The scan-report WhatsApp goes to the beneficiary's phone, but only
+   the account holder can open the report.** `whatsapp.py:695-707`,
+   `bookings/models.py:123-126`, `scans/views.py:242-260`, `push.py:502-511`.
+5. (med) **Three `settings.py` comments and one `whatsapp.py` docstring still
+   say templates are unsubmitted and inert** while ROADMAP records all four
+   Active — and the stale claim short-circuits the one still-red item.
+   `settings.py:445-448`, `:458-461`, `:462-464`; `whatsapp.py:731-733`. This is
+   the same drift as item 22; see [[whatsapp-template-status-is-in-roadmap]].
+6. (low) **§17's paste-ready body ends with a variable**, which §10 of the same
+   file documents as an automatic submission rejection.
+   `WHATSAPP_TEMPLATES.md:776`, rule at `:396-405`, same shape at `:261`.
+7. (low) **A cancelled scan or lab booking sends the centre the doctor-worded
+   body** — the exact defect §13 was created to fix for the mirror-image
+   message. `whatsapp.py:659-670` has no `is_scan` branch; contrast `:214-215`.
+
+*app — hospital dashboard*
+8. (med) **Analytics labels a 38-day queue window as "Today."**
+   `app/(hospital)/analytics.tsx:30`, `:46-56`, `:71-72`, `:100-103` against
+   `bookings/views.py:43-44`.
+9. (med) **ScanEditorModal reuses the last picked photo**, uploading it onto the
+   next scan saved. `components/ScanEditorModal.tsx:117`, `:128-133`, `:182-192`;
+   `app/(hospital)/dashboard.tsx:889-901`.
+10. (low) **Resuming a held patient fires a false "New Appointment Booked."**
+    `app/(hospital)/dashboard.tsx:371`, `:375-388`; `services/notifications.ts:400-423`.
+
+*i18n — hard-coded English, incl. on money screens*
+11. (med) `app/(auth)/login.tsx` translates all 26 chrome strings but
+    **hard-codes every error a patient can hit** — `:48`, `:49`, `:65`, `:70`,
+    `:83`, `:93`, `:104`.
+12. (med) The pay-commit screen hard-codes the CTA, the booking-summary labels
+    and the refund-policy line **while translated keys for them already exist** —
+    `app/(patient)/doctor/[id].tsx:354-358`, `:750-758`, `:840-841`.
+13. (med) **Money-path error strings are hard-coded**, including the "you will
+    not be charged again" reassurance — `components/RescheduleModal.tsx:253`,
+    `:258`, `:467`; `app/(patient)/payment.tsx:113` rendered at `:610`.
+14. (low) Two of the three ticket share sheets hard-code a dialog title the
+    third translates — `booking-token.tsx:47`, `my-qr.tsx:63` vs
+    `my-bookings.tsx:126`.
+15. (low) `AllDoctor.js` is translated except its error and empty states —
+    `:635`, `:636`, `:669`, `:736`.
+16. (low) **Counted strings read "1 slots today" / "1 yrs."** The website splits
+    one key on plurals and no others; the app has no plural machinery at all.
+    `src/i18n/en.json` (`doctors.yearsExp`, `doctors.slotsToday`,
+    `hero.doctorsPreview.yearsExp`); app `services/i18n.tsx` (`slots_today`,
+    `results_count`, `scans_count`, `tests_count`, `centres_count`,
+    `centres_near_you`, `doctors_available`) and its `t()` at `:2110-2119`.
+
+#### Two dimensions never ran at all
+
+Their finders died before returning anything, so these are **unexamined**, not
+clean: `src/hospital/Hdashboard.js` (1713 LOC — the screen hospital staff run
+the live queue from) and the **scans app** end to end, including the scan
+checkout, the report upload/download permissions and the payout owner for a
+scan booking. Production has **zero scans**, so that feature has never run
+against real traffic — audit it as code that has never run in anger.
+
+The script is saved and resumable at
+`.claude/projects/…/workflows/scripts/tokenwalla-coverage-gap-audit-wf_112d1d56-344.js`.
+**Budget the verifiers, not just the finders** — both runs died because
+verification is 3× the agent count of the finding stage, and a finder's claim
+without it is worth about four in five.
+
+**Do not re-audit what has already been cleared** (the six notification threads
+all patched, no committed secrets, no model drift, all 45 app API paths
 resolving, ownership on cancel/reschedule/receipt, money aggregation reading
-`final_amount`) — that list is in WORKLOG.
+`final_amount`) — that list is in WORKLOG, 2026-10-03.
 
 
 ## Next

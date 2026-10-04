@@ -3,9 +3,8 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`56f66fb0`** (PR #120, the audit fixes —
-  **deployed and verified live**, `/health/` reports `commit: 56f66fb0`). App
-  `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
+- **Branch:** website `main` tip **`7248614`** (PR #122, the WhatsApp 91-prefix
+  fix) over #121 — both **deployed**. App `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
   NOT in a build**, so it rides the next EAS release). **The store is on 1.5.1
   / versionCode 45.** **1.5.2 / versionCode 47 is BUILT and is the one to
   upload** — vc46 is obsolete, see ROADMAP item 26. **Note vc47 predates app
@@ -13,11 +12,46 @@ Newest entry on top. Update the **Status** columns as things land.
   `develop`, which deploys to staging. Every merged branch in the app repo was
   pruned 2026-10-03; only `origin/docs/changelog-1.5.0` survives, and it is
   unmerged.
-- **Latest commit at last update:** website **`56f66fb0`**, app **`3c047551`**,
-  both on `main`. Still open and waiting on Vishnu: #117 (this wrap), #105,
-  #102. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
+- **Latest commit at last update:** website **`7248614`**, app **`3c047551`**,
+  both on `main`. Still open and waiting on Vishnu: **web #123** (Telugu keys),
+  **app #37** and **app #38** (both from today's audit), plus the older #105,
+  #102 and #111. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
   rather than rebase.
-- **Last updated:** 2026-10-03 (**third session**) — **a full audit of all
+- **Last updated:** 2026-10-04 — **the coverage-gap audit ran; five more
+  defects fixed and merged, 16 left unverified.**
+
+  | PR | Defect | Proof |
+  |---|---|---|
+  | web #121 **merged** | Hospital/doctor **admin delete destroyed every money row** — 4 unguarded paths using a guard (`financial_rows_for`) that already protected the API and the User admin | 5 tests on the existing guard class; **verified 4 fail** with the guards neutered |
+  | web #122 **merged** | **A mobile starting with 91 never got a WhatsApp** — `startswith('91')` read the subscriber's own digits as a country code; silent and permanent | 6 tests; **verified red** with the old logic restored |
+  | web #123 | **Telugu missing 20 of 137 keys** (search bar + all 16 specialty chips) and **no parity guard** on the website | 13 tests; **verified red** on a deleted key and a blank value |
+  | app #37 | **Editing a doctor wiped their WhatsApp alert number** — unauthenticated list GET → serializer fails closed → form prefills `''` → save erases it | 241/22; the routing test had been **pinning the bug** |
+  | app #38 | **Logout left the push token registered** — the previous account's patient-name pushes kept arriving; the backend's DELETE had existed all along, uncalled | 244/23, incl. one asserting the real modules self-register |
+
+  **Three of my own mistakes, each caught by a check rather than by review:**
+  the first app #38 fix used a dynamic `import()`, which throws under jest where
+  the try/catch swallowed it — **the cleanup was silently dead in the exact
+  shape being fixed**, and only the "do the real modules register?" assertion
+  caught it; I wrote a baseline of 608 by arithmetic and 603 from a stale tree
+  before measuring 614; and an app branch cut from a stale `origin/main` read
+  236 tests instead of 241, noticed because the arithmetic did not add up.
+  `ship.md` now says measure, don't reason.
+
+  **One finder claim was half wrong** — the WhatsApp finding also alleged the
+  OTP SMS path was broken; 2Factor takes the native 10-digit format, so those
+  digits deliver. Fixing it on the agent's word would have changed a working
+  OTP path. That is the argument for the verifier stage, which **died entirely**
+  in both runs: 14 of 14 verifiers lost to the subagent limit.
+
+  **Baselines: 614 backend (2 skipped) and 133 web on `main` today; 146 web
+  once #123 lands**, and app 244 once #37/#38 do. Stated both ways on
+  purpose — conflating the two is the mistake logged above. `makemigrations
+  --check` clean; no migration in any of the five. Zero `graph.facebook.com`
+  lines. The production guard hook fired once on a read-only `gh api
+  .../deployments` call — a false positive of the kind CLAUDE.md predicts;
+  surfaced, not worked around.
+
+- **Previously:** 2026-10-03 (**third session**) — **a full audit of all
   three codebases; ten findings, all ten fixed and merged.**
 
   The planned 13-agent fan-out (one finder per risk dimension, each finding
