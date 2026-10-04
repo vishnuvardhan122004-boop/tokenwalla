@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password, check_password
 from django.db import transaction
+from django.db.models import Q
 from django.utils.dateparse import parse_date
 
 from rest_framework.views import APIView
@@ -172,19 +173,24 @@ class HospitalRegisterView(APIView):
         # Staff record what the call turns up in Django admin.
         license_number = str(data.get('license_number', '') or '').strip()[:60]
 
-        # What they sell. The card they picked is always on; `also_offers` is
-        # the "we also do…" tick-boxes beside it. Both go straight to ACTIVE
-        # rather than PENDING, because the whole account is already gated by the
-        # admin approval that flips status to 'active' — the reviewer sees the
-        # full registration, capabilities included. Only capabilities added
-        # LATER, from Profile, need their own approval.
+        # What they sell. The card they picked goes ACTIVE — it is the kind the
+        # account IS, and status='pending' withholds the whole account anyway.
+        # The "we also do…" tick-boxes (`also_offers`) go PENDING.
+        #
+        # They used to go ACTIVE too, justified by a comment claiming "the
+        # reviewer sees the full registration, capabilities included". The
+        # reviewer did not: `src/ADMIN/Hospitals.js` builds its capability queue
+        # from `state === 'PENDING'` (`pendingCaps`), and the approval card
+        # renders no capabilities at all, so an ACTIVE-at-birth tick went live
+        # without ever appearing in front of a human. PENDING puts it in the
+        # queue that already exists, which HospitalCapabilityView's
+        # approve/reject path already drains. (ROADMAP 28, claim 1.)
         caps = {f: Hospital.CAP_OFF for f in Hospital.SEGMENT_FIELD.values()}
-        chosen = {Hospital.KIND_TO_SEGMENT[kind]}
+        primary = Hospital.KIND_TO_SEGMENT[kind]
+        caps[Hospital.SEGMENT_FIELD[primary]] = Hospital.CAP_ACTIVE
         for seg in (data.get('also_offers') or []):
-            if seg in Hospital.SEGMENT_FIELD:
-                chosen.add(seg)
-        for seg in chosen:
-            caps[Hospital.SEGMENT_FIELD[seg]] = Hospital.CAP_ACTIVE
+            if seg in Hospital.SEGMENT_FIELD and seg != primary:
+                caps[Hospital.SEGMENT_FIELD[seg]] = Hospital.CAP_PENDING
 
         hospital = Hospital.objects.create(
             name=name,
@@ -390,19 +396,25 @@ class HospitalDetailView(APIView):
         # [TEST] fixtures only. This deliberately does NOT also 404 a
         # pending/rejected facility, though the LIST hides both.
         #
-        # Neither the doctor list nor the scan list filters on facility status,
-        # so a pending hospital's doctors and a pending centre's scans are still
-        # returned publicly — the detail page is reachable from a link the API
-        # itself handed out. 404ing it there does not stop the booking; it just
-        # breaks the page. And it breaks it hard on the centre screens, which
-        # fetch this inside a Promise.all and show a failure state
-        # (ScanCenterDetails.js, and the app's scan-center/[id].tsx). The doctor
-        # screens swallow it and merely lose the contact block.
+        # So an anonymous caller can read a pending or rejected facility's row
+        # — name, address, mobile, landline, status — on a guessable id. That
+        # is a real leak, of a business's contact details rather than patient
+        # data, and it is an OPEN DECISION, not a settled design: ROADMAP 28,
+        # claim 2. Take it up there.
         #
-        # The real defect is that non-active facilities have their providers
-        # listed at all — see ROADMAP 21. Fixing THAT is the change worth
-        # making, and it belongs in its own PR because it has to decide what
-        # happens to bookings already taken against such a facility.
+        # Why it is still open: 404ing this breaks the centre screens hard —
+        # they fetch it inside a Promise.all and render a failure state
+        # (ScanCenterDetails.js, and the app's scan-center/[id].tsx, which
+        # cannot be fixed on this repo's release schedule). The doctor screens
+        # swallow it and merely lose the contact block. That is what got this
+        # half reverted once already, and it is still true.
+        #
+        # What is NO LONGER true is the rest of the argument that used to sit
+        # here: that the lists leak the providers anyway, so closing the detail
+        # route achieves nothing. Both lists were fixed on 2026-09-06 —
+        # `doctors/views.py:206` filters hospital__status='active',
+        # `scans/views.py:86` filters center__status='active' (ROADMAP 21). Do
+        # not reuse that half as a reason; it died.
         #
         # The [TEST] half carries a production incident behind it (2026-08-11, a
         # demo provider in FULL mode chargeable by real patients), and is inert
@@ -501,6 +513,17 @@ class HospitalDetailView(APIView):
             if not check_otp_proof(new_mobile, otp_token):
                 return Response({'message': 'Please verify the new mobile with OTP first.'}, status=400)
             if Hospital.objects.filter(mobile=new_mobile).exclude(pk=hospital.pk).exists():
+                return Response({'message': 'This mobile is already in use.'}, status=400)
+            # And the User table, which the Hospital check cannot see.
+            # Registration checks both (see above); this path checked only
+            # Hospital, so moving to a number a PATIENT already held passed the
+            # guard and then 500'd below, when the linked user's mobile and
+            # username — both unique — collided on save. username is checked
+            # too because a row can hold one without the other and either
+            # column raises. The hospital's own user still has old_mobile at
+            # this point, so it cannot match itself. (ROADMAP 28, claim 3.)
+            if User.objects.filter(
+                    Q(mobile=new_mobile) | Q(username=new_mobile)).exists():
                 return Response({'message': 'This mobile is already in use.'}, status=400)
             old_mobile = hospital.mobile
             hospital.mobile = new_mobile

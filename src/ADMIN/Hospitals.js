@@ -675,6 +675,19 @@ const Hospitals = () => {
                   <i className="bi bi-person-badge me-1" />{docCount} doctor{docCount !== 1 ? 's' : ''}
                 </div>
 
+                {/* What this provider sells, and the state of each one. The
+                    capability queue above lists PENDING requests only, and
+                    this card used to render no capabilities at all — so what
+                    a hospital ticked at registration went live without a
+                    reviewer ever seeing it. ROADMAP 28, claim 1. */}
+                <div className="hp-hosp-caps" style={{ fontSize: 12, color: 'var(--gray-400)', marginBottom: 4 }}>
+                  <i className="bi bi-shop me-1" />
+                  {Object.entries(h.capabilities || {})
+                    .filter(([, state]) => state && state !== 'OFF')
+                    .map(([seg, state]) => `${SEG_LABEL[seg] || seg}${state === 'PENDING' ? ' (awaiting approval)' : ''}`)
+                    .join(' · ') || 'Nothing selected'}
+                </div>
+
                 <div className="hp-card-actions">
                   {h.status === 'pending' && (
                     <>
