@@ -3,21 +3,70 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`7248614`** (PR #122, the WhatsApp 91-prefix
-  fix) over #121 — both **deployed**. App `main` tip **`3c047551`** (PR #36, the pass at FULL doctors — **on `main`,
-  NOT in a build**, so it rides the next EAS release). **The store is on 1.5.1
-  / versionCode 45.** **1.5.2 / versionCode 47 is BUILT and is the one to
-  upload** — vc46 is obsolete, see ROADMAP item 26. **Note vc47 predates app
-  #36**, so uploading it does NOT ship the pass fix. **Do NOT delete**
-  `develop`, which deploys to staging. Every merged branch in the app repo was
-  pruned 2026-10-03; only `origin/docs/changelog-1.5.0` survives, and it is
-  unmerged.
-- **Latest commit at last update:** website **`7248614`**, app **`3c047551`**,
-  both on `main`. Still open and waiting on Vishnu: **web #123** (Telugu keys),
-  **app #37** and **app #38** (both from today's audit), plus the older #105,
-  #102 and #111. #85 and #83 are 2026-09-10 docs-wraps, now CONFLICTING — close them
-  rather than rebase.
-- **Last updated:** 2026-10-04 — **the coverage-gap audit ran; five more
+- **Branch:** website `main` tip **`399c74a`** (PR #126, the hospital
+  registration-capabilities + mobile-collision fixes) — **deployed and
+  verified live** (`/health/` → `399c74ab`). App `main` tip **`cb312f9`**
+  (PR #40) over #39, #38, #37, #36 — **five PRs on `main`, NONE in a build**,
+  so nothing a patient or hospital holds has any of them. **The store is on
+  1.5.1 / versionCode 45.** vc47 is built but **predates all five**, so
+  uploading it ships none of them and burns the lower code — **cut a vc48,
+  ROADMAP item 26.** **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website **`399c74a`**, app **`cb312f9`**,
+  both on `main`. Still open: **web #111** (`NUM_PROXIES` — already live on
+  Railway, so the PR is docs/tests), **#105**, **#102**. #85 and #83 are
+  2026-09-10 docs-wraps, now CONFLICTING — close them rather than rebase.
+  Nothing from today is left open: #126, app #39 and app #40 were all merged
+  the same evening.
+- **Last updated:** 2026-10-04 (**fourth session**) — **nine more audit
+  findings fixed across three PRs, all merged; item 28's queue is down to six.**
+
+  | PR | Defect | Proof |
+  |---|---|---|
+  | web #126 **merged, LIVE** | **`also_offers` ticked at registration went ACTIVE and unreviewed** — the comment justifying it claimed the approving admin saw the full registration; the approval card rendered no capabilities at all, and the queue beside it filters on `PENDING`, so it appeared in neither (claim 1) | 620/2 skipped; 4 capability tests **verified red** on the old ACTIVE result, 4 web tests red without the card line |
+  | web #126 | **A hospital moving to a patient-held mobile returned 500** — dup-check read `Hospital` only while registration checks both, then `IntegrityError` on the linked User's unique `mobile`/`username` (claim 3) | 4 tests; **2 verified to raise `IntegrityError`** without the guard |
+  | web #126 | **Claim 2 verified, deliberately NOT fixed** — the comment holding the pending-facility detail endpoint open argued from ROADMAP 21, fixed 2026-09-06. Comment rewritten; behaviour unchanged, because the revert reason (breaks the centre screens, incl. the app's) did not expire with it | n/a — handed back as a decision |
+  | app #39 **merged** | **Analytics called a 38-day queue window "Today"**; `onHold` never read at all; **`completionRate` could exceed 100%** (claim 8) | 258/24; 5 `rowsForDay` logic tests + scans, all **verified red** |
+  | app #39 | **ScanEditorModal uploaded the previous scan's photo** — open-reset cleared `form`/`error` but not `picked`, which also forced multipart on image-less saves (claim 9) | source scan on the reset effect, **verified red** |
+  | app #39 | **Resuming a held patient announced "New Appointment Booked"** — the seen-id baseline omitted `onHold` (claim 10) | source scan on all four buckets, **verified red** |
+  | app #40 **merged** | **Hard-coded English on login (all 7 errors) and the pay-commit screen (CTA + 6 labels + both notes)**, plus **"you will not be charged again"** on the money path (claims 11–14) | 278/24; 27 of 33 assertions in the new `i18n.hardcoded` scan **verified red**; 21 keys × 4 languages, 484 → 505, all dicts identical |
+
+  **The pattern of the day: three guards that existed and did not fire.**
+  The admin approval card was *assumed by a code comment* to show capabilities
+  and never did. `i18n.keys.test.ts` checks that every key exists in four
+  languages, but **a hard-coded literal is not a missing key** — invisible to
+  it, to `tsc` and to review, which is how English shipped on a screen whose
+  26 chrome strings were all translated. And two code comments argued from
+  premises that died on 2026-09-06 (ROADMAP 21) and 2026-09-07 (the pass rule).
+
+  **Two faults introduced BY the i18n fix and caught the same session**, which
+  is why a mechanical-looking pass is not mechanical: the booking-summary rows
+  keyed their React list on `label`, now a translated string that could collide
+  across languages; and `payment.tsx` held the fee error as a translated string
+  set inside a fetch effect, which needed `t` in the deps and froze the message
+  in whichever language was active when the request failed.
+
+  **One of my own scans initially passed against its own revert** — it asserted
+  `rowsForDay` appeared *somewhere* in the file rather than that `allToday` was
+  filtered through it. Tightened to match the assignment. A scan that cannot go
+  red is the same class of non-guard as the three above.
+
+  **Claim verification rate: 10 for 10 on what was read today**, against ~4-in-5
+  on day one. That does NOT retire "verify before fixing": claim 2's real defect
+  was the comment, not the endpoint, and claim 12's "translated keys already
+  exist" was only two-thirds true — four of six labels had keys, the CTA a
+  patient taps to pay did not. Taking either at its word would have shipped a
+  fix that missed the bug.
+
+  **Live verification after the merges:** `/health/` → `399c74ab` =
+  `origin/main`, cache `redis` ok, `num_proxies: 2`; `/api/payment/pass/` →
+  `enabled: true`; `/api/doctors/` 22 and `/api/hospitals/` 18, both still bare
+  lists; `www.tokenwalla.com` 200.
+
+  **⚠️ One behaviour change is now live:** a hospital ticking "we also do
+  scans" at registration is no longer in the Scans tab until an admin approves
+  it. Agreed in-session; the admin screen already had the queue to drain it.
+
+- **Previously:** 2026-10-04 (**third-and-a-half session**) — **the coverage-gap audit ran; five more
   defects fixed and merged, 16 left unverified.**
 
   | PR | Defect | Proof |
