@@ -7,9 +7,51 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-04 — **the coverage-gap audit ran, and five more
-  defects are fixed and merged.** All of them landed: web #121, #122, #123 and
-  #124 are **live and verified** (`/health/` → `21674cff`, pass still
+- **Last updated:** 2026-10-04 (**fourth session**) — **nine more audit
+  findings fixed and all three PRs MERGED the same evening.** Web **#126** is
+  **live and verified** (`/health/` → `399c74ab` = `origin/main`, pass still
+  `enabled: true`, 22 doctors / 18 hospitals unchanged, Redis ok,
+  `num_proxies: 2`). App **#39** and **#40** are on `main` and **in no build**
+  — item 26 now needs a vc48 carrying **four** app PRs, not one.
+
+  **Item 28's queue is 10 of 16 verified, 9 fixed, 1 handed back.** Six left:
+  claim 2 (a decision for Vishnu, below), claims 4–7 (WhatsApp) and 15–16
+  (i18n, and **15 is the website, not the app**).
+
+  **The two that mattered most.** `also_offers` ticked at hospital
+  registration went **ACTIVE and unreviewed** — the comment justifying it
+  claimed the approving admin saw the full registration, and the approval card
+  rendered no capabilities at all, so it appeared in neither the card nor the
+  PENDING queue beside it. And on the app, **"Pick another slot — you will not
+  be charged again" was hard-coded English**: a patient who has just been
+  charged and been told the slot failed pays twice out of fear if they cannot
+  read it. Telugu is the pilot language.
+
+  **⚠️ One behaviour change is now LIVE on production.** A hospital ticking
+  "we also do scans" at registration is no longer in the Scans tab until an
+  admin approves it. Agreed in-session, and the admin screen already had the
+  queue to drain it — but it is new behaviour for every registration from
+  tonight, and two tests that pinned the old result were rewritten.
+
+  **Three guards that existed and did not fire, which is this week's actual
+  pattern.** `financial_rows_for` already protected the API and User admin but
+  was never wired to the two provider admins (2026-10-04, earlier). The admin
+  approval card was *assumed* by a code comment to show capabilities and never
+  did. And `i18n.keys.test.ts` checks that every key exists in four languages —
+  **a hard-coded literal is not a missing key**, so it is invisible to that
+  test, to `tsc` and to review. A guard is only worth what it actually
+  asserts; `services/i18n.hardcoded.test.ts` now asserts the literals.
+
+  **⚠️ Item 14's stale text is STILL the lesson of the week, now four
+  sessions running.** It says the pass is "SERVICE_ONLY doctors only"; false
+  since 2026-09-07. The same shape turned up twice more today — the
+  registration-capabilities comment and the detail-endpoint comment, both
+  arguing from premises that died on 2026-09-06. Prose that reads as current
+  is how this codebase actually breaks.
+
+- **Previously:** 2026-10-04 (**third-and-a-half session**) — **the
+  coverage-gap audit ran, and five more defects are fixed and merged.** All of
+  them landed: web #121, #122, #123 and #124 are **live and verified** (`/health/` → `21674cff`, pass still
   `enabled: true`); app #37 (`aa40864`) and #38 (`6eed727`) are on `main` and
   **not in any build — see item 26, which now says cut a vc48**. The worst of
   them: **the hospital and doctor admin
@@ -672,22 +714,25 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> ⚠️ **2026-10-02 — nothing numbered below is session-actionable.** Every
-> numbered item is closed, waiting on Meta/an app release, or explicitly
-> Vishnu-only (4c's live key swap, 14b's Railway dashboard step). Of the
-> three PRs this banner used to name: **#100 merged, #102 still open**
-> (GST receipt in My Bookings), **#103 still open** and now also carries the
-> 2026-10-02 wrap.
-> **Start at the top of `## Next`** — the `NUM_PROXIES` misconfiguration is
-> the highest-risk open item (a live security control that silently isn't
-> one), though the change itself is Vishnu's. The first *session-actionable*
-> item after it is `/ship`'s secret-scan false positive in
-> `guard-production.py`, a confirmed-still-open one-line fix.
-> **Today's work is already merged and needs nothing further in this repo.**
-> The open thread is the APP: build `ae69a04b` (v1.5.0 / **versionCode 44**)
-> was queued 2026-10-02 and still needs `play-service-account.json` before
-> `eas submit` can run. This banner does not update itself — re-check the PR
-> states above before trusting it.
+> ⚠️ **2026-10-04 (fourth session) — the queue is item 28, not the numbered
+> items below.** Every numbered item here is closed, waiting on Meta/an app
+> release, or explicitly Vishnu-only (4c's live key swap, 14b's Railway
+> dashboard step). **Do not read down this list looking for work — go to
+> item 28's queue** and start at **claim 4**.
+>
+> **Six claims left** of the original sixteen: claim 2 is a DECISION for
+> Vishnu (404 the pending-facility detail endpoint, or close it as
+> working-as-intended), claims 4–7 are WhatsApp, 15–16 are i18n — and
+> **claim 15 is the website, not the app**. After those, the two dimensions
+> that never ran at all: `src/hospital/Hdashboard.js` and the scans app.
+>
+> **The open thread outside this repo is the APP BUILD.** `main` is
+> `cb312f9` and carries **four unbuilt PRs** — #37, #38, #39, #40. Nothing
+> a patient or a hospital holds has any of them yet. **Item 26.**
+>
+> **Still open and unrelated to item 28:** web #111 (`NUM_PROXIES`, already
+> live on Railway so the PR is docs/tests), #105, #102. This banner does not
+> update itself — re-check those three before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -3384,27 +3429,41 @@ strip; a 6-digit code must not be rewritten.
 
 ---
 
-### 26. Get the app's three merged fixes to a handset 🟡 — **cut a vc48; vc47 carries none of them** (rewritten 2026-10-04)
+### 26. Get the app's FIVE merged fixes to a handset 🟡 — **cut a vc48; vc47 carries none of them** (count raised again 2026-10-04, fourth session)
 
 **Nothing merged in the app repo on 2026-10-03 or 2026-10-04 reaches a patient
-until this happens** — three fixes, including one that is still destroying data
-on installed builds.
+or a hospital until this happens** — **five** PRs now, including one that is
+still destroying data on installed builds every time a hospital edits a doctor.
 
-**⚠️ vc47 carries NONE of the three fixes merged since it was built.** It came
-from app `2e2a2e9`. App `main` is now **`6eed727`**, and all three of these sit
-above it:
+**Release notes are written and ready to paste — step 1 below.** They were
+stale until 2026-10-04 (they described only the rotation work).
+
+**⚠️ vc47 carries NONE of the five fixes merged since it was built.** It came
+from app `2e2a2e9`. App `main` is now **`cb312f9`**, and all five sit above it.
+**The count has gone 1 → 3 → 5 across three sessions**, which is the real
+argument for cutting the build rather than batching one more thing into it:
 
 | Commit | PR | What it fixes |
 |---|---|---|
+| `cb312f9` | app #40 | **hard-coded English on the login and pay screens** — including "you will not be charged again", the reassurance a just-charged patient needs in order not to pay twice |
+| `fcedad1` | app #39 | **analytics called a 38-day window "Today"** (and a completion rate that could exceed 100%); **a picked photo uploaded onto the next scan saved**; a resumed patient announced as a new booking |
 | `6eed727` | app #38 | **logout left the push token registered** — the previous account's booking pushes, carrying the patient's name, kept arriving on that handset |
 | `aa40864` | app #37 | **editing a doctor wiped their WhatsApp alert number** — every edit from the app erased it, silently, with a success toast |
 | `3c04755` | app #36 | **the pass was never offered at a FULL doctor** — a credit-holder paid the service fee twice |
 
-**So the recommendation has flipped: cut a vc48 from `main` (`6eed727`) and
-upload that.** Uploading 47 spends a versionCode on a build that fixes none of
-the above, and Play refuses a duplicate — so the next correction needs yet
-another build anyway. The earlier text here said "either 47 now, or a vc48"; at
-one pending fix that was a real choice, at three it is not.
+**So the recommendation stands and hardens: cut a vc48 from `main`
+(`cb312f9`) and upload that.** Uploading 47 spends a versionCode on a build
+that fixes none of the above, and Play refuses a duplicate — so the next
+correction needs yet another build anyway. The earlier text said "either 47
+now, or a vc48"; at one pending fix that was a real choice, at five it is not.
+
+**Two things to look at on the first handset that gets vc48**, both from #39
+and #40 and neither covered by a test that can render a screen:
+  - **Analytics has a new seventh "On Hold" tile**, so the grid wraps 3+3+1
+    and the last tile sits alone on its row.
+  - **The pay-commit screen is newly translated.** Check it on the Telugu
+    setting — that is the pilot language, and the CTA now carries the amount
+    as a `{amount}` placeholder so word order can differ by language.
 
 **app #37 is why this is not cosmetic.** The code no longer erases the number,
 but **the installed build still does** — every hospital that edits a doctor
@@ -3435,17 +3494,46 @@ OTP button, covered by tests in both repos — but if you want a device pass
 before a staged rollout, that is the gap to close.
 
 1. **Upload.** Play Console → Production → Create new release → drop the
-   `.aab`. Release name `tokenwalla-1.5.2`. Notes: *"The app now rotates — use
-   TokenWalla in landscape on phones, tablets and foldable screens. Updated for
-   Android 15 and 16 display behaviour."* **Staged at 20%**, not 100% —
+   `.aab`. Release name `tokenwalla-1.5.2`. **Staged at 20%**, not 100% —
    rotation is a code path no user has ever exercised.
+
+   **"What's new" — paste this (444 chars; Play's limit is 500):**
+
+   > TokenWalla now works in landscape on phones, tablets and foldables, and
+   > is updated for Android 15 and 16.
+   >
+   > Hospitals: today's analytics now count today only, with a new On Hold
+   > total. Editing a doctor no longer clears their WhatsApp booking alerts,
+   > and a scan photo no longer lands on the wrong scan.
+   >
+   > Patients: the Appointment Pass now works at every doctor, and the login
+   > and payment screens are fully translated in Hindi, Telugu and Kannada.
+
+   **The old draft here said only the rotation line**, because it was written
+   on 2026-10-03 when 1.5.2 *was* only the Play-recommendation fixes. The
+   build now carries five PRs, and the rotation line alone does not tell a
+   hospital that the WhatsApp-wipe is fixed — which is the one defect in this
+   release that is actively destroying data on installed builds. Rewritten
+   2026-10-04 (fourth session).
+
+   **Deliberately NOT in the notes**, because no user can act on them: the
+   logout push-token cleanup (#38 — phrasing it publicly amounts to "the
+   previous owner of your phone could see your bookings"), and the i18n
+   groundwork that is invisible in English. Both are in WORKLOG.
+
+   **Version numbering is already correct and needs no edit.** `app.json`
+   says `1.5.2` and `versionCode` is `null` with `autoIncrement: true` on the
+   production profile, so EAS assigns vc48 itself. The store has never seen
+   1.5.2 — it is on 1.5.1 / vc45 — so the number is still free. If vc47 ever
+   does get uploaded, this becomes 1.5.3 and the notes need the same
+   treatment again.
    (`eas submit` is wired to `track: production` / `releaseStatus: completed`,
    i.e. straight to everyone, and needs `play-service-account.json` in the app
    root, which is not there. The manual upload avoids both.)
-2. **Confirm the two recommendations clear** once Play scans vc46 — the
-   deprecated status-bar APIs and the orientation restriction. The MLKit
-   scanner's own portrait lock will still be listed: that is GMS's activity,
-   not ours.
+2. **Confirm the two recommendations clear** once Play scans **vc48** (not
+   vc46 — that build is obsolete and is not being uploaded) — the deprecated
+   status-bar APIs and the orientation restriction. The MLKit scanner's own
+   portrait lock will still be listed: that is GMS's activity, not ours.
 3. **Set `APP_LATEST_VERSION=1.5.2` on Railway** — it reads `1.5.0` today, so
    the nag is two releases stale. Vishnu's variable, same as item 13/17.
 4. **Watch Sentry** for landscape crashes in the first day.
@@ -3630,11 +3718,26 @@ Ordered by the finder's own severity, which was wrong at least once today.
 **Verify before fixing.** Nothing here loses money, data or privacy on the
 evidence available; that is why they were left.
 
-**Progress 2026-10-04 (fourth session): 3 of 16 verified, 2 fixed, 1 handed
-back as a decision. 13 left, still unverified.** All three backend/hospitals
-claims were real as written — the first sample where the finder went 3 for 3,
-which does not retire the rule, it just means this cluster was the accurate
-one. Start the next session at claim 4.
+**Progress 2026-10-04 (fourth session): 10 of 16 verified, 9 fixed and
+MERGED, 1 handed back as a decision. 6 left, still unverified.** Three PRs,
+all merged the same evening: web **#126** (claims 1, 3 — **live, verified at
+`399c74ab`**), app **#39** (claims 8, 9, 10) and app **#40** (claims 11–14).
+Both app PRs are on `main` and **in no build** — see item 26.
+
+**Every one of the ten was real as written**, which is the opposite of what
+the first day's sample suggested (right about four times in five) and is NOT
+a reason to retire "verify before fixing" — two of the ten were materially
+different from the finder's description once read, and fixing what the claim
+literally said would have left the bug in place:
+
+- **Claim 2** was "pending hospitals are readable", which is true, but the
+  thing to fix was the comment's dead justification, not the endpoint.
+- **Claim 12** said "translated keys for them already exist". Four of six
+  labels did (`bt_doctor`, `bt_date`, `bt_slot`, `dr_hospital`); the CTA and
+  both notes did not, so taking the claim at its word would have been a
+  five-minute job that silently skipped the string a patient taps to pay.
+
+**Start the next session at claim 4** (the scan-report WhatsApp recipient).
 
 *backend / hospitals* — **all three verified 2026-10-04 (fourth session). 1 and
 3 are FIXED; 2 is confirmed real and is now a decision for Vishnu, below.**
@@ -3719,31 +3822,88 @@ one. Start the next session at claim 4.
    body** — the exact defect §13 was created to fix for the mirror-image
    message. `whatsapp.py:659-670` has no `is_scan` branch; contrast `:214-215`.
 
-*app — hospital dashboard*
-8. (med) **Analytics labels a 38-day queue window as "Today."**
-   `app/(hospital)/analytics.tsx:30`, `:46-56`, `:71-72`, `:100-103` against
-   `bookings/views.py:43-44`.
-9. (med) **ScanEditorModal reuses the last picked photo**, uploading it onto the
-   next scan saved. `components/ScanEditorModal.tsx:117`, `:128-133`, `:182-192`;
-   `app/(hospital)/dashboard.tsx:889-901`.
-10. (low) **Resuming a held patient fires a false "New Appointment Booked."**
-    `app/(hospital)/dashboard.tsx:371`, `:375-388`; `services/notifications.ts:400-423`.
+*app — hospital dashboard* — **all three FIXED, app #39, merged 2026-10-04.
+On `main`, NOT in a build.**
 
-*i18n — hard-coded English, incl. on money screens*
-11. (med) `app/(auth)/login.tsx` translates all 26 chrome strings but
-    **hard-codes every error a patient can hit** — `:48`, `:49`, `:65`, `:70`,
-    `:83`, `:93`, `:104`.
-12. (med) The pay-commit screen hard-codes the CTA, the booking-summary labels
-    and the refund-policy line **while translated keys for them already exist** —
-    `app/(patient)/doctor/[id].tsx:354-358`, `:750-758`, `:840-841`.
-13. (med) **Money-path error strings are hard-coded**, including the "you will
-    not be charged again" reassurance — `components/RescheduleModal.tsx:253`,
-    `:258`, `:467`; `app/(patient)/payment.tsx:113` rendered at `:610`.
-14. (low) Two of the three ticket share sheets hard-code a dialog title the
-    third translates — `booking-token.tsx:47`, `my-qr.tsx:63` vs
-    `my-bookings.tsx:126`.
-15. (low) `AllDoctor.js` is translated except its error and empty states —
-    `:635`, `:636`, `:669`, `:736`.
+8. ✅ **FIXED** — (med) **Analytics labelled a 38-day queue window "Today."**
+   Confirmed against the backend: `/bookings/queue/` answers today−7 … today+30
+   (`QUEUE_LOOKBACK_DAYS` / `QUEUE_LOOKAHEAD_DAYS`) deliberately, and the app's
+   own dashboard narrows it (`dashboard.tsx:845`). The analytics screen never
+   did, so "Today Total", the busiest-slot list and the per-doctor breakdown
+   were a month's totals wearing today's label. Narrowed through a new
+   `rowsForDay` in `utils/booking.ts`, beside the `toLocalISODate` it uses —
+   the local-date helper, never `toISOString()`, which shifts the day after
+   18:30 IST.
+   **Two further faults found by fixing it**, both the same number wrong
+   another way: `onHold` was never read off the response at all, so a held
+   patient was missing from a total claiming to be today's; and
+   `completionRate` divided an unfiltered 38-day numerator by a today-only
+   denominator, so it **could read over 100%**. Each per-status tile is now
+   counted for today, so the tiles reconcile with the total they break down.
+   **One visual change: "On Hold" is a new seventh tile**, so the grid wraps
+   3+3+1 and the last tile sits alone. Correct over symmetrical — worth an eye
+   on a handset.
+9. ✅ **FIXED** — (med) **ScanEditorModal uploaded the previous scan's photo.**
+   The modal is mounted unconditionally, so one instance serves every edit, and
+   its open-reset cleared `form` and `error` but not `picked` — the effect's own
+   comment describes this exact bug class for `price` and the photo was missed.
+   A photo chosen for one scan was uploaded onto the **next scan saved**, and
+   because `picked` also decides multipart-vs-JSON, a save that touched no image
+   still shipped the previous file. One line, in the effect that already resets
+   the rest.
+10. ✅ **FIXED** — (low) **Resuming a held patient announced a new booking.**
+    The seen-id baseline was built from waiting + inProgress + completed,
+    omitting `onHold`. The set means "every id already seen", so a held patient
+    left it and came back looking new.
+
+*i18n — hard-coded English, incl. on money screens* — **11–14 FIXED, app #40,
+merged 2026-10-04. On `main`, NOT in a build. 15 and 16 still open, and 15 is
+the WEBSITE, not the app.**
+
+11. ✅ **FIXED** — (med) `login.tsx` translated all 26 chrome strings and
+    hard-coded **all seven** errors a patient can hit. The screen looked fully
+    translated until something went wrong.
+12. ✅ **FIXED** — (med) The pay-commit screen hard-coded the sticky CTA —
+    including the **"Pay ₹X & Book Appointment" a patient taps to spend
+    money** — all six booking-summary labels and both notes under the button.
+    **The claim's "keys already exist" was only two-thirds true**: four of six
+    labels had keys, the CTA and both notes did not.
+13. ✅ **FIXED** — (med) Money-path errors, **including "Pick another slot —
+    you will not be charged again."** A patient who has just been charged and
+    been told the slot failed pays twice out of fear if they cannot read the
+    reassurance; in English only, that string defeats its own purpose.
+    `pay_verify_error` already said one of the four, word for word.
+14. ✅ **FIXED** — (low) Two of the three ticket share sheets. Pure reuse of
+    `mb_save_ticket`, **zero new keys**.
+
+**21 new keys × 4 languages, 484 → 505, all four dictionaries identical.**
+Reuse came first, which is why it was 21 and not 30, and where an identical
+sentence already existed under another prefix its hi/te/kn strings were copied
+verbatim rather than re-translated, so the two cannot drift. English copy
+shifts in two places: "Slot is Full" → "Slot Full" and "Select a Slot First"
+→ "Select Slot", reusing `dr_slot_full` / `dr_select_slot`.
+
+**Two faults introduced BY translating, and caught the same session** — the
+reason a mechanical i18n pass is not actually mechanical:
+  - the booking-summary rows keyed their React list on `label`, now a
+    translated string: two labels could render identically in some language and
+    silently collide. They carry a stable `id` now.
+  - `payment.tsx` held the fee-load failure as a translated STRING in state,
+    set inside a fetch effect — which required `t` in the dependency array
+    (refetching the fee on a language switch) and froze the message in whatever
+    language was active when the request failed. It is a boolean now,
+    translated at render.
+
+**The guard that existed did not catch any of this, and that is the lesson.**
+`i18n.keys.test.ts` checks key parity and placeholder drift across all four
+dictionaries. **A hard-coded literal is not a missing key**, so it is invisible
+to that test, to `tsc` and to review — which is how English shipped on a screen
+whose 26 chrome strings were all translated.
+`services/i18n.hardcoded.test.ts` now pins the literals per screen; 27 of its
+33 assertions go red against the pre-fix code.
+
+15. (low) **WEBSITE, not the app** — `AllDoctor.js` is translated except its
+    error and empty states — `:635`, `:636`, `:669`, `:736`.
 16. (low) **Counted strings read "1 slots today" / "1 yrs."** The website splits
     one key on plurals and no others; the app has no plural machinery at all.
     `src/i18n/en.json` (`doctors.yearsExp`, `doctors.slotsToday`,
