@@ -256,8 +256,11 @@ const Husercreate = () => {
           </div>
 
           {/* ── We also offer ────────────────────────────────────────────────
-              One account, many services. Ticked here they go live with the
-              account; added later from the dashboard they need admin approval.
+              One account, many services. Ticked here they are REQUESTED, not
+              live: they land as PENDING in the admin capability queue, the
+              same place a request added later from the dashboard lands.
+              Before 2026-10-04 they went live with the account, which meant
+              nobody ever reviewed them — ROADMAP 28, claim 1.
               Only segments the card does not already cover are listed, so the
               primary choice cannot be un-ticked into an account selling
               nothing. */}
@@ -265,6 +268,7 @@ const Husercreate = () => {
             <div className="also-offer-title">We also offer</div>
             <div className="also-offer-hint">
               Optional. Tick anything else you do — one dashboard, one login.
+              Our team approves these before they go live.
             </div>
             {[
               { seg: 'CONSULT', icon: '🩺', label: 'Doctor consultations' },

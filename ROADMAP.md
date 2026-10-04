@@ -3624,25 +3624,84 @@ under jest where the surrounding try/catch swallowed it, leaving the cleanup
 because it asserted the real modules register themselves rather than the test's
 own stubs. **Treat every claim below as a lead, not a bug.**
 
-#### The 16 unverified claims — tomorrow's queue
+#### The 16 unverified claims — the queue
 
 Ordered by the finder's own severity, which was wrong at least once today.
 **Verify before fixing.** Nothing here loses money, data or privacy on the
 evidence available; that is why they were left.
 
-*backend / hospitals*
-1. (med) **Capabilities ticked at registration go live unreviewed** — the
-   approval screen renders none of them. `hospitals/views.py:176-188` sets the
-   chosen ones ACTIVE; `src/ADMIN/Hospitals.js:203-205`, `:660-700` is the card
-   that is supposed to catch them; `src/hospital/Usercreate.js:276-287` sends them.
-2. (med) **Pending and rejected hospitals are readable by any anonymous caller**
-   at `/api/hospitals/<pk>/`, kept open by a comment whose justification stopped
-   being true on 2026-09-06. `hospitals/views.py:390-414`, contradicted by
-   `doctors/views.py:206`, `scans/views.py:86` and
-   `hospitals/tests_facility_status_visibility.py:110-122`.
-3. (low) **A hospital changing its mobile to one a patient account already holds
-   500s** — the duplicate check misses the User table.
-   `hospitals/views.py:503-513`; contrast `:142-151` and `users/auth_views.py:712`.
+**Progress 2026-10-04 (fourth session): 3 of 16 verified, 2 fixed, 1 handed
+back as a decision. 13 left, still unverified.** All three backend/hospitals
+claims were real as written — the first sample where the finder went 3 for 3,
+which does not retire the rule, it just means this cluster was the accurate
+one. Start the next session at claim 4.
+
+*backend / hospitals* — **all three verified 2026-10-04 (fourth session). 1 and
+3 are FIXED; 2 is confirmed real and is now a decision for Vishnu, below.**
+
+1. ✅ **FIXED** — (med) **Capabilities ticked at registration went live
+   unreviewed.** Verified exactly as claimed, and it was the week's pattern a
+   third time: `hospitals/views.py` set every chosen capability ACTIVE,
+   justified by a comment reading "the reviewer sees the full registration,
+   capabilities included". The reviewer never did. `src/ADMIN/Hospitals.js`
+   builds its capability queue from `state === 'PENDING'` (`pendingCaps`), and
+   the approval card rendered no capabilities at all, so an ACTIVE-at-birth
+   tick appeared in neither place. **Fixed in both halves**: `also_offers` now
+   files as PENDING, which lands in the queue `HospitalCapabilityView` already
+   drains, and the approval card renders every non-OFF capability with its
+   state. The picked card still goes ACTIVE — it is the kind the account IS,
+   and `status='pending'` withholds the account anyway. `Usercreate.js` now
+   says so to the provider ("Our team approves these before they go live")
+   instead of implying instant go-live.
+   **This is a behaviour change for new registrations**, agreed in-session: a
+   hospital ticking "we also do scans" is not in the Scans tab until an admin
+   approves it. Two existing tests pinned the old ACTIVE result and were
+   rewritten; four new tests go red against the old behaviour.
+   **No app release is needed, and this was checked rather than assumed.** The
+   app registers hospitals through this same endpoint
+   (`app/(hospital)/Huser.tsx:200` sends `also_offers`), and the SHIPPED app
+   already renders the new state correctly: `app/(hospital)/profile.tsx:434-446`
+   reads `capabilities[seg]`, branches on `'PENDING'` and draws "Waiting for
+   approval" with the switch on. The response shape did not change — PENDING
+   was always a documented state of that field.
+   **One app follow-up, docs-only and non-blocking:** `Huser.tsx:290-294`
+   carries the same now-false comment the web's `Usercreate.js` did ("Ticked
+   here they go live with the account"). Its user-facing hint promises nothing
+   about timing, so no provider is misled — but it is the same web/app prose
+   drift as [[provider-label-mirrored-in-both-repos]], and it should ride the
+   next app PR. NOT done this session: separate repo, separate release cycle,
+   and outside the agreed scope.
+2. ⚠️ **VERIFIED, NOT FIXED — needs Vishnu's call.** (med) **Pending and
+   rejected hospitals are readable by any anonymous caller** at
+   `/api/hospitals/<pk>/`. The claim is right that the comment holding this
+   open died on 2026-09-06: it argued "neither the doctor list nor the scan
+   list filters on facility status" and "the real defect is ROADMAP 21".
+   **Both halves are now false** — `doctors/views.py:206` filters
+   `hospital__status='active'` and `scans/views.py:86` filters
+   `center__status='active'`, which is ROADMAP 21, fixed. The comment has been
+   rewritten in place to say that, so nobody re-derives a dead argument.
+   **Behaviour deliberately unchanged**, because the reason for the original
+   revert did NOT expire with the justification: 404ing this breaks the centre
+   screens hard (`ScanCenterDetails.js` and the app's `scan-center/[id].tsx`
+   fetch it inside a `Promise.all` and render a failure state), and the app
+   cannot be fixed on this repo's schedule. **What actually leaks** is a
+   business's name, address, mobile, landline and status on a guessable
+   sequential id — no patient data, which is why it was not worth a
+   patient-visible change made in passing.
+   **The decision:** 404 it for non-owners and accept a broken-looking page on
+   a direct link to a pending centre, or leave it and close this as
+   "working as intended, now correctly documented". **It needs an app release
+   to do cleanly**, so the honest sequencing is: fix the two clients to treat a
+   404 here as "facility not available" rather than a failure state, ship the
+   app, then flip the server.
+3. ✅ **FIXED** — (low) **A hospital changing its mobile to one a patient
+   account already holds 500'd.** Verified by test: the dup-check read the
+   Hospital table only, so the request passed the guard and then raised
+   IntegrityError writing `mobile`/`username` — both unique — onto the linked
+   User row. Registration checks both tables; this path now does too, on
+   `username` as well as `mobile`, since either column raises and a legacy row
+   can hold one without the other. Four tests, two of which go red with
+   `IntegrityError` without the guard.
 
 *notifications / WhatsApp*
 4. (med) **The scan-report WhatsApp goes to the beneficiary's phone, but only
