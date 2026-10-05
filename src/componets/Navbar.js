@@ -213,8 +213,17 @@ export default function Navbar() {
         .mobile-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--blue-600); color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Kannada', sans-serif; font-size: 16px; font-weight: 800; }
         @keyframes twPulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
         @media (max-width: 860px) { .nav-links { display: none; } .hamburger { display: flex; } .hosp-badge { display: none; } }
-        /* A hospital has no hamburger, so its two links stay in the bar on a phone. */
-        @media (max-width: 860px) { .nav-links.hosp-links { display: flex; } }
+        /* A hospital has no hamburger, so its two links stay in the bar on a phone:
+           icon-only at 44px (the finger minimum), with the pill down to its avatar
+           (aria-label still names the hospital). With labels, brand + links +
+           language + pill overflowed the fixed bar from 481px up. The badge only
+           repeats the pill's name, so it goes first, below 1024px. */
+        @media (max-width: 1024px) { .hosp-badge { display: none; } }
+        @media (max-width: 860px) {
+          .nav-links.hosp-links { display: flex; }
+          .hosp-link-label, .hosp-profile-trigger .hosp-name { display: none; }
+          .hosp-links .nav-link { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 18px; }
+        }
         /* Below 480px brand + lang + login + hamburger overflowed the row and the
            hamburger got clipped off-screen. Drop the (drawer-duplicated) language
            pill and tighten the row so the menu button stays tappable. */
@@ -225,10 +234,6 @@ export default function Navbar() {
           .nav-logo { flex-shrink: 0; }
           .nav-right .lang-switch { display: none; }
           .user-name, .hosp-name { max-width: 80px; }
-          /* Icon-only at 44px (the finger minimum); the pill drops to its avatar
-             so the wordmark still fits — the dropdown header names the hospital. */
-          .hosp-link-label, .hosp-profile-trigger .hosp-name { display: none; }
-          .hosp-links .nav-link { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 18px; }
         }
         .nav-spacer { height: 64px; }
       `}</style>
@@ -277,6 +282,7 @@ export default function Navbar() {
                   <button
                     type="button"
                     className="hosp-profile-trigger"
+                    aria-label={hospName}
                     aria-haspopup="menu"
                     aria-expanded={hospDrop}
                     onClick={() => setHospDrop(p => !p)}

@@ -44,6 +44,8 @@ test('the site navbar gives a hospital Dashboard and Scanner, not the patient na
   expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/Hdashboard');
   expect(screen.getByRole('link', { name: 'Scanner' })).toHaveAttribute('href', '/Hdashboard?tab=scanner');
   expect(screen.queryByRole('link', { name: 'Find Doctors' })).toBeNull();
+  // On phones the pill shows only initials; its name must still be the hospital.
+  expect(screen.getByRole('button', { name: 'City Hospital' })).toHaveAttribute('aria-haspopup', 'menu');
 });
 
 test("the navbar's Scanner opens the dashboard on its scanner tab", async () => {
