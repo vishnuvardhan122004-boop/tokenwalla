@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import API from "../services/api";
 import { logoutUser } from "../services/api";
 import QRScanner from './QRScanner';
@@ -83,11 +83,19 @@ const validate = (formData) => {
   return { errors, valid };
 };
 
+// The dashboard's tabs, as ?tab= values. Anything else (or none) is the queue.
+const DASH_TABS = ["queue", "doctors", "payments", "scanner"];
+
 const Hdashboard = () => {
   const navigate = useNavigate();
 
   const [hospital,             setHospital]             = useState(null);
-  const [activeTab,            setActiveTab]            = useState("queue");
+  // The tab lives in the URL (?tab=scanner) so the navbar's Scanner button can
+  // open it — including while already on this page, where only the query
+  // string changes. Tab clicks here replace the entry, as before: no history.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = DASH_TABS.includes(searchParams.get("tab")) ? searchParams.get("tab") : "queue";
+  const setActiveTab = (key) => setSearchParams(key === "queue" ? {} : { tab: key }, { replace: true });
   // Which day's bookings the queue shows. The queue endpoint returns bookings
   // from ALL dates mixed together, so staff need to split them by day.
   const [dayFilter,            setDayFilter]            = useState("today");
@@ -658,13 +666,12 @@ const Hdashboard = () => {
 
         /* ── Cleaner navbar ── */
         .tw-navbar{position:sticky;top:0;z-index:1020;background:rgba(255,255,255,.85);backdrop-filter:saturate(180%) blur(8px);-webkit-backdrop-filter:saturate(180%) blur(8px);border-bottom:1px solid #eceef1}
-        .tw-back{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid #e4e8ec;background:#fff;color:#5b6672;border-radius:10px;font-size:18px;line-height:1;transition:all .15s ease;cursor:pointer}
-        .tw-back:hover{background:#f4f6f8;color:#185FA5;border-color:#d4dbe1}
         .tw-brand{font-weight:700;letter-spacing:-.02em;color:#185FA5;font-size:16px}
         .tw-hosp{display:inline-flex;align-items:center;gap:6px;background:#f4f6f8;color:#5b6672;font-size:13px;font-weight:500;padding:6px 13px;border-radius:999px}
         .tw-nav-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid #e4e8ec;background:#fff;color:#5b6672;font-size:13px;font-weight:600;padding:7px 15px;border-radius:10px;transition:all .15s ease;cursor:pointer}
         .tw-nav-btn:hover{background:#f4f6f8;color:#212529}
         .tw-nav-btn--danger{color:#A32D2D}
+        .tw-nav-btn--active{background:#eef4fb;color:#185FA5;border-color:#c9dcf0}
         .tw-nav-btn--danger:hover{background:#fdecec;border-color:#f3c9c9}
 
         /* ── Cleaner stat cards ── */
@@ -697,7 +704,6 @@ const Hdashboard = () => {
           .tw-dash .form-select,
           .tw-dash .tw-nav-btn,
           .tw-dash .tw-tab { min-height: 44px; }
-          .tw-dash .tw-back { width: 44px; height: 44px; }
           /* The Available switch is the one control staff flip most often. */
           .tw-dash .form-switch .form-check-input { width: 52px; height: 28px; margin-top: 0; }
           .tw-dash .form-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; }
@@ -802,10 +808,25 @@ const Hdashboard = () => {
 
       {/* Navbar */}
       <nav className="tw-navbar navbar px-4 py-2">
+        {/* Dashboard | Scanner, where a "← Back to home" button used to send a
+            hospital to the patient home page. Profile and Logout stay right. */}
         <div className="d-flex align-items-center gap-2">
-          <button className="tw-back" onClick={() => navigate("/")} title="Back to home" aria-label="Back to home">←</button>
           <img src="/logo.png" alt="TW" style={{ width: 32, borderRadius: 8 }} />
           <span className="tw-brand">TokenWalla</span>
+          {[
+            { key: "queue",   label: "Dashboard", icon: "bi-grid",         on: activeTab !== "scanner" },
+            { key: "scanner", label: "Scanner",   icon: "bi-qr-code-scan", on: activeTab === "scanner" },
+          ].map(({ key, label, icon, on }) => (
+            <button
+              key={key}
+              type="button"
+              className={`tw-nav-btn ${on ? "tw-nav-btn--active" : ""}`}
+              aria-current={on ? "page" : undefined}
+              onClick={() => setActiveTab(key)}
+            >
+              <i className={`bi ${icon}`} />{label}
+            </button>
+          ))}
         </div>
         <div className="d-flex align-items-center gap-2 gap-md-3">
           <span className="tw-hosp" title={hospital?.name}><i className="bi bi-hospital" /> <span>{hospital?.name}</span></span>

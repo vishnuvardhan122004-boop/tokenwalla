@@ -11,6 +11,13 @@ const NAV_LINKS = [
   { to: '/contact',   key: 'nav.contact',      icon: 'bi-inbox' },
 ];
 
+// A hospital's nav is its two everyday screens. The scanner is a tab inside the
+// dashboard, opened by ?tab=scanner (Hdashboard reads it from the URL).
+const HOSP_LINKS = [
+  { to: '/Hdashboard',             key: 'nav.dashboard', icon: 'bi-grid', scanner: false },
+  { to: '/Hdashboard?tab=scanner', key: 'nav.scanner',   icon: 'bi-qr-code-scan', scanner: true },
+];
+
 function LanguageSwitcher({ variant, onNavigate }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -116,6 +123,9 @@ export default function Navbar() {
   const logout = () => logoutUser();
 
   const isActive = p => p === '/' ? location.pathname === '/' : location.pathname.startsWith(p);
+  // Every other dashboard tab (queue, doctors, payments) counts as Dashboard.
+  const onScanner = new URLSearchParams(location.search).get('tab') === 'scanner';
+  const isHospActive = l => location.pathname.startsWith('/Hdashboard') && l.scanner === onScanner;
   const initials = name => name ? name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) : '?';
 
   const isHospital = user?.role === 'hospital';
@@ -145,6 +155,7 @@ export default function Navbar() {
         .nav-link { padding: 7px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--gray-600); text-decoration: none; transition: all 0.15s; white-space: nowrap; }
         .nav-link:hover { color: var(--blue-600); background: var(--blue-50); text-decoration: none; }
         .nav-link.active { color: var(--blue-600); background: var(--blue-50); font-weight: 600; }
+        .hosp-links .nav-link { display: flex; align-items: center; gap: 6px; }
         .nav-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
         .hosp-badge { display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 8px; background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: 100px; font-size: 13px; color: var(--blue-800); white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
         .hosp-dot { width: 7px; height: 7px; border-radius: 50%; background: #3B6D11; flex-shrink: 0; animation: twPulse 2s ease-in-out infinite; }
@@ -202,6 +213,8 @@ export default function Navbar() {
         .mobile-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--blue-600); color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Kannada', sans-serif; font-size: 16px; font-weight: 800; }
         @keyframes twPulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
         @media (max-width: 860px) { .nav-links { display: none; } .hamburger { display: flex; } .hosp-badge { display: none; } }
+        /* A hospital has no hamburger, so its two links stay in the bar on a phone. */
+        @media (max-width: 860px) { .nav-links.hosp-links { display: flex; } }
         /* Below 480px brand + lang + login + hamburger overflowed the row and the
            hamburger got clipped off-screen. Drop the (drawer-duplicated) language
            pill and tighten the row so the menu button stays tappable. */
@@ -212,6 +225,10 @@ export default function Navbar() {
           .nav-logo { flex-shrink: 0; }
           .nav-right .lang-switch { display: none; }
           .user-name, .hosp-name { max-width: 80px; }
+          /* Icon-only at 44px (the finger minimum); the pill drops to its avatar
+             so the wordmark still fits — the dropdown header names the hospital. */
+          .hosp-link-label, .hosp-profile-trigger .hosp-name { display: none; }
+          .hosp-links .nav-link { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 18px; }
         }
         .nav-spacer { height: 64px; }
       `}</style>
@@ -223,7 +240,22 @@ export default function Navbar() {
             <span className="nav-wordmark"><span className="accent">Token</span>walla</span>
           </Link>
 
-          {!isHospital && (
+          {isHospital ? (
+            <ul className="nav-links hosp-links">
+              {HOSP_LINKS.map(l => (
+                <li key={l.to}>
+                  <Link
+                    to={l.to}
+                    className={`nav-link ${isHospActive(l) ? 'active' : ''}`}
+                    aria-current={isHospActive(l) ? 'page' : undefined}
+                    aria-label={t(l.key)}
+                  >
+                    <i className={`bi ${l.icon}`} /><span className="hosp-link-label">{t(l.key)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
             <ul className="nav-links">
               {NAV_LINKS.map(l => (
                 <li key={l.to}>
