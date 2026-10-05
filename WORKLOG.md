@@ -11,17 +11,22 @@ Newest entry on top. Update the **Status** columns as things land.
   1.5.1 / versionCode 45.** vc47 is built but **predates all five**, so
   uploading it ships none of them and burns the lower code — **cut a vc48,
   ROADMAP item 26.** **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website **`7bd812a`**, app main **`6c33e88`**
-  (app #42 open on `fix/hospital-no-patient-booking` at `3dd414c`). **vc49 is
-  BUILT** from `6c33e887`. Previously: website **`399c74a`**, app **`cb312f9`**,
+- **Latest commit at last update:** website **`7bd812a`** (+ this wrap, PR
+  #128), app main **`10c81a0`** (#42 squash — the BROKEN gate). Open and ready:
+  app **#44** `a53dc5b` (working gate), **#45** `8f9c6c0` (web Alert). **vc49 is
+  BUILT from `6c33e887` and must NOT be uploaded** (ROADMAP 30). Local Metro
+  serves `local/metro-preview` = main + #44 + #45 — never pushed. Previously:
+  website **`399c74a`**, app **`cb312f9`**,
   both on `main`. Still open: **web #111** (`NUM_PROXIES` — already live on
   Railway, so the PR is docs/tests), **#105**, **#102**. #85 and #83 are
   2026-09-10 docs-wraps, now CONFLICTING — close them rather than rebase.
   Nothing from today is left open: #126, app #39 and app #40 were all merged
   the same evening.
 - **Last updated:** 2026-10-05 (**fourth session, continued past midnight**)
-  — **vc49 built after vc48 failed; and a hospital-booking fix that did not
-  work the first time, now verified on a device.**
+  — **🔴 vc49 is built but must NOT be uploaded: #38's logout can loop forever
+  on a phone (ROADMAP 30).** Also: #42 merged a broken hospital gate (working
+  fix is app #44), and every Alert — so every logout button — was dead on web
+  (app #45). Both PRs open and verified; the logout loop is not fixed.
 
   | Change | What it fixed | Proof |
   |---|---|---|
@@ -46,8 +51,28 @@ Newest entry on top. Update the **Status** columns as things land.
   broken in the normal flow, which the code and the red test establish
   independently of what he ran.
 
-  **Open:** #42 to merge (and vc50 if it ships with vc49); item 29's **server
-  gate**, the only control that covers installed builds and direct API calls.
+  **Second half of the session — logout, and a bad merge:**
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | app #45 **open** (#43 closed) | **Every Alert was a no-op on web** — react-native-web 0.21.2 ships `static alert() {}` — so all three logout buttons did nothing there, and all 100 alerts were silent | 10 logic tests vs a fake browser; **not yet run in a browser** |
+  | app #44 **open** | **#42 merged BROKEN** — squashed at 00:54 with only `af72f6e`; the working `3dd414c` was pushed 18 min later and never reached `main`. Cherry-picked unchanged | 319 tests, 26/26 gate checks; `expo export` OK |
+  | — **not fixed** | **Logout loops forever on a phone with a dead session** — #38's authenticated push-token DELETE → 401 → interceptor → `logoutUser()` again. In vc49 | 3 independent code reads + mine; **not reproduced on a device** |
+
+  **The user was testing on WEB** (`expo start` → `w`), not a phone. That
+  explains both reports today: on web Alert is a no-op, and web is not a
+  faithful test for push, payments or the native tab bar. Ask which platform
+  before diagnosing.
+
+  **Two traps hit, both already in memory.** Vishnu merged #42 silently and
+  I pushed to its branch without re-checking — the exact case
+  [[merging-web-vs-app-repo]] warns about. And fixing #43 in place needed a
+  force-push, which the production guard **blocked**; it was surfaced and done
+  instead as a new branch plus PR (#45), with #43 closed, not worked around.
+
+  **Open:** **item 30's `logoutUser` fix (blocks vc50)**; merge #44 and #45;
+  build vc50; item 29's **server gate**, the only control that covers installed
+  builds and direct API calls.
 
 - **Previously:** 2026-10-04 (**fourth session**) — **nine more audit
   findings fixed across three PRs, all merged; item 28's queue is down to six.**

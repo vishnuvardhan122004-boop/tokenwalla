@@ -726,16 +726,23 @@ the things that can lose money or break a live booking come first.
 > **claim 15 is the website, not the app**. After those, the two dimensions
 > that never ran at all: `src/hospital/Hdashboard.js` and the scans app.
 >
-> **The open thread outside this repo is the APP RELEASE.** **vc49 is
-> BUILT** (from `6c33e887`, five fixes) and waiting for a manual upload —
-> **item 26**. App **#42** (hospitals no longer see patient booking —
-> **item 29**) is OPEN and verified on a simulator, but **not in vc49**: merge
-> it and rebuild as vc50 if it should ship together.
+> **🔴 DO NOT UPLOAD vc49. Start at item 30.** vc49 contains app #38's
+> logout, which can **loop forever** on a phone whose session has expired —
+> the user taps Logout and nothing ever happens, while the app keeps calling
+> production. Store users on 1.5.1 do not have #38, so shipping vc49 would
+> *introduce* it. The fix is one function, `services/api.ts` `logoutUser()`
+> (item 30), then build **vc50**.
+>
+> **Two app PRs are open and ready, both verified:** **#44** (the hospital
+> booking gate that actually works — #42 merged a broken version, item 29) and
+> **#45** (Alert, and so every logout button, was dead on web — item 30). They
+> touch different files; merge in either order. vc50 should carry both plus
+> item 30's logout fix.
 >
 > **Item 29's server gate is the open money risk.** Until `CreateOrderView` /
 > `VerifyPaymentView` refuse a hospital role, any installed build or direct API
-> call can still place an order from a hospital account. The UI fix in #42 does
-> not change that.
+> call can still place an order from a hospital account. No app PR changes
+> that.
 >
 > **Still open and unrelated to item 28:** web #111 (`NUM_PROXIES`, already
 > live on Railway so the PR is docs/tests), #105, #102. This banner does not
@@ -3436,7 +3443,7 @@ strip; a 6-digit code must not be rewritten.
 
 ---
 
-### 26. Get the app's fixes to a handset 🟡 — **vc49 is BUILT and carries five; #42 (hospital booking gate) would need a vc50** (rewritten 2026-10-05)
+### 26. Get the app's fixes to a handset 🔴 — **vc49 is BUILT but must NOT be uploaded (item 30's logout loop); ship vc50** (rewritten 2026-10-05, second time)
 
 **Nothing merged in the app repo on 2026-10-03 or 2026-10-04 reaches a patient
 or a hospital until this happens** — **five** PRs now, including one that is
@@ -3466,10 +3473,16 @@ was piped through `tail`, so it returned `tail`'s 0 on a failed build. The
 second returned 0 while the build was still `IN_PROGRESS` remotely. **The only
 trustworthy signal is `eas build:list` / `build:view` status.**
 
-**vc49 does NOT contain app #42** (the hospital booking gate below — item
-29). Either ship vc49 now and #42 rides the next build, or merge #42 first
-and rebuild as **vc50**. If vc50, add one line to the release notes:
-*"Hospital accounts no longer see patient booking."*
+**🔴 vc49 must NOT be uploaded.** It contains app #38's logout, which loops
+forever on an expired session (item 30). Store users on 1.5.1 don't have #38,
+so uploading vc49 would ship the regression to everyone. **The release is
+vc50**, built from `main` once these are merged:
+  - item 30's `logoutUser` fix (not written yet — the first move),
+  - app **#44** (the working hospital gate — item 29),
+  - app **#45** (Alert on web — item 30).
+Add to the release notes: *"Hospital accounts no longer see patient booking.
+Logging out is now reliable."* vc49 stays built and unused; Play only needs
+vc50's versionCode to be higher, which it will be.
 
 **⚠️ vc47 carries NONE of the five fixes merged since it was built.** It came
 from app `2e2a2e9`. App `main` is now **`cb312f9`**, and all five sit above it.
@@ -3965,7 +3978,7 @@ resolving, ownership on cancel/reschedule/receipt, money aggregation reading
 `final_amount`) — that list is in WORKLOG, 2026-10-03.
 
 
-### 29. A hospital login could see — and reach — patient booking 🟡 — app #42 OPEN, verified on a device; server gate NOT done
+### 29. A hospital login could see — and reach — patient booking 🟡 — #42 merged BROKEN; the working fix is app #44 (OPEN, verified); server gate NOT done
 
 **Asked for by Vishnu, and it was never written here — which is the only
 reason it had not been done.** Recorded 2026-10-05 so it cannot be lost a
@@ -3979,7 +3992,16 @@ with **no role check**, so the order would have gone through and taken real
 money. **The website was already correct** (`Navbar.js` gates `my-bookings`
 on `isPatient || isAdmin`); this was the app only.
 
-**app #42 — two commits, and the first did not work.**
+**⚠️ #42 was squash-merged with only its FIRST commit, and that one does not
+work.** Vishnu merged it at 00:54 IST with head `af72f6e`; the working fix
+`3dd414c` was pushed to the branch 18 minutes later and never reached `main`.
+**So app `main` has the broken gate right now.** The working commit is
+cherry-picked onto `main` as **app #44**, unchanged. A correction is posted on
+#42, whose description still describes the working version. This is the
+silent-merge trap from memory, hit again: **re-check `gh pr view N` before
+pushing to a PR branch, not only before writing docs.**
+
+**The two commits:**
 - `af72f6e` hid the two tabs with `href: isHospital ? null`, reading the role
   in a mount-only `useEffect`. **Vishnu tested it and reported "showing normal
   now also" — correctly.** The patient layout mounts at app launch, before
@@ -4001,8 +4023,7 @@ while the tab bar is mounted, then back) — it needs a real hospital login.
 **Check that on a handset before upload.**
 
 **What is left:**
-1. **Merge app #42**, then rebuild (**vc50**) if it should ship with vc49's
-   fixes — see item 26.
+1. **Merge app #44** — the working gate. Then it rides vc50 (item 26).
 2. **The server gate — not started, and the only real control.** Make
    `CreateOrderView` and `VerifyPaymentView` (`payments/views.py:277`, `:554`)
    refuse a `role == 'hospital'` user. It is a behaviour change on a money
@@ -4015,6 +4036,70 @@ while the tab bar is mounted, then back) — it needs a real hospital login.
 *says* can be green while the screen does the opposite. Two of today's three
 app defects (#39's bundle break, #42's stale role) passed jest, `tsc` and
 lint; a bundle and a simulator caught them.
+
+
+### 30. Logout could not complete — dead on web, and loops forever on a phone 🔴 — web fixed in app #45 (OPEN); **the phone loop is NOT fixed and blocks vc50**
+
+Reported 2026-10-05 as "logout button is not working, user can't logout",
+by a hospital, testing through `expo start` → **the web option**. **Two
+separate defects, and the reported one is not the dangerous one.**
+
+**1. On web, every Alert was an empty function — FIXED in app #45 (OPEN).**
+react-native-web 0.21.2 implements Alert as `class Alert { static alert() {} }`.
+All three logout buttons (patient Profile, hospital dashboard, hospital
+Profile) confirm through `Alert.alert`, so on web no dialog appeared and
+`logoutUser()` never ran. All 100 alerts in the app are silent on web,
+error messages included. `utils/webAlert.ts` maps them onto `window.alert` /
+`window.confirm`, installed at startup on web only. The confirm text says what
+OK does, so OK on the hospital token popup ("Mark as No-show") can't be
+mistaken for "close". 10 tests. **Not yet run in a browser.** Phones were
+never affected by this one, and it predates #38 and #42.
+
+**2. On a phone, logout can loop forever — NOT FIXED, introduced by app #38,
+and in vc49.** Three independent code reads agree, plus mine; **not
+reproduced on a device**, and the adversarial reviewer agent failed on a
+network error, so treat it as strongly evidenced, not proven.
+  - #38 made `logoutUser` run a push-token task FIRST, and that task sends an
+    **authenticated** `API.delete('/notifications/register-device/')`
+    (`services/notifications.ts:186`).
+  - On a dead session that DELETE gets a 401. The response interceptor
+    (`services/api.ts:91`, `:103`) then calls `await logoutUser()` again, which
+    sends the DELETE again, which gets another 401… Storage is only cleared in
+    the outermost `finally`, which is never reached. `_retry` doesn't stop it,
+    because each DELETE is a new request.
+  - **A session is dead** when the refresh token is more than 14 days old
+    (`settings.py:314`), blacklisted by rotation, the account is blocked, or
+    there are no tokens. The user sees a Logout button that does nothing, and
+    the hospital dashboard's 10-second poll starts a fresh loop every time.
+  - **Before #38 this could not happen.** `logoutUser`'s only request was
+    `POST /auth/logout/`, which is public, and the interceptor rejects public
+    requests without refreshing (`api.ts:84-86`).
+  - **Second, smaller hole from the same PR:** `unregisterPushToken` awaits
+    `getExpoPushTokenAsync` (`notifications.ts:183`), which runs outside the
+    axios timeout. On iOS it waits on the APNs callback with no deadline, and
+    the exp.host fetch has no timeout.
+  - On web neither happens: `getExpoPushTokenAsync` throws at once there (no
+    `vapidPublicKey`), so the DELETE is never sent.
+
+**The fix — one function, `services/api.ts` `logoutUser()`. Every logout goes
+through it: the three buttons and the two interceptor calls.**
+  (a) **Re-entrancy no-op.** A module-level `let _loggingOut = false`;
+      `if (_loggingOut) return; _loggingOut = true;`, reset in `finally`.
+      **Do NOT return the in-flight promise instead**: the outer call is
+      waiting on that same DELETE, so it deadlocks. One investigator preferred
+      a single-flight promise **plus** making the interceptor reject without
+      refreshing while `_loggingOut` is set. That works too, but the interceptor
+      half is not optional if you go that way.
+  (b) **A deadline on the tasks**, e.g.
+      `Promise.race([Promise.allSettled(tasks.map(t => Promise.resolve().then(t.run))), sleep(8000)])`,
+      with a `ponytail:` comment. A timed-out unregister leaves the server's
+      DeviceToken row behind (#38's original bug), which is acceptable as
+      best-effort; trapping the user logged in is not.
+**Test**, in `services/logout.cleanup.test.ts`: register a task whose DELETE
+gets a 401, with the refresh rejecting. Assert `await logoutUser()` resolves,
+`multiRemove` runs, and the DELETE runs **exactly once**. Then a task that
+never settles still clears the session. **Both must go red on today's `main`
+first.** Then `expo export`, then the simulator.
 
 
 ## Next
