@@ -3,26 +3,37 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`399c74a`** (PR #126, the hospital
-  registration-capabilities + mobile-collision fixes) — **deployed and
-  verified live** (`/health/` → `399c74ab`). App `main` tip **`cb312f9`**
-  (PR #40) over #39, #38, #37, #36 — **five PRs on `main`, NONE in a build**,
-  so nothing a patient or hospital holds has any of them. **The store is on
-  1.5.1 / versionCode 45.** vc47 is built but **predates all five**, so
-  uploading it ships none of them and burns the lower code — **cut a vc48,
-  ROADMAP item 26.** **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website **`7bd812a`** (+ this wrap, PR
-  #128), app main **`10c81a0`** (#42 squash — the BROKEN gate). Open and ready:
-  app **#44** `a53dc5b` (working gate), **#45** `8f9c6c0` (web Alert). **vc49 is
-  BUILT from `6c33e887` and must NOT be uploaded** (ROADMAP 30). Local Metro
-  serves `local/metro-preview` = main + #44 + #45 — never pushed. Previously:
-  website **`399c74a`**, app **`cb312f9`**,
-  both on `main`. Still open: **web #111** (`NUM_PROXIES` — already live on
-  Railway, so the PR is docs/tests), **#105**, **#102**. #85 and #83 are
-  2026-09-10 docs-wraps, now CONFLICTING — close them rather than rebase.
-  Nothing from today is left open: #126, app #39 and app #40 were all merged
-  the same evening.
-- **Last updated:** 2026-10-05 (**fourth session, continued past midnight**)
+- **Branch:** website `main` tip **`8902b0e`** (web #129, the hospital
+  Dashboard | Scanner nav) — **live since 2026-10-05**. App `main` tip
+  **`14d888a`** (#48) — **built as vc50 and on the Play Store as 1.5.2**
+  (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
+  `develop`, which deploys to staging.
+- **Latest commit at last update:** website **`8902b0e`** (+ this wrap, on
+  `docs/vc49-built` = PR #128, which now carries two sessions' wraps), app
+  **`14d888a`**. Still open: web **#111** (`NUM_PROXIES`, docs/tests only),
+  **#105**, **#102**, **#128**. No app PRs open.
+- **Last updated:** 2026-10-09 (wrap of the 2026-10-05 **fifth session**) —
+  **vc50 shipped; a hospital's nav is now Dashboard | Scanner on web and app;
+  the logout loop (item 30) is fixed.** Next: item 29's **server gate**.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#129** merged + live | hospital `/Hdashboard` header: "← Back to home" → **Dashboard \| Scanner** (tab in `?tab=`); site navbar gives a hospital the same two links | 154 web tests (3 of 4 new red on `main`); `CI=true` build; measured at 375–1025px, 0 overflow |
+  | app **#46** (via **#44**) | hospital gets its own **Dashboard \| Scanner** bottom bar; redirected off patient Home | 331 tests incl. `hospitalTabs.nav.test.tsx` (real layout via ExpoRoot); Expo web, dead-port API |
+  | app #46 review fixes | Android back ping-pong; previous patient's live "Mark as In Consultation"; second tab bar from Profile; dashboard ↔ login loop | each pinned by a test red on the code before it |
+  | web #129 review fixes | Logout pushed off-screen 481–690px; pill lost its accessible name | browser measurements; a11y assertion |
+  | app **#47 + #48** | **item 30: logout looped forever on a dead session** — epoch-stamped requests, single-flight logout, 8s task deadline | 13 tests in `logout.cleanup.test.ts`, each red on its predecessor; file no longer calls production |
+  | app **#44, #45** merged | the working hospital gate; Alert on web | verified 2026-10-05 (previous session) |
+  | **vc50 built** | everything above in one artifact | EAS `79b72faa` `FINISHED`, vc 49→50, from `14d888a` after the full checklist |
+  | ROADMAP **31, 32** added | app logout never revokes a refresh token; no single-flight refresh | code reading; not fixed |
+
+  **Testing a hospital role cost a production incident's worth of traffic:**
+  the iOS simulator's Debug build ignores `API_BASE_URL` (no dev-client), so a
+  seeded token-less hospital hit PRODUCTION for ~90s — 401s only, nothing
+  written — and reproduced item 30's loop. Saved to memory; Expo web with a
+  dead-port API is the safe way.
+
+- **Previously:** 2026-10-05 (**fourth session, continued past midnight**)
   — **🔴 vc49 is built but must NOT be uploaded: #38's logout can loop forever
   on a phone (ROADMAP 30).** Also: #42 merged a broken hospital gate (working
   fix is app #44), and every Alert — so every logout button — was dead on web

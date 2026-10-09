@@ -714,39 +714,42 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> ⚠️ **2026-10-04 (fourth session) — the queue is item 28, not the numbered
-> items below.** Every numbered item here is closed, waiting on Meta/an app
-> release, or explicitly Vishnu-only (4c's live key swap, 14b's Railway
-> dashboard step). **Do not read down this list looking for work — go to
-> item 28's queue** and start at **claim 4**.
+> ✅ **2026-10-09 — vc50 (1.5.2) is on the Play Store** — Vishnu uploaded it
+> and reports it working. It is app `main` `14d888a` and carries everything the
+> last two sessions fixed: the hospital booking gate (#44), the hospital's own
+> **Dashboard | Scanner** bottom bar (#46, merged via #44), Alert on web (#45)
+> and the **item-30 logout loop fix (#47 + #48)**. Items **26 and 30 are
+> closed**; the website side of the hospital nav (#129) has been live since
+> 2026-10-05. vc49 was never uploaded and never will be.
 >
-> **Six claims left** of the original sixteen: claim 2 is a DECISION for
-> Vishnu (404 the pending-facility detail endpoint, or close it as
-> working-as-intended), claims 4–7 are WhatsApp, 15–16 are i18n — and
-> **claim 15 is the website, not the app**. After those, the two dimensions
-> that never ran at all: `src/hospital/Hdashboard.js` and the scans app.
+> **Start at item 29's server gate — it is the open money risk.**
+> `CreateOrderView` / `VerifyPaymentView` (`backend/payments/views.py`) are
+> `IsAuthenticated` with no role check, so every pre-1.5.2 install still on a
+> phone, and any direct API call, can place an order from a hospital account.
+> vc50 hides booking from a hospital; only the server can refuse it.
 >
-> **🔴 DO NOT UPLOAD vc49. Start at item 30.** vc49 contains app #38's
-> logout, which can **loop forever** on a phone whose session has expired —
-> the user taps Logout and nothing ever happens, while the app keeps calling
-> production. Store users on 1.5.1 do not have #38, so shipping vc49 would
-> *introduce* it. The fix is one function, `services/api.ts` `logoutUser()`
-> (item 30), then build **vc50**.
+> **Then two new auth defects, found by this session's reviews (items 31,
+> 32 in Next):** app logout has **never revoked a refresh token** (it posts
+> `/auth/logout/` with no auth header; the view requires one, so every app
+> logout 401s), and there is **no single-flight token refresh** (two
+> concurrent 401s each spend the same rotated refresh token, so the second
+> logs the user out on an ordinary expiry).
 >
-> **Two app PRs are open and ready, both verified:** **#44** (the hospital
-> booking gate that actually works — #42 merged a broken version, item 29) and
-> **#45** (Alert, and so every logout button, was dead on web — item 30). They
-> touch different files; merge in either order. vc50 should carry both plus
-> item 30's logout fix.
+> **After those, item 28's queue** — unchanged since 2026-10-04: start at
+> **claim 4**. Six claims left: claim 2 is a DECISION for Vishnu (404 the
+> pending-facility detail endpoint, or close it as working-as-intended),
+> claims 4–7 are WhatsApp, 15–16 are i18n (**claim 15 is the website**). Then
+> the two dimensions that never ran: `src/hospital/Hdashboard.js` and the
+> scans app.
 >
-> **Item 29's server gate is the open money risk.** Until `CreateOrderView` /
-> `VerifyPaymentView` refuse a hospital role, any installed build or direct API
-> call can still place an order from a hospital account. No app PR changes
-> that.
+> **Vishnu-only, when the 1.5.2 rollout is complete:** set
+> `APP_LATEST_VERSION=1.5.2` on Railway so 1.5.1 installs get the update
+> prompt (last recorded as `1.5.0`, 2026-10-02 — check `/api/app-version/`
+> first). Not a carve-out flag — a session may not set it.
 >
-> **Still open and unrelated to item 28:** web #111 (`NUM_PROXIES`, already
-> live on Railway so the PR is docs/tests), #105, #102. This banner does not
-> update itself — re-check those three before trusting it.
+> **Still open and unrelated:** web #111 (`NUM_PROXIES`, already live on
+> Railway so the PR is docs/tests), #105, #102, and this wrap's own #128. This
+> banner does not update itself — re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -3443,7 +3446,30 @@ strip; a 6-digit code must not be rewritten.
 
 ---
 
-### 26. Get the app's fixes to a handset 🔴 — **vc49 is BUILT but must NOT be uploaded (item 30's logout loop); ship vc50** (rewritten 2026-10-05, second time)
+### ~~26. Get the app's fixes to a handset~~ ✅ 2026-10-09 — **vc50 (1.5.2) is on the Play Store**
+
+**Closed.** vc50 was built 2026-10-05 from app `main` **`14d888a`** — EAS
+`79b72faa`, `FINISHED`, versionCode auto-incremented 49 → 50, artifact
+`https://expo.dev/artifacts/eas/uQ3pwqTBOa6KVAkbQ_pvuNUKTAXGj-ZWMUMOQQlAOCk.aab`
+— after the full checklist on that exact tree (jest 350/350, `tsc`, eslint
+`--quiet`, `expo export --platform android`, the localhost/LAN sweep). Vishnu
+uploaded it and reports it working (2026-10-09). It carries #36–#41, #44
+(+#46), #45, #47 and #48. **vc49 was never uploaded.**
+
+**Built from a git worktree, which needs two things the main checkout has for
+free:** a REAL `node_modules` (a symlink is not matched by `.easignore`'s
+`node_modules/` and would be uploaded — `cp -c -R` makes an APFS clone in
+~10s) and a copy of the gitignored `google-services.json` (eas-cli copies the
+working folder through `.easignore`, which deliberately lets it through; a
+worktree simply doesn't have it). Upload was 1.7 MB.
+
+**Not yet seen on a real handset**, worth a look on the first hospital phone
+with 1.5.2: the Dashboard | Scanner bar; Android back from Dashboard leaves
+the app (from Scanner it goes to Dashboard); the camera stops when switching
+tabs; and Logout on a session idle for a day or more completes.
+
+*History, as written before the build:*
+
 
 **Nothing merged in the app repo on 2026-10-03 or 2026-10-04 reaches a patient
 or a hospital until this happens** — **five** PRs now, including one that is
@@ -3978,7 +4004,22 @@ resolving, ownership on cancel/reschedule/receipt, money aggregation reading
 `final_amount`) — that list is in WORKLOG, 2026-10-03.
 
 
-### 29. A hospital login could see — and reach — patient booking 🟡 — #42 merged BROKEN; the working fix is app #44 (OPEN, verified); server gate NOT done
+### 29. A hospital login could see — and reach — patient booking 🟡 — app side SHIPPED in vc50; **the server gate is NOT done and is the open money risk**
+
+**What is left (2026-10-09): only the server gate.** App #44 (the working
+gate) merged 2026-10-05 and is in vc50; the website was always correct. A
+hospital on 1.5.2 can no longer see or reach booking — it now lands on its own
+Dashboard | Scanner bar and is redirected off patient Home. **Every older
+install, and any direct API call, still can:** `CreateOrderView` and
+`VerifyPaymentView` (`backend/payments/views.py`) are `IsAuthenticated` with no
+role check. The fix: refuse `request.user.role == 'hospital'` in both, with a
+distinct error code the apps can render — additive only, its own PR, with the
+API-contract callout `/ship` checks for (both repos call these endpoints).
+Check `/verify/`'s refund path first: an order already CAPTURED by a hospital
+must still reconcile or refund, not strand the money.
+
+*History:*
+
 
 **Asked for by Vishnu, and it was never written here — which is the only
 reason it had not been done.** Recorded 2026-10-05 so it cannot be lost a
@@ -4038,7 +4079,37 @@ app defects (#39's bundle break, #42's stale role) passed jest, `tsc` and
 lint; a bundle and a simulator caught them.
 
 
-### 30. Logout could not complete — dead on web, and loops forever on a phone 🔴 — web fixed in app #45 (OPEN); **the phone loop is NOT fixed and blocks vc50**
+### ~~30. Logout could not complete — dead on web, and loops forever on a phone~~ ✅ 2026-10-05 — app #45, #47, #48 merged; shipped in vc50
+
+**Closed.** Web: #45. Phone: **#47 + #48**, and the fix is NOT the one-function
+version sketched below — three adversarial reviews took it to a different
+design, because the first version (re-entrancy flag + 8s deadline) had four
+defects of its own: a DELETE slower than the deadline restarted logout every
+~9s; an unregister outliving the deadline deleted the NEXT account's
+DeviceToken row; a refresh landing after logout wrote live tokens back; a
+second Logout tap returned before the first finished. What shipped
+(`services/api.ts`):
+  - **every request is stamped with a session epoch** that moves when a logout
+    starts, again just before storage is cleared, and again when it ends. The
+    401 handler gives a stale-epoch request no refresh, no logout and no token
+    writes; a request the running logout sent itself **may refresh and retry
+    but never starts a logout** (that call was the loop) — refusing the
+    refresh too re-opened #38's leak for any session idle a day;
+  - **`logoutUser` is single-flight** — a second call gets the running one;
+  - the **8s deadline** on cleanup tasks stays, and `unregisterPushToken` skips
+    its DELETE once its logout has ended.
+13 tests in `services/logout.cleanup.test.ts`, each red on the code before its
+fix. **That file used to send a real `POST /auth/logout/` to production on
+every run** — its transport is stubbed now. **Reproduced for real on the iOS
+simulator 2026-10-05:** 77 push-token attempts in ~90s, logout never finishing
+— by accident: that Debug sim build has no dev-client, so it ignores
+`API_BASE_URL` and always talks to PRODUCTION (no token, so every call 401'd
+and nothing was written). Test a role on Expo web with a dead-port API
+instead (memory: app-ui-verifiable-in-simulator). Two defects the reviews
+found are NOT fixed here — items **31** and **32** in Next.
+
+*History, as written before the fix:*
+
 
 Reported 2026-10-05 as "logout button is not working, user can't logout",
 by a hospital, testing through `expo start` → **the web option**. **Two
@@ -4103,6 +4174,34 @@ first.** Then `expo export`, then the simulator.
 
 
 ## Next
+
+### 31. App logout has never revoked a refresh token 🟡 — security, found 2026-10-05
+
+`/auth/logout/` is in the app's `PUBLIC_ROUTES` (`services/api.ts`), so it is
+sent with **no Authorization header** — but `LogoutView`
+(`backend/users/auth_views.py:497`) is `IsAuthenticated`. Every app logout
+therefore gets a **401 and blacklists nothing**: the refresh token stays valid
+for its full 14 days after the user "logged out". The website is fine — it
+sends the header. Found by code reading during the item-30 review; **not yet
+confirmed against a server**. The smallest fix is the backend: possession of
+the refresh token IS the credential being revoked, so `LogoutView` can be
+`AllowAny` (then it also works when the access token has expired, which the
+web's header-based call does not). Additive — no client changes; both apps
+start working on deploy. Its own PR, with a test that an unauthenticated
+POST with a valid refresh blacklists it and one without a refresh still 400s.
+
+### 32. No single-flight token refresh 🟡 — found 2026-10-05, pre-existing
+
+Two requests that 401 together (the hospital dashboard fires several on mount)
+each POST `/auth/token/refresh/` with the same refresh token. Rotation +
+blacklist-after-rotation are on (`settings.py:315-316`), so the second fails,
+its catch calls `logoutUser()`, and **the user is logged out on an ordinary
+expiry**. During a logout the same race can also make the push-token
+unregister fail (a leaked DeviceToken row — no loop, no logout). Fix: one
+shared in-flight refresh promise in the app's 401 handler, which the epoch
+logic from item 30 must keep working with (the tests in
+`services/logout.cleanup.test.ts` cover it). **Check the website's
+`src/services/api.js` for the same pattern.**
 
 - ~~**`NUM_PROXIES` is 2 on Railway; it should be 1**~~ ❌ **WITHDRAWN
   2026-10-02 — the claim was wrong, and acting on it would have re-broken a
@@ -4422,6 +4521,33 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-09** (work done 2026-10-05, fifth session) — **vc50 shipped;
+  a hospital's nav is now Dashboard | Scanner on both platforms; item 30
+  fixed.** Items closed: **26, 30**; **29** reduced to its server gate.
+  - **Hospital Dashboard | Scanner nav (Vishnu's request).** App: a logged-in
+    hospital gets its own bottom bar in `app/(hospital)/(tabs)/` instead of
+    the patient Home | Profile tabs, and is redirected off patient Home (app
+    #46, merged via #44). Website: `/Hdashboard`'s "← Back to home" became
+    Dashboard | Scanner, the tab lives in `?tab=`, and the site navbar gives a
+    hospital the same two links (**web #129, live since 2026-10-05**).
+  - **Item 30** — logout loop fixed (app #47 + #48) after three review rounds
+    rewrote the design; see the closed item.
+  - **11 defects in my own first versions, all fixed**, found by adversarial
+    reviews (agent + skeptic per finding, then re-reviews of the fixes):
+    Android back ping-ponging Dashboard ↔ Scanner forever; "Scan QR" reopening
+    the previous patient's card with a live "Mark as In Consultation" that
+    posts THEIR token (and the same via an in-flight verify and via Cancel);
+    a second tab bar stacked from Profile; a dashboard ↔ login loop for a
+    hospital user without a hospital object (on both login screens); the web
+    navbar pushing Logout off-screen at 481–690px; the pill losing its
+    accessible name. Plus four in the logout fix.
+  - **Two auth defects found and NOT fixed** → items 31, 32.
+  - **Process:** Vishnu merged #46 into #44's branch and #47 at an earlier
+    head, both silently; caught by checking PR state before every merge and
+    carried via #44's squash and a cherry-picked #48. And a red-check of mine
+    overwrote two UNCOMMITTED fixes (`git show HEAD:` + `git checkout HEAD`);
+    redone — commit first, then red-check against `HEAD~1`.
 
 - **2026-09-17** — **Five PRs merged; two Railway variables verified; the
   session's only 🔴 closed.** `main` went `be52c21` → `2451b5b`.
