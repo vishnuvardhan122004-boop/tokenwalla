@@ -224,7 +224,7 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (625 tests, 2 skipped) and `CI=true npx
+`cd backend && python manage.py test` (627 tests, 2 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (154) — backend measured 2026-10-09, web 2026-10-05.
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
