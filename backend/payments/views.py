@@ -63,6 +63,32 @@ logger = logging.getLogger('tokenwalla')
 # client retry, far too narrow to catch someone choosing a second family member.
 PASS_REDEEM_DEDUPE_SECONDS = 15
 
+# Who may start a booking. An allow-list, so an unknown role fails closed.
+BOOKING_ROLES = ('patient', 'admin')
+
+
+def _refuse_non_booking_role(request):
+    """403 a hospital (or any non-patient) account before money can move.
+
+    Every app build before 1.5.2 shows a hospital login the patient booking
+    screens, and a direct API call never needed them — the UI was the only
+    gate. Checked on the two doors a booking starts through: create-order (all
+    paid checkouts, including the ₹5 reschedule and the pass) and pass/redeem
+    (the ₹0 one). NOT on /verify/: with create-order closed no new hospital
+    order can exist, and refusing an already-captured one would strand the
+    money — legacy orders reconcile as before. `message` is what both clients
+    render; `code` is for a client that wants to branch on it.
+    """
+    if getattr(request.user, 'role', None) in BOOKING_ROLES:
+        return None
+    logger.warning('Booking refused for user %s with role %r.',
+                   request.user.id, getattr(request.user, 'role', None))
+    return Response(
+        {'success': False, 'code': 'role_cannot_book',
+         'message': 'This account cannot book appointments. Please log in '
+                    'with a patient account to book.'},
+        status=403)
+
 
 def _refund_unfulfillable_booking(*, payment_id, amount_inr, breakdown, reason, user_id):
     """Refund a captured payment for a booking we could not create.
@@ -285,6 +311,10 @@ class CreateOrderView(APIView):
         }
 
     def post(self, request):
+        refused = _refuse_non_booking_role(request)
+        if refused:
+            return refused
+
         # ── New-booking checkout: the FULL patient bill is computed server-side
         #    from the doctor's consultation fee. The client sends only doctorId
         #    and is never trusted for the amount. ───────────────────────────────
@@ -1192,6 +1222,10 @@ class RedeemPassView(VerifyPaymentView):
 
     def post(self, request):
         from doctors.models import Doctor
+
+        refused = _refuse_non_booking_role(request)
+        if refused:
+            return refused
 
         if not settings.PASS_ENABLED:
             return Response({'success': False,
