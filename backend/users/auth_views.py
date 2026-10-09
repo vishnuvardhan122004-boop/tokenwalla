@@ -495,11 +495,20 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
-    """Blacklist the refresh token so it cannot be reused."""
-    permission_classes = [IsAuthenticated]
+    """Blacklist the refresh token so it cannot be reused.
+
+    Holding the refresh token IS the credential being revoked, so no other is
+    asked for. This was IsAuthenticated, and the app sends logout with no
+    Authorization header (it's in PUBLIC_ROUTES), so every app logout 401'd
+    and the token stayed live for its full 14 days. No authentication classes
+    either: a stale access header must not 401 a revocation before it runs.
+    """
+    authentication_classes = []
+    permission_classes     = [AllowAny]
 
     def post(self, request):
-        refresh_token = request.data.get('refresh', '').strip()
+        # str(): a non-string `refresh` must 400, not 500 — this is anonymous now.
+        refresh_token = str(request.data.get('refresh') or '').strip()
         if not refresh_token:
             return Response({'message': 'Refresh token required.'}, status=400)
         try:
