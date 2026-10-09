@@ -4,15 +4,39 @@ A running record of changes so we can cross-check what's done and what's pending
 Newest entry on top. Update the **Status** columns as things land.
 
 - **Branch:** website `main` tip **`8902b0e`** (web #129, the hospital
-  Dashboard | Scanner nav) — **live since 2026-10-05**. App `main` tip
+  Dashboard | Scanner nav), **live since 2026-10-05**. App `main` tip
   **`14d888a`** (#48) — **built as vc50 and on the Play Store as 1.5.2**
   (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
   `develop`, which deploys to staging.
-- **Latest commit at last update:** website **`8902b0e`** (+ this wrap, on
-  `docs/vc49-built` = PR #128, which now carries two sessions' wraps), app
-  **`14d888a`**. Still open: web **#111** (`NUM_PROXIES`, docs/tests only),
-  **#105**, **#102**, **#128**. No app PRs open.
-- **Last updated:** 2026-10-09 (wrap of the 2026-10-05 **fifth session**) —
+- **Latest commit at last update:** website `main` still **`8902b0e`**. Open
+  and green, **not merged**: web **#130** (`fix/hospital-cannot-book`,
+  `d5c489a`), web **#131** (`fix/logout-revokes`), app **#49**
+  (`fix/single-flight-refresh`). This wrap is on `docs/vc49-built` = PR
+  **#128**, which now carries three sessions' wraps. Also still open: web #111,
+  #105, #102.
+- **Last updated:** 2026-10-09 (**sixth session**). Three security fixes, one
+  PR each, all open and CI-green. **Nothing merged, so nothing live.**
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#130** (item 29) | `create-order` + `pass/redeem` **403 a non-patient/non-admin** (`code: role_cannot_book`) before any DB lookup or gateway call; `/verify/` deliberately left open so a captured legacy order still reconciles | `payments/tests_role_gate.py`, 5 tests; the 3 gate tests are red on `main`; 625 backend, 154 web, money suites 145 OK, 0 `graph.facebook.com` |
+  | web **#131** (item 31) | `LogoutView` → `AllowAny` + no auth classes: **app logout now actually blacklists**; a stale header can't 401 it; a non-string `refresh` is 400, not 500 | `users/tests_logout.py`, 4 tests, all red on `main` (the old view 401s with no header, which **confirms item 31**); 624 backend |
+  | app **#49** (item 32) | **one refresh per refresh token**; concurrent 401s no longer log out; logout's DELETE joins an in-flight refresh (no leaked DeviceToken row); a retry keeps its own header instead of re-reading storage | 4 new tests in `logout.cleanup.test.ts`, 3 red on `main`; 354 jest, `tsc` 0, `expo export` OK, lint unchanged |
+  | claim 2 **decided** | Vishnu: **404 the pending-facility detail, client-first** | now ROADMAP item 33 |
+
+  **The test caught a gap in my design.** The app's request interceptor
+  re-reads `access` from storage on every send, *including the 401 retry*. So
+  "a joiner retries with the token its refresh returned" was false until the
+  interceptor was told to skip `_retry` requests. Without that fix, the
+  logout-DELETE case would still have leaked. It only showed up because the
+  test asserted *which* token each retry carried, not just that it returned 200.
+
+  **The guard blocks `/ship`'s own secrets grep.** Step 4 greps for the
+  literal live-key prefix and `guard-production.py` matches command text, so
+  that command can never run. I ran it on the broader `rzp_` pattern and read
+  every hit. Logged as a small Next item; the guard was not touched.
+
+- **Previously:** 2026-10-09 (wrap of the 2026-10-05 **fifth session**) —
   **vc50 shipped; a hospital's nav is now Dashboard | Scanner on web and app;
   the logout loop (item 30) is fixed.** Next: item 29's **server gate**.
 
