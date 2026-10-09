@@ -33,6 +33,22 @@ def _is_owner_or_admin(user, hospital):
     is_owner = getattr(user, 'role', None) == 'hospital' and str(getattr(user, 'last_name', '')) == str(hospital.id)
     is_admin = getattr(user, 'role', None) == 'admin' or user.is_staff
     return is_owner or is_admin
+
+
+def _hidden_from(user, hospital):
+    """True when this caller must get a 404 for one facility's public routes.
+
+    The LIST shows active, non-[TEST] facilities only; a per-facility route
+    must not show more to anyone who guesses a sequential id. Owner and admin
+    are exempt: a pending partner still loads its own profile (Hprofile.js,
+    the app's hospital profile). ROADMAP 33 (was item 28, claim 2).
+    """
+    if _is_owner_or_admin(user, hospital):
+        return False
+    if hospital.status != 'active':
+        return True
+    return (not show_test_hospitals_to(user)
+            and not exclude_test_hospitals(Hospital.objects.filter(pk=hospital.pk)).exists())
 from tokenwalla.permissions import IsAdmin
 
 logger = logging.getLogger('tokenwalla')
@@ -383,47 +399,15 @@ class HospitalDetailView(APIView):
         except Hospital.DoesNotExist:
             return Response({'message': 'Not found.'}, status=404)
 
-        # The LIST endpoint hides pending/rejected registrations and internal
-        # [TEST] fixtures; this one returned them to anyone who guessed the id.
-        # That is the same leak the [TEST] filter was added for after it bit in
-        # production on 2026-08-11 — a demo provider is the one row set to
-        # collect the FULL fee, so a patient reaching it can be charged for an
-        # appointment that does not exist.
-        #
-        # Owner and admin are exempt: a hospital awaiting approval still loads
-        # its own profile page (Hprofile.js fetches this endpoint), and filtering
-        # it out would lock a pending partner out of their own settings.
-        # [TEST] fixtures only. This deliberately does NOT also 404 a
-        # pending/rejected facility, though the LIST hides both.
-        #
-        # So an anonymous caller can read a pending or rejected facility's row
-        # — name, address, mobile, landline, status — on a guessable id. That
-        # is a real leak, of a business's contact details rather than patient
-        # data, and it is an OPEN DECISION, not a settled design: ROADMAP 28,
-        # claim 2. Take it up there.
-        #
-        # Why it is still open: 404ing this breaks the centre screens hard —
-        # they fetch it inside a Promise.all and render a failure state
-        # (ScanCenterDetails.js, and the app's scan-center/[id].tsx, which
-        # cannot be fixed on this repo's release schedule). The doctor screens
-        # swallow it and merely lose the contact block. That is what got this
-        # half reverted once already, and it is still true.
-        #
-        # What is NO LONGER true is the rest of the argument that used to sit
-        # here: that the lists leak the providers anyway, so closing the detail
-        # route achieves nothing. Both lists were fixed on 2026-09-06 —
-        # `doctors/views.py:206` filters hospital__status='active',
-        # `scans/views.py:86` filters center__status='active' (ROADMAP 21). Do
-        # not reuse that half as a reason; it died.
-        #
-        # The [TEST] half carries a production incident behind it (2026-08-11, a
-        # demo provider in FULL mode chargeable by real patients), and is inert
-        # for every real active facility, so it stays.
-        if not _is_owner_or_admin(request.user, hospital):
-            if not show_test_hospitals_to(request.user) and \
-                    not exclude_test_hospitals(
-                        Hospital.objects.filter(pk=hospital.pk)).exists():
-                return Response({'message': 'Not found.'}, status=404)
+        # Pending, rejected and [TEST] facilities 404 for everyone but their
+        # owner and admins (_hidden_from). Pending/rejected leaked a business's
+        # name, address, mobile and landline on a guessable id; [TEST] is the
+        # 2026-08-11 incident, a demo provider in FULL mode chargeable by real
+        # patients. Both clients render a 404 here as "not available"
+        # (ScanCenterDetails.js; the app's scan-center/[id].tsx since app #51);
+        # the doctor screens swallow it and only lose the contact block.
+        if _hidden_from(request.user, hospital):
+            return Response({'message': 'Not found.'}, status=404)
 
         return Response(HospitalSerializer(hospital).data)
 
@@ -551,6 +535,14 @@ class HospitalPhotoView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, pk):
+        # Same visibility as the detail route: a pending, rejected or [TEST]
+        # facility's gallery is not public either.
+        try:
+            hospital = Hospital.objects.get(pk=pk)
+        except Hospital.DoesNotExist:
+            return Response({'message': 'Not found.'}, status=404)
+        if _hidden_from(request.user, hospital):
+            return Response({'message': 'Not found.'}, status=404)
         photos = HospitalPhoto.objects.filter(hospital_id=pk)
         return Response([
             {'id': p.id, 'url': (p.image.url if p.image else '')}

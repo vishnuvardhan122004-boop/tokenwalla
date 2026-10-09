@@ -169,3 +169,62 @@ class PublicScanFacilityStatusTests(FacilityStatusWorldMixin, TestCase):
 
     def test_an_admin_still_sees_them(self):
         self.assertIn('MRI Spine', self.names(self.client_for('admin').get(self.URL)))
+
+
+class FacilityDetailStatusTests(FacilityStatusWorldMixin, TestCase):
+    """ROADMAP 33 (was item 28, claim 2): the per-facility routes.
+
+    The list hid pending/rejected facilities while `/api/hospitals/<pk>/`
+    handed any anonymous caller their name, address, mobile and landline on a
+    guessable sequential id — and the gallery route had no check at all.
+    """
+
+    def setUp(self):
+        self.make_world()
+
+    def detail(self, h):
+        return f'/api/hospitals/{h.id}/'
+
+    def photos(self, h):
+        return f'/api/hospitals/{h.id}/photos/'
+
+    def test_a_pending_or_rejected_facility_404s_for_the_public(self):
+        clients = {'anonymous': self.client_for(None), 'patient': self.client_for('patient')}
+        for who, client in clients.items():
+            for h in (self.pending, self.rejected, self.pending_centre):
+                with self.subTest(who=who, facility=h.name):
+                    for url in (self.detail(h), self.photos(h)):
+                        res = client.get(url)
+                        self.assertEqual(res.status_code, 404, url)
+                        self.assertNotIn(h.mobile, res.content.decode())
+
+    def test_an_active_facility_is_untouched(self):
+        anon = self.client_for(None)
+        res = anon.get(self.detail(self.active))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['name'], 'Sri Sarwodhaya orthopaedic hospital')
+        self.assertEqual(anon.get(self.photos(self.active)).status_code, 200)
+
+    def test_the_owner_still_loads_its_own_pending_profile(self):
+        # Hprofile.js and the app's hospital profile fetch this route while
+        # the account waits for approval; a 404 would lock them out of it.
+        owner = User.objects.create(
+            username='pending-owner', mobile='9000000890', role='hospital',
+            last_name=str(self.pending.id))
+        client = APIClient()
+        client.force_authenticate(owner)
+        self.assertEqual(client.get(self.detail(self.pending)).status_code, 200)
+        self.assertEqual(client.get(self.photos(self.pending)).status_code, 200)
+
+    def test_another_hospital_is_not_the_owner(self):
+        other = User.objects.create(
+            username='other-owner', mobile='9000000891', role='hospital',
+            last_name=str(self.active.id))
+        client = APIClient()
+        client.force_authenticate(other)
+        self.assertEqual(client.get(self.detail(self.pending)).status_code, 404)
+
+    def test_an_admin_still_sees_it(self):
+        admin = self.client_for('admin')
+        self.assertEqual(admin.get(self.detail(self.rejected)).status_code, 200)
+        self.assertEqual(admin.get(self.photos(self.rejected)).status_code, 200)
