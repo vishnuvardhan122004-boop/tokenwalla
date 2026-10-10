@@ -475,7 +475,7 @@ python manage.py send_test_whatsapp <mobile> --template scan_report_ready
 
 Sample params are built into the command.
 
-## 12. `centre_payout`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
+## 12. `centre_payout`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sent to a **scanning or blood centre** (`center.mobile`) when admin staff mark
 its balance paid — the centre-shaped twin of §5. Sender:
@@ -520,7 +520,7 @@ Open the TokenWalla dashboard to see the bookings it covers.
 
 ---
 
-## 13. `centre_new_booking`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
+## 13. `centre_new_booking`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sent to the **centre's own number** when a scan or blood-test booking is paid
 and confirmed. The scan-shaped twin of §2, and it takes the **same seven params
@@ -571,7 +571,7 @@ Open the TokenWalla dashboard to see the day's list.
 
 ---
 
-## 14. `appointment_prep`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
+## 14. `appointment_prep`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sends the centre's **own preparation instructions** to the patient at booking
 time. Sender: `notifications.whatsapp.send_appointment_prep(booking)`.
@@ -660,19 +660,26 @@ needs a separate opt-in we do not collect.
 | **Footer** | `TokenWalla` |
 | **Buttons** | None |
 
-**Body** (paste exactly):
+**Body — as APPROVED and live** (read off WhatsApp Manager 2026-10-10; last
+edited there 7 Sep 2026):
 
 ```
-Hi {{1}}, you still have {{2}} on your TokenWalla Appointment Pass.
-
-It expires on {{3}} — the service fee is already paid, so book before then to use it.
+Hi {{1}}, your TokenWalla Appointment Pass expires in {{2}} days. You still have {{3}} visit(s) remaining.
 ```
 
-| Placeholder | Meaning | Sample value for review |
-|-------------|---------|-------------------------|
+| Placeholder | Meaning | Example sent |
+|-------------|---------|--------------|
 | `{{1}}` | Patient name | Rahul |
-| `{{2}}` | What is left, pre-rendered | 1 free visit |
-| `{{3}}` | Expiry date, local time | 09 Sep 2026 |
+| `{{2}}` | Whole days until it lapses, rounded up, at least 1 | 3 |
+| `{{3}}` | Visits left on the pass | 1 |
+
+> **⚠️ Corrected 2026-10-10.** This section used to give a different body
+> (*"you still have {{2}} on your… Pass. It expires on {{3}}…"*), and
+> `send_pass_expiring` was written against it, sending `"1 free visit"` and a
+> date. The approved body takes a day count and a visit count, so every nudge
+> would have read *"expires in 1 free visit days. You still have 12 Oct 2026
+> visit(s) remaining."* **Check this file against WhatsApp Manager, not the
+> other way round.** Meta renders what it approved.
 
 > **{{2}} is pre-rendered, not a number.** A Meta template is fixed text and
 > cannot pluralise, so the sender passes `1 free visit` / `2 free visits` whole
@@ -788,7 +795,7 @@ provider's operational alert, exactly like §2.
 
 ---
 
-## 18. `centre_cancellation`  ⬜ NOT submitted (written 2026-10-09)
+## 18. `centre_cancellation`  ⏳ submitted 2026-10-10 — In review (row confirmed in Manage Templates, body exact)
 
 The centre-worded half of §10, the same way §13 is the centre-worded half of
 §2. `send_hospital_cancellation` picks it on `booking.is_scan` and sends the
