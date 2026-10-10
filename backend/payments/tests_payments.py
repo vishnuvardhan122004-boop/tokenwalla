@@ -744,6 +744,62 @@ class ForceDeleteFinancialGuardTests(TestCase):
 
         self.assertTrue(admin_obj.has_delete_permission(req, clean))
 
+    # ── The hospital's OWN trash button (Hdashboard.js, the app dashboard) ──
+    # DoctorViewSet.destroy deleted the doctor's bookings to get past PROTECT
+    # and was never wired to financial_rows_for, so it was a fifth path.
+
+    def _hospital_staff(self):
+        from django.contrib.auth import get_user_model
+        staff = get_user_model().objects.create(
+            username='hstaff', mobile='9800000077', role='hospital',
+            last_name=str(self.hospital.id))
+        client = APIClient()
+        client.force_authenticate(staff)
+        return client
+
+    def test_the_hospital_cannot_delete_a_doctor_with_payment_history(self):
+        self._paid_booking()
+        res = self._hospital_staff().delete(f'/api/doctors/{self.doctor.id}/')
+        self.assertEqual(res.status_code, 409, res.content)
+        self.assertIn('payments', res.json()['blocking'])
+        self.assertIn('Unavailable', res.json()['message'])
+        self.assertEqual(Payment.objects.count(), 1)
+        self.assertEqual(Booking.objects.count(), 1)
+        self.assertTrue(Doctor.objects.filter(pk=self.doctor.id).exists())
+
+    def test_a_shared_patient_document_also_blocks_the_delete(self):
+        # No money, but the patient's prescription lives on the booking
+        # (ScanReport.booking CASCADE) — deleting would take it with it.
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from scans.models import ScanReport
+        b = Booking.objects.create(
+            user=self.patient, doctor=self.doctor, hospital=self.hospital,
+            date=timezone.localdate(), slot='09:00 AM', token='TW-FD2',
+            status=Booking.COMPLETED)
+        ScanReport.objects.create(booking=b, file=SimpleUploadedFile('rx.pdf', b'%PDF-1.4'))
+        res = self._hospital_staff().delete(f'/api/doctors/{self.doctor.id}/')
+        self.assertEqual(res.status_code, 409, res.content)
+        self.assertEqual(res.json()['blocking'], {'shared documents': 1})
+        self.assertEqual(ScanReport.objects.count(), 1)
+
+    def test_a_held_or_pending_booking_blocks_the_delete(self):
+        staff = self._hospital_staff()
+        for st in (Booking.ON_HOLD, Booking.PENDING):
+            with self.subTest(status=st):
+                Booking.objects.all().delete()
+                Booking.objects.create(
+                    user=self.patient, doctor=self.doctor, hospital=self.hospital,
+                    date=timezone.localdate(), slot='09:00 AM', token=f'TW-{st}',
+                    status=st)
+                res = staff.delete(f'/api/doctors/{self.doctor.id}/')
+                self.assertEqual(res.status_code, 409, res.content)
+                self.assertTrue(Doctor.objects.filter(pk=self.doctor.id).exists())
+
+    def test_a_doctor_with_no_history_is_still_deleted(self):
+        res = self._hospital_staff().delete(f'/api/doctors/{self.doctor.id}/')
+        self.assertEqual(res.status_code, 204, res.content)
+        self.assertFalse(Doctor.objects.filter(pk=self.doctor.id).exists())
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Refund idempotency — the DATABASE half
