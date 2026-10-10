@@ -100,6 +100,8 @@ describe.each(Object.keys(DICTS))('%s', (lang) => {
     serve({ centre: { ...CENTRE, kind: 'BLOOD_CENTER' }, scans: [] });
     show();
     expect(await screen.findByText(d.blood.menuTitle)).toBeInTheDocument();
+    // SEO appends " | TokenWalla" itself; the page used to add a second one.
+    expect(document.title.match(/TokenWalla/g)).toHaveLength(1);
     expect(screen.getByText(d.blood.notListed, { exact: false })).toBeInTheDocument();
     // <a>{{number}}</a> inside the sentence must still be a working tel: link.
     const links = screen.getAllByRole('link', { name: '9000000001' });
