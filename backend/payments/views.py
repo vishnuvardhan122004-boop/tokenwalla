@@ -1606,10 +1606,13 @@ class MarkPayoutPaidView(APIView):
             batch_kw = {'doctor': doctor}
             idem_key = f'doctor_{doctor.id}'
         else:
+            # No `sells_scans` gate: money ledgered while a centre sold scans is
+            # still owed after it pauses them, and PendingPayoutsView lists it
+            # regardless — the gate made it un-markable, so a wired payment
+            # could never be recorded (and invited paying twice). A hospital
+            # with no centre ledger rows gets "no pending payout" below.
             try:
                 center = Hospital.objects.get(pk=center_id)
-                if not center.sells_scans:
-                    raise Hospital.DoesNotExist
             except (Hospital.DoesNotExist, ValueError, TypeError):
                 return Response({'message': 'Centre not found.'}, status=404)
             target   = center

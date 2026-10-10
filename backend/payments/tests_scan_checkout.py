@@ -323,6 +323,28 @@ class CentrePayoutTests(ScanWorldMixin, TestCase):
         self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PAID)
         self.assertEqual(self._rows(), [])
 
+    def test_a_centre_that_paused_scans_can_still_be_marked_paid(self):
+        # Audit SCAN-1: the ledger rows were written while it sold scans, the
+        # payouts page still lists them, and the money is still owed — the
+        # sells_scans gate 404'd the only way to record that it was wired.
+        for field in ('svc_scans', 'svc_blood'):
+            if hasattr(self.centre, field):
+                setattr(self.centre, field, Hospital.CAP_OFF)
+        self.centre.save()
+        self.assertFalse(self.centre.sells_scans)
+        self.assertTrue(any(r['center_id'] == self.centre.id for r in self._rows()))
+        res = self.admin.post(self.PAID_URL, {'center_id': self.centre.id}, format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PAID)
+
+    def test_a_hospital_with_no_centre_ledger_has_nothing_to_mark(self):
+        plain = Hospital.objects.create(name='Plain', city='Hyd', mobile='9000000799', password='x')
+        res = self.admin.post(self.PAID_URL, {'center_id': plain.id}, format='json')
+        self.assertNotEqual(res.status_code, 200, res.content)
+        from payments.models import PayoutBatch
+        self.assertFalse(PayoutBatch.objects.filter(center=plain).exists())
+
     def test_exactly_one_payee_id_is_required(self):
         """Accepting both would have to pick a winner, and the wrong pick pays
         one account while closing out the other's ledger rows."""
