@@ -77,7 +77,15 @@ export default function ScanCenterDetails() {
         setCentre(cRes.data);
         setScans(Array.isArray(sRes.data) ? sRes.data : (sRes.data.results || []));
       })
-      .catch(() => { if (!cancelled) setError('We could not load this centre.'); })
+      // A 404 is the server saying this centre is not public (pending,
+      // rejected or [TEST], ROADMAP 33), not a network failure, so say so
+      // instead of inviting a retry that cannot help.
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err?.response?.status === 404
+          ? 'This centre is not available on TokenWalla right now.'
+          : 'We could not load this centre.');
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [id]);

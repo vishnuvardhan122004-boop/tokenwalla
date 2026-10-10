@@ -650,8 +650,12 @@ def send_hospital_cancellation(booking):
     so it should be told when one goes away.
 
     Template body (see notifications/WHATSAPP_TEMPLATES.md) params:
-      {{1}} hospital name  {{2}} patient name  {{3}} doctor
+      {{1}} hospital name  {{2}} patient name  {{3}} doctor (or test)
       {{4}} date           {{5}} slot          {{6}} token
+
+    A scan or lab booking gets the centre-worded body (§18): the doctor one
+    reads "Patient X with Complete Blood Count". Branched on the BOOKING, the
+    same as send_hospital_new_booking, for the same reason.
     """
     from .models import WhatsAppLog
 
@@ -659,9 +663,11 @@ def send_hospital_cancellation(booking):
     if not hospital.mobile:
         return
 
+    template = (settings.WHATSAPP_TEMPLATE_CENTRE_CANCELLED if booking.is_scan
+                else settings.WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED)
     result = send_template(
         to_mobile=hospital.mobile,
-        template_name=settings.WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED,
+        template_name=template,
         params=[
             hospital.name,
             booking.patient_display_name,
@@ -673,7 +679,7 @@ def send_hospital_cancellation(booking):
     )
     WhatsAppLog.objects.create(
         booking=booking,
-        event_type='hospital_cancellation',
+        event_type='centre_cancellation' if booking.is_scan else 'hospital_cancellation',
         status='sent' if result['success'] else 'failed',
         wa_message_id=result.get('message_id') or '',
         error=result.get('error') or '',
@@ -692,6 +698,12 @@ def send_scan_report_ready(booking):
     "Booking reference", never "token" — the word token beside a code-like value
     trips Meta's Authentication/OTP classifier and gets the template rejected
     (see WHATSAPP_TEMPLATES.md §2).
+
+    Goes to the ACCOUNT HOLDER, like every other patient message — never the
+    beneficiary's `booked_for_mobile`. The body says "open TokenWalla to view
+    it", and only the account that booked can open the report; and that
+    number is whatever the booker typed at checkout, unverified, so sending
+    there let any patient point a report notice at any phone.
     """
     from .models import WhatsAppLog
 
@@ -700,10 +712,10 @@ def send_scan_report_ready(booking):
         return
 
     result = send_template(
-        to_mobile=booking.patient_display_mobile or user.mobile,
+        to_mobile=user.mobile,
         template_name=settings.WHATSAPP_TEMPLATE_SCAN_REPORT,
         params=[
-            booking.patient_display_name,
+            user.first_name or user.username,
             booking.provider_name,
             booking.hospital.name,
             booking.token,
@@ -731,9 +743,9 @@ def send_pass_expiring(appointment_pass):
     {{2}} is pre-rendered because a Meta template is fixed text and cannot
     pluralise — the same trick as the cancellation refund line.
 
-    The template is NOT approved yet (WHATSAPP_TEMPLATES.md section 15), so
-    until it is, `send_template` logs a warning, returns, and this writes a
-    `failed` row. Inert, not broken.
+    The template is APPROVED (2026-09-09, WHATSAPP_TEMPLATES.md section 15), so
+    a `failed` row here is a real delivery failure to investigate, not the
+    expected unapproved state — ROADMAP 14c is waiting on the first `sent` one.
     """
     from .models import WhatsAppLog
 

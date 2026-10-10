@@ -840,6 +840,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
 
         # Full / partial form update (multipart FormData)
         data = self._prepare_data(incoming)
+        was_available = instance.available
 
         serializer = self.get_serializer(instance, data=data, partial=True)
         if not serializer.is_valid():
@@ -850,27 +851,40 @@ class DoctorViewSet(viewsets.ModelViewSet):
             )
 
         self.perform_update(serializer)
+        # The Edit Doctor form has its own Available switch and always takes
+        # this path, so switching a doctor off there skipped the patient alert
+        # and the free reschedule the card toggle sends (audit HD-2).
+        if was_available and not serializer.instance.available:
+            _notify_doctor_unavailable(instance.id)
         return Response(serializer.data)
 
     def destroy(self, request, *args, **kwargs):
         """
-        Delete a doctor.
+        Delete a doctor — the hospital dashboard's trash button (web and app).
 
-        - Blocks (409) if the doctor still has ACTIVE bookings
-          (waiting / in_progress) — those must be completed or cancelled first.
-        - Otherwise removes the doctor's historical (completed / cancelled)
-          bookings in the same transaction. This is required because the
-          Booking -> Doctor FK uses on_delete=PROTECT, so any leftover booking
-          row would otherwise raise ProtectedError and make deletion fail.
+        - 409 while ANY booking is still live (pending, waiting, in progress or
+          on hold). The list was CONFIRMED / IN_PROGRESS only, so a held patient
+          holding a paid token had their booking and Payment deleted unrefunded.
+        - 409 if the doctor has any money history or any shared patient
+          document. Deleting the bookings to get past Booking.doctor PROTECT
+          cascades into Payment, Refund, ReschedulePayment, DoctorLedger,
+          PayoutBatch and ScanReport — the GST record, hand-entered payout UTRs
+          and patients' prescriptions, gone behind a 204. The same guard
+          (financial_rows_for) already covered force-delete and both admins;
+          this path was never wired to it.
+        - Otherwise (a doctor added by mistake, or with only unpaid walk-in
+          history) the historical bookings go with it, as before.
         """
         from bookings.models import Booking
         from django.db import transaction
         from django.db.models import ProtectedError
+        from payments.models import financial_rows_for
+        from scans.models import ScanReport
 
         instance = self.get_object()
         active = Booking.objects.filter(
             doctor=instance,
-            status__in=['CONFIRMED', 'IN_PROGRESS'],
+            status__in=Booking.REFUNDABLE_STATUSES,
         ).exists()
 
         if active:
@@ -883,6 +897,17 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_409_CONFLICT,
             )
+
+        blocking = financial_rows_for(doctor=instance)
+        documents = ScanReport.objects.filter(booking__doctor=instance).count()
+        if documents:
+            blocking['shared documents'] = documents
+        if blocking:
+            detail = ', '.join(f'{n} {label}' for label, n in blocking.items())
+            msg = (f'This doctor has history that must be kept ({detail}), so '
+                   'they cannot be deleted. Mark the doctor Unavailable instead.')
+            return Response({'error': msg, 'message': msg, 'blocking': blocking},
+                            status=status.HTTP_409_CONFLICT)
 
         try:
             with transaction.atomic():

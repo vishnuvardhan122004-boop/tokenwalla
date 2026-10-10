@@ -442,9 +442,9 @@ WHATSAPP_TEMPLATE_NO_SHOW        = config('WHATSAPP_TEMPLATE_NO_SHOW', default='
 WHATSAPP_TEMPLATE_QUEUE_ADVANCE  = config('WHATSAPP_TEMPLATE_QUEUE_ADVANCE', default='queue_advance')
 WHATSAPP_TEMPLATE_ON_HOLD        = config('WHATSAPP_TEMPLATE_ON_HOLD', default='booking_on_hold')
 WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED = config('WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED', default='hospital_cancellation')
-# Scan report ready (item 8 slice 10). Not yet submitted to Meta — until the
-# name is APPROVED, send_template logs a warning and returns, so the paired push
-# still fires and the patient is still told. Inert, never broken.
+# Scan report ready (item 8 slice 10). APPROVED 2026-08-29 (Active in WhatsApp
+# Manager, ROADMAP 9a) — a live sender, so a `failed` WhatsAppLog row for it is
+# a real failure, not the expected unapproved state.
 WHATSAPP_TEMPLATE_SCAN_REPORT    = config('WHATSAPP_TEMPLATE_SCAN_REPORT', default='scan_report_ready')
 
 # Centre-shaped templates. A scanning or blood centre sells a Scan, not a
@@ -452,15 +452,22 @@ WHATSAPP_TEMPLATE_SCAN_REPORT    = config('WHATSAPP_TEMPLATE_SCAN_REPORT', defau
 # notifications/WHATSAPP_TEMPLATES.md sections 12-14. Params are deliberately
 # identical to their doctor counterparts where one exists, so the sender picks
 # a NAME and nothing else changes.
+# Status as last recorded (ROADMAP item 9 is the source of truth, not this
+# comment): centre_payout, centre_new_booking and appointment_prep were
+# SUBMITTED 2026-09-09 and In review; centre_cancellation (§18) is NOT
+# submitted yet. Until a name is approved, Meta refuses it, send_template logs
+# a warning and returns failure, the sender writes a `failed` row and the
+# paired push still fires — inert, never an exception.
 WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING = config('WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING', default='centre_new_booking')
 WHATSAPP_TEMPLATE_CENTRE_PAYOUT  = config('WHATSAPP_TEMPLATE_CENTRE_PAYOUT', default='centre_payout')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')
+WHATSAPP_TEMPLATE_CENTRE_CANCELLED = config('WHATSAPP_TEMPLATE_CENTRE_CANCELLED', default='centre_cancellation')
 # The 3-days-before Appointment Pass nudge — WHATSAPP_TEMPLATES.md section 15.
-# NOT submitted to Meta yet, so this one is inert until it is approved:
-# send_template logs a warning and returns, and nothing else breaks.
+# APPROVED 2026-09-09, so it is live: a `failed` row is a real failure, and
+# ROADMAP 14c stays red until the first `sent` one.
 WHATSAPP_TEMPLATE_PASS_EXPIRING  = config('WHATSAPP_TEMPLATE_PASS_EXPIRING', default='pass_expiring')
-# Doctor Running Late broadcast — WHATSAPP_TEMPLATES.md section 16. NOT
-# submitted to Meta yet, so this one is inert until approved (same as above).
+# Doctor Running Late broadcast — WHATSAPP_TEMPLATES.md section 16. APPROVED
+# and delivering (confirmed on a real phone 2026-09-09).
 WHATSAPP_TEMPLATE_DOCTOR_DELAY   = config('WHATSAPP_TEMPLATE_DOCTOR_DELAY', default='doctor_running_late')
 # Doctor's own WhatsApp ping when a patient books them (Doctor.whatsapp_number).
 # Defaults to the APPROVED `hospital_new_booking` body on purpose — the seven

@@ -217,6 +217,12 @@ salaried doctor's money goes to their hospital) and *on which rail*
   apply — that generic handling is why the `FULL` paid-redemption path needed
   no changes here.
 - Gateway fee and GST are **never refunded** (the gateway doesn't return them).
+- **A late cancellation's unrefunded provider fee is the provider's**
+  (decided 2026-10-10, ROADMAP 35). A `FULL` booking cancelled inside the
+  refund tiers refunds `pct × fee`; the other `(1 − pct) × fee`, all of it
+  under the 2h cutoff, is ledgered to the provider by `run_daily_payouts` as
+  `CANCELLATION_RETAINED`, never kept by TokenWalla. Mark-paid settles a booking
+  on any `DoctorLedger.EARNINGS` row.
 - Idempotency and locking on the money paths are load-bearing. `Payment` has a
   partial unique index on non-blank `payment_id`; refunds, absence adjustments,
   ledger writes and mark-paid all re-check under `select_for_update()`. Preserve
@@ -224,8 +230,8 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (620 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (150) — baseline measured 2026-10-04.
+`cd backend && python manage.py test` (633 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (154) — backend measured 2026-10-10, web 2026-10-05.
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,

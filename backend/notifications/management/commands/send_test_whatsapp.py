@@ -33,6 +33,9 @@ SAMPLE_PARAMS = {
     # {{1}} hospital {{2}} patient {{3}} doctor {{4}} date {{5}} slot {{6}} token
     'hospital_cancellation': ['City Care Clinic', 'Rahul', 'Anita Rao',
                               '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
+    # §18 — same six params as hospital_cancellation, centre-worded body
+    'centre_cancellation':   ['Vijaya Diagnostics', 'Rahul', 'Complete Blood Count',
+                              '2026-09-02', '08:00 AM', 'TW-TEST-0001'],
     # {{1}} patient {{2}} doctor {{3}} hospital {{4}} date {{5}} token {{6}} refund line
     'booking_cancelled':    ['Rahul', 'Anita Rao', 'City Care Clinic', '2026-07-26',
                              'TW-TEST-0001',
