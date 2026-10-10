@@ -840,6 +840,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
 
         # Full / partial form update (multipart FormData)
         data = self._prepare_data(incoming)
+        was_available = instance.available
 
         serializer = self.get_serializer(instance, data=data, partial=True)
         if not serializer.is_valid():
@@ -850,6 +851,11 @@ class DoctorViewSet(viewsets.ModelViewSet):
             )
 
         self.perform_update(serializer)
+        # The Edit Doctor form has its own Available switch and always takes
+        # this path, so switching a doctor off there skipped the patient alert
+        # and the free reschedule the card toggle sends (audit HD-2).
+        if was_available and not serializer.instance.available:
+            _notify_doctor_unavailable(instance.id)
         return Response(serializer.data)
 
     def destroy(self, request, *args, **kwargs):
