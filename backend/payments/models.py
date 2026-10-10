@@ -273,10 +273,17 @@ class DoctorLedger(models.Model):
     """
     BOOKING_COMPLETED   = 'BOOKING_COMPLETED'
     ABSENCE_REFUND      = 'ABSENCE_REFUND'
+    # A FULL booking cancelled inside the refund tiers: the part of the
+    # provider's fee the patient's tier did not return (ROADMAP 35).
+    CANCELLATION_RETAINED = 'CANCELLATION_RETAINED'
     REASON_CHOICES = [
         (BOOKING_COMPLETED,   'Booking Completed'),
         (ABSENCE_REFUND,      'Absence Refund'),
+        (CANCELLATION_RETAINED, 'Cancellation (unrefunded share)'),
     ]
+    # Rows that CREDIT the provider for a booking (vs the ABSENCE_REFUND
+    # clawback). Mark-paid settles a booking only when one of these is batched.
+    EARNINGS = (BOOKING_COMPLETED, CANCELLATION_RETAINED)
 
     # EXACTLY ONE of doctor / center, enforced by the constraint below. A scan
     # booking has no doctor, so its earnings are owed to the centre that owns
