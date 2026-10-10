@@ -239,6 +239,7 @@ class NewWhatsAppSenderTests(TestCase):
 
         self.assertEqual(st.call_args.kwargs['to_mobile'], self.hospital.mobile)
         self.assertNotEqual(st.call_args.kwargs['to_mobile'], self.user.mobile)
+        self.assertEqual(st.call_args.kwargs['template_name'], 'hospital_cancellation')
         self.assertTrue(WhatsAppLog.objects.filter(
             booking=self.booking, event_type='hospital_cancellation').exists())
 

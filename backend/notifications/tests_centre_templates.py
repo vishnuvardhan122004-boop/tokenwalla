@@ -27,7 +27,7 @@ from scans.models import Scan
 from users.models import User
 from notifications.whatsapp import (
     one_line, send_appointment_prep, send_centre_payout_paid,
-    send_doctor_payout_paid, send_hospital_new_booking,
+    send_doctor_payout_paid, send_hospital_cancellation, send_hospital_new_booking,
 )
 
 SENT = {'success': True, 'message_id': 'wamid.TEST', 'error': None}
@@ -130,6 +130,21 @@ class CentreBookingTests(TestCase):
         self.assertEqual(kwargs['template_name'], 'centre_new_booking')
         self.assertEqual(len(kwargs['params']), 7)
         self.assertEqual(kwargs['params'][3], 'Complete Blood Count')
+
+    @mock.patch('notifications.whatsapp.send_template', return_value=SENT)
+    def test_a_cancelled_scan_tells_the_centre_with_the_centre_body(self, send):
+        # ROADMAP 28 claim 7: the doctor body read "Patient Rahul with Complete
+        # Blood Count" to a lab. Same six params; only the name differs (§18).
+        from notifications.models import WhatsAppLog
+        send_hospital_cancellation(self.booking)
+
+        _, kwargs = send.call_args
+        self.assertEqual(kwargs['template_name'], 'centre_cancellation')
+        self.assertEqual(kwargs['to_mobile'], '9000000021')
+        self.assertEqual(kwargs['params'], [
+            'Vijaya Diagnostics', 'Rahul', 'Complete Blood Count',
+            str(BOOKING_DATE), '08:00 AM', 'TW-TEST-0001'])
+        self.assertEqual(WhatsAppLog.objects.get().event_type, 'centre_cancellation')
 
     @mock.patch('notifications.whatsapp.send_template', return_value=SENT)
     def test_prep_is_flattened_and_carries_the_reference(self, send):

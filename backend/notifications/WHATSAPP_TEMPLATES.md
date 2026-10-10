@@ -773,12 +773,56 @@ header-footer-buttons, same seven variables in the same order:
 ```
 New appointment at {{1}}.
 
-{{2}} (mobile {{3}}) has booked with {{4}} on {{5}} at {{6}}. Booking reference {{7}}.
+{{2}} (mobile {{3}}) has booked with {{4}} on {{5}} at {{6}}. Booking reference {{7}}. Please be ready for this visit.
 ```
+
+*Corrected 2026-10-09 (ROADMAP 28, claim 6):* the version first written here
+ended on `{{7}}.`, which §10's rule says Meta refuses at submission ("Leading
+or trailing params not allowed"; the full stop doesn't count as text). The
+closing sentence is the fix. The variables still appear in ascending order,
+which the bare-`{{` auto-numbering in the checklist depends on.
 
 Logged as `event_type='doctor_new_booking'`. Not gated on the patient's
 `whatsapp_opt_in` — that flag governs messages to the patient; this is the
 provider's operational alert, exactly like §2.
+
+---
+
+## 18. `centre_cancellation`  ⬜ NOT submitted (written 2026-10-09)
+
+The centre-worded half of §10, the same way §13 is the centre-worded half of
+§2. `send_hospital_cancellation` picks it on `booking.is_scan` and sends the
+**same six params in the same order**, so only the name differs. §10's body
+read *"Patient Rahul with Complete Blood Count on …"* to a lab (ROADMAP 28,
+claim 7). Goes to the centre's own number, never gated on the patient's
+`whatsapp_opt_in`. Logged as `event_type='centre_cancellation'`.
+
+**Category: Utility.** Language: `en`. No header, footer or buttons.
+
+```
+A booking at {{1}} has been cancelled.
+
+Patient {{2}}, booked for {{3}} on {{4}} at {{5}}, has cancelled. Booking reference {{6}}. The slot is free again.
+```
+
+It opens and closes with text, uses "Booking reference" rather than "token"
+(§2), and its variables appear in ascending order.
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Centre name | Vijaya Diagnostics |
+| `{{2}}` | Patient name | Rahul |
+| `{{3}}` | Test / scan name | Complete Blood Count |
+| `{{4}}` | Appointment date | 2026-09-02 |
+| `{{5}}` | Slot | 08:00 AM |
+| `{{6}}` | Booking reference (token) | TW-TEST-0001 |
+
+Env var: `WHATSAPP_TEMPLATE_CENTRE_CANCELLED` (default `centre_cancellation`).
+**Until it's approved, a centre gets no cancellation WhatsApp.** Meta refuses
+the name, a `failed` row is written and the push still fires. That's the same
+state `centre_new_booking` (§13) is in, so a centre is never WhatsApped about
+a cancellation of a booking it was never WhatsApped about. Test send:
+`send_test_whatsapp <mobile> --template centre_cancellation`.
 
 ---
 
