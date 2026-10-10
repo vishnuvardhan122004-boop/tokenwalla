@@ -23,13 +23,15 @@ const DICTS = { hi: require('../i18n/hi.json'), te: require('../i18n/te.json'), 
 const CENTRE = {
   id: 7, name: 'Vijaya Diagnostics', city: 'Hindupur', kind: 'SCAN_CENTER', mobile: '9000000001',
   open_time: '08:00', close_time: '20:00', description: 'Est. 1998', services: ['MRI'],
+  gallery: [{ id: 1, url: 'https://example.com/front.jpg' }],
 };
 const SLOTTED = {
   id: 1, name: 'MRI Brain', modality: 'MRI', price: 4500, duration_minutes: 30, available: true,
   slots: ['09:00 AM'], days: ['Mon', 'Tue'], prep_instructions: 'Fast 4 hours',
   fee_breakdown: { collection_mode: 'SERVICE_ONLY' },
 };
-const WALKIN = { id: 2, name: 'X-Ray Chest', modality: 'XRAY', price: 300, duration_minutes: 10, slots: [], days: ['Wed'] };
+// Days are typed free-hand on the hospital dashboard, so case varies.
+const WALKIN = { id: 2, name: 'X-Ray Chest', modality: 'XRAY', price: 300, duration_minutes: 10, slots: [], days: ['wed'] };
 
 const serve = ({ centre = CENTRE, scans = [SLOTTED, WALKIN] } = {}) => {
   // CRA runs with resetMocks, so the factory's post stub is gone by now.
@@ -54,12 +56,16 @@ const visibleText = () => {
   body.querySelectorAll('style').forEach(el => el.remove());
   return body.textContent;
 };
+// What a screen reader announces, and what a tooltip shows.
+const attrText = () => [...document.querySelectorAll('[aria-label],[alt],[title]')]
+  .map(e => ['aria-label', 'alt', 'title'].map(a => e.getAttribute(a) || '').join(' ')).join(' ');
 // The page's own English, every string a patient could see on it.
 const ENGLISH = [
   'Back', 'Scanning Centre', 'About the', 'Scans & Prices', 'View on Map', 'Call ', 'Walk-in',
   ' min', 'Select', 'Details', 'Close', 'Before you come', 'Available days', 'Pick a date',
   'Pick a time', 'Login to Book', 'Pay the', 'service fee', 'walk-in', 'Centre hours',
-  'Pay at the centre', 'Open now', 'Closed', 'SERVICES', 'scans', 'Mon', 'Tue', 'Wed',
+  'Pay at the centre', 'Open now', 'Closed', 'SERVICES', 'PHOTOS', 'scans', 'Mon', 'Tue', 'Wed',
+  'wed', 'Open photo', 'Facility', 'Logo', 'too close',
 ];
 
 beforeEach(() => jest.clearAllMocks());
@@ -82,12 +88,12 @@ describe.each(Object.keys(DICTS))('%s', (lang) => {
     expect(slot).toHaveAttribute('title', i18n.t('centreDetails.slotsLeft', { count: 3 }));
     fireEvent.click(slot);
     expect(screen.getByText(d.loginToBook)).toBeInTheDocument();
-    const slottedText = visibleText();
+    const slottedText = visibleText() + attrText();
 
     // Then the walk-in one (opening it closes the first).
     fireEvent.click(screen.getByText('X-Ray Chest'));
     expect(await screen.findByText(d.scan.walkInNote)).toBeInTheDocument();
-    const walkInText = visibleText();
+    const walkInText = visibleText() + attrText();
 
     for (const english of ENGLISH) {
       expect(slottedText).not.toContain(english);

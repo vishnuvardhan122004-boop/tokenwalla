@@ -26,18 +26,23 @@ import ProviderAboutPanel from './ProviderAboutPanel';
 // collection mode.
 const SCAN_CHECKOUT_ENABLED = true;
 
-// scan.days are stored as English short names ("Mon"); show them in the page's
-// language. 2024-01-07 was a Sunday, so 7 + index lands on the right weekday.
+// scan.days are English short names ("Mon"), typed free-hand on the hospital
+// dashboard; show them in the page's language. 2024-01-07 was a Sunday, so
+// 7 + index lands on the right weekday. Anything unrecognised shows as typed.
 const DAY_INDEX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-const dayName = (d, locale) => (d in DAY_INDEX
-  ? new Date(2024, 0, 7 + DAY_INDEX[d]).toLocaleDateString(locale, { weekday: 'short' })
-  : d);
+const dayName = (d, locale) => {
+  const k = String(d).charAt(0).toUpperCase() + String(d).slice(1).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(DAY_INDEX, k)  // not Object.hasOwn: older phones
+    ? new Date(2024, 0, 7 + DAY_INDEX[k]).toLocaleDateString(locale, { weekday: 'short' })
+    : d;
+};
 
 export default function ScanCenterDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const locale = `${i18n.language || 'en'}-IN`;
+  // Base language only: "en-US-IN" would throw a RangeError and blank the page.
+  const locale = `${(i18n.resolvedLanguage || i18n.language || 'en').split('-')[0]}-IN`;
 
   const [centre,  setCentre]  = useState(null);
   const [scans,   setScans]   = useState([]);
