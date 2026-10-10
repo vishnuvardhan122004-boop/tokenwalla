@@ -5,6 +5,7 @@ Thin wrapper around Meta's WhatsApp Cloud API.
 Never raises - callers should treat send_template() as fire-and-forget
 and check the returned dict for success/failure, logging via WhatsAppLog.
 """
+import math
 import logging
 from datetime import timedelta
 
@@ -739,9 +740,13 @@ def send_pass_expiring(appointment_pass):
     (ROADMAP 14c). Both fire; each already declines on its own terms — push on
     having no registered device, this on `whatsapp_opt_in`.
 
-    Params: {{1}} patient  {{2}} what is left  {{3}} the date it lapses.
-    {{2}} is pre-rendered because a Meta template is fixed text and cannot
-    pluralise — the same trick as the cancellation refund line.
+    Params: {{1}} patient  {{2}} whole days until it lapses  {{3}} visits left.
+    That is the APPROVED body, read off WhatsApp Manager 2026-10-10: "Hi {{1}},
+    your TokenWalla Appointment Pass expires in {{2}} days. You still have {{3}}
+    visit(s) remaining." The body first drafted in WHATSAPP_TEMPLATES.md §15
+    took "2 free visits" and a date, which is what this sent — rendering
+    "expires in 2 free visits days. You still have 12 Oct 2026 visit(s)".
+    Meta renders what it approved, so the params follow the approved body.
 
     The template is APPROVED (2026-09-09, WHATSAPP_TEMPLATES.md section 15), so
     a `failed` row here is a real delivery failure to investigate, not the
@@ -753,16 +758,17 @@ def send_pass_expiring(appointment_pass):
     if not getattr(user, 'whatsapp_opt_in', True):
         return
 
-    left = appointment_pass.remaining
+    # Rounded UP, never 0: the cron fires on the first run inside the 3-day
+    # window (~2.99 days left), which should read "3 days", not "2".
+    seconds_left = (appointment_pass.expires_at - timezone.now()).total_seconds()
+    days_left = max(1, math.ceil(seconds_left / 86400))
     result = send_template(
         to_mobile=user.mobile,
         template_name=settings.WHATSAPP_TEMPLATE_PASS_EXPIRING,
         params=[
             user.first_name or user.username,
-            f'{left} free visit' if left == 1 else f'{left} free visits',
-            # localtime, not the raw UTC value: a pass expiring just after
-            # midnight IST would otherwise be announced as the day before.
-            f'{timezone.localtime(appointment_pass.expires_at):%d %b %Y}',
+            str(days_left),
+            str(appointment_pass.remaining),
         ],
     )
     # No booking to point at — a pass outlives the booking that bought it, the

@@ -660,19 +660,26 @@ needs a separate opt-in we do not collect.
 | **Footer** | `TokenWalla` |
 | **Buttons** | None |
 
-**Body** (paste exactly):
+**Body — as APPROVED and live** (read off WhatsApp Manager 2026-10-10; last
+edited there 7 Sep 2026):
 
 ```
-Hi {{1}}, you still have {{2}} on your TokenWalla Appointment Pass.
-
-It expires on {{3}} — the service fee is already paid, so book before then to use it.
+Hi {{1}}, your TokenWalla Appointment Pass expires in {{2}} days. You still have {{3}} visit(s) remaining.
 ```
 
-| Placeholder | Meaning | Sample value for review |
-|-------------|---------|-------------------------|
+| Placeholder | Meaning | Example sent |
+|-------------|---------|--------------|
 | `{{1}}` | Patient name | Rahul |
-| `{{2}}` | What is left, pre-rendered | 1 free visit |
-| `{{3}}` | Expiry date, local time | 09 Sep 2026 |
+| `{{2}}` | Whole days until it lapses, rounded up, at least 1 | 3 |
+| `{{3}}` | Visits left on the pass | 1 |
+
+> **⚠️ Corrected 2026-10-10.** This section used to give a different body
+> (*"you still have {{2}} on your… Pass. It expires on {{3}}…"*), and
+> `send_pass_expiring` was written against it, sending `"1 free visit"` and a
+> date. The approved body takes a day count and a visit count, so every nudge
+> would have read *"expires in 1 free visit days. You still have 12 Oct 2026
+> visit(s) remaining."* **Check this file against WhatsApp Manager, not the
+> other way round.** Meta renders what it approved.
 
 > **{{2}} is pre-rendered, not a number.** A Meta template is fixed text and
 > cannot pluralise, so the sender passes `1 free visit` / `2 free visits` whole
