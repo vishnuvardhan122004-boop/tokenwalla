@@ -9,7 +9,7 @@ Newest entry on top. Update the **Status** columns as things land.
   (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
   `develop`, which deploys to staging.
 - **Latest commit at last update:** website `main` **`4d34d8b`**. Open, all
-  web CI green, **not merged**: web **#131–#138**; app **#49–#52**. This wrap
+  web CI green, **not merged**: web **#131–#139**; app **#49–#52**. This wrap
   is on `docs/vc49-built` = PR **#128** (now four sessions' wraps). Also still
   open: web #111, #105, #102.
 - **Last updated:** 2026-10-10 (**seventh session**). Everything left in Now,
@@ -28,7 +28,8 @@ Newest entry on top. Update the **Status** columns as things land.
   | web **#137** (HD-2..6) | edit-form Unavailable alerts patients; Hold/Resume `action` (additive); held patients scan in / can no-show; the patient's own name on the queue; Completed by visit date | 635 backend (8 of 10 red), web 156 (2 red), build OK |
   | app **#52** (HD-1/3/4) | the patient's name on app queue cards; Hold guard + `action`; delete shows the server's reason | render test of the real dashboard, red on `main`; 352 jest |
   | web **#138** (item 34) | `/ship` grepped the EMPTY staged diff and was guard-blocked; now the branch diff, guard-safe | runs unblocked; catches a planted test string |
-  | ROADMAP **35–38** added | SCAN-2 money-policy decision; vc51; submit `centre_cancellation`; follow-ups | — |
+  | web **#139** (item 35, SCAN-2) | **Vishnu: the provider keeps it.** A late FULL cancellation's unrefunded fee is ledgered (`CANCELLATION_RETAINED`); mark-paid settles on any earning | 633 backend; 8 tests (4 red, 4 controls); money suites 192 OK; migration 0015 no-op |
+  | ROADMAP **35–38** added | 35 decided + fixed; vc51; Vishnu submits `centre_cancellation`; follow-ups | — |
 
   **Caught before shipping:** the app's `nameOf()` called itself after a
   bulk replace, a stack overflow on first render that jest and lint passed;

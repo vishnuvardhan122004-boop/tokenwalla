@@ -10,7 +10,7 @@ the things that can lose money or break a live booking come first.
 - **Last updated:** 2026-10-10 (**seventh session, continuing the sixth**).
   **Item 29's server gate is LIVE and verified** (`/health/` → `4d34d8b6` =
   web #130's merge commit, pass still `enabled: true`). Everything else from
-  "Now" is fixed and in PRs, none merged: **8 web PRs (#131–#138) and 4 app
+  "Now" is fixed and in PRs, none merged: **9 web PRs (#131–#139) and 4 app
   PRs (#49–#52)**, all web CI green. The merge order is in the Now banner.
 
   **The two never-audited dimensions finally ran** (`Hdashboard.js` and the
@@ -19,8 +19,8 @@ the things that can lose money or break a live booking come first.
   high:** the hospital's own *Delete doctor* button wiped every Payment, Refund,
   PayoutBatch, DoctorLedger row **and every prescription shared with a
   patient** for that doctor, behind a 204. That's the fifth unguarded path to
-  `financial_rows_for` (web #135). Nine are fixed. **SCAN-2 is a money-policy
-  decision for Vishnu** (item 35), not a code fix.
+  `financial_rows_for` (web #135). All ten are fixed. SCAN-2 was a money-policy
+  decision: Vishnu chose "the provider keeps it" (item 35, #139).
 
   **The lesson, again: a check is worth what it actually runs.** `/ship`'s
   secrets grep read the *staged* diff, empty by the time it runs, so it had
@@ -777,6 +777,9 @@ the things that can lose money or break a live booking come first.
 >    choices-only no-op.
 > 6. **web #133** (claims 15–16, website i18n).
 > 7. **web #138** (item 34, `/ship`'s secrets check).
+> 7b. **web #139** (item 35, money): the provider keeps a late cancellation's
+>    unrefunded fee. **Check `/Adashboard/payouts` the morning after**: the
+>    first nightly run also ledgers historical cancelled-FULL remainders.
 > 8. **web #134** (item 33, 404 pending facilities): **HOLD until app #51 is
 >    on phones.**
 >
@@ -794,9 +797,9 @@ the things that can lose money or break a live booking come first.
 > **App:** merge **#49, #50, #51, #52**, then cut **vc51** (item 36). #51 must
 > be on phones before #134 merges.
 >
-> **Decisions waiting on Vishnu:** item 35 (who keeps the unrefunded provider
-> fee on a late FULL cancellation) and item 37 (submit `centre_cancellation`
-> to Meta).
+> **Decided 2026-10-10:** item 35 → the provider keeps it (#139); item 37 →
+> Vishnu submits `centre_cancellation` himself (body in
+> `WHATSAPP_TEMPLATES.md` §18, which lands with #132).
 >
 > **Vishnu-only, when the 1.5.2 rollout is complete:** set
 > `APP_LATEST_VERSION=1.5.2` on Railway so 1.5.1 installs get the update
@@ -4373,7 +4376,17 @@ the same content without containing the literal (a character class around
 one letter of `live`). That's a deliberate edit to `.claude/commands/ship.md`, as its
 own commit. **Don't loosen the guard** — it's working as designed.
 
-### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🔴 DECISION for Vishnu — audit SCAN-2, 2026-10-10
+### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🟢 DECIDED + FIXED 2026-10-10 — **the provider keeps it**, web #139 (open)
+
+**Vishnu's call: the provider.** Web **#139**: `run_daily_payouts` step 3
+ledgers `CANCELLATION_RETAINED = doctor_fee − doctor_loss` for cancelled FULL
+bookings, and mark-paid settles on any `DoctorLedger.EARNINGS` row (it had
+left these PROCESSING forever, and the test caught it). Migration 0015 is a
+no-op. **After it deploys: check `/Adashboard/payouts` the next morning
+before paying anyone.** The first run ledgers historical cancelled-FULL
+remainders, possibly against August's `[TEST]` FULL provider.
+
+*The question as raised:*
 
 **Verified by hand, not fixed, because it's policy and not a bug I can
 decide.** On a `FULL` booking (doctor or scan) cancelled inside the refund
@@ -4402,7 +4415,7 @@ message). Run the full build checklist from item 26. **Check on the device:**
 the hospital dashboard the day after logging in stays logged in (#49), and a
 for-someone-else booking shows the patient's name (#52).
 
-### 37. Submit `centre_cancellation` to Meta 🟡 — needs Vishnu, or his explicit go-ahead
+### 37. Submit `centre_cancellation` to Meta 🟡 — **Vishnu will submit it himself** (said 2026-10-10)
 
 Web #132 picks `centre_cancellation` for a cancelled scan. Until Meta approves
 it, a centre gets no cancellation WhatsApp, the same state as
