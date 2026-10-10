@@ -763,23 +763,28 @@ the things that can lose money or break a live booking come first.
 > unmerged PRs.** All 8 web PRs are CI-green; the 4 app PRs passed jest, `tsc`,
 > lint and `expo export` locally (that repo has no CI).
 >
-> ✅ **LIVE 2026-10-10 ~06:20 UTC:** web **#139, #138, #135, #131**. `/health/`
-> → `42e22c00` = `main`. #131 verified live: anonymous `POST /api/auth/logout/
-> {"refresh":"x"}` now returns **400** (was 401). Pass still `enabled: true`;
-> 22 doctors / 18 hospitals unchanged; Redis ok. **Tomorrow morning: check
-> `/Adashboard/payouts` before paying anyone** (#139's first nightly run).
+> ✅ **ALL OF IT IS LIVE (2026-10-10, `main` `ef570ae`, verified):** web
+> #130–#139 merged; `/health/` → `ef570ae5`; Vercel and Railway (including the
+> `payouts.cron` service) deployed the same commit. Live checks: anonymous
+> logout → **400** (#131); **all 18 listed facilities serve detail + photos (36
+> of 36), and every one of the 10 unlisted ids 404s on both** (#134); the new
+> `centres.*` keys are in `main.2359bd67.js` (#133), "Booked by" and the hold
+> guard are in the dashboard chunk (#137), the centre-404 copy is in the
+> scan-centre chunk (#134); pass `enabled: true`; 22 doctors / 18 hospitals.
+> The test baseline is re-measured on `main`: **662 backend, 164 web**.
 >
-> **Still to merge, in this order:** **#136** (scans), **#137** (queue;
-> additive `/api/bookings/*`), **#132** (WhatsApp), **#133** (website i18n),
-> then **#134 only once vc51 is on phones**. `main` is merged into every one,
-> and none touches the CLAUDE.md test-count line any more, so they merge back
-> to back with no conflicts. **After the last one, bump that line once**,
-> from what `manage.py test` / `react-scripts test` print on `main`. It reads
-> 633 today against 641 real.
+> **⚠️ #134 went live before vc51.** Vishnu merged it with the others. Until
+> vc51 is on phones, a 1.5.2-or-older install that opens a *non-active*
+> centre's page shows "couldn't load + Go back" instead of its details. No
+> crash, and no list links there. **Cut vc51 (item 36) next.**
 >
-> **The test-count conflict cascade is defused** (2026-10-10): the open PRs
-> had `main` merged in and their own bump dropped (merge commits; no
-> force-push). Each merged tree re-ran green: 637/637/643/635/633/638.
+> **What's left, in order:**
+> 1. **Tomorrow morning: `/Adashboard/payouts`** before paying anyone, after
+>    #139's first nightly run (item 35).
+> 2. **vc51** (item 36): app `main` `345d5ac` carries #49–#52.
+> 3. **Submit `centre_cancellation` to Meta** (item 37, Vishnu).
+> 4. **Item 38's follow-ups**, then demand (item 7), which is still the real
+>    bottleneck.
 >
 > **After each web merge:** `/health/` shows the merge SHA, and `GET
 > /api/payment/pass/` still says `enabled: true`. For #131: an anonymous
@@ -3931,8 +3936,8 @@ literally said would have left the bug in place:
    can hold one without the other. Four tests, two of which go red with
    `IntegrityError` without the guard.
 
-*notifications / WhatsApp* — **all four verified and FIXED 2026-10-10 in web
-#132 (open).** 4 was worse than written: `booked_for_mobile` is unverified
+*notifications / WhatsApp* — **all four verified, FIXED and LIVE 2026-10-10
+(web #132).** 4 was worse than written: `booked_for_mobile` is unverified
 checkout input, so any patient could point a report notice at any phone. 7
 needs a new template (`centre_cancellation`, §18) submitted to Meta (item 37).
 4. (med) **The scan-report WhatsApp goes to the beneficiary's phone, but only
@@ -4030,7 +4035,7 @@ whose 26 chrome strings were all translated.
 `services/i18n.hardcoded.test.ts` now pins the literals per screen; 27 of its
 33 assertions go red against the pre-fix code.
 
-**15–16 verified and FIXED 2026-10-10: web #133 + app #50 (both open).** 15
+**15–16 verified and FIXED 2026-10-10: web #133 LIVE; app #50 merged, in vc51.** 15
 was far bigger than written: AllDoctor.js's WHOLE centre mode was English,
 not four lines. 16's `hero.doctorsPreview.yearsExp` part was wrong (`1y exp`
 reads fine).
@@ -4325,7 +4330,11 @@ logic from item 30 must keep working with (the tests in
 `services/logout.cleanup.test.ts` cover it). **Check the website's
 `src/services/api.js` for the same pattern.**
 
-### 33. 404 a pending/rejected facility's detail endpoint, client-first 🟢 — BUILT 2026-10-10: app #51 + web #134 (HOLD)
+### 33. 404 a pending/rejected facility's detail endpoint 🟡 — server LIVE 2026-10-10 (web #134); the app half (#51) waits on vc51
+
+**Live and verified:** every unlisted hospital id 404s on detail and photos;
+all 18 listed facilities still return 200. Merged before vc51, so old
+installs show "couldn't load" for a non-active centre until the build ships.
 
 **Built in full.** App **#51**: the scan-centre screen renders a 404 as "not
 available" (a test on the real screen). Web **#134**: one `_hidden_from`
@@ -4368,7 +4377,7 @@ the same content without containing the literal (a character class around
 one letter of `live`). That's a deliberate edit to `.claude/commands/ship.md`, as its
 own commit. **Don't loosen the guard** — it's working as designed.
 
-### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🟡 LIVE 2026-10-10 (web #139) — **the provider keeps it**; first nightly run not yet checked
+### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🟡 LIVE 2026-10-10 (web #139, cron redeployed) — **the provider keeps it**; check `/Adashboard/payouts` after the first nightly run
 
 **Vishnu's call: the provider.** Web **#139**: `run_daily_payouts` step 3
 ledgers `CANCELLATION_RETAINED = doctor_fee − doctor_loss` for cancelled FULL
