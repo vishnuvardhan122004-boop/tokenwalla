@@ -178,6 +178,98 @@ class PayoutPipelineTests(BaseDataMixin, TestCase):
         self.assertEqual(DoctorLedger.objects.count(), 1)
 
 
+class CancellationRetainedTests(BaseDataMixin, TestCase):
+    """ROADMAP 35 (audit SCAN-2), decided 2026-10-10: on a FULL booking the
+    patient cancels inside the refund tiers, the part of the provider's fee the
+    tier did NOT return is the provider's. It was ledgered to nobody — kept by
+    TokenWalla while the hospital's payment summary showed it as owed."""
+
+    def _cancel(self, pct):
+        from payments.refunds import compute_refund_split
+        split = compute_refund_split(self.payment, Decimal(pct))
+        Refund.objects.create(payment=self.payment, refund_percentage=Decimal(pct),
+                              doctor_loss=split['doctor_loss'],
+                              platform_loss=split['platform_loss'])
+        self.booking.status = Booking.CANCELLED
+        self.booking.save(update_fields=['status'])
+        return split
+
+    def _retained(self):
+        return DoctorLedger.objects.get(booking=self.booking,
+                                        reason=DoctorLedger.CANCELLATION_RETAINED)
+
+    def test_a_60_percent_cancel_ledgers_the_other_40_percent_of_the_fee(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR1')
+        split = self._cancel('0.60')
+        call_command('run_daily_payouts')
+        row = self._retained()
+        self.assertEqual(row.amount, Decimal('200.00') - split['doctor_loss'])
+        self.assertEqual(row.amount, Decimal('80.00'))
+        self.assertEqual(row.doctor, self.doctor)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PROCESSING)
+
+    def test_a_cancel_under_the_cutoff_ledgers_the_whole_fee(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR2')
+        self._cancel('0.00')
+        call_command('run_daily_payouts')
+        self.assertEqual(self._retained().amount, Decimal('200.00'))
+
+    def test_it_is_written_once(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR3')
+        self._cancel('0.50')
+        call_command('run_daily_payouts')
+        call_command('run_daily_payouts')
+        self.assertEqual(DoctorLedger.objects.count(), 1)
+
+    def test_it_reaches_the_payouts_page_and_marks_paid(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR4')
+        self._cancel('0.70')
+        call_command('run_daily_payouts')
+        admin = User.objects.create(username='adm-cr', mobile='9000000099', role='admin')
+        client = APIClient()
+        client.force_authenticate(admin)
+        rows = client.get('/api/payment/payouts/pending/').json()['payouts']
+        self.assertEqual(next(r for r in rows if r['doctor_id'] == self.doctor.id)['pending_amount'],
+                         '60.00')
+        with mock.patch('payments.views._notify_doctor_payout_async', lambda b: None):
+            r = client.post('/api/payment/payouts/mark-paid/', {'doctor_id': self.doctor.id})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PAID)
+
+    def test_service_only_cancellations_are_untouched(self):
+        # The provider fee was never collected online, so nothing is owed.
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR5')
+        Payment.objects.filter(pk=self.payment.pk).update(doctor_fee=Decimal('0.00'))
+        self.payment.refresh_from_db()
+        self._cancel('0.70')
+        call_command('run_daily_payouts')
+        self.assertFalse(DoctorLedger.objects.exists())
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PENDING)
+
+    def test_no_refund_record_means_no_guess(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR6')
+        self.booking.status = Booking.CANCELLED
+        self.booking.save(update_fields=['status'])
+        call_command('run_daily_payouts')
+        self.assertFalse(DoctorLedger.objects.exists())
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PENDING)
+
+    def test_an_unpaid_booking_is_not_ledgered(self):
+        self.make_world(status=Booking.CANCELLED, token='TW-CR7', paid=False)
+        call_command('run_daily_payouts')
+        self.assertFalse(DoctorLedger.objects.exists())
+
+    def test_completed_bookings_still_ledger_the_full_fee(self):
+        self.make_world(status=Booking.COMPLETED, token='TW-CR8')
+        call_command('run_daily_payouts')
+        self.assertEqual(DoctorLedger.objects.get().reason, DoctorLedger.BOOKING_COMPLETED)
+        self.assertEqual(DoctorLedger.objects.get().amount, Decimal('200.00'))
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Manual payouts — admin payouts page (PendingPayoutsView / MarkPayoutPaidView)
 # ─────────────────────────────────────────────────────────────────────────────
