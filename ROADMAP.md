@@ -7,7 +7,29 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-09 (**sixth session**). **Three security fixes,
+- **Last updated:** 2026-10-10 (**seventh session, continuing the sixth**).
+  **Item 29's server gate is LIVE and verified** (`/health/` → `4d34d8b6` =
+  web #130's merge commit, pass still `enabled: true`). Everything else from
+  "Now" is fixed and in PRs, none merged: **8 web PRs (#131–#138) and 4 app
+  PRs (#49–#52)**, all web CI green. The merge order is in the Now banner.
+
+  **The two never-audited dimensions finally ran** (`Hdashboard.js` and the
+  scans feature): 10 findings, 6 adversarially verified by a second agent, 4
+  verified by hand after that verifier hit the session limit. **One was
+  high:** the hospital's own *Delete doctor* button wiped every Payment, Refund,
+  PayoutBatch, DoctorLedger row **and every prescription shared with a
+  patient** for that doctor, behind a 204. That's the fifth unguarded path to
+  `financial_rows_for` (web #135). Nine are fixed. **SCAN-2 is a money-policy
+  decision for Vishnu** (item 35), not a code fix.
+
+  **The lesson, again: a check is worth what it actually runs.** `/ship`'s
+  secrets grep read the *staged* diff, empty by the time it runs, so it had
+  been printing "clean" over nothing (#138). And the app's `nameOf()` briefly
+  called itself after a bulk replace: a stack overflow on first render that
+  jest and lint passed and only `tsc` caught. That's why app #52's test
+  renders the real screen.
+
+- **Previously:** 2026-10-09 (**sixth session**). **Three security fixes,
   one PR each, all CI-green and NOT merged: nothing from today is live.** Web
   **#130** is item 29's server gate (a hospital can no longer place an order),
   web **#131** is item 31 (app logout now actually revokes), app **#49** is
@@ -736,29 +758,45 @@ the things that can lose money or break a live booking come first.
 > closed**; the website side of the hospital nav (#129) has been live since
 > 2026-10-05. vc49 was never uploaded and never will be.
 >
-> 🟡 **2026-10-09 (sixth session): items 29, 31, 32 are FIXED but in three
-> unmerged PRs, so nothing from today is live.** All three are CI-green and
-> passed `/ship`.
+> 🟡 **2026-10-10 (seventh session): item 29's server gate is LIVE
+> (#130, verified at `4d34d8b6`). Everything else in Now is FIXED but in 12
+> unmerged PRs.** All 8 web PRs are CI-green; the 4 app PRs passed jest, `tsc`,
+> lint and `expo export` locally (that repo has no CI).
 >
-> **Start by merging them, Vishnu, in this order:**
-> 1. **web #130** (item 29, the money risk): `create-order` + `pass/redeem`
->    refuse any role but patient/admin with a 403 `role_cannot_book`.
-> 2. **web #131** (item 31): app logout starts revoking on deploy. **It
->    conflicts with #130 on one line**, the CLAUDE.md test baseline (#130
->    says 625, #131 says 624). After #130 lands, the session rebases #131 and
->    sets it to **629** before it merges.
-> 3. **app #49** (item 32): not a deploy. It rides the next app build.
+> **Merge in this order, Vishnu.** Riskiest first. Each web merge is a deploy.
+> 1. **web #135** (audit HD-1, **high**): the hospital's *Delete doctor* no
+>    longer wipes payments, payouts and shared prescriptions.
+> 2. **web #131** (item 31): app logout really revokes. `main` is already
+>    merged in (629).
+> 3. **web #136** (scans SCAN-1/3/4): a paused centre can be marked paid;
+>    unparseable slots refused; no dead reschedule on scan bookings.
+> 4. **web #137** (queue HD-2..6): Unavailable from the edit form alerts
+>    patients; Hold/Resume can't reverse; held patients scan in; the
+>    patient's own name on the queue. **Additive `/api/bookings/*` change.**
+> 5. **web #132** (item 28 claims 4–7, WhatsApp). Its migration `0014` is a
+>    choices-only no-op.
+> 6. **web #133** (claims 15–16, website i18n).
+> 7. **web #138** (item 34, `/ship`'s secrets check).
+> 8. **web #134** (item 33, 404 pending facilities): **HOLD until app #51 is
+>    on phones.**
 >
-> **After each web merge, verify it is live:** `/health/` reports the merge
-> SHA, and `GET /api/payment/pass/` still says `enabled: true`. For #131, an
-> anonymous `POST /api/auth/logout/` with `{"refresh":"x"}` should return
-> **400** "Invalid or expired token". It returns 401 today, so that one curl
-> proves the deploy without any credentials.
+> **⚠️ Every one of #131–#137 edits the same CLAUDE.md test-count line.**
+> Each one after the first will conflict there and nowhere else. The fix is
+> mechanical: merge `main` into the branch (**not** a rebase plus force-push;
+> the guard blocks force-push, correctly), set the line to what `manage.py
+> test` / `react-scripts test` actually print, push. A session can do this on
+> request.
 >
-> **Then item 28's queue**, unchanged since 2026-10-04: start at **claim 4**.
-> Five claims left: claims 4–7 are WhatsApp, 15–16 are i18n (**claim 15 is
-> the website**). Claim 2 is decided and is now **item 33**. Then the two
-> dimensions that never ran: `src/hospital/Hdashboard.js` and the scans app.
+> **After each web merge:** `/health/` shows the merge SHA, and `GET
+> /api/payment/pass/` still says `enabled: true`. For #131: an anonymous
+> `POST /api/auth/logout/ {"refresh":"x"}` returns **400**, not 401.
+>
+> **App:** merge **#49, #50, #51, #52**, then cut **vc51** (item 36). #51 must
+> be on phones before #134 merges.
+>
+> **Decisions waiting on Vishnu:** item 35 (who keeps the unrefunded provider
+> fee on a late FULL cancellation) and item 37 (submit `centre_cancellation`
+> to Meta).
 >
 > **Vishnu-only, when the 1.5.2 rollout is complete:** set
 > `APP_LATEST_VERSION=1.5.2` on Railway so 1.5.1 installs get the update
@@ -3898,7 +3936,10 @@ literally said would have left the bug in place:
    can hold one without the other. Four tests, two of which go red with
    `IntegrityError` without the guard.
 
-*notifications / WhatsApp*
+*notifications / WhatsApp* — **all four verified and FIXED 2026-10-10 in web
+#132 (open).** 4 was worse than written: `booked_for_mobile` is unverified
+checkout input, so any patient could point a report notice at any phone. 7
+needs a new template (`centre_cancellation`, §18) submitted to Meta (item 37).
 4. (med) **The scan-report WhatsApp goes to the beneficiary's phone, but only
    the account holder can open the report.** `whatsapp.py:695-707`,
    `bookings/models.py:123-126`, `scans/views.py:242-260`, `push.py:502-511`.
@@ -3994,6 +4035,11 @@ whose 26 chrome strings were all translated.
 `services/i18n.hardcoded.test.ts` now pins the literals per screen; 27 of its
 33 assertions go red against the pre-fix code.
 
+**15–16 verified and FIXED 2026-10-10: web #133 + app #50 (both open).** 15
+was far bigger than written: AllDoctor.js's WHOLE centre mode was English,
+not four lines. 16's `hero.doctorsPreview.yearsExp` part was wrong (`1y exp`
+reads fine).
+
 15. (low) **WEBSITE, not the app** — `AllDoctor.js` is translated except its
     error and empty states — `:635`, `:636`, `:669`, `:736`.
 16. (low) **Counted strings read "1 slots today" / "1 yrs."** The website splits
@@ -4003,7 +4049,17 @@ whose 26 chrome strings were all translated.
     `results_count`, `scans_count`, `tests_count`, `centres_count`,
     `centres_near_you`, `doctors_available`) and its `t()` at `:2110-2119`.
 
-#### Two dimensions never ran at all
+#### Two dimensions never ran at all — ✅ AUDITED 2026-10-10
+
+**Ran 2026-10-10:** a finder plus an adversarial verifier per dimension, on a
+frozen `origin/main` worktree. `Hdashboard.js`: **6 findings, all CONFIRMED**
+(HD-1 high → web #135; HD-2..6 → web #137 + app #52). Scans: **4 findings;
+its verifier died at the session limit, so all 4 were verified by hand**:
+SCAN-1/3/4 → web #136, and SCAN-2 is a money-policy decision (item 35). Full
+finder output is in the workflow journal; the findings are summarised in the
+PR bodies.
+
+*As written before the run:*
 
 Their finders died before returning anything, so these are **unexamined**, not
 clean: `src/hospital/Hdashboard.js` (1713 LOC — the screen hospital staff run
@@ -4024,10 +4080,15 @@ resolving, ownership on cancel/reschedule/receipt, money aggregation reading
 `final_amount`) — that list is in WORKLOG, 2026-10-03.
 
 
-### 29. A hospital login could see — and reach — patient booking 🟢 — app side SHIPPED in vc50; server gate in **web #130, open, not merged**
+### ~~29. A hospital login could see — and reach — patient booking~~ ✅ 2026-10-10 — CLOSED: app gate in vc50, server gate LIVE (web #130)
 
-**What is left (2026-10-09, sixth session): merge web #130, then verify
-`/health/` shows its SHA.** That's all.
+**Closed.** Web #130 merged 2026-10-09 17:26 UTC; `/health/` reported
+`4d34d8b6` (its merge commit) on two reads, and `GET /api/payment/pass/`
+still returned `enabled: true`. Not exercised end to end against production
+(that needs a hospital login); `payments/tests_role_gate.py` pins it in CI.
+
+*Before merge, 2026-10-09:* **What was left: merge web #130, then verify
+`/health/` shows its SHA.**
 
 **What #130 does.** A single `_refuse_non_booking_role` is the first statement
 of `CreateOrderView.post` and `RedeemPassView.post`
@@ -4215,6 +4276,9 @@ first.** Then `expo export`, then the simulator.
 
 ### 31. App logout has never revoked a refresh token 🟢 — FIXED in **web #131, open, not merged**
 
+**2026-10-10:** `main` (#130) merged INTO the branch, with a normal merge
+commit; the guard blocked the rebase's force-push, correctly. 629 tests.
+
 **2026-10-09: confirmed and fixed.** It was confirmed against the real view in
 the test client: with no header, the old `LogoutView` 401s every call. #131
 makes it `AllowAny` with `authentication_classes = []`, so a stale access
@@ -4266,7 +4330,16 @@ logic from item 30 must keep working with (the tests in
 `services/logout.cleanup.test.ts` cover it). **Check the website's
 `src/services/api.js` for the same pattern.**
 
-### 33. 404 a pending/rejected facility's detail endpoint, client-first 🟡 — decided 2026-10-09 (was item 28 claim 2)
+### 33. 404 a pending/rejected facility's detail endpoint, client-first 🟢 — BUILT 2026-10-10: app #51 + web #134 (HOLD)
+
+**Built in full.** App **#51**: the scan-centre screen renders a 404 as "not
+available" (a test on the real screen). Web **#134**: one `_hidden_from`
+helper 404s a pending, rejected or `[TEST]` facility on BOTH
+`/api/hospitals/<pk>/` and **`/photos/`**, which had no check at all (not in
+the claim). The owner and admins are exempt, and the website client ships in
+the same PR. **Left: merge #51 → build → rollout → THEN merge #134.**
+
+*As decided 2026-10-09:*
 
 **Vishnu's call: 404 it, the strict way.** Today `/api/hospitals/<pk>/` gives
 any anonymous caller a pending or rejected business's name, address, mobile,
@@ -4283,7 +4356,14 @@ the server first breaks those screens on installed apps.
 Steps 1 and 2 are one session plus a build. Step 3 is small, but not before 2
 is on phones.
 
-### 34. `/ship`'s secrets grep can't run past the production guard 🟢 — small, found 2026-10-09
+### 34. `/ship`'s secrets grep can't run past the production guard 🟢 — FIXED in **web #138, open**
+
+**2026-10-10, and worse than it looked:** the step grepped `git diff
+--cached`, which is EMPTY once the work is committed, so it had been printing
+"clean" over nothing on every real run. #138 greps `origin/main...HEAD` with
+`rzp_l[i]ve_`. Verified: it runs unblocked and catches a planted test string.
+
+*As found 2026-10-09:*
 
 `/ship` step 4 greps the staged diff for the literal live-key prefix.
 `.claude/hooks/guard-production.py` matches **command text**, so that exact
@@ -4292,6 +4372,58 @@ reading every hit. **Fix:** change the skill's pattern to a regex that matches
 the same content without containing the literal (a character class around
 one letter of `live`). That's a deliberate edit to `.claude/commands/ship.md`, as its
 own commit. **Don't loosen the guard** — it's working as designed.
+
+### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🔴 DECISION for Vishnu — audit SCAN-2, 2026-10-10
+
+**Verified by hand, not fixed, because it's policy and not a bug I can
+decide.** On a `FULL` booking (doctor or scan) cancelled inside the refund
+tiers, `refunds.compute_refund_split` refunds `pct × (provider_fee +
+platform_fee)` and books the provider's share of that as `doctor_loss`. The
+remainder of the provider's fee, `doctor_fee − doctor_loss` (40% at a 60%
+tier, **100% under the 2h cutoff**), is then **never written to
+`DoctorLedger`**: `run_daily_payouts` only ledgers `COMPLETED` and `NO_SHOW`.
+So TokenWalla keeps money the split itself labels as the provider's. Daily
+ops counts it as owed to doctors, the hospital's `payment_summary` shows it
+as pending payout, and it never arrives. **Nobody is affected today:** no
+real provider is on `FULL` yet.
+
+**The choice:** (a) the provider keeps the remainder (what `payment_summary`
+and its test already assume): ledger `doctor_fee − doctor_loss` on a
+CANCELLED `FULL` booking, idempotently, under the existing lock, via
+`ledger_owner()`; or (b) TokenWalla keeps it: then fix `payment_summary` and
+daily ops to stop calling it owed, and say so in the provider terms. **Decide
+before the first `FULL` provider goes live.**
+
+### 36. Cut vc51 🟡 — four app PRs, none in a build
+
+App #49 (single-flight refresh), #50 (plurals), #51 (centre 404 state, which
+**gates web #134**) and #52 (dashboard: patient's name, Hold guard, delete
+message). Run the full build checklist from item 26. **Check on the device:**
+the hospital dashboard the day after logging in stays logged in (#49), and a
+for-someone-else booking shows the patient's name (#52).
+
+### 37. Submit `centre_cancellation` to Meta 🟡 — needs Vishnu, or his explicit go-ahead
+
+Web #132 picks `centre_cancellation` for a cancelled scan. Until Meta approves
+it, a centre gets no cancellation WhatsApp, the same state as
+`centre_new_booking`, and the push still fires. The paste-ready body and
+samples are in `WHATSAPP_TEMPLATES.md` §18. The bare-`{{` typing method from
+item 9 applies. While there, check whether item 9's three (`centre_payout`,
+`centre_new_booking`, `appointment_prep`) ever left "In review".
+
+### 38. Small follow-ups found 2026-10-10 🟢
+
+- **A hospital can't hide a departed doctor who has history.** #135 rightly
+  refuses the delete, and Unavailable is the only off switch, so the doctor
+  stays listed as Unavailable. A "hide from listing" field would be a new
+  nullable/boolean column plus a list filter.
+- **`src/componets/ScanCenterDetails.js` is entirely English.** It's the
+  website's scan-centre page, the same gap claim 15 found in AllDoctor.js,
+  and it isn't in any claim. It has to be translated whole, in four
+  languages.
+- **The CLAUDE.md test-count line conflicts on every parallel PR.** Seven did
+  today. Consider moving the number out of CLAUDE.md, or bumping it only in
+  the wrap PR.
 
 - ~~**`NUM_PROXIES` is 2 on Railway; it should be 1**~~ ❌ **WITHDRAWN
   2026-10-02 — the claim was wrong, and acting on it would have re-broken a

@@ -3,18 +3,39 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`8902b0e`** (web #129, the hospital
-  Dashboard | Scanner nav), **live since 2026-10-05**. App `main` tip
+- **Branch:** website `main` tip **`4d34d8b`** (web #130, item 29's server
+  gate), **live and verified 2026-10-09** (`/health/` → `4d34d8b6`). App `main` tip
   **`14d888a`** (#48) — **built as vc50 and on the Play Store as 1.5.2**
   (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
   `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` still **`8902b0e`**. Open
-  and green, **not merged**: web **#130** (`fix/hospital-cannot-book`,
-  `d5c489a`), web **#131** (`fix/logout-revokes`), app **#49**
-  (`fix/single-flight-refresh`). This wrap is on `docs/vc49-built` = PR
-  **#128**, which now carries three sessions' wraps. Also still open: web #111,
-  #105, #102.
-- **Last updated:** 2026-10-09 (**sixth session**). Three security fixes, one
+- **Latest commit at last update:** website `main` **`4d34d8b`**. Open, all
+  web CI green, **not merged**: web **#131–#138**; app **#49–#52**. This wrap
+  is on `docs/vc49-built` = PR **#128** (now four sessions' wraps). Also still
+  open: web #111, #105, #102.
+- **Last updated:** 2026-10-10 (**seventh session**). Everything left in Now,
+  fixed or decided: **8 web PRs + 4 app PRs**, and the first audit of the two
+  never-audited dimensions. **Only #130 is live.**
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#130** merged → **LIVE** | item 29: a hospital can't place an order | `/health/` `4d34d8b6`; pass `enabled: true` |
+  | web **#131** updated | `main` merged in (guard blocked the force-push, correctly) | 629 backend |
+  | web **#132** (claims 4–7) | report notice to the account holder (was an unverified number); centre-worded cancellation (§18, not yet submitted); stale "inert" template comments; §17 trailing variable | 627 backend; 2 tests red on `main`; migration 0014 `sqlmigrate` no-op |
+  | web **#133** + app **#50** (claims 15–16) | AllDoctor.js's whole centre mode in 4 languages; singular counts on web and app | web 158 (3 of 4 red on `main`); app 355, `translate()` tests red on `main` |
+  | app **#51** + web **#134** (item 33) | 404 a pending/rejected/[TEST] facility on detail **and `/photos/`** (which had no check); both clients show "not available" | 630 backend (7 red), web 156; app render test of the real screen |
+  | web **#135** (HD-1, **high**) | hospital *Delete doctor* wiped Payment/Refund/PayoutBatch/DoctorLedger **and shared prescriptions**; missed ON_HOLD/PENDING | 629 backend; 4 new tests red on `main`; money suites OK |
+  | web **#136** (SCAN-1/3/4) | a paused centre can be marked paid; unparseable scan slots refused; no dead reschedule on scans | 629 backend (6 red), web 156 |
+  | web **#137** (HD-2..6) | edit-form Unavailable alerts patients; Hold/Resume `action` (additive); held patients scan in / can no-show; the patient's own name on the queue; Completed by visit date | 635 backend (8 of 10 red), web 156 (2 red), build OK |
+  | app **#52** (HD-1/3/4) | the patient's name on app queue cards; Hold guard + `action`; delete shows the server's reason | render test of the real dashboard, red on `main`; 352 jest |
+  | web **#138** (item 34) | `/ship` grepped the EMPTY staged diff and was guard-blocked; now the branch diff, guard-safe | runs unblocked; catches a planted test string |
+  | ROADMAP **35–38** added | SCAN-2 money-policy decision; vc51; submit `centre_cancellation`; follow-ups | — |
+
+  **Caught before shipping:** the app's `nameOf()` called itself after a
+  bulk replace, a stack overflow on first render that jest and lint passed;
+  `tsc` caught it. And the website's scan-save toast hid every PATCH
+  validation error, found only because SCAN-4's fix needed one shown.
+
+- **Previously:** 2026-10-09 (**sixth session**). Three security fixes, one
   PR each, all open and CI-green. **Nothing merged, so nothing live.**
 
   | Change | What it fixed | Proof |
