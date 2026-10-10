@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import API from '../services/api';
+import { dayName, pageLocale } from '../i18n/locale';
 import { isTestHospital } from '../services/testHospitals';
 import ProviderAboutPanel from './ProviderAboutPanel';
 import { providerLabel } from '../services/providerLabel';
@@ -15,16 +17,16 @@ function toLocalYMD(d) {
   return `${y}-${m}-${dd}`;
 }
 
-function getNext7Days() {
-  const days   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// Day and month names come from Intl in the page's language, so the strip
+// reads "సోమ … అక్టో" in Telugu with no lookup table to keep in step.
+function getNext7Days(locale, todayLabel) {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
     return {
-      label: i === 0 ? 'Today' : days[d.getDay()],
+      label: i === 0 ? todayLabel : d.toLocaleDateString(locale, { weekday: 'short' }),
       num:   d.getDate(),
-      month: months[d.getMonth()],
+      month: d.toLocaleDateString(locale, { month: 'short' }),
       full:  toLocalYMD(d),
     };
   });
@@ -34,9 +36,10 @@ function getNext7Days() {
 // bundle was imported, so a tab left open across midnight kept labelling
 // yesterday "Today" — and `full` still held yesterday's date, so booking that
 // pill sent a date the server refuses as past. Recomputed per mount instead,
-// which is when the strip is actually rendered.
-function useNext7Days() {
-  return useMemo(() => getNext7Days(), []);
+// which is when the strip is actually rendered (and again on a language
+// switch, which only changes the labels).
+function useNext7Days(locale, todayLabel) {
+  return useMemo(() => getNext7Days(locale, todayLabel), [locale, todayLabel]);
 }
 
 const mapBtn = {
@@ -61,6 +64,8 @@ function mapUrl(location, name, lat, lng) {
 export default function DoctorDetails() {
   const { id }   = useParams();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const locale   = pageLocale(i18n);
 
   const [doctor,       setDoctor]       = useState(null);
   const [hospitalInfo, setHospitalInfo] = useState(null);
@@ -70,7 +75,7 @@ export default function DoctorDetails() {
   const [availLoading, setAvailLoading] = useState(false);
 
   // Per mount, so a tab open across midnight relabels correctly.
-  const DAYS = useNext7Days();
+  const DAYS = useNext7Days(locale, t('doctorDetails.today'));
 
   const [selectedDate, setSelectedDate] = useState(DAYS[0].full);
   const [selectedSlot, setSelectedSlot] = useState('');
@@ -152,10 +157,10 @@ export default function DoctorDetails() {
 
   const handleBook = () => {
     if (!user) { navigate('/login'); return; }
-    if (!selectedSlot) { alert('Please select a time slot'); return; }
+    if (!selectedSlot) { alert(t('doctorDetails.selectSlotAlert')); return; }
     // Double-check slot hasn't filled up since page load
     if (slotAvail[selectedSlot]?.full) {
-      alert('This slot just filled up. Please choose another slot.');
+      alert(t('doctorDetails.slotJustFilled'));
       setSelectedSlot('');
       return;
     }
@@ -186,7 +191,7 @@ export default function DoctorDetails() {
       doctor.hospital_name  ? `🏥 ${doctor.hospital_name}`  : null,
       doctor.city           ? `📍 ${doctor.city}`           : null,
       '',
-      'Book your token on Tokenwalla',
+      t('doctorDetails.shareText'),
     ].filter(Boolean).join('\n');
     return { url, text, full: `${text} ${url}` };
   };
@@ -258,10 +263,20 @@ export default function DoctorDetails() {
   const slotSubtext = (slot) => {
     const info = slotAvail[slot];
     if (!info || info.booked === 0) return null;
-    if (info.too_soon) return 'Too soon';
-    if (info.full) return 'Full';
-    const left = info.max - info.booked;
-    return `${left} left`;
+    if (info.too_soon) return t('doctorDetails.tooSoon');
+    if (info.full) return t('doctorDetails.full');
+    return t('doctorDetails.slotsLeft', { count: info.max - info.booked });
+  };
+
+  // The tooltip used to append "slots remaining" to the "3 left" label above,
+  // reading "3 left slots remaining". It takes the count on its own now.
+  const slotTitle = (slot, state) => {
+    if (state === 'too-soon') return t('doctorDetails.tooSoonTitle');
+    if (state === 'full') return t('doctorDetails.fullTitle');
+    const info = slotAvail[slot];
+    return info && info.booked > 0
+      ? t('doctorDetails.slotsRemaining', { count: info.max - info.booked })
+      : '';
   };
 
   /* ── Loading skeleton ── */
@@ -899,12 +914,12 @@ export default function DoctorDetails() {
           }
           <div className="dd-banner-grid" />
           <div className="dd-banner-overlay" />
-          <button className="dd-back" onClick={() => navigate(-1)}>← Back</button>
+          <button className="dd-back" onClick={() => navigate(-1)}>{t('doctorDetails.back')}</button>
         </div>
 
         <div className="dd-share-wrap">
             <button className="dd-share" onClick={() => setShareOpen(o => !o)}>
-              {shared ? 'Link copied' : '↗ Share'}
+              {t(shared ? 'doctorDetails.linkCopied' : 'doctorDetails.share')}
             </button>
             {shareOpen && (
               <>
@@ -947,7 +962,7 @@ export default function DoctorDetails() {
                         <path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
                         <path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
                       </svg>
-                    </span> Copy Link
+                    </span> {t('doctorDetails.copyLink')}
                   </button>
                 </div>
               </>
@@ -967,10 +982,10 @@ export default function DoctorDetails() {
               <div className="dd-doctor-name">{providerLabel(doctor.name)}</div>
               <div className="dd-profile-pills">
                 <span className="dd-pill"><i className="bi bi-geo-alt me-1" />{doctor.city}</span>
-                <span className="dd-pill"><i className="bi bi-hourglass-split me-1" />{doctor.experience} yrs exp</span>
+                <span className="dd-pill"><i className="bi bi-hourglass-split me-1" />{t('doctorDetails.yearsExp', { count: doctor.experience })}</span>
                 <span className={`dd-avail-pill ${doctor.available ? 'yes' : 'no'}`}>
                   <span className="dd-avail-dot" />
-                  {doctor.available ? 'Available Today' : 'Unavailable'}
+                  {t(doctor.available ? 'doctorDetails.availableToday' : 'doctors.unavailable')}
                 </span>
               </div>
               <div className="dd-hospital-name"><i className="bi bi-hospital me-1" />{doctor.hospital_name}</div>
@@ -985,7 +1000,7 @@ export default function DoctorDetails() {
                   target="_blank" rel="noreferrer"
                   style={mapBtn}
                 >
-                  <i className="bi bi-geo-alt me-1" />View on Map
+                  <i className="bi bi-geo-alt me-1" />{t('doctorDetails.viewOnMap')}
                 </a>
               )}
             </div>
@@ -994,13 +1009,13 @@ export default function DoctorDetails() {
           {/* ── STATS ── */}
           <div className="dd-stats-row">
             {[
-              { val: `${doctor.experience}+`, lbl: 'Years Exp'   },
+              { val: `${doctor.experience}+`, lbl: t('doctorDetails.statYearsExp') },
               walkIn
-                ? { val: 'Walk-in', lbl: 'Visit Type' }
-                : { val: slots.length, lbl: 'Daily Slots' },
+                ? { val: t('doctorDetails.statWalkIn'), lbl: t('doctorDetails.statVisitType') }
+                : { val: slots.length, lbl: t('doctorDetails.statDailySlots') },
               walkIn
-                ? { val: (doctor.days || []).length || '—', lbl: 'Days Open' }
-                : { val: doctor.max_per_slot || 10, lbl: 'Per Slot' },
+                ? { val: (doctor.days || []).length || '—', lbl: t('doctorDetails.statDaysOpen') }
+                : { val: doctor.max_per_slot || 10, lbl: t('doctorDetails.statPerSlot') },
             ].map(({ val, lbl }) => (
               <div key={lbl} className="dd-stat-box">
                 <div className="dd-stat-val">{val}</div>
@@ -1037,7 +1052,7 @@ export default function DoctorDetails() {
               <div className="dd-block">
                 <div className="dd-block-title">
                   <div className="dd-block-title-icon"><i className="bi bi-calendar-event me-1" /></div>
-                  Select Date
+                  {t('doctorDetails.selectDate')}
                 </div>
                 <div className="dd-date-row">
                   {DAYS.map(day => (
@@ -1059,11 +1074,11 @@ export default function DoctorDetails() {
               <div className="dd-block">
                 <div className="dd-block-title">
                   <div className="dd-block-title-icon"><i className="bi bi-clock me-1" /></div>
-                  {walkIn ? 'Visiting Hours' : 'Select Time Slot'}
+                  {t(walkIn ? 'doctorDetails.visitingHours' : 'doctorDetails.selectTimeSlot')}
                   {availLoading && (
                     <span style={{ marginLeft: 8, fontSize: 11, color: '#94A3B8', display: 'flex', alignItems: 'center', gap: 5 }}>
                       <span style={{ width: 12, height: 12, border: '2px solid #B5D4F4', borderTopColor: '#185FA5', borderRadius: '50%', display: 'inline-block', animation: 'ddSpin 0.7s linear infinite' }} />
-                      Checking availability…
+                      {t('doctorDetails.checkingAvailability')}
                     </span>
                   )}
                   {selectedSlot && !availLoading && (
@@ -1078,15 +1093,15 @@ export default function DoctorDetails() {
                   <div className="dd-legend">
                     <div className="dd-legend-item">
                       <div className="dd-legend-dot" style={{ background: '#E6F1FB', border: '1px solid #185FA5' }} />
-                      Available
+                      {t('doctorDetails.legendAvailable')}
                     </div>
                     <div className="dd-legend-item">
                       <div className="dd-legend-dot" style={{ background: '#FFF8ED', border: '1px solid #F0A030' }} />
-                      Filling up
+                      {t('doctorDetails.legendFillingUp')}
                     </div>
                     <div className="dd-legend-item">
                       <div className="dd-legend-dot" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', textDecoration: 'line-through' }} />
-                      Fully booked
+                      {t('doctorDetails.legendFullyBooked')}
                     </div>
                   </div>
                 )}
@@ -1094,12 +1109,11 @@ export default function DoctorDetails() {
                 {walkIn ? (
                   <div className="dd-walkin">
                     <div className="dd-walkin-lead">
-                      This doctor sees patients on a walk-in basis — there are no fixed
-                      appointment times to book online.
+                      {t('doctorDetails.walkInLead')}
                     </div>
                     {(hospitalInfo?.open_time || hospitalInfo?.close_time) && (
                       <div className="dd-walkin-row">
-                        <span className="dd-walkin-key"><i className="bi bi-clock me-1" />Hospital hours</span>
+                        <span className="dd-walkin-key"><i className="bi bi-clock me-1" />{t('doctorDetails.hospitalHours')}</span>
                         <span className="dd-walkin-val">
                           {hospitalInfo.open_time || '—'} – {hospitalInfo.close_time || '—'}
                         </span>
@@ -1107,23 +1121,23 @@ export default function DoctorDetails() {
                     )}
                     {(doctor.days || []).length > 0 && (
                       <div className="dd-walkin-row">
-                        <span className="dd-walkin-key"><i className="bi bi-calendar-event me-1" />Available days</span>
-                        <span className="dd-walkin-val">{doctor.days.join(', ')}</span>
+                        <span className="dd-walkin-key"><i className="bi bi-calendar-event me-1" />{t('doctorDetails.availableDays')}</span>
+                        <span className="dd-walkin-val">{doctor.days.map(d => dayName(d, locale)).join(', ')}</span>
                       </div>
                     )}
                     {callNumber ? (
                       <a className="dd-walkin-call" href={`tel:${callNumber}`}>
-                        <i className="bi bi-telephone me-1" />Call {callNumber}
+                        <i className="bi bi-telephone me-1" />{t('doctorDetails.call', { number: callNumber })}
                       </a>
                     ) : (
-                      <div className="dd-no-slots">Contact the hospital directly to visit.</div>
+                      <div className="dd-no-slots">{t('doctorDetails.contactToVisit')}</div>
                     )}
                   </div>
                 ) : (
                   <div className={availLoading ? 'dd-slots-loading' : ''}>
                     {am.length > 0 && (
                       <div className="dd-slot-section">
-                        <div className="dd-slot-period"><i className="bi bi-sunrise me-1" />Morning</div>
+                        <div className="dd-slot-period"><i className="bi bi-sunrise me-1" />{t('doctorDetails.morning')}</div>
                         <div className="dd-slots-grid">
                           {am.map(s => {
                             const state = slotState(s);
@@ -1136,10 +1150,10 @@ export default function DoctorDetails() {
                                 className={`dd-slot ${state === 'too-soon' ? 'full' : state}`}
                                 onClick={() => handleSlotClick(s)}
                                 disabled={state === 'full' || state === 'too-soon'}
-                                title={state === 'too-soon' ? 'Too close to now to book' : state === 'full' ? 'This slot is fully booked' : sub ? `${sub} slots remaining` : ''}
+                                title={slotTitle(s, state)}
                               >
-                                {state === 'too-soon' && <span className="dd-slot-full-tag">Too soon</span>}
-                                {state === 'full' && <span className="dd-slot-full-tag">Full</span>}
+                                {state === 'too-soon' && <span className="dd-slot-full-tag">{t('doctorDetails.tooSoon')}</span>}
+                                {state === 'full' && <span className="dd-slot-full-tag">{t('doctorDetails.full')}</span>}
                                 <span>{slotLabel(s)}</span>
                                 {sub && state !== 'full' && state !== 'too-soon' && (
                                   <span className="dd-slot-sub">{sub}</span>
@@ -1157,7 +1171,7 @@ export default function DoctorDetails() {
                     )}
                     {pm.length > 0 && (
                       <div className="dd-slot-section">
-                        <div className="dd-slot-period"><i className="bi bi-sunset me-1" />Afternoon / Evening</div>
+                        <div className="dd-slot-period"><i className="bi bi-sunset me-1" />{t('doctorDetails.afternoonEvening')}</div>
                         <div className="dd-slots-grid">
                           {pm.map(s => {
                             const state = slotState(s);
@@ -1170,10 +1184,10 @@ export default function DoctorDetails() {
                                 className={`dd-slot ${state === 'too-soon' ? 'full' : state}`}
                                 onClick={() => handleSlotClick(s)}
                                 disabled={state === 'full' || state === 'too-soon'}
-                                title={state === 'too-soon' ? 'Too close to now to book' : state === 'full' ? 'This slot is fully booked' : sub ? `${sub} slots remaining` : ''}
+                                title={slotTitle(s, state)}
                               >
-                                {state === 'too-soon' && <span className="dd-slot-full-tag">Too soon</span>}
-                                {state === 'full' && <span className="dd-slot-full-tag">Full</span>}
+                                {state === 'too-soon' && <span className="dd-slot-full-tag">{t('doctorDetails.tooSoon')}</span>}
+                                {state === 'full' && <span className="dd-slot-full-tag">{t('doctorDetails.full')}</span>}
                                 <span>{slotLabel(s)}</span>
                                 {sub && state !== 'full' && state !== 'too-soon' && (
                                   <span className="dd-slot-sub">{sub}</span>
@@ -1199,37 +1213,37 @@ export default function DoctorDetails() {
               <div className="dd-booking-card">
                 <div className="dd-booking-header">
                   <div className="dd-booking-header-title">
-                    {walkIn ? 'Visit the Hospital' : 'Book Appointment'}
+                    {t(walkIn ? 'doctorDetails.visitHospital' : 'doctorDetails.bookAppointment')}
                   </div>
                   <div className="dd-booking-header-sub">
-                    {walkIn ? 'Walk in during opening hours' : 'Instant confirmation · Secure payment'}
+                    {t(walkIn ? 'doctorDetails.walkInSub' : 'doctorDetails.bookSub')}
                   </div>
                 </div>
 
                 <div className="dd-booking-body">
                   <div className="dd-summary-row">
-                    <span className="dd-summary-label">Doctor</span>
+                    <span className="dd-summary-label">{t('doctorDetails.doctor')}</span>
                     <span className="dd-summary-value">{providerLabel(doctor.name)}</span>
                   </div>
                   {!walkIn && (
                     <>
                       <div className="dd-summary-row">
-                        <span className="dd-summary-label">Date</span>
+                        <span className="dd-summary-label">{t('doctorDetails.date')}</span>
                         <span className="dd-summary-value">
                           {dateLabel ? `${dateLabel.label}, ${dateLabel.num} ${dateLabel.month}` : '—'}
                         </span>
                       </div>
                       <div className="dd-summary-row">
-                        <span className="dd-summary-label">Slot</span>
+                        <span className="dd-summary-label">{t('doctorDetails.slot')}</span>
                         <span className={`dd-summary-value ${!selectedSlot ? 'empty' : ''}`}>
-                          {selectedSlot || 'Not selected'}
+                          {selectedSlot || t('doctorDetails.notSelected')}
                         </span>
                       </div>
                     </>
                   )}
                   {walkIn && (hospitalInfo?.open_time || hospitalInfo?.close_time) && (
                     <div className="dd-summary-row">
-                      <span className="dd-summary-label">Hours</span>
+                      <span className="dd-summary-label">{t('doctorDetails.hours')}</span>
                       <span className="dd-summary-value">
                         {hospitalInfo.open_time || '—'} – {hospitalInfo.close_time || '—'}
                       </span>
@@ -1237,7 +1251,7 @@ export default function DoctorDetails() {
                   )}
 
                   <div className="dd-total-row">
-                    <span className="dd-total-label">Consultation Fee</span>
+                    <span className="dd-total-label">{t('doctorDetails.consultationFee')}</span>
                     <span className="dd-total-amount">₹{doctor.fee}</span>
                   </div>
 
@@ -1246,10 +1260,10 @@ export default function DoctorDetails() {
                   {walkIn ? (
                     callNumber ? (
                       <a className="dd-walkin-call" style={{ marginTop: 0 }} href={`tel:${callNumber}`}>
-                        <i className="bi bi-telephone me-1" />Call {callNumber}
+                        <i className="bi bi-telephone me-1" />{t('doctorDetails.call', { number: callNumber })}
                       </a>
                     ) : (
-                      <div className="dd-no-slots">Contact the hospital directly to visit.</div>
+                      <div className="dd-no-slots">{t('doctorDetails.contactToVisit')}</div>
                     )
                   ) : user ? (
                     <button
@@ -1257,28 +1271,28 @@ export default function DoctorDetails() {
                       onClick={handleBook}
                       disabled={!selectedSlot || !doctor.available || (selectedSlot && slotAvail[selectedSlot]?.full)}
                     >
-                      {!doctor.available
-                        ? 'Doctor Unavailable'
+                      {t(!doctor.available
+                        ? 'doctorDetails.doctorUnavailable'
                         : !selectedSlot
-                        ? 'Select a Slot First'
+                        ? 'doctorDetails.selectSlotFirst'
                         : slotAvail[selectedSlot]?.full
-                        ? 'Slot is Full'
-                        : 'Pay & Book'}
+                        ? 'doctorDetails.slotIsFull'
+                        : 'doctorDetails.payAndBook')}
                     </button>
                   ) : (
                     <button className="dd-book-btn outline" onClick={() => navigate('/login')}>
-                      Login to Book →
+                      {t('doctorDetails.loginToBook')}
                     </button>
                   )}
 
                   <p className="dd-book-note">
                     {walkIn ? (
-                      <>Pay the consultation fee at the hospital.<br />
-                      No online booking for this doctor.</>
+                      <>{t('doctorDetails.walkInPayNote')}<br />
+                      {t('doctorDetails.walkInNoOnline')}</>
                     ) : (
-                      <>+ platform fee &amp; GST shown at checkout<br />
-                      Secured by Razorpay · UPI · Cards · Wallets<br />
-                      Refundable if cancelled 2hrs before slot</>
+                      <>{t('doctorDetails.feesAtCheckout')}<br />
+                      {t('doctorDetails.securedBy')}<br />
+                      {t('doctorDetails.refundNote')}</>
                     )}
                   </p>
                 </div>
