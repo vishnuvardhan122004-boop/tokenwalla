@@ -3,15 +3,28 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`7041ea4`** (#141), **live** (public
-  `/health/` → `7041ea4e`, checked 2026-10-10). App `main` tip **`74bc098`**
+- **Branch:** website `main` tip **`48a8945`** (#144), **live**: the API's
+  `/health/` → `b8d72432` (#143, the last backend change) and the site serves
+  `main.24992fc9.js`, both checked 2026-10-10. App `main` tip **`74bc098`**
   (#53); the last build is vc50 = `14d888a` (1.5.2, on Play). **Do NOT
   delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`7041ea4`**. Open: web
-  **#143** (`fix/num-proxies-default`, item 39) and **#142**
-  (`docs/app-release-cadence`: the cadence rule + this wrap). #111 is to be
-  closed after #143; #105 and #102 are unchanged. #128 merged 2026-10-10.
-- **Last updated:** 2026-10-10 (**eighth session**). One fix to a PR (#143)
+- **Latest commit at last update:** website `main` **`48a8945`**. #142, #143
+  and #144 merged; #111 closed. Still open: #105 and #102 (unchanged), plus
+  this wrap's PR.
+- **Last updated:** 2026-10-10 (**eighth session, second half**). #143 and
+  #144 merged and live.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#143** merged → **LIVE** | item 39 | `/health/` → `b8d72432`, `num_proxies: 2`, pass on. Railway went live ~90s after merge, **before `main`'s CI run finished** (backend job green, website job still running); Vishnu to check what "Wait for CI" waits on |
+  | web **#144** (item 38) → **LIVE** | the scan-centre page and its `ProviderAboutPanel` in hi / te / kn: every string, tooltip, aria/alt and the tab title; days and dates via `Intl`; the call link via `<Trans>`. The duplicated "\| TokenWalla" tab-title suffix (pre-existing) fixed | `ScanCenterDetails.i18n.test.js` (6): red 6/6 on the old components, and 3/6 with only the old panel. 170 web, 664 backend; CI build compiles. Browser: te scan + blood, kn blood, against the local API. Live bundle `main.24992fc9.js` carries the te/kn/hi review-fixed strings |
+  | #144 review | 4 agents (te, hi, kn, completeness): no high findings; money lines confirmed. Fixed: walk-in, slot-full and askFor wording; hi सेवा शुल्क to match the pass copy; kn "ಮತ್ತು"; case-safe `dayName`; base-language locale (`en-US-IN` would throw); hasOwnProperty, not `Object.hasOwn` (older phones) | the test now scans attributes too |
+
+  **Not done:** a native-speaker skim of the Telugu. The doctor page is now
+  mixed (its About panel is translated, the rest isn't); it's the next i18n
+  slice.
+
+- **Earlier the same session** (eighth, first half). One fix to a PR (#143)
   and a full pending-work inventory.
 
   | Change | What it fixed | Proof |
