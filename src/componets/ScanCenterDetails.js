@@ -244,7 +244,7 @@ export default function ScanCenterDetails() {
             <div className="sc-empty">
               {kt('notListed')}
               {callNumber && <>{' '}<Trans t={t} i18nKey="centreDetails.callToAsk" values={{ number: callNumber }}
-                components={{ a: <a href={`tel:${callNumber}`} /> }} /></>}
+                components={{ a: <a href={`tel:${callNumber}`}>{callNumber}</a> }} /></>}
             </div>
           )}
 
