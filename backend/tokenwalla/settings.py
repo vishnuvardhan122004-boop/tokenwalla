@@ -272,13 +272,17 @@ if not DEBUG and 'test' not in sys.argv and config('PASS_ENABLED', default=None)
 # Both hold as of 2026-10-02. Re-run them if Railway changes its edge topology,
 # or if a CDN or WAF is ever put in front.
 #
-# The DEFAULT below stays 1 deliberately, and is NOT the prod value. It only
-# applies when the env var is absent — i.e. local dev, where there is no proxy
-# and no X-Forwarded-For, so get_ident returns REMOTE_ADDR whatever this says.
-# Raising it to 2 would be a real hardening (prod would survive someone
-# deleting the Railway variable) but it is a behaviour change to a security
-# control, so it is Vishnu's call, not a drive-by edit.
-NUM_PROXIES = config('NUM_PROXIES', default=1, cast=int)
+# The DEFAULT is 2, matching prod — raised from 1 on 2026-10-10 at Vishnu's
+# instruction (first asked for in web #111). It only applies when the env var is
+# absent, and the point is the one case where that happens by accident: if the
+# Railway variable is ever deleted, the service keeps resolving the real caller
+# instead of silently falling back to the value item 16 recorded as broken.
+#
+# It changes nothing locally. With no proxy there is no X-Forwarded-For, and
+# get_ident returns REMOTE_ADDR when xff is None whatever this is set to.
+# tests_security.ThrottleIdentSpoofTests pins 2; if that test fails, re-run the
+# probe above, never just edit the number.
+NUM_PROXIES = config('NUM_PROXIES', default=2, cast=int)
 
 # ── REST Framework ────────────────────────────────────────────────────────────
 REST_FRAMEWORK = {
