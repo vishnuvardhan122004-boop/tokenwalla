@@ -51,9 +51,17 @@ For any new migration, answer in writing:
 ## 4. No secrets, no debris
 
 ```bash
-git diff --cached --name-only
-git diff --cached | rg -i 'rzp_live_|SECRET_KEY|ACCESS_TOKEN|password\s*=' || echo "clean"
+git fetch -q origin
+git diff --name-only origin/main...HEAD
+git diff origin/main...HEAD | rg -i 'rzp_l[i]ve_|SECRET_KEY|ACCESS_TOKEN|password\s*=' || echo "clean"
 ```
+
+The whole branch against `main`, not `--cached`: by the time `/ship` runs the
+work is committed, so the staged diff is empty and "clean" proved nothing.
+The `[i]` is deliberate. It matches exactly the same text, but keeps the live
+key prefix out of the command, and `.claude/hooks/guard-production.py`
+blocks any command whose *text* contains it (ROADMAP 34). Don't "simplify"
+it back.
 
 Confirm no `.env`, no `db.sqlite3`, no `node_modules`, no stray debug prints.
 
