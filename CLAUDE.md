@@ -230,9 +230,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (663 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (164) — both measured 2026-10-10 on `main`
-`ef570ae`, after #130–#139 landed.
+`cd backend && python manage.py test` (664 tests, 2 skipped — measured
+2026-10-10 on `main` `7041ea4` plus the `NUM_PROXIES` pin) and `CI=true npx
+react-scripts test --watchAll=false` (164 — measured 2026-10-10 on `main`
+`ef570ae`, after #130–#139 landed).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
