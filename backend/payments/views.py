@@ -1656,7 +1656,7 @@ class MarkPayoutPaidView(APIView):
             # lets the cron write the earning, which nets to zero across the
             # two batches.
             booking_ids = [r.booking_id for r in rows
-                           if r.booking_id and r.reason == DoctorLedger.BOOKING_COMPLETED]
+                           if r.booking_id and r.reason in DoctorLedger.EARNINGS]
             Booking.objects.filter(id__in=booking_ids).update(
                 doctor_payout_status=Booking.PAYOUT_PAID)
 
