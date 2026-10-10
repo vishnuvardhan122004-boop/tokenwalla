@@ -7,12 +7,22 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-10 (**eighth session**). **Live is `main`
-  `7041ea4`**: everything through #141 is merged and deployed (`/health/` →
-  `7041ea4e`). **One fix shipped to a PR, web #143** (item 39: `NUM_PROXIES`
-  defaults to 2, so losing the Railway variable can't silently disable every
-  per-IP limit; red-checked both ways; 664 backend / 164 web). Vishnu merges it,
-  then closes #111.
+- **Last updated:** 2026-10-10 (**eighth session, second half**). **Live is
+  `main` `48a8945`**, with nothing open from this session.
+  - **Web #143** (item 39, `NUM_PROXIES` default 2) is merged and deployed:
+    `/health/` → `b8d72432`, `num_proxies: 2`. #111 is closed.
+  - **Web #144** (item 38: the scan-centre page and its About panel in hi /
+    te / kn) is merged and **live**. The site serves `main.24992fc9.js`,
+    which carries the review-fixed strings in all three languages.
+  - **#144 was reviewed by four agents** (one per language, plus one for
+    completeness). All three language reviewers confirmed the money lines.
+  - **Still worth doing:** a native speaker skimming the Telugu.
+  - **Side effect:** the doctor page's About panel is now translated too,
+    because the doctor page shares it. The rest of that page is still English
+    (item 38's next bullet).
+
+- **Earlier the same session** (eighth, first half): live was `7041ea4`. One
+  fix shipped to a PR, web #143. 664 backend / 164 web.
 
   **The rest of the session was a pending-work inventory.** Four read-only
   agents checked every status line in this file against git, gh and the code.
@@ -780,39 +790,44 @@ the things that can lose money or break a live booking come first.
 > closed**; the website side of the hospital nav (#129) has been live since
 > 2026-10-05. vc49 was never uploaded and never will be.
 >
-> 🟡 **2026-10-10 (eighth session): live is `main` `7041ea4`** (public
-> `/health/` → `7041ea4e`, so #141's `pass_expiring` fix is deployed too;
-> `num_proxies: 2`). Web #130–#141 are all merged and live; the seventh
-> session's live checks are in the Done entry. **Today: one fix, web #143
-> (item 39, open), and a full pending-work inventory**, which found item 40
-> and the drift listed in item 41.
+> 🟡 **2026-10-10 (eighth session): live is `main` `48a8945`.** Web
+> #130–#144 are all merged and live: API `/health/` → `b8d72432`,
+> `num_proxies: 2`; the website serves `main.24992fc9.js`. The seventh
+> session's live checks are in the Done entry. **Today: #143 (item 39) and
+> #144 (item 38, the scan-centre page in hi/te/kn), both live, plus a full
+> pending-work inventory**, which found item 40 and the drift listed in
+> item 41.
 >
 > **What's left, in order:**
 > 1. **Tomorrow morning, before paying anyone: `/Adashboard/payouts`** (item
 >    35). #139's first nightly run adds `CANCELLATION_RETAINED` rows for old
 >    cancelled FULL bookings, possibly against August's `[TEST]` FULL
 >    provider.
-> 2. **Merge web #143** (item 39, `NUM_PROXIES` default 2), then **close
->    #111**, whose code half #143 carries.
-> 3. **vc51 needs a decision** (item 36). On repo evidence October has used
+> 2. **vc51 needs a decision** (item 36). On repo evidence October has used
 >    2 of 2 releases (vc45, vc50), so vc51 this month needs Vishnu's explicit
 >    go-ahead; otherwise it waits for November 1. Until it ships, #134 shows
 >    old installs "couldn't load" on a non-active centre (item 33), and
 >    hospitals get logged out on a normal token expiry (item 32).
-> 4. **Config-as-Code before 2026-12-01** (item 14b). The runbook table was
+> 3. **Config-as-Code before 2026-12-01** (item 14b). The runbook table was
 >    wrong (2 of 4 cron commands) and is fixed. The API service's
 >    `railway.json`, which runs `migrate` before every deploy, was never in the
 >    runbook. The dashboard steps are Vishnu's.
-> 5. **`feat/booking-chat`: revive or drop** (item 40, Vishnu's call).
-> 6. **Item 41's drift fixes** (docs, ~1h), then **item 38's follow-ups**,
->    then demand (item 7), which is still the real bottleneck.
+> 4. **`feat/booking-chat`: revive or drop** (item 40, Vishnu's call).
+> 5. **Item 41's drift fixes** (docs, ~1h), then **item 38's next i18n
+>    page** (DoctorsDetails, whose About panel #144 already translated, then
+>    MyBookings and Payment), then demand (item 7), which is still the real
+>    bottleneck.
 >
 > **Waiting on Meta:** `centre_cancellation`, submitted 2026-10-10 and in
 > review (item 37). No code needed.
 >
 > **After each web merge:** `/health/` shows the merge SHA, and `GET
-> /api/payment/pass/` still says `enabled: true`. After #143, `num_proxies`
-> must still read `2`.
+> /api/payment/pass/` still says `enabled: true`, and `num_proxies` still
+> reads `2`. For a website-only merge, the live `main.*.js` bundle hash
+> changes. **Railway deployed #143 before `main`'s CI run had finished**
+> (backend tests had passed; the website job was still running), which
+> contradicts CLAUDE.md's "Wait for CI holds a deploy". Vishnu: check what
+> Railway's setting actually waits on.
 >
 > **App:** `main` is `74bc098` (#49–#53 merged 2026-10-10, in no build). The
 > last build is vc50 = `14d888a`.
@@ -829,10 +844,10 @@ the things that can lose money or break a live booking come first.
 >   redeemed pass, still unanswered while it's ON); the CA's GST answers on
 >   a pass sold in advance (14c) and a FULL scan price (item 8).
 >
-> **Open web PRs:** #143 (item 39), #142 (the release-cadence rule + this
-> wrap), #111 (close after #143), #105 (patient delete; its CI predates #131's
-> `auth_views.py` change, so merge `main` in and re-run first), #102 (GST
-> receipt view, ~3 weeks old, same). This banner does not update itself, so
+> **Open web PRs:** #105 (patient delete; its CI predates #131's
+> `auth_views.py` change, so merge `main` in and re-run first) and #102 (GST
+> receipt view, ~3 weeks old, same), plus this wrap's own PR. #111 is
+> closed; #142, #143 and #144 merged. This banner does not update itself, so
 > re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
@@ -4514,19 +4529,29 @@ item 9 applies. While there, check whether item 9's three (`centre_payout`,
   refuses the delete, and Unavailable is the only off switch, so the doctor
   stays listed as Unavailable. A "hide from listing" field would be a new
   nullable/boolean column plus a list filter.
-- **`src/componets/ScanCenterDetails.js` is entirely English.** It's the
-  website's scan-centre page, the same gap claim 15 found in AllDoctor.js,
-  and it isn't in any claim. It has to be translated whole, in four
-  languages.
+- ~~**`src/componets/ScanCenterDetails.js` is entirely English.**~~ ✅
+  **2026-10-10 — LIVE (web #144, `48a8945`; site bundle `main.24992fc9.js`).**
+  The page and its `ProviderAboutPanel` are in hi / te / kn, under
+  `centreDetails.*` (whole sentences per kind) and `providerAbout.*`. Days and
+  date chips go through `Intl`, and the call link uses `<Trans>`. Four agent
+  reviewers (one per language, plus one for completeness) found no high
+  issues and confirmed the money lines. `ScanCenterDetails.i18n.test.js`
+  renders it in each language and checks text **and** aria/alt/title; it was
+  red-checked 6/6 against the old components. `setupTests.js` now
+  initialises i18n for every test. **Left:** a native speaker skimming the
+  Telugu.
 - **The CLAUDE.md test-count line conflicts on every parallel PR.** Seven did
   today. Consider moving the number out of CLAUDE.md, or bumping it only in
   the wrap PR.
 - **The website's MyBookings, Payment and DoctorsDetails pages are English
   only too** (none imports `src/i18n`), found by item 24's sweep and never
-  carried here. Payment is where Telugu matters most. Bigger than
-  ScanCenterDetails; one page per slice.
+  carried here. Payment is where Telugu matters most. One page per slice;
+  **DoctorsDetails first**: since #144 its About panel is already translated,
+  so a Telugu patient sees a mixed page there today. Reuse #144's pattern:
+  whole sentences per kind, `<Trans>` for embedded links, and a render test
+  in each language that checks text and attributes.
 
-### 39. `NUM_PROXIES` defaulted to 1 in code while prod runs 2 🟢 — FIXED in **web #143, open**; Vishnu merges
+### ~~39. `NUM_PROXIES` defaulted to 1 in code while prod runs 2~~ ✅ 2026-10-10 — LIVE (web #143, `b8d7243`; `/health/` → `b8d72432`, `num_proxies: 2`; #111 closed)
 
 **2026-10-10 (eighth session), at Vishnu's go-ahead in the session.** #143
 is the code half of #111, re-cut onto `main` `7041ea4`. #111's docs half
@@ -4934,9 +4959,9 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-10** (seventh and eighth sessions) — **web #130–#141 merged and
-  live; one more fix open (#143); the backlog re-inventoried.** Items closed:
-  **29, 31, 34**; **35** decided and live.
+- **2026-10-10** (seventh and eighth sessions) — **web #130–#144 merged and
+  live; the backlog re-inventoried.** Items closed: **29, 31, 34, 39**, and
+  item 38's ScanCenterDetails bullet; **35** decided and live.
   - **Seventh session: all of it live, verified (`main` `ef570ae`).**
     `/health/` → `ef570ae5`; Vercel and Railway (including the
     `payouts.cron` service) deployed the same commit. Anonymous logout →
@@ -4949,8 +4974,10 @@ Resolved and deliberately removed, so they don't get re-added:
     (`pass_expiring` params, 14c) landed after; `/health/` → `7041ea4e`
     confirms #141 is deployed.
   - **Eighth session.** Web **#143** (item 39): `NUM_PROXIES` defaults to 2
-    and the spoof tests model the real chain, red-checked both ways. Open,
-    for Vishnu to merge. **A read-only inventory** (4 agents, every status
+    and the spoof tests model the real chain, red-checked both ways. Merged
+    and deployed (`/health/` → `b8d72432`, `num_proxies: 2`); #111 closed.
+    Web **#144** (item 38): the scan-centre page and its About panel in hi /
+    te / kn, four-agent reviewed, live (site bundle `main.24992fc9.js`). **A read-only inventory** (4 agents, every status
     line in this file checked against git, gh and the code) found
     `feat/booking-chat` orphaned (item 40), the 14b runbook dropping two cron
     commands, the API service missing from 14b, and ~45 stale status lines,
