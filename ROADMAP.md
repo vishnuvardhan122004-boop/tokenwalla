@@ -10,8 +10,8 @@ the things that can lose money or break a live booking come first.
 - **Last updated:** 2026-10-10 (**seventh session, continuing the sixth**).
   **Item 29's server gate is LIVE and verified** (`/health/` → `4d34d8b6` =
   web #130's merge commit, pass still `enabled: true`). Everything else from
-  "Now" is fixed and in PRs, none merged: **9 web PRs (#131–#139) and 4 app
-  PRs (#49–#52)**, all web CI green. The merge order is in the Now banner.
+  "Now" is fixed and in PRs, none merged: **9 web PRs (#131–#139)**, all web
+  CI green; the 4 app PRs (#49–#52) were merged on request. The merge order is in the Now banner.
 
   **The two never-audited dimensions finally ran** (`Hdashboard.js` and the
   scans feature): 10 findings, 6 adversarially verified by a second agent, 4
@@ -794,8 +794,9 @@ the things that can lose money or break a live booking come first.
 > /api/payment/pass/` still says `enabled: true`. For #131: an anonymous
 > `POST /api/auth/logout/ {"refresh":"x"}` returns **400**, not 401.
 >
-> **App:** merge **#49, #50, #51, #52**, then cut **vc51** (item 36). #51 must
-> be on phones before #134 merges.
+> **App: #49, #50, #51, #52 MERGED 2026-10-10** (app `main` `345d5ac`; the
+> combined tree gives 363 jest, `tsc` 0, `expo export` OK). Next: **cut vc51**
+> (item 36). #51 must be on phones before #134 merges.
 >
 > **Decided 2026-10-10:** item 35 → the provider keeps it (#139); item 37 →
 > Vishnu submits `centre_cancellation` himself (body in
@@ -4407,11 +4408,12 @@ CANCELLED `FULL` booking, idempotently, under the existing lock, via
 daily ops to stop calling it owed, and say so in the provider terms. **Decide
 before the first `FULL` provider goes live.**
 
-### 36. Cut vc51 🟡 — four app PRs, none in a build
+### 36. Cut vc51 🟡 — four app PRs MERGED 2026-10-10 (`345d5ac`), in no build yet
 
 App #49 (single-flight refresh), #50 (plurals), #51 (centre 404 state, which
 **gates web #134**) and #52 (dashboard: patient's name, Hold guard, delete
-message). Run the full build checklist from item 26. **Check on the device:**
+message). All merged by the session on Vishnu's request; the merged `main`
+re-ran clean (363 jest, `tsc` 0, export OK). Run the full build checklist from item 26. **Check on the device:**
 the hospital dashboard the day after logging in stays logged in (#49), and a
 for-someone-else booking shows the patient's name (#52).
 

@@ -9,7 +9,7 @@ Newest entry on top. Update the **Status** columns as things land.
   (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
   `develop`, which deploys to staging.
 - **Latest commit at last update:** website `main` **`4d34d8b`**. Open, all
-  web CI green, **not merged**: web **#131–#139**; app **#49–#52**. This wrap
+  web CI green, **not merged**: web **#131–#139**. App **#49–#52 MERGED** (app `main` `345d5ac`, merged by the session on request; combined tree 363 jest / `tsc` 0 / export OK). This wrap
   is on `docs/vc49-built` = PR **#128** (now four sessions' wraps). Also still
   open: web #111, #105, #102.
 - **Last updated:** 2026-10-10 (**seventh session**). Everything left in Now,
