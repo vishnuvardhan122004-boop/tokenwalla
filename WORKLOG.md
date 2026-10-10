@@ -3,17 +3,32 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`4d34d8b`** (web #130, item 29's server
-  gate), **live and verified 2026-10-09** (`/health/` → `4d34d8b6`). App `main` tip
-  **`14d888a`** (#48) — **built as vc50 and on the Play Store as 1.5.2**
-  (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
-  `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`ef570ae`**: web **#130–#139 ALL MERGED and LIVE** (verified: `/health/` `ef570ae5`; anonymous logout → 400; 36/36 listed-facility routes 200 and all 10 unlisted ids 404; new strings in the live bundles; pass on; 22/18 lists). Baseline re-measured on `main`: 662 backend / 164 web. **#134 merged before vc51** (see ROADMAP banner). App **#49–#52 MERGED** (app `main` `345d5ac`, merged by the session on request; combined tree 363 jest / `tsc` 0 / export OK). This wrap
-  is on `docs/vc49-built` = PR **#128** (now four sessions' wraps). Also still
-  open: web #111, #105, #102.
-- **Last updated:** 2026-10-10 (**seventh session**). Everything left in Now,
+- **Branch:** website `main` tip **`7041ea4`** (#141), **live** (public
+  `/health/` → `7041ea4e`, checked 2026-10-10). App `main` tip **`74bc098`**
+  (#53); the last build is vc50 = `14d888a` (1.5.2, on Play). **Do NOT
+  delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`7041ea4`**. Open: web
+  **#143** (`fix/num-proxies-default`, item 39) and **#142**
+  (`docs/app-release-cadence`: the cadence rule + this wrap). #111 is to be
+  closed after #143; #105 and #102 are unchanged. #128 merged 2026-10-10.
+- **Last updated:** 2026-10-10 (**eighth session**). One fix to a PR (#143)
+  and a full pending-work inventory.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#143** (item 39) | `NUM_PROXIES` defaults to 2 like prod, so losing the Railway variable can't silently move every per-IP limit (OTP burst, SMS ceiling, anon, `ADMIN_SETUP_KEY`) onto Railway's edge; spoof tests now model the real `[client, hop]` chain | at 1: 5 of 7 red; at 3: the pin red; at 2: 7/7. 664 backend (2 skipped), 164 web, 0 `graph.facebook.com`, no migration. Live `/health/`: `num_proxies: 2`, stable ident, forged XFF ignored |
+  | ROADMAP **14b** | the runbook table listed 2 of the 4 reminder-cron commands (copying it would drop `close_stale_bookings` + `mark_daily_no_shows`); the API service's `railway.json` (`migrate` pre-deploy) was never in the runbook | table matches `backend/railway.cron.json`; `railway.json` read |
+  | ROADMAP **36** | October's release count: **2 of 2** (vc45's bump `3001b8f` is dated 2026-10-02, on Play by 10-03; vc50 uploaded 10-09); the "otherwise" sentence read backwards | `git log` in the app repo |
+  | ROADMAP **40, 41** (new) | `feat/booking-chat` orphaned (9 commits, no PR, no trace on `main`); ~45 stale status lines, the `/start`-facing ones fixed | `gh pr list --head`; `merge-base --is-ancestor` against `14d888a` |
+  | ROADMAP structure | items 31–41 moved back under **Now**; the banner rewritten | — |
+
+  **Not done:** item 41's remaining drift, and the vc45/vc44 rows in the app's
+  `RELEASING.md` (app repo; Play Console confirms).
+
+- **Previously:** 2026-10-10 (**seventh session**). Everything left in Now,
   fixed or decided: **8 web PRs + 4 app PRs**, and the first audit of the two
-  never-audited dimensions. **Live: all of web #130–#139.**
+  never-audited dimensions. **All of web #130–#139 since merged and live**
+  (`/health/` `ef570ae5`).
 
   | Change | What it fixed | Proof |
   |---|---|---|
