@@ -475,7 +475,7 @@ python manage.py send_test_whatsapp <mobile> --template scan_report_ready
 
 Sample params are built into the command.
 
-## 12. `centre_payout`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
+## 12. `centre_payout`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sent to a **scanning or blood centre** (`center.mobile`) when admin staff mark
 its balance paid — the centre-shaped twin of §5. Sender:
@@ -520,7 +520,7 @@ Open the TokenWalla dashboard to see the bookings it covers.
 
 ---
 
-## 13. `centre_new_booking`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
+## 13. `centre_new_booking`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sent to the **centre's own number** when a scan or blood-test booking is paid
 and confirmed. The scan-shaped twin of §2, and it takes the **same seven params
@@ -571,7 +571,7 @@ Open the TokenWalla dashboard to see the day's list.
 
 ---
 
-## 14. `appointment_prep`  ⏳ submitted 2026-09-09 — In review, status unconfirmed in repo
+## 14. `appointment_prep`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sends the centre's **own preparation instructions** to the patient at booking
 time. Sender: `notifications.whatsapp.send_appointment_prep(booking)`.
@@ -795,7 +795,7 @@ provider's operational alert, exactly like §2.
 
 ---
 
-## 18. `centre_cancellation`  ⬜ NOT submitted (written 2026-10-09)
+## 18. `centre_cancellation`  ⏳ submitted 2026-10-10 — In review (row confirmed in Manage Templates, body exact)
 
 The centre-worded half of §10, the same way §13 is the centre-worded half of
 §2. `send_hospital_cancellation` picks it on `booking.is_scan` and sends the

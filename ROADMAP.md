@@ -1936,7 +1936,14 @@ Payouts stay **manual**, per the standing decision. No payout API.
 
 ---
 
-### 9. Three WhatsApp templates are waiting on a form 🟡 — all three submitted 2026-09-09, In review
+### ~~9. Three WhatsApp templates are waiting on a form~~ ✅ 2026-10-10 — all three ACTIVE
+
+**Seen Active in WhatsApp Manager 2026-10-10** (`centre_payout`,
+`centre_new_booking`, `appointment_prep`), each body checked against its
+sender's params: they match. So since #132, a centre has been getting the
+centre-worded new-booking alert.
+
+*History:*
 
 > **Widened 2026-08-29, then narrowed the same day.** ✅ **`scan_report_ready`
 > is APPROVED** — verified in WhatsApp Manager: status **Active**, last edited
@@ -2539,6 +2546,11 @@ Migration `payments.0013` adds two columns, both nullable/defaulted. 429 backend
 tests (42 in `tests_pass.py`), 44 web.
 
 #### 14c. Prove the expiry nudge actually runs 🔴 — template Active (approved) 2026-09-09, still red until a real `sent` row
+
+**2026-10-10: the first real nudge would have been garbled. Fixed in web
+#141.** The APPROVED body is "…expires in {{2}} days. You still have {{3}}
+visit(s) remaining.", not §15's draft, and the sender passed "1 free visit"
+and a date. Merge #141 BEFORE the first `sent` row means anything.
 
 > **2026-09-06 (third session):** the WhatsApp half shipped. Still 🔴 — the
 > cron run is unobserved AND the template is unsubmitted, so no patient has
@@ -4417,7 +4429,13 @@ re-ran clean (363 jest, `tsc` 0, export OK). Run the full build checklist from i
 the hospital dashboard the day after logging in stays logged in (#49), and a
 for-someone-else booking shows the patient's name (#52).
 
-### 37. Submit `centre_cancellation` to Meta 🟡 — **Vishnu will submit it himself** (said 2026-10-10)
+### 37. Submit `centre_cancellation` to Meta 🟢 — SUBMITTED 2026-10-10 by the session in Vishnu's Chrome, at his request; **In review**
+
+Row confirmed in Manage Templates: Utility, English, the exact §18 body, 6
+samples. **Left: wait for approval.** No code change needed; #132 already
+sends it.
+
+*As planned:*
 
 Web #132 picks `centre_cancellation` for a cancelled scan. Until Meta approves
 it, a centre gets no cancellation WhatsApp, the same state as
