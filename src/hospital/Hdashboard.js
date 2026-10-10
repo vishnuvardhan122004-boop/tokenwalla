@@ -290,7 +290,9 @@ const Hdashboard = () => {
       await fetchScans();
       setToast({ type: 'success', msg: scanForm.id ? 'Scan updated' : 'Scan added' });
     } catch (err) {
-      const errs = err?.response?.data?.errors;
+      // Create wraps serializer errors in {errors}; an update returns them bare.
+      const data = err?.response?.data;
+      const errs = data?.errors || (data && typeof data === 'object' && !data.message ? data : null);
       setToast({
         type: 'error',
         msg: errs ? Object.values(errs).flat().join(' ') : 'Could not save the scan.',
