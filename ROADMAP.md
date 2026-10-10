@@ -763,32 +763,23 @@ the things that can lose money or break a live booking come first.
 > unmerged PRs.** All 8 web PRs are CI-green; the 4 app PRs passed jest, `tsc`,
 > lint and `expo export` locally (that repo has no CI).
 >
-> **Merge in this order, Vishnu.** Riskiest first. Each web merge is a deploy.
-> 1. **web #135** (audit HD-1, **high**): the hospital's *Delete doctor* no
->    longer wipes payments, payouts and shared prescriptions.
-> 2. **web #131** (item 31): app logout really revokes. `main` is already
->    merged in (629).
-> 3. **web #136** (scans SCAN-1/3/4): a paused centre can be marked paid;
->    unparseable slots refused; no dead reschedule on scan bookings.
-> 4. **web #137** (queue HD-2..6): Unavailable from the edit form alerts
->    patients; Hold/Resume can't reverse; held patients scan in; the
->    patient's own name on the queue. **Additive `/api/bookings/*` change.**
-> 5. **web #132** (item 28 claims 4–7, WhatsApp). Its migration `0014` is a
->    choices-only no-op.
-> 6. **web #133** (claims 15–16, website i18n).
-> 7. **web #138** (item 34, `/ship`'s secrets check).
-> 7b. **web #139** (item 35, money): the provider keeps a late cancellation's
->    unrefunded fee. **Check `/Adashboard/payouts` the morning after**: the
->    first nightly run also ledgers historical cancelled-FULL remainders.
-> 8. **web #134** (item 33, 404 pending facilities): **HOLD until app #51 is
->    on phones.**
+> ✅ **LIVE 2026-10-10 ~06:20 UTC:** web **#139, #138, #135, #131**. `/health/`
+> → `42e22c00` = `main`. #131 verified live: anonymous `POST /api/auth/logout/
+> {"refresh":"x"}` now returns **400** (was 401). Pass still `enabled: true`;
+> 22 doctors / 18 hospitals unchanged; Redis ok. **Tomorrow morning: check
+> `/Adashboard/payouts` before paying anyone** (#139's first nightly run).
 >
-> **⚠️ Every one of #131–#137 edits the same CLAUDE.md test-count line.**
-> Each one after the first will conflict there and nowhere else. The fix is
-> mechanical: merge `main` into the branch (**not** a rebase plus force-push;
-> the guard blocks force-push, correctly), set the line to what `manage.py
-> test` / `react-scripts test` actually print, push. A session can do this on
-> request.
+> **Still to merge, in this order:** **#136** (scans), **#137** (queue;
+> additive `/api/bookings/*`), **#132** (WhatsApp), **#133** (website i18n),
+> then **#134 only once vc51 is on phones**. `main` is merged into every one,
+> and none touches the CLAUDE.md test-count line any more, so they merge back
+> to back with no conflicts. **After the last one, bump that line once**,
+> from what `manage.py test` / `react-scripts test` print on `main`. It reads
+> 633 today against 641 real.
+>
+> **The test-count conflict cascade is defused** (2026-10-10): the open PRs
+> had `main` merged in and their own bump dropped (merge commits; no
+> force-push). Each merged tree re-ran green: 637/637/643/635/633/638.
 >
 > **After each web merge:** `/health/` shows the merge SHA, and `GET
 > /api/payment/pass/` still says `enabled: true`. For #131: an anonymous
@@ -4278,7 +4269,7 @@ first.** Then `expo export`, then the simulator.
 
 ## Next
 
-### 31. App logout has never revoked a refresh token 🟢 — FIXED in **web #131, open, not merged**
+### ~~31. App logout has never revoked a refresh token~~ ✅ 2026-10-10 — LIVE (web #131, `42e22c0`; anonymous logout probe → 400)
 
 **2026-10-10:** `main` (#130) merged INTO the branch, with a normal merge
 commit; the guard blocked the rebase's force-push, correctly. 629 tests.
@@ -4360,7 +4351,7 @@ the server first breaks those screens on installed apps.
 Steps 1 and 2 are one session plus a build. Step 3 is small, but not before 2
 is on phones.
 
-### 34. `/ship`'s secrets grep can't run past the production guard 🟢 — FIXED in **web #138, open**
+### ~~34. `/ship`'s secrets grep can't run past the production guard~~ ✅ 2026-10-10 — MERGED (web #138)
 
 **2026-10-10, and worse than it looked:** the step grepped `git diff
 --cached`, which is EMPTY once the work is committed, so it had been printing
@@ -4377,7 +4368,7 @@ the same content without containing the literal (a character class around
 one letter of `live`). That's a deliberate edit to `.claude/commands/ship.md`, as its
 own commit. **Don't loosen the guard** — it's working as designed.
 
-### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🟢 DECIDED + FIXED 2026-10-10 — **the provider keeps it**, web #139 (open)
+### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🟡 LIVE 2026-10-10 (web #139) — **the provider keeps it**; first nightly run not yet checked
 
 **Vishnu's call: the provider.** Web **#139**: `run_daily_payouts` step 3
 ledgers `CANCELLATION_RETAINED = doctor_fee − doctor_loss` for cancelled FULL

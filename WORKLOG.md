@@ -8,13 +8,12 @@ Newest entry on top. Update the **Status** columns as things land.
   **`14d888a`** (#48) — **built as vc50 and on the Play Store as 1.5.2**
   (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
   `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`4d34d8b`**. Open, all
-  web CI green, **not merged**: web **#131–#139**. App **#49–#52 MERGED** (app `main` `345d5ac`, merged by the session on request; combined tree 363 jest / `tsc` 0 / export OK). This wrap
+- **Latest commit at last update:** website `main` **`42e22c0`**: web **#139, #138, #135, #131 MERGED and LIVE** (verified: `/health/` `42e22c00`; anonymous logout → 400; pass on; 22/18 lists). Still open:  #136, #137, #132, #133, #134 (HOLD). App **#49–#52 MERGED** (app `main` `345d5ac`, merged by the session on request; combined tree 363 jest / `tsc` 0 / export OK). This wrap
   is on `docs/vc49-built` = PR **#128** (now four sessions' wraps). Also still
   open: web #111, #105, #102.
 - **Last updated:** 2026-10-10 (**seventh session**). Everything left in Now,
   fixed or decided: **8 web PRs + 4 app PRs**, and the first audit of the two
-  never-audited dimensions. **Only #130 is live.**
+  never-audited dimensions. **Live: #130, #139, #138, #135, #131.**
 
   | Change | What it fixed | Proof |
   |---|---|---|
