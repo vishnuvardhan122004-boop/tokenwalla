@@ -11,3 +11,8 @@ import { TextEncoder, TextDecoder } from 'util';
 
 if (typeof global.TextEncoder === 'undefined') global.TextEncoder = TextEncoder;
 if (typeof global.TextDecoder === 'undefined') global.TextDecoder = TextDecoder;
+
+// The app initialises i18n in index.js. Without it here, a component that calls
+// useTranslation renders raw keys ("centreDetails.back") in any test that
+// doesn't import ./i18n itself.
+require('./i18n');
