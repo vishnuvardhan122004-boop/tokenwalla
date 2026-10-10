@@ -3,21 +3,134 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`399c74a`** (PR #126, the hospital
-  registration-capabilities + mobile-collision fixes) — **deployed and
-  verified live** (`/health/` → `399c74ab`). App `main` tip **`cb312f9`**
-  (PR #40) over #39, #38, #37, #36 — **five PRs on `main`, NONE in a build**,
-  so nothing a patient or hospital holds has any of them. **The store is on
-  1.5.1 / versionCode 45.** vc47 is built but **predates all five**, so
-  uploading it ships none of them and burns the lower code — **cut a vc48,
-  ROADMAP item 26.** **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website **`399c74a`**, app **`cb312f9`**,
-  both on `main`. Still open: **web #111** (`NUM_PROXIES` — already live on
-  Railway, so the PR is docs/tests), **#105**, **#102**. #85 and #83 are
-  2026-09-10 docs-wraps, now CONFLICTING — close them rather than rebase.
-  Nothing from today is left open: #126, app #39 and app #40 were all merged
-  the same evening.
-- **Last updated:** 2026-10-04 (**fourth session**) — **nine more audit
+- **Branch:** website `main` tip **`4d34d8b`** (web #130, item 29's server
+  gate), **live and verified 2026-10-09** (`/health/` → `4d34d8b6`). App `main` tip
+  **`14d888a`** (#48) — **built as vc50 and on the Play Store as 1.5.2**
+  (uploaded by Vishnu, reported working 2026-10-09). **Do NOT delete**
+  `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`42e22c0`**: web **#139, #138, #135, #131 MERGED and LIVE** (verified: `/health/` `42e22c00`; anonymous logout → 400; pass on; 22/18 lists). Still open:  #136, #137, #132, #133, #134 (HOLD). App **#49–#52 MERGED** (app `main` `345d5ac`, merged by the session on request; combined tree 363 jest / `tsc` 0 / export OK). This wrap
+  is on `docs/vc49-built` = PR **#128** (now four sessions' wraps). Also still
+  open: web #111, #105, #102.
+- **Last updated:** 2026-10-10 (**seventh session**). Everything left in Now,
+  fixed or decided: **8 web PRs + 4 app PRs**, and the first audit of the two
+  never-audited dimensions. **Live: #130, #139, #138, #135, #131.**
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#130** merged → **LIVE** | item 29: a hospital can't place an order | `/health/` `4d34d8b6`; pass `enabled: true` |
+  | web **#131** updated | `main` merged in (guard blocked the force-push, correctly) | 629 backend |
+  | web **#132** (claims 4–7) | report notice to the account holder (was an unverified number); centre-worded cancellation (§18, not yet submitted); stale "inert" template comments; §17 trailing variable | 627 backend; 2 tests red on `main`; migration 0014 `sqlmigrate` no-op |
+  | web **#133** + app **#50** (claims 15–16) | AllDoctor.js's whole centre mode in 4 languages; singular counts on web and app | web 158 (3 of 4 red on `main`); app 355, `translate()` tests red on `main` |
+  | app **#51** + web **#134** (item 33) | 404 a pending/rejected/[TEST] facility on detail **and `/photos/`** (which had no check); both clients show "not available" | 630 backend (7 red), web 156; app render test of the real screen |
+  | web **#135** (HD-1, **high**) | hospital *Delete doctor* wiped Payment/Refund/PayoutBatch/DoctorLedger **and shared prescriptions**; missed ON_HOLD/PENDING | 629 backend; 4 new tests red on `main`; money suites OK |
+  | web **#136** (SCAN-1/3/4) | a paused centre can be marked paid; unparseable scan slots refused; no dead reschedule on scans | 629 backend (6 red), web 156 |
+  | web **#137** (HD-2..6) | edit-form Unavailable alerts patients; Hold/Resume `action` (additive); held patients scan in / can no-show; the patient's own name on the queue; Completed by visit date | 635 backend (8 of 10 red), web 156 (2 red), build OK |
+  | app **#52** (HD-1/3/4) | the patient's name on app queue cards; Hold guard + `action`; delete shows the server's reason | render test of the real dashboard, red on `main`; 352 jest |
+  | web **#138** (item 34) | `/ship` grepped the EMPTY staged diff and was guard-blocked; now the branch diff, guard-safe | runs unblocked; catches a planted test string |
+  | web **#139** (item 35, SCAN-2) | **Vishnu: the provider keeps it.** A late FULL cancellation's unrefunded fee is ledgered (`CANCELLATION_RETAINED`); mark-paid settles on any earning | 633 backend; 8 tests (4 red, 4 controls); money suites 192 OK; migration 0015 no-op |
+  | ROADMAP **35–38** added | 35 decided + fixed; vc51; Vishnu submits `centre_cancellation`; follow-ups | — |
+
+  **Caught before shipping:** the app's `nameOf()` called itself after a
+  bulk replace, a stack overflow on first render that jest and lint passed;
+  `tsc` caught it. And the website's scan-save toast hid every PATCH
+  validation error, found only because SCAN-4's fix needed one shown.
+
+- **Previously:** 2026-10-09 (**sixth session**). Three security fixes, one
+  PR each, all open and CI-green. **Nothing merged, so nothing live.**
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#130** (item 29) | `create-order` + `pass/redeem` **403 a non-patient/non-admin** (`code: role_cannot_book`) before any DB lookup or gateway call; `/verify/` deliberately left open so a captured legacy order still reconciles | `payments/tests_role_gate.py`, 5 tests; the 3 gate tests are red on `main`; 625 backend, 154 web, money suites 145 OK, 0 `graph.facebook.com` |
+  | web **#131** (item 31) | `LogoutView` → `AllowAny` + no auth classes: **app logout now actually blacklists**; a stale header can't 401 it; a non-string `refresh` is 400, not 500 | `users/tests_logout.py`, 4 tests, all red on `main` (the old view 401s with no header, which **confirms item 31**); 624 backend |
+  | app **#49** (item 32) | **one refresh per refresh token**; concurrent 401s no longer log out; logout's DELETE joins an in-flight refresh (no leaked DeviceToken row); a retry keeps its own header instead of re-reading storage | 4 new tests in `logout.cleanup.test.ts`, 3 red on `main`; 354 jest, `tsc` 0, `expo export` OK, lint unchanged |
+  | claim 2 **decided** | Vishnu: **404 the pending-facility detail, client-first** | now ROADMAP item 33 |
+
+  **The test caught a gap in my design.** The app's request interceptor
+  re-reads `access` from storage on every send, *including the 401 retry*. So
+  "a joiner retries with the token its refresh returned" was false until the
+  interceptor was told to skip `_retry` requests. Without that fix, the
+  logout-DELETE case would still have leaked. It only showed up because the
+  test asserted *which* token each retry carried, not just that it returned 200.
+
+  **The guard blocks `/ship`'s own secrets grep.** Step 4 greps for the
+  literal live-key prefix and `guard-production.py` matches command text, so
+  that command can never run. I ran it on the broader `rzp_` pattern and read
+  every hit. Logged as a small Next item; the guard was not touched.
+
+- **Previously:** 2026-10-09 (wrap of the 2026-10-05 **fifth session**) —
+  **vc50 shipped; a hospital's nav is now Dashboard | Scanner on web and app;
+  the logout loop (item 30) is fixed.** Next: item 29's **server gate**.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#129** merged + live | hospital `/Hdashboard` header: "← Back to home" → **Dashboard \| Scanner** (tab in `?tab=`); site navbar gives a hospital the same two links | 154 web tests (3 of 4 new red on `main`); `CI=true` build; measured at 375–1025px, 0 overflow |
+  | app **#46** (via **#44**) | hospital gets its own **Dashboard \| Scanner** bottom bar; redirected off patient Home | 331 tests incl. `hospitalTabs.nav.test.tsx` (real layout via ExpoRoot); Expo web, dead-port API |
+  | app #46 review fixes | Android back ping-pong; previous patient's live "Mark as In Consultation"; second tab bar from Profile; dashboard ↔ login loop | each pinned by a test red on the code before it |
+  | web #129 review fixes | Logout pushed off-screen 481–690px; pill lost its accessible name | browser measurements; a11y assertion |
+  | app **#47 + #48** | **item 30: logout looped forever on a dead session** — epoch-stamped requests, single-flight logout, 8s task deadline | 13 tests in `logout.cleanup.test.ts`, each red on its predecessor; file no longer calls production |
+  | app **#44, #45** merged | the working hospital gate; Alert on web | verified 2026-10-05 (previous session) |
+  | **vc50 built** | everything above in one artifact | EAS `79b72faa` `FINISHED`, vc 49→50, from `14d888a` after the full checklist |
+  | ROADMAP **31, 32** added | app logout never revokes a refresh token; no single-flight refresh | code reading; not fixed |
+
+  **Testing a hospital role cost a production incident's worth of traffic:**
+  the iOS simulator's Debug build ignores `API_BASE_URL` (no dev-client), so a
+  seeded token-less hospital hit PRODUCTION for ~90s — 401s only, nothing
+  written — and reproduced item 30's loop. Saved to memory; Expo web with a
+  dead-port API is the safe way.
+
+- **Previously:** 2026-10-05 (**fourth session, continued past midnight**)
+  — **🔴 vc49 is built but must NOT be uploaded: #38's logout can loop forever
+  on a phone (ROADMAP 30).** Also: #42 merged a broken hospital gate (working
+  fix is app #44), and every Alert — so every logout button — was dead on web
+  (app #45). Both PRs open and verified; the logout loop is not fixed.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | app #41 **merged** | **app `main` did not bundle** — a test file I put under `app/` in #39 was bundled as a route and died on `import fs` | `expo export` succeeds; new guard test **verified red** with a decoy under `app/` |
+  | **vc49 built** | the five fixes, #36–#40, in one artifact | EAS `FINISHED`, commit `6c33e887`; vc48 `ERRORED` and spent the code |
+  | app #42 `af72f6e` | hid Doctors/My Bookings from a hospital — **DID NOT WORK** | **Vishnu's device showed four tabs.** Role read on mount, before login |
+  | app #42 `3dd414c` | role re-read on focus; booking routes unregistered via `Tabs.Protected`; dead Home/About buttons hidden | iOS simulator: hospital → **2 tabs, no booking UI**; patient unchanged. New test **18/26 red** against `af72f6e` |
+
+  **Three green suites hid three real defects today**, which is the pattern
+  worth carrying forward. #39's test file broke the production bundle with
+  jest, `tsc` and lint all green. #42's first commit hid tabs with a
+  source-scan test green while the device showed all four. And the build's
+  own exit codes said 0 twice — once from a `tail` pipe, once while EAS was
+  still compiling. **The checks that actually caught them: `expo export`, a
+  simulator run, and `eas build:list` status.**
+
+  **Corrected mid-session:** I first told Vishnu the fix "isn't on your phone
+  yet" — plausible, since #42 was unmerged and in no build — and then that he
+  had "very likely" tested the broken branch through Metro. The evidence
+  supports neither firmly: Metro was serving the branch, but the only emulator
+  was headless. **Both explanations end in the same place** — `af72f6e` was
+  broken in the normal flow, which the code and the red test establish
+  independently of what he ran.
+
+  **Second half of the session — logout, and a bad merge:**
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | app #45 **open** (#43 closed) | **Every Alert was a no-op on web** — react-native-web 0.21.2 ships `static alert() {}` — so all three logout buttons did nothing there, and all 100 alerts were silent | 10 logic tests vs a fake browser; **not yet run in a browser** |
+  | app #44 **open** | **#42 merged BROKEN** — squashed at 00:54 with only `af72f6e`; the working `3dd414c` was pushed 18 min later and never reached `main`. Cherry-picked unchanged | 319 tests, 26/26 gate checks; `expo export` OK |
+  | — **not fixed** | **Logout loops forever on a phone with a dead session** — #38's authenticated push-token DELETE → 401 → interceptor → `logoutUser()` again. In vc49 | 3 independent code reads + mine; **not reproduced on a device** |
+
+  **The user was testing on WEB** (`expo start` → `w`), not a phone. That
+  explains both reports today: on web Alert is a no-op, and web is not a
+  faithful test for push, payments or the native tab bar. Ask which platform
+  before diagnosing.
+
+  **Two traps hit, both already in memory.** Vishnu merged #42 silently and
+  I pushed to its branch without re-checking — the exact case
+  [[merging-web-vs-app-repo]] warns about. And fixing #43 in place needed a
+  force-push, which the production guard **blocked**; it was surfaced and done
+  instead as a new branch plus PR (#45), with #43 closed, not worked around.
+
+  **Open:** **item 30's `logoutUser` fix (blocks vc50)**; merge #44 and #45;
+  build vc50; item 29's **server gate**, the only control that covers installed
+  builds and direct API calls.
+
+- **Previously:** 2026-10-04 (**fourth session**) — **nine more audit
   findings fixed across three PRs, all merged; item 28's queue is down to six.**
 
   | PR | Defect | Proof |
