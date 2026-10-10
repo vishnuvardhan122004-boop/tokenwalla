@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import API from "../services/api";
 import { logoutUser } from "../services/api";
@@ -85,6 +85,21 @@ const validate = (formData) => {
 
 // The dashboard's tabs, as ?tab= values. Anything else (or none) is the queue.
 const DASH_TABS = ["queue", "doctors", "payments", "scanner"];
+
+// Who the appointment is FOR — the beneficiary when it was booked for someone
+// else — with the booking account underneath. The queue showed the account
+// holder's name, so reception called out "Ravi" for Ravi's mother (audit
+// HD-3), while the QR scanner for the same token said her name.
+function PatientName({ b }) {
+  return (
+    <>
+      <div className="fw-semibold">{b.patient_name || b.user_name || "Patient"}</div>
+      {b.is_for_other && b.user_name && (
+        <div className="small text-muted"><i className="bi bi-person me-1" />Booked by {b.user_name}</div>
+      )}
+    </>
+  );
+}
 
 const Hdashboard = () => {
   const navigate = useNavigate();
@@ -372,9 +387,24 @@ const Hdashboard = () => {
   };
   // Skip a patient who isn't ready without cancelling them. The same endpoint
   // toggles: waiting → held (hold), held → waiting (resume).
-  const handleHold    = async (id) => {
-    try { await API.patch(`/bookings/hold/${id}/`); loadQueue(); }
+  // Say which way, and one request per patient at a time. The endpoint is a
+  // toggle, so a second tap reversed the first (audit HD-4): the patient was
+  // told they were on hold and stayed in the queue, or was re-held. With
+  // `action` the server 409s a repeat instead; the ref stops a same-render
+  // double tap from sending it at all.
+  const holdingRef = useRef(new Set());
+  const [holding, setHolding] = useState(() => new Set());
+  const handleHold    = async (id, action) => {
+    if (holdingRef.current.has(id)) return;
+    holdingRef.current.add(id);
+    setHolding(new Set(holdingRef.current));
+    try { await API.patch(`/bookings/hold/${id}/`, { action }); }
     catch (err) { showToast(err?.response?.data?.message || "Failed to update hold status", "error"); }
+    finally {
+      holdingRef.current.delete(id);
+      setHolding(new Set(holdingRef.current));
+      loadQueue();   // a 409 means it already moved; show where it is now
+    }
   };
   // Patient never turned up — drops them from the queue (can't be undone here).
   const handleNoShow  = async (id) => {
@@ -527,7 +557,13 @@ const Hdashboard = () => {
       fd.append("mobile",         formData.mobile.trim());
       fd.append("landline",       formData.landline.trim());
       fd.append("whatsapp_number", formData.whatsapp_number.trim());
-      fd.append("available",      formData.available);
+      // Only when staff changed it here: the switch is snapshotted when the
+      // form opens, so resending it let a stale form silently undo a newer
+      // card toggle (audit HD-2) — making the doctor bookable again after
+      // patients were told they were unavailable.
+      if (!editDoctor || formData.available !== editDoctor.available) {
+        fd.append("available",      formData.available);
+      }
       fd.append("fee",            Number(formData.fee) || 0);
       fd.append("max_per_slot",   Number(formData.max_per_slot) || 10);
       // Send it empty when blank so DRF writes NULL. Omitting the key would
@@ -774,8 +810,11 @@ const Hdashboard = () => {
               <h5 className="fw-bold mb-0 text-primary"><i className="bi bi-ticket-perforated me-2" />Token {tokenDetail.token ?? "—"}</h5>
               <button className="btn-close" onClick={() => setTokenDetail(null)} />
             </div>
-            <div className="small mb-1"><span className="text-muted">Patient:</span> <strong>{tokenDetail.user_name || "Patient"}</strong></div>
-            {tokenDetail.user_mobile && <div className="small mb-1"><span className="text-muted">Mobile:</span> {tokenDetail.user_mobile}</div>}
+            <div className="small mb-1"><span className="text-muted">Patient:</span> <strong>{tokenDetail.patient_name || tokenDetail.user_name || "Patient"}</strong></div>
+            {(tokenDetail.patient_mobile || tokenDetail.user_mobile) && <div className="small mb-1"><span className="text-muted">Mobile:</span> {tokenDetail.patient_mobile || tokenDetail.user_mobile}</div>}
+            {tokenDetail.is_for_other && (
+              <div className="small mb-1"><span className="text-muted">Booked by:</span> {tokenDetail.user_name || "—"}{tokenDetail.user_mobile ? ` · ${tokenDetail.user_mobile}` : ""}</div>
+            )}
             {tokenDetail.doctor_name && <div className="small mb-1"><span className="text-muted">Doctor:</span> {tokenDetail.doctor_name}</div>}
             {tokenDetail.slot && <div className="small mb-1"><span className="text-muted">Slot:</span> {tokenDetail.slot}</div>}
             <div className="small mb-3"><span className="text-muted">Day:</span> {dayLabelFor(tokenDetail.date)}</div>
@@ -917,8 +956,8 @@ const Hdashboard = () => {
                     )}
                     {fWaiting.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <div className="fw-semibold">{p.user_name || "Patient"}</div>
-                        <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.user_mobile || "N/A"}</div>
+                        <PatientName b={p} />
+                        <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                         <button
@@ -932,7 +971,7 @@ const Hdashboard = () => {
                           Call Patient
                         </button>
                         <div className="d-flex gap-1 mt-1">
-                          <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => handleHold(p.id)} title="Skip to next patient">
+                          <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
                             <i className="bi bi-pause me-1" />Hold
                           </button>
                           <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
@@ -957,7 +996,7 @@ const Hdashboard = () => {
                     )}
                     {fInProgress.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <div className="fw-semibold">{p.user_name || "Patient"}</div>
+                        <PatientName b={p} />
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                         <button
@@ -988,7 +1027,7 @@ const Hdashboard = () => {
                     )}
                     {fCompleted.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <div className="fw-semibold">{p.user_name || "Patient"}</div>
+                        <PatientName b={p} />
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                         <button
@@ -1039,7 +1078,7 @@ const Hdashboard = () => {
                         {fOnHold.map(p => (
                           <div key={p.id} className="col-md-4">
                             <div className="border rounded p-2 bg-light h-100">
-                              <div className="fw-semibold">{p.user_name || "Patient"}</div>
+                              <PatientName b={p} />
                               <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                               <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                               <button
@@ -1049,7 +1088,7 @@ const Hdashboard = () => {
                               >
                                 <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
                               </button>
-                              <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id)}>
+                              <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id, 'resume')} disabled={holding.has(p.id)}>
                                 ▶ Resume
                               </button>
                             </div>
