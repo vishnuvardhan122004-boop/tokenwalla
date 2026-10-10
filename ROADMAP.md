@@ -7,11 +7,33 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-10 (**seventh session, continuing the sixth**).
-  **Item 29's server gate is LIVE and verified** (`/health/` → `4d34d8b6` =
-  web #130's merge commit, pass still `enabled: true`). Everything else from
-  "Now" is fixed and in PRs, none merged: **9 web PRs (#131–#139)**, all web
-  CI green; the 4 app PRs (#49–#52) were merged on request. The merge order is in the Now banner.
+- **Last updated:** 2026-10-10 (**eighth session**). **Live is `main`
+  `7041ea4`**: everything through #141 is merged and deployed (`/health/` →
+  `7041ea4e`). **One fix shipped to a PR, web #143** (item 39: `NUM_PROXIES`
+  defaults to 2, so losing the Railway variable can't silently disable every
+  per-IP limit; red-checked both ways; 664 backend / 164 web). Vishnu merges it,
+  then closes #111.
+
+  **The rest of the session was a pending-work inventory.** Four read-only
+  agents checked every status line in this file against git, gh and the code.
+  About a third of the "open" lines were already done. What they found that
+  matters: **`feat/booking-chat`**, a 3,566-line feature with no PR and no
+  trace on `main` (item 40); **the 14b runbook would have dropped two of the
+  four reminder-cron commands** and never covered the API service's
+  `railway.json` (fixed in 14b, deadline 2026-12-01); and **October already
+  has 2 of 2 app releases**, so vc51 this month needs Vishnu's go-ahead (item
+  36). Items 31–41 now sit under **Now**, where the banner already treated
+  them. The drift the wrap didn't fix is listed in item 41.
+
+  **The lesson: a status line is a claim, not a fact.** The banner's own merge
+  list, three item headers and ten backlog bullets were wrong by the time this
+  session read them. Check `gh`, and `git merge-base --is-ancestor <sha>
+  14d888a` for "is it in a build", before planning off them.
+
+- **Previously:** 2026-10-10 (**seventh session, continuing the sixth**).
+  **Item 29's server gate went LIVE** (`/health/` → `4d34d8b6`). The rest of
+  Now was fixed in 9 web PRs (#131–#139), **all since merged and live** (see
+  Done, 2026-10-10), and the 4 app PRs (#49–#52) were merged on request.
 
   **The two never-audited dimensions finally ran** (`Hdashboard.js` and the
   scans feature): 10 findings, 6 adversarially verified by a second agent, 4
@@ -758,55 +780,60 @@ the things that can lose money or break a live booking come first.
 > closed**; the website side of the hospital nav (#129) has been live since
 > 2026-10-05. vc49 was never uploaded and never will be.
 >
-> 🟡 **2026-10-10 (seventh session): item 29's server gate is LIVE
-> (#130, verified at `4d34d8b6`). Everything else in Now is FIXED but in 12
-> unmerged PRs.** All 8 web PRs are CI-green; the 4 app PRs passed jest, `tsc`,
-> lint and `expo export` locally (that repo has no CI).
->
-> ✅ **ALL OF IT IS LIVE (2026-10-10, `main` `ef570ae`, verified):** web
-> #130–#139 merged; `/health/` → `ef570ae5`; Vercel and Railway (including the
-> `payouts.cron` service) deployed the same commit. Live checks: anonymous
-> logout → **400** (#131); **all 18 listed facilities serve detail + photos (36
-> of 36), and every one of the 10 unlisted ids 404s on both** (#134); the new
-> `centres.*` keys are in `main.2359bd67.js` (#133), "Booked by" and the hold
-> guard are in the dashboard chunk (#137), the centre-404 copy is in the
-> scan-centre chunk (#134); pass `enabled: true`; 22 doctors / 18 hospitals.
-> The test baseline is re-measured on `main`: **662 backend, 164 web**.
->
-> **⚠️ #134 went live before vc51.** Vishnu merged it with the others. Until
-> vc51 is on phones, a 1.5.2-or-older install that opens a *non-active*
-> centre's page shows "couldn't load + Go back" instead of its details. No
-> crash, and no list links there. **Cut vc51 (item 36) next.**
+> 🟡 **2026-10-10 (eighth session): live is `main` `7041ea4`** (public
+> `/health/` → `7041ea4e`, so #141's `pass_expiring` fix is deployed too;
+> `num_proxies: 2`). Web #130–#141 are all merged and live; the seventh
+> session's live checks are in the Done entry. **Today: one fix, web #143
+> (item 39, open), and a full pending-work inventory**, which found item 40
+> and the drift listed in item 41.
 >
 > **What's left, in order:**
-> 1. **Tomorrow morning: `/Adashboard/payouts`** before paying anyone, after
->    #139's first nightly run (item 35).
-> 2. **vc51** (item 36): app `main` `345d5ac` carries #49–#52.
-> 3. **Submit `centre_cancellation` to Meta** (item 37, Vishnu).
-> 4. **Item 38's follow-ups**, then demand (item 7), which is still the real
->    bottleneck.
+> 1. **Tomorrow morning, before paying anyone: `/Adashboard/payouts`** (item
+>    35). #139's first nightly run adds `CANCELLATION_RETAINED` rows for old
+>    cancelled FULL bookings, possibly against August's `[TEST]` FULL
+>    provider.
+> 2. **Merge web #143** (item 39, `NUM_PROXIES` default 2), then **close
+>    #111**, whose code half #143 carries.
+> 3. **vc51 needs a decision** (item 36). On repo evidence October has used
+>    2 of 2 releases (vc45, vc50), so vc51 this month needs Vishnu's explicit
+>    go-ahead; otherwise it waits for November 1. Until it ships, #134 shows
+>    old installs "couldn't load" on a non-active centre (item 33), and
+>    hospitals get logged out on a normal token expiry (item 32).
+> 4. **Config-as-Code before 2026-12-01** (item 14b). The runbook table was
+>    wrong (2 of 4 cron commands) and is fixed. The API service's
+>    `railway.json`, which runs `migrate` before every deploy, was never in the
+>    runbook. The dashboard steps are Vishnu's.
+> 5. **`feat/booking-chat`: revive or drop** (item 40, Vishnu's call).
+> 6. **Item 41's drift fixes** (docs, ~1h), then **item 38's follow-ups**,
+>    then demand (item 7), which is still the real bottleneck.
+>
+> **Waiting on Meta:** `centre_cancellation`, submitted 2026-10-10 and in
+> review (item 37). No code needed.
 >
 > **After each web merge:** `/health/` shows the merge SHA, and `GET
-> /api/payment/pass/` still says `enabled: true`. For #131: an anonymous
-> `POST /api/auth/logout/ {"refresh":"x"}` returns **400**, not 401.
+> /api/payment/pass/` still says `enabled: true`. After #143, `num_proxies`
+> must still read `2`.
 >
-> **App: #49, #50, #51, #52 MERGED 2026-10-10** (app `main` `345d5ac`; the
-> combined tree gives 363 jest, `tsc` 0, `expo export` OK). Next: **cut vc51**
-> (item 36). #51 must be on phones before #134 merges.
+> **App:** `main` is `74bc098` (#49–#53 merged 2026-10-10, in no build). The
+> last build is vc50 = `14d888a`.
 >
-> **Decided 2026-10-10:** item 35 → the provider keeps it (#139); item 37 →
-> Vishnu submits `centre_cancellation` himself (body in
-> `WHATSAPP_TEMPLATES.md` §18, which lands with #132).
+> **Vishnu-only:**
+> - `APP_LATEST_VERSION=1.5.2` on Railway once the 1.5.2 rollout is
+>   complete (last recorded `1.5.0`; check `/api/app-version/` first). Not a
+>   carve-out flag; a session may not set it.
+> - **Revoke the leaked Fast2SMS API key.** It's in git history and no
+>   revocation is recorded anywhere (the code path is dead; OTP runs on
+>   2Factor).
+> - Swap the local live Razorpay pair for `rzp_test_` (item 4c).
+> - Open money decisions: the pass budget (item 14, −₹11.84 per fully
+>   redeemed pass, still unanswered while it's ON); the CA's GST answers on
+>   a pass sold in advance (14c) and a FULL scan price (item 8).
 >
-> **Vishnu-only, when the 1.5.2 rollout is complete:** set
-> `APP_LATEST_VERSION=1.5.2` on Railway so 1.5.1 installs get the update
-> prompt (last recorded as `1.5.0`, 2026-10-02 — check `/api/app-version/`
-> first). Not a carve-out flag — a session may not set it.
->
-> **Still open and unrelated:** web #111 (`NUM_PROXIES`, already live on
-> Railway so the PR is docs/tests), #105, #102, and this wrap's own #128
-> (three sessions' wraps now). This banner does not update itself, so re-check
-> them before trusting it.
+> **Open web PRs:** #143 (item 39), #142 (the release-cadence rule + this
+> wrap), #111 (close after #143), #105 (patient delete; its CI predates #131's
+> `auth_views.py` change, so merge `main` in and re-run first), #102 (GST
+> receipt view, ~3 weeks old, same). This banner does not update itself, so
+> re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -2470,7 +2497,24 @@ nowhere the repo can see them. Sharing a cron that is already declared in this
 repo keeps the whole schedule reviewable in a PR. A half-created service
 (`invigorating-light`) was discarded rather than left staged.
 
-### 14b. Config-as-code dies on 2026-12-01 🟡 — runbook written 2026-09-09, dashboard steps still Vishnu's
+### 14b. Config-as-code dies on 2026-12-01 🟡 — runbook written 2026-09-09, **table corrected 2026-10-10**; dashboard steps still Vishnu's
+
+**⚠️ Corrected 2026-10-10 (eighth session). The table below listed 2 of the
+4 commands the reminders cron actually runs.** `backend/railway.cron.json`
+has run four since #93 (2026-09-16). Copying the old table into the dashboard
+would have silently dropped `close_stale_bookings` and `mark_daily_no_shows`,
+with no error. The table now matches the file. **Copy the start command from
+the file on the day, not from here.**
+
+**And the API service is Config-as-Code too, and this runbook never covered
+it.** `backend/railway.json` holds the API's `preDeployCommand` (`migrate &&
+createcachetable tw_cache_table && create_admin_user`), its build and its
+gunicorn start line. If Railway stops reading it on 2026-12-01, **migrations
+stop running before deploys**, and the next PR with a migration deploys code
+against an unmigrated database. Unlike the crons, IaC *does* have a
+`preDeploy` field, so the API service may be able to migrate to
+`.railway/railway.ts`. Settle which path (IaC or dashboard) before the
+deadline, and add the API service to steps 1–5 below.
 
 Railway's service settings now carry: *"Config as Code is deprecated… Existing
 config files keep working until **2026-12-01**. Starting 2026-08-28, services
@@ -2505,7 +2549,7 @@ if it's ever in doubt. The exact values today:
 
 | Service | Root | Start command | Schedule |
 |---|---|---|---|
-| `send_appointment_reminders` | `/backend` | `python manage.py send_appointment_reminders; python manage.py send_pass_expiry_reminders` | `*/10 * * * *` |
+| `send_appointment_reminders` | `/backend` | `python manage.py send_appointment_reminders; python manage.py send_pass_expiry_reminders; python manage.py close_stale_bookings; python manage.py mark_daily_no_shows` | `*/10 * * * *` |
 | `payouts.cron` | `/backend` | `python manage.py run_daily_payouts` | `0 15 * * *` |
 
 Both: repo `vishnuvardhan122004-boop/tokenwalla`, branch `main`, region
@@ -2550,7 +2594,10 @@ tests (42 in `tests_pass.py`), 44 web.
 **2026-10-10: the first real nudge would have been garbled. Fixed in web
 #141.** The APPROVED body is "…expires in {{2}} days. You still have {{3}}
 visit(s) remaining.", not §15's draft, and the sender passed "1 free visit"
-and a date. Merge #141 BEFORE the first `sent` row means anything.
+and a date. ~~Merge #141 BEFORE the first `sent` row means anything.~~
+**#141 is merged and deployed** (`/health/` → `7041ea4e`, checked
+2026-10-10). **Left:** the first real `pass_expiring` WhatsAppLog row with
+status `sent`, seen in the admin (Vishnu).
 
 > **2026-09-06 (third session):** the WhatsApp half shipped. Still 🔴 — the
 > cron run is unobserved AND the template is unsubmitted, so no patient has
@@ -4283,9 +4330,6 @@ gets a 401, with the refresh rejecting. Assert `await logoutUser()` resolves,
 never settles still clears the session. **Both must go red on today's `main`
 first.** Then `expo export`, then the simulator.
 
-
-## Next
-
 ### ~~31. App logout has never revoked a refresh token~~ ✅ 2026-10-10 — LIVE (web #131, `42e22c0`; anonymous logout probe → 400)
 
 **2026-10-10:** `main` (#130) merged INTO the branch, with a normal merge
@@ -4314,7 +4358,7 @@ web's header-based call does not). Additive — no client changes; both apps
 start working on deploy. Its own PR, with a test that an unauthenticated
 POST with a valid refresh blacklists it and one without a refresh still 400s.
 
-### 32. No single-flight token refresh 🟢 — FIXED in **app #49, open, not merged**; rides the next build
+### 32. No single-flight token refresh 🟢 — FIXED in app #49, **MERGED 2026-10-10** (`d168c27`), in no build yet; rides vc51 (item 36)
 
 **2026-10-09.** The website already had single-flight refresh
 (`src/services/api.js:47`); the app did not. #49 adds `refreshOnce`, which is
@@ -4324,8 +4368,8 @@ row), while a new login's token never joins the old account's. The storage
 write happens inside the shared promise, before the entry clears. **A retry
 now keeps the header the 401 handler set.** The request interceptor used to
 re-read storage on the retry, which would have defeated the DELETE case, and
-only a test asserting the retry's token caught it. **Left:** merge #49, ship
-it in the next build, then open the hospital dashboard a day after logging in
+only a test asserting the retry's token caught it. **Left:** ship it in vc51
+(#49 is merged), then open the hospital dashboard a day after logging in
 (`ACCESS_TOKEN_LIFETIME` is 1 day) and confirm it stays logged in. That path
 was not reproduced on a device.
 
@@ -4353,7 +4397,11 @@ available" (a test on the real screen). Web **#134**: one `_hidden_from`
 helper 404s a pending, rejected or `[TEST]` facility on BOTH
 `/api/hospitals/<pk>/` and **`/photos/`**, which had no check at all (not in
 the claim). The owner and admins are exempt, and the website client ships in
-the same PR. **Left: merge #51 → build → rollout → THEN merge #134.**
+the same PR. ~~Left: merge #51 → build → rollout → THEN merge #134.~~ **The
+order broke: #134 merged 2026-10-10 before any build carried #51** (app #51
+is merged, `eb091db`, in no build). **Left: vc51 (item 36) reaching phones.**
+Until then a 1.5.2-or-older install opening a non-active centre shows
+"couldn't load + Go back". No crash, and no list links there.
 
 *As decided 2026-10-09:*
 
@@ -4420,7 +4468,23 @@ CANCELLED `FULL` booking, idempotently, under the existing lock, via
 daily ops to stop calling it owed, and say so in the provider terms. **Decide
 before the first `FULL` provider goes live.**
 
-### 36. Cut vc51 🟡 — four app PRs MERGED 2026-10-10 (`345d5ac`), in no build yet
+### 36. Cut vc51 🟡 — app #49–#52 MERGED 2026-10-10 (app `main` now `74bc098`), in no build yet; **October is 2 of 2, so it needs Vishnu's go-ahead or waits for November**
+
+**⚠️ The release-cadence rule applies (set by Vishnu 2026-10-10; CLAUDE.md,
+app `RELEASING.md`): at most 2 production releases a calendar month.**
+**October is already 2 of 2, on repo evidence (2026-10-10, eighth session):**
+vc50 was uploaded 2026-10-09, and 1.5.1 / vc45 can't predate October, because
+its version bump `3001b8f` is dated 2026-10-02 and it was on Play by 2026-10-03
+(the 2026-10-03 entry above). 1.5.0 also went live 2026-10-02; if that upload
+was in October too, it's 3. **So vc51 in October is at least a third release:
+it needs Vishnu's explicit go-ahead in the session, or it waits for November
+1.** Confirm in Play Console → Release history and fix the vc45 row (and add
+the missing vc44 row) in the app's `RELEASING.md`. Waiting has a cost: #134 is
+live, so old installs keep the centre "couldn't load" state (item 33), and
+hospitals keep getting logged out on an ordinary token expiry (item 32). Test
+on `preview` / `development` only. October spent five production builds on one
+release. **`play-service-account.json` is not in the app checkout**, so
+`eas submit` can't run: upload by hand, or put the key in place first.
 
 App #49 (single-flight refresh), #50 (plurals), #51 (centre 404 state, which
 **gates web #134**) and #52 (dashboard: patient's name, Hold guard, delete
@@ -4457,6 +4521,99 @@ item 9 applies. While there, check whether item 9's three (`centre_payout`,
 - **The CLAUDE.md test-count line conflicts on every parallel PR.** Seven did
   today. Consider moving the number out of CLAUDE.md, or bumping it only in
   the wrap PR.
+- **The website's MyBookings, Payment and DoctorsDetails pages are English
+  only too** (none imports `src/i18n`), found by item 24's sweep and never
+  carried here. Payment is where Telugu matters most. Bigger than
+  ScanCenterDetails; one page per slice.
+
+### 39. `NUM_PROXIES` defaulted to 1 in code while prod runs 2 🟢 — FIXED in **web #143, open**; Vishnu merges
+
+**2026-10-10 (eighth session), at Vishnu's go-ahead in the session.** #143
+is the code half of #111, re-cut onto `main` `7041ea4`. #111's docs half
+(the 2026-10-02 wrap) is superseded and was the only part that conflicted.
+**Close #111 once #143 merges.**
+
+The default only bites if the Railway variable is ever deleted, but then it
+would silently put every per-IP control (the OTP send burst, the 2000/day SMS
+ceiling, the anon rate, the `ADMIN_SETUP_KEY` guard) back on Railway's
+rotating edge, the item-16 breakage. `ThrottleIdentSpoofTests` also modelled
+the wrong topology (real client rightmost) and passed only because it ran
+against the default. **Proof:** at `NUM_PROXIES=1`, 5 of 7 spoof tests fail; at
+3, the new pin fails; at 2, 7/7 pass. 664 backend (2 skipped), 164 web, 0
+`graph.facebook.com`, no migration, no API change. **Live premise checked**
+(public `/health/`, read-only): prod on `7041ea4e`, `num_proxies: 2`, three
+reads give one ident, and a forged `X-Forwarded-For` doesn't move it. So the
+merge changes nothing for live traffic. **After merge:** `/health/` shows the
+merge SHA and still `num_proxies: 2`, and `/api/payment/pass/` still says
+`enabled: true`.
+
+### 40. `feat/booking-chat`: a whole feature on a branch with no PR 🟡 — Vishnu decides
+
+**Found 2026-10-10 by the pending-work inventory.** `origin/feat/booking-chat`
+is 9 commits from 2026-10-04: 35 files, +3,566/−50. It adds patient ↔ hospital
+messages on a booking (`/api/bookings/<pk>/messages/`, additive), a
+first-message thank-you, the backend half of a provider-account lockout, and
+a WhatsApp reply. It also has a website Footer fix ("a hospital account was
+still offered Patient Login, Register and My Bookings", `62c81ff`). That
+branch used ROADMAP numbers 29/30, which `main` later reused for other work,
+so **`main`'s ROADMAP had no trace of it.** No PR was ever opened.
+
+**Do not merge it as one piece.** Merging `main` into it conflicts in 6 files,
+including `payments/views.py`, and its `notifications` migration `0014`
+collides with `main`'s `0014_whatsapplog_centre_cancellation`. **Vishnu's
+call:** revive it (as sliced PRs, migrations renumbered, `/ship` on each), or
+drop it. If dropped, first check whether `main`'s hospital-nav work (web
+#129, item 29) already covers the Footer fix, and cherry-pick it if not.
+
+### 41. ROADMAP status drift found 2026-10-10 🟢 — docs only, ~1h
+
+The 2026-10-10 inventory checked every status line in this file against
+git, gh and the code. This wrap fixed the header, the Now banner, items 14b,
+32, 33 and 36, and placed items 31–41 back under **Now**. **Still wrong, as
+written** (each verified against the repo):
+
+- **"App awaiting a build" headers for items 25, 27 and 28 are stale:** app
+  #30, #35, #39 and #40 are all ancestors of `14d888a`, so they are in vc50.
+  Item 28 at ~3590 cites `fcedad1` (#39's branch head, not its merge), and at
+  ~4050 says #50 is "in vc51", which hasn't been built.
+- **Item 19** is 🟡 with every row ✅. The two never-audited dimensions
+  (Hdashboard, scans) were audited 2026-10-10, but the table doesn't say so.
+- **Item 14**: it says the `PASS_ENABLED` default "is still True" (settings.py
+  defaults to `False`). It says "nothing is on sale" in two places (it's ON).
+  It quotes a v1 web `passOffered` gate requiring `SERVICE_ONLY` (current
+  `Payment.js:142` has none). **14d** is headed ✅ but its body says "PR open"
+  (#60 and #61 merged 2026-09-07). **14c** says no phone has the app (vc50 is
+  live).
+- **Item 24**: "6 bugs … all in open PRs" (#86–#91 all merged), and "iOS
+  Simulator blocked: Xcode not installed" (it is installed and selected).
+- **Item 8** says FULL scan collection is refused with a 409, but slice 11 and
+  `_create_scan_order` say both modes are live. **Items 10 and 11** say
+  "unbuilt on the app" (shipped in 1.4.0).
+- **Item 4c** calls guard `dc865e9` "local, unpushed" (it's on `main`,
+  `razorpay_utils.py:65-76`). **Item 4b** says §8–10 reached a handset, but
+  `WHATSAPP_TEMPLATES.md` §8–10 still say "not yet sent to a handset".
+- **Item 1**'s table shows app #5 open (merged 2026-08-16), and
+  `chore/eslint-dead-dep` as unmerged (its diff vs `main` is empty).
+- **Done already, still reading as open** in the backlog under **Next**:
+  docs-wrap PRs (#83 and #85 closed, #103 merged); `gh` auth (works on both
+  repos); "Slice 10 has no app half" (the app calls `/bookings/<id>/reports/`,
+  in vc50); `/ship`'s secret scan (item 34); the signup-error bullet (web
+  #94 and app #27 merged 2026-09-16); "no screen tests in the app" (three
+  render tests, 363 jest); the guard's `origin/main` false positive (item 18).
+- **Stale code comments, not ROADMAP:** `settings.py:455-459` still calls
+  `centre_payout`, `centre_new_booking` and `appointment_prep` "In review" and
+  `centre_cancellation` "NOT submitted". The `users/auth_views.py:126-128`
+  docstring says "no shipped app build sends the token yet". The app's
+  `Huser.tsx:290-292` says ticked capabilities "go live with the account".
+- **Small code gaps found with it:** `send_test_whatsapp` has no sample
+  params for `pass_expiring` (use #141's approved shape) or
+  `doctor_running_late`. The `_handle_reschedule` 409 message still says the
+  fee "has not been used".
+
+## Next
+
+The older follow-up backlog (Aug–Sep). Several bullets are already done;
+item 41 lists which.
 
 - ~~**`NUM_PROXIES` is 2 on Railway; it should be 1**~~ ❌ **WITHDRAWN
   2026-10-02 — the claim was wrong, and acting on it would have re-broken a
@@ -4776,6 +4933,29 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-10** (seventh and eighth sessions) — **web #130–#141 merged and
+  live; one more fix open (#143); the backlog re-inventoried.** Items closed:
+  **29, 31, 34**; **35** decided and live.
+  - **Seventh session: all of it live, verified (`main` `ef570ae`).**
+    `/health/` → `ef570ae5`; Vercel and Railway (including the
+    `payouts.cron` service) deployed the same commit. Anonymous logout →
+    **400** (#131). **All 18 listed facilities serve detail + photos (36 of
+    36), and every one of the 10 unlisted ids 404s on both** (#134). The new
+    `centres.*` keys are in `main.2359bd67.js` (#133), "Booked by" and the
+    hold guard are in the dashboard chunk (#137), and the centre-404 copy is
+    in the scan-centre chunk (#134). Pass `enabled: true`; 22 doctors / 18
+    hospitals. #134 went live before vc51 (item 33). #140 (wrap) and #141
+    (`pass_expiring` params, 14c) landed after; `/health/` → `7041ea4e`
+    confirms #141 is deployed.
+  - **Eighth session.** Web **#143** (item 39): `NUM_PROXIES` defaults to 2
+    and the spoof tests model the real chain, red-checked both ways. Open,
+    for Vishnu to merge. **A read-only inventory** (4 agents, every status
+    line in this file checked against git, gh and the code) found
+    `feat/booking-chat` orphaned (item 40), the 14b runbook dropping two cron
+    commands, the API service missing from 14b, and ~45 stale status lines,
+    of which the wrap fixed the ones `/start` reads (item 41 lists the rest).
+    It also settled the cadence question: **October is 2 of 2** (item 36).
 
 - **2026-10-09** (work done 2026-10-05, fifth session) — **vc50 shipped;
   a hospital's nav is now Dashboard | Scanner on both platforms; item 30
