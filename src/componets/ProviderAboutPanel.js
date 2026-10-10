@@ -11,6 +11,7 @@
  * "About" heading reads as something failing to load.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // Is it open right now? true/false, or null when the hours are unknown.
 // Handles overnight ranges (22:00 – 06:00).
@@ -44,7 +45,8 @@ const sectionLabel = {
   fontSize: 11, fontWeight: 700, color: '#94a3b8', letterSpacing: 1, marginBottom: 8, marginTop: 4,
 };
 
-export default function ProviderAboutPanel({ info, title = 'About the Hospital', icon = 'bi-hospital' }) {
+export default function ProviderAboutPanel({ info, title, icon = 'bi-hospital' }) {
+  const { t } = useTranslation();
   // Index of the photo the full-screen viewer is open on; -1 is closed.
   const [viewerAt, setViewerAt] = useState(-1);
 
@@ -87,11 +89,11 @@ export default function ProviderAboutPanel({ info, title = 'About the Hospital',
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {validImg(info.logo) && (
-            <img src={info.logo} alt="Logo" style={{ width: 38, height: 38, borderRadius: 10, objectFit: 'cover', border: '1px solid #cfe2f3' }} />
+            <img src={info.logo} alt={t('providerAbout.logo')} style={{ width: 38, height: 38, borderRadius: 10, objectFit: 'cover', border: '1px solid #cfe2f3' }} />
           )}
           <div className="pap-title">
             <div className="pap-title-icon"><i className={`bi ${icon}`} /></div>
-            {title}
+            {title || t('providerAbout.hospitalTitle')}
           </div>
         </div>
         {openNow != null && (
@@ -101,7 +103,7 @@ export default function ProviderAboutPanel({ info, title = 'About the Hospital',
             color: openNow ? '#3B6D11' : '#A32D2D',
             border: `1px solid ${openNow ? '#97C459' : '#F09595'}`,
           }}>
-            {openNow ? 'Open now' : 'Closed'}
+            {t(openNow ? 'providerAbout.openNow' : 'providerAbout.closed')}
           </span>
         )}
       </div>
@@ -126,7 +128,7 @@ export default function ProviderAboutPanel({ info, title = 'About the Hospital',
 
       {info.services?.length > 0 && (
         <>
-          <div style={sectionLabel}>SERVICES</div>
+          <div style={sectionLabel}>{t('providerAbout.services')}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             {info.services.map(s => (
               <span key={s} style={{ background: '#EAF3FF', border: '1px solid #cfe2f3', color: '#185FA5', borderRadius: 100, padding: '5px 12px', fontSize: 12, fontWeight: 600 }}>{s}</span>
@@ -137,7 +139,7 @@ export default function ProviderAboutPanel({ info, title = 'About the Hospital',
 
       {info.gallery?.length > 0 && (
         <>
-          <div style={sectionLabel}>PHOTOS</div>
+          <div style={sectionLabel}>{t('providerAbout.photos')}</div>
           <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
             {info.gallery.map((p, i) => (
               // A button, not a bare <img onClick>: the viewer has to be
@@ -147,9 +149,9 @@ export default function ProviderAboutPanel({ info, title = 'About the Hospital',
                 type="button"
                 className="pap-thumb"
                 onClick={() => setViewerAt(i)}
-                aria-label={`Open photo ${i + 1} of ${info.gallery.length}`}
+                aria-label={t('providerAbout.openPhoto', { n: i + 1, total: info.gallery.length })}
               >
-                <img src={p.url} alt="Facility" />
+                <img src={p.url} alt={t('providerAbout.facility')} />
               </button>
             ))}
           </div>
@@ -179,6 +181,7 @@ export default function ProviderAboutPanel({ info, title = 'About the Hospital',
  * where there is nothing to swipe with.
  */
 function PhotoViewer({ photos, startAt, onClose }) {
+  const { t } = useTranslation();
   const dialogRef = useRef(null);
   const stripRef  = useRef(null);
   const [index, setIndex] = useState(startAt);
@@ -252,7 +255,7 @@ function PhotoViewer({ photos, startAt, onClose }) {
           // keeps a tap on the photo from closing it.
           <div className="plb-slide" key={p.id}
                onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-            <img src={p.url} alt="Facility" />
+            <img src={p.url} alt={t('providerAbout.facility')} />
           </div>
         ))}
       </div>
@@ -260,16 +263,16 @@ function PhotoViewer({ photos, startAt, onClose }) {
       {photos.length > 1 && (
         <>
           <div className="plb-count">{index + 1} / {photos.length}</div>
-          <button type="button" className="plb-btn plb-prev" onClick={() => slide(-1)} aria-label="Previous photo">
+          <button type="button" className="plb-btn plb-prev" onClick={() => slide(-1)} aria-label={t('providerAbout.prevPhoto')}>
             <i className="bi bi-chevron-left" />
           </button>
-          <button type="button" className="plb-btn plb-next" onClick={() => slide(1)} aria-label="Next photo">
+          <button type="button" className="plb-btn plb-next" onClick={() => slide(1)} aria-label={t('providerAbout.nextPhoto')}>
             <i className="bi bi-chevron-right" />
           </button>
         </>
       )}
 
-      <button type="button" className="plb-btn plb-close" onClick={onClose} aria-label="Close">
+      <button type="button" className="plb-btn plb-close" onClick={onClose} aria-label={t('providerAbout.close')}>
         <i className="bi bi-x-lg" />
       </button>
     </dialog>
