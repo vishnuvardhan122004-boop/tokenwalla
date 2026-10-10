@@ -4422,6 +4422,14 @@ before the first `FULL` provider goes live.**
 
 ### 36. Cut vc51 🟡 — four app PRs MERGED 2026-10-10 (`345d5ac`), in no build yet
 
+**⚠️ The release-cadence rule applies (set by Vishnu 2026-10-10; CLAUDE.md,
+app `RELEASING.md`): at most 2 production releases a calendar month.** October
+has vc50 for sure. **First settle when 1.5.1 / vc45 was uploaded**, in Play
+Console → Release history. If it was in October, vc51 is a third release and
+needs Vishnu's explicit go-ahead; otherwise it waits for November. Test on
+`preview` / `development` only. October spent five production builds on one
+release.
+
 App #49 (single-flight refresh), #50 (plurals), #51 (centre 404 state, which
 **gates web #134**) and #52 (dashboard: patient's name, Hold guard, delete
 message). All merged by the session on Vishnu's request; the merged `main`

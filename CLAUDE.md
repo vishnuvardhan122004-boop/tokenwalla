@@ -99,6 +99,18 @@ schedule. Additive changes only; if a breaking change is unavoidable, version
 the endpoint and keep the old one alive until the app release has rolled out.
 Call it out explicitly in the PR — `/ship` checks for this.
 
+**App release cadence (a rule, set by Vishnu 2026-10-10): build locally as
+often as you like, release to production at most TWICE a calendar month.**
+Local and test builds are unlimited: `expo start` / Expo web, the simulator,
+`expo run:*`, and EAS `development` or `preview`. A production release is a
+`production`-profile EAS build uploaded to the store. Never use that profile
+to test, because its remote `autoIncrement` spends a versionCode even on a
+failed build (vc48). Batch merged app fixes into the two releases. Before
+starting one, count the month's releases in the tally in the app repo's
+`RELEASING.md` and say the number. A third in the same month needs Vishnu's
+explicit go-ahead in the session. Log every production build there, including
+failed or unshipped ones.
+
 ## How we work
 
 Sessions are ~3 hours. One slice per session, merged before it ends.
