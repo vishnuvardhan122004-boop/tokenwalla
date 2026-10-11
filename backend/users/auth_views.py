@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.throttling import AnonRateThrottle
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import RefreshToken, UntypedToken
 from rest_framework_simplejwt.exceptions import TokenError
 
 from .models import RateCounter
@@ -521,7 +521,17 @@ class LogoutView(APIView):
                 revoke_sessions(token.get('user_id'), only=token[SID])
             return Response({'message': 'Logged out successfully.'})
         except TokenError:
-            return Response({'message': 'Invalid or expired token.'}, status=400)
+            pass
+        # Already rotated away (the refresh response was lost in transit), so it
+        # can't be blacklisted again — but it's still a genuine, signed token for
+        # this device, and ending a session is the safe direction.
+        try:
+            stale = UntypedToken(refresh_token)
+            if stale.get('token_type') == 'refresh' and stale.get(SID):
+                revoke_sessions(stale.get('user_id'), only=stale[SID])
+        except TokenError:
+            pass
+        return Response({'message': 'Invalid or expired token.'}, status=400)
 
 
 class CheckMobileView(APIView):

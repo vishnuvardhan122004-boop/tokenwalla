@@ -9,6 +9,7 @@ before sessions existed must not refresh (each device signs in once more).
 Run:  python manage.py test users.tests_sessions
 """
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
@@ -18,6 +19,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from hospitals.models import Hospital
+from notifications.models import DeviceToken
 from users.auth_views import issue_otp_token
 from users.models import LoginSession, User
 from users.sessions import client_ip, device_label
@@ -149,14 +151,54 @@ class HospitalSessionTests(TestCase):
         self.assertEqual(APIClient().post(REFRESH, {'refresh': str(legacy)}, format='json')
                          .status_code, 401)
 
+    def test_logout_with_an_already_rotated_refresh_still_ends_the_session(self):
+        # The refresh response was lost in transit: the client still holds R1.
+        access, r1 = self.login()
+        self.assertEqual(APIClient().post(REFRESH, {'refresh': r1}, format='json').status_code, 200)
+        res = APIClient().post(LOGOUT, {'refresh': r1}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIsNotNone(LoginSession.objects.get().revoked_at)
+        self.assertEqual(self.as_(access).get(ME).status_code, 401)
+
+    def register_push(self, access, token):
+        res = self.as_(access).post('/api/notifications/register-device/',
+                                    {'token': token, 'role': 'hospital'}, format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+
+    def push_targets(self):
+        from notifications import push
+        with mock.patch.object(push, '_send') as send:
+            push.push_to_hospital(self.hospital.id, 't', 'b')
+        return sorted(send.call_args[0][0]) if send.called else []
+
+    def test_a_signed_out_device_stops_getting_pushes(self):
+        # Push bodies carry patient names; the lost tablet's own unregister
+        # can't run once its session is dead, so the server has to drop it.
+        a_access, _ = self.login()
+        b_access, _ = self.login()
+        self.register_push(a_access, 'ExponentPushToken[a]')
+        self.register_push(b_access, 'ExponentPushToken[lost]')
+        self.as_(a_access).post(f"{SESSIONS}{AccessToken(b_access)['sid']}/revoke/")
+        self.assertEqual(self.push_targets(), ['ExponentPushToken[a]'])
+
+    def test_sign_out_others_also_drops_pushes_registered_before_sessions(self):
+        a_access, _ = self.login()
+        self.register_push(a_access, 'ExponentPushToken[a]')
+        user = User.objects.get(mobile='9222200101')
+        DeviceToken.objects.create(user=user, expo_token='ExponentPushToken[old]', role='hospital')
+        self.as_(a_access).post(OTHERS)
+        self.assertEqual(self.push_targets(), ['ExponentPushToken[a]'])
+
     def test_password_reset_signs_every_device_out(self):
         tokens = [self.login() for _ in range(2)]
+        self.register_push(tokens[0][0], 'ExponentPushToken[a]')
         mobile = '9222200101'
         cache.set(f'otp_verified:{mobile}', True)
         res = APIClient().post('/api/hospitals/reset-password/', {
             'mobile': mobile, 'otp': '123456', 'password': 'N3w-strong-pass',
             'otp_token': issue_otp_token(mobile)}, format='json')
         self.assertEqual(res.status_code, 200, res.content)
+        self.assertFalse(DeviceToken.objects.exists())
         for access, refresh in tokens:
             self.assertEqual(self.as_(access).get(ME).status_code, 401)
             self.assertEqual(APIClient().post(REFRESH, {'refresh': refresh}, format='json')
@@ -215,7 +257,8 @@ class DeviceLabelTests(TestCase):
 
     def test_a_junk_forwarded_for_does_not_break_the_ip_column(self):
         # A Postgres `inet` column would 500 the whole login on 'not-an-ip'.
-        req = RequestFactory().post('/', HTTP_X_FORWARDED_FOR='not-an-ip')
-        self.assertIsNone(client_ip(req))
+        for junk in ('not-an-ip', 'fe80::1%' + 'a' * 60):
+            req = RequestFactory().post('/', HTTP_X_FORWARDED_FOR=junk)
+            self.assertIsNone(client_ip(req))
         req = RequestFactory().post('/', HTTP_X_FORWARDED_FOR='49.37.1.2')
         self.assertEqual(client_ip(req), '49.37.1.2')

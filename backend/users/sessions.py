@@ -29,6 +29,7 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from notifications.models import DeviceToken
 from tokenwalla.permissions import IsHospitalStaff
 from .models import LoginSession, User
 
@@ -72,10 +73,12 @@ def device_label(request):
 def client_ip(request):
     # get_ident honours NUM_PROXIES, but its pick is still a header value, and
     # the column is `inet` on Postgres: a spoofed junk entry would 500 the login.
+    # A scoped IPv6 ('fe80::1%zone') parses here but isn't valid `inet` either.
     try:
-        return str(ipaddress.ip_address(BaseThrottle().get_ident(request) or ''))
+        addr = ipaddress.ip_address(BaseThrottle().get_ident(request) or '')
     except ValueError:
         return None
+    return None if getattr(addr, 'scope_id', None) else str(addr)
 
 
 def issue_tokens(user, request):
@@ -93,12 +96,19 @@ def issue_tokens(user, request):
 
 
 def revoke_sessions(user, *, only=None, keep=None):
-    """End sessions for `user` (a User or its pk). Returns how many ended."""
+    """End sessions for `user` (a User or its pk), and stop their pushes.
+
+    Returns how many sessions ended. Push rows go too: one device → `only` its
+    rows; everything else also clears rows registered before sessions existed
+    (session NULL), which no device list can show.
+    """
     qs = LoginSession.objects.filter(user=user, revoked_at__isnull=True)
+    pushes = DeviceToken.objects.filter(user=user, role='hospital')
     if only:
-        qs = qs.filter(pk=only)
+        qs, pushes = qs.filter(pk=only), pushes.filter(session_id=only)
     if keep:
-        qs = qs.exclude(pk=keep)
+        qs, pushes = qs.exclude(pk=keep), pushes.exclude(session_id=keep)
+    pushes.delete()
     return qs.update(revoked_at=timezone.now())
 
 
