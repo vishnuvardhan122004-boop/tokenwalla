@@ -808,8 +808,10 @@ the things that can lose money or break a live booking come first.
 >    login 500s. A session must not check this against prod itself.
 > 2. **`/Adashboard/payouts` before paying anyone** (item 35). It was due
 >    2026-10-11 and isn't recorded as done.
-> 3. **Web: `feat/doctor-details-i18n` through `/ship` → PR** (item 38). The
->    doctor booking page in hi / te / kn: 2 commits, pushed, no PR yet.
+> 3. **Merge web #148** (item 38: the doctor booking page in hi / te / kn).
+>    `/ship` passed 2026-10-12 after merging `main` in: 682 backend / 184 web,
+>    CI build clean, money lines checked in all four languages. Then confirm
+>    the live bundle hash changes.
 > 4. **vc51 needs a decision** (item 36). It now carries app #49–#54.
 >    October is 2 of 2, so it's Vishnu's explicit go-ahead or November 1.
 > 5. **Config-as-Code before 2026-12-01** (item 14b).
@@ -886,8 +888,9 @@ the things that can lose money or break a live booking come first.
 >
 > **Open web PRs:** #105 (patient delete; its CI predates #131's
 > `auth_views.py` change, so merge `main` in and re-run first) and #102 (GST
-> receipt view, ~3 weeks old, same), plus this wrap's own PR. #146 merged
-> 2026-10-11 (item 42); #111 is closed. This banner does not update itself, so
+> receipt view, ~3 weeks old, same), **#148** (doctor page i18n, gate
+> passed), plus this wrap's own PR #147. #146 merged 2026-10-11 (item 42);
+> #111 is closed. This banner does not update itself, so
 > re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED

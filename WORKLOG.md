@@ -9,7 +9,8 @@ Newest entry on top. Update the **Status** columns as things land.
   vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete** `develop`, which
   deploys to staging.
 - **Latest commit at last update:** website `main` **`f3dd333`**. #146 and
-  app #54 merged. Still open: #105 and #102 (unchanged), plus this wrap's PR.
+  app #54 merged. Still open: #105 and #102 (unchanged), **#148** (doctor
+  page i18n, `/ship` passed: 682 / 184), plus this wrap's PR #147.
 - **Last updated:** 2026-10-12 (**ninth session**). Hospital signed-in
   devices (item 42) live on web; app half merged.
 
