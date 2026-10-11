@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import API from '../services/api';
+import { dayName, pageLocale } from '../i18n/locale';
 import SEO from './SEO';
 import ProviderAboutPanel from './ProviderAboutPanel';
 
@@ -26,23 +27,11 @@ import ProviderAboutPanel from './ProviderAboutPanel';
 // collection mode.
 const SCAN_CHECKOUT_ENABLED = true;
 
-// scan.days are English short names ("Mon"), typed free-hand on the hospital
-// dashboard; show them in the page's language. 2024-01-07 was a Sunday, so
-// 7 + index lands on the right weekday. Anything unrecognised shows as typed.
-const DAY_INDEX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-const dayName = (d, locale) => {
-  const k = String(d).charAt(0).toUpperCase() + String(d).slice(1).toLowerCase();
-  return Object.prototype.hasOwnProperty.call(DAY_INDEX, k)  // not Object.hasOwn: older phones
-    ? new Date(2024, 0, 7 + DAY_INDEX[k]).toLocaleDateString(locale, { weekday: 'short' })
-    : d;
-};
-
 export default function ScanCenterDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  // Base language only: "en-US-IN" would throw a RangeError and blank the page.
-  const locale = `${(i18n.resolvedLanguage || i18n.language || 'en').split('-')[0]}-IN`;
+  const locale = pageLocale(i18n);
 
   const [centre,  setCentre]  = useState(null);
   const [scans,   setScans]   = useState([]);
