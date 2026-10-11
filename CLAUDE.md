@@ -243,8 +243,9 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (682 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (177) — both measured 2026-10-12 on
-`feat/hospital-devices` (signed-in devices: +18 backend, +7 web).
+react-scripts test --watchAll=false` (184) — both measured 2026-10-12 on
+`feat/doctor-details-i18n` merged with `main` `f3dd333` (+7 web: the doctor
+page in hi / te / kn).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
