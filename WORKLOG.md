@@ -3,16 +3,24 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`f3dd333`** (#146), **live**: `/health/`
-  → `f3dd3330` and the site serves `main.b6ef3195.js`, both checked
-  2026-10-12. App `main` tip **`b93e1fc`** (#54); the last build is still
+- **Branch:** website `main` tip **`5535d2e`** (#147, docs); live code is
+  **`4a17398`** (#148): `/health/` → `4a17398d`, and the site serves
+  `main.10043d2b.js`, both checked 2026-10-12. App `main` tip **`b93e1fc`** (#54); the last build is still
   vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete** `develop`, which
   deploys to staging.
-- **Latest commit at last update:** website `main` **`f3dd333`**. #146 and
-  app #54 merged. Still open: #105 and #102 (unchanged), **#148** (doctor
-  page i18n, `/ship` passed: 682 / 184), plus this wrap's PR #147.
-- **Last updated:** 2026-10-12 (**ninth session**). Hospital signed-in
-  devices (item 42) live on web; app half merged.
+- **Latest commit at last update:** website `main` **`5535d2e`**. #146,
+  #147, #148 and app #54 merged. Still open: #105 and #102 (tomorrow's
+  slice), plus this wrap's PR.
+- **Last updated:** 2026-10-12 (**ninth session, close**). Hospital signed-in
+  devices (item 42) live on web, app half merged; the doctor booking page in
+  hi / te / kn (item 38) live.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#148** → **LIVE** | item 38: `DoctorsDetails.js` (every doctor booking) in hi / te / kn; the te/hi/kn "Too soon" badge read "time is over", now "booking closed" | `DoctorsDetails.i18n.test.js` (7). `/ship` after merging `main`: 682 backend / 184 web, `CI=true` build clean, 60 keys in each language, money lines read in all four, diff swaps strings only. PR CI green before merge. Live: `/health/` → `4a17398d`, `doctorDetails.*` in `main.10043d2b.js` |
+  | web **#147** merged | the session wrap (ROADMAP item 42, CLAUDE.md "Hospital sessions") | docs only |
+
+  Earlier the same session:
 
   | Change | What it fixed | Proof |
   |---|---|---|

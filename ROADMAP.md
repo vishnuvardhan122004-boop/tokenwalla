@@ -7,9 +7,13 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-12 (**ninth session**). **Live is `main`
-  `f3dd333`** (web #146): **hospitals can see and sign out their signed-in
-  devices** (item 42), on web now and in the app from vc51 (app #54, merged).
+- **Last updated:** 2026-10-12 (**ninth session, close**). **Live is `main`
+  `4a17398`** (web #148, the doctor booking page in hi / te / kn: `/health/`
+  → `4a17398d`, site `main.10043d2b.js` with the `doctorDetails.*` keys).
+  #147 (the wrap) merged as `5535d2e`; it's docs only. Nothing is open from
+  this session. Earlier the same session, web #146 (`f3dd333`): **hospitals
+  can see and sign out their signed-in devices** (item 42), on web now and
+  in the app from vc51 (app #54, merged).
   - Verified live: `/health/` → `f3dd3330`; unauthenticated
     `/api/auth/sessions/` → 401 (deployed, not 404); site bundle
     `main.b6ef3195.js` with the card in chunk `258.b070f826`; pass `enabled:
@@ -800,7 +804,9 @@ the things that can lose money or break a live booking come first.
 > 42). Web #146 → `main` `f3dd333`; app #54 merged (app `main` `b93e1fc`) and
 > rides vc51.
 >
-> **What's left, in order:**
+> **What's left, in order** (updated at the session's close; #148 merged and
+> live, so finished-but-aging PRs #105 / #102 move up to the first session
+> slice):
 > 1. **Prove the item-42 migrations ran on prod (Vishnu, 2 min):** sign in
 >    as a hospital at www.tokenwalla.com/Hlogin → Profile → "Signed-in
 >    devices" shows one row badged "This device". Nothing public can prove
@@ -808,15 +814,20 @@ the things that can lose money or break a live booking come first.
 >    login 500s. A session must not check this against prod itself.
 > 2. **`/Adashboard/payouts` before paying anyone** (item 35). It was due
 >    2026-10-11 and isn't recorded as done.
-> 3. **Merge web #148** (item 38: the doctor booking page in hi / te / kn).
->    `/ship` passed 2026-10-12 after merging `main` in: 682 backend / 184 web,
->    CI build clean, money lines checked in all four languages. Then confirm
->    the live bundle hash changes.
+> 3. **Session slice: bring web #105 and #102 up to date and through
+>    `/ship`.** #105 (admin deletes a patient account, scrub not row delete)
+>    and #102 (GST receipt in My Bookings) are finished work, 10 and 24 days
+>    old. For each: merge `origin/main` in (never rebase), run both suites,
+>    set CLAUDE.md's count line to what the suite prints, push, and let CI
+>    re-run. #105 touches `users/auth_views.py`, which #131 and #146 both
+>    changed since, so expect a conflict around `LogoutView` / imports.
 > 4. **vc51 needs a decision** (item 36). It now carries app #49–#54.
 >    October is 2 of 2, so it's Vishnu's explicit go-ahead or November 1.
 > 5. **Config-as-Code before 2026-12-01** (item 14b).
 > 6. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
->    the rest of item 38's i18n (MyBookings, Payment), then demand (item 7).
+>    the rest of item 38's i18n (MyBookings, then Payment), item 42(c) (a
+>    kicked app device should land on the hospital login), then demand (item
+>    7), which is the real bottleneck.
 >
 > **Expect:** hospitals reporting "it logged me out" up to ~2026-10-12 20:40
 > UTC. That's item 42's one-time re-login, not a bug.
@@ -888,9 +899,8 @@ the things that can lose money or break a live booking come first.
 >
 > **Open web PRs:** #105 (patient delete; its CI predates #131's
 > `auth_views.py` change, so merge `main` in and re-run first) and #102 (GST
-> receipt view, ~3 weeks old, same), **#148** (doctor page i18n, gate
-> passed), plus this wrap's own PR #147. #146 merged 2026-10-11 (item 42);
-> #111 is closed. This banner does not update itself, so
+> receipt view, ~3 weeks old, same), plus this wrap's own PR. #146, #147 and
+> #148 merged 2026-10-11 (UTC); #111 is closed. This banner does not update itself, so
 > re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
@@ -4586,11 +4596,12 @@ item 9 applies. While there, check whether item 9's three (`centre_payout`,
 - **The CLAUDE.md test-count line conflicts on every parallel PR.** Seven did
   today. Consider moving the number out of CLAUDE.md, or bumping it only in
   the wrap PR.
-- **The website's MyBookings, Payment and DoctorsDetails pages are English
-  only too** (none imports `src/i18n`), found by item 24's sweep and never
-  carried here. Payment is where Telugu matters most. One page per slice;
-  **DoctorsDetails first**: since #144 its About panel is already translated,
-  so a Telugu patient sees a mixed page there today. Reuse #144's pattern:
+- **The website's MyBookings and Payment pages are English only too**
+  (neither imports `src/i18n`), found by item 24's sweep and never carried
+  here. Payment is where Telugu matters most. One page per slice.
+  ~~DoctorsDetails~~ ✅ 2026-10-12, web #148, live (`4a17398`): 60
+  `doctorDetails.*` keys in all four languages, 7 tests, and the "Too soon"
+  badge now reads "booking closed". Reuse #144's pattern:
   whole sentences per kind, `<Trans>` for embedded links, and a render test
   in each language that checks text and attributes.
 
@@ -5038,7 +5049,10 @@ Resolved and deliberately removed, so they don't get re-added:
   `num_proxies: 2`. App **#54** merged, riding vc51. 682 backend / 177 web /
   367 app jest. An adversarial review found a push leak to signed-out devices
   (patient names), fixed before merge. Railway again went live before
-  `main`'s CI finished.
+  `main`'s CI finished. Then **#148** (item 38: the doctor booking page in hi
+  / te / kn) went through `/ship` (682 / 184, CI build clean, money lines
+  checked in four languages), merged and live: `/health/` → `4a17398d`, site
+  `main.10043d2b.js`. #147 (wrap) merged.
 
 - **2026-10-10** (seventh and eighth sessions) — **web #130–#144 merged and
   live; the backlog re-inventoried.** Items closed: **29, 31, 34, 39**, and
