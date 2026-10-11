@@ -7,8 +7,22 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-10 (**eighth session, second half**). **Live is
-  `main` `48a8945`**, with nothing open from this session.
+- **Last updated:** 2026-10-12 (**ninth session**). **Live is `main`
+  `f3dd333`** (web #146): **hospitals can see and sign out their signed-in
+  devices** (item 42), on web now and in the app from vc51 (app #54, merged).
+  - Verified live: `/health/` → `f3dd3330`; unauthenticated
+    `/api/auth/sessions/` → 401 (deployed, not 404); site bundle
+    `main.b6ef3195.js` with the card in chunk `258.b070f826`; pass `enabled:
+    true`; `num_proxies: 2`.
+  - **Not provable from outside:** that migrations `users/0004` and
+    `notifications/0015` ran. One real hospital login proves it (Now #1).
+  - **Deliberate side effect:** every hospital device is sent to login once,
+    within a day of the deploy (2026-10-11 20:38 UTC).
+  - **Railway again deployed before `main`'s CI finished** (second time,
+    after #143).
+
+- **Previously:** 2026-10-10 (**eighth session, second half**). Live was
+  `main` `48a8945`, with nothing open from that session.
   - **Web #143** (item 39, `NUM_PROXIES` default 2) is merged and deployed:
     `/health/` → `b8d72432`, `num_proxies: 2`. #111 is closed.
   - **Web #144** (item 38: the scan-centre page and its About panel in hi /
@@ -782,6 +796,29 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> ✅ **2026-10-12 (ninth session): hospital signed-in devices are LIVE** (item
+> 42). Web #146 → `main` `f3dd333`; app #54 merged (app `main` `b93e1fc`) and
+> rides vc51.
+>
+> **What's left, in order:**
+> 1. **Prove the item-42 migrations ran on prod (Vishnu, 2 min):** sign in
+>    as a hospital at www.tokenwalla.com/Hlogin → Profile → "Signed-in
+>    devices" shows one row badged "This device". Nothing public can prove
+>    the `users_loginsession` table exists, and if it doesn't, every hospital
+>    login 500s. A session must not check this against prod itself.
+> 2. **`/Adashboard/payouts` before paying anyone** (item 35). It was due
+>    2026-10-11 and isn't recorded as done.
+> 3. **Web: `feat/doctor-details-i18n` through `/ship` → PR** (item 38). The
+>    doctor booking page in hi / te / kn: 2 commits, pushed, no PR yet.
+> 4. **vc51 needs a decision** (item 36). It now carries app #49–#54.
+>    October is 2 of 2, so it's Vishnu's explicit go-ahead or November 1.
+> 5. **Config-as-Code before 2026-12-01** (item 14b).
+> 6. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
+>    the rest of item 38's i18n (MyBookings, Payment), then demand (item 7).
+>
+> **Expect:** hospitals reporting "it logged me out" up to ~2026-10-12 20:40
+> UTC. That's item 42's one-time re-login, not a bug.
+
 > ✅ **2026-10-09 — vc50 (1.5.2) is on the Play Store** — Vishnu uploaded it
 > and reports it working. It is app `main` `14d888a` and carries everything the
 > last two sessions fixed: the hospital booking gate (#44), the hospital's own
@@ -798,7 +835,7 @@ the things that can lose money or break a live booking come first.
 > pending-work inventory**, which found item 40 and the drift listed in
 > item 41.
 >
-> **What's left, in order:**
+> **What was left, in order** (superseded by the 2026-10-12 list above):
 > 1. **Tomorrow morning, before paying anyone: `/Adashboard/payouts`** (item
 >    35). #139's first nightly run adds `CANCELLATION_RETAINED` rows for old
 >    cancelled FULL bookings, possibly against August's `[TEST]` FULL
@@ -829,8 +866,8 @@ the things that can lose money or break a live booking come first.
 > contradicts CLAUDE.md's "Wait for CI holds a deploy". Vishnu: check what
 > Railway's setting actually waits on.
 >
-> **App:** `main` is `74bc098` (#49–#53 merged 2026-10-10, in no build). The
-> last build is vc50 = `14d888a`.
+> **App:** `main` is `b93e1fc` (#49–#54 merged, in no build; #54 is item 42's
+> devices card, merged 2026-10-11). The last build is vc50 = `14d888a`.
 >
 > **Vishnu-only:**
 > - `APP_LATEST_VERSION=1.5.2` on Railway once the 1.5.2 rollout is
@@ -840,14 +877,17 @@ the things that can lose money or break a live booking come first.
 >   revocation is recorded anywhere (the code path is dead; OTP runs on
 >   2Factor).
 > - Swap the local live Razorpay pair for `rzp_test_` (item 4c).
+> - **Play Data safety (item 42):** the server now stores IP + a device
+>   label per hospital sign-in, and the app sends the phone's name
+>   (`Constants.deviceName`). Does the form need a line?
 > - Open money decisions: the pass budget (item 14, −₹11.84 per fully
 >   redeemed pass, still unanswered while it's ON); the CA's GST answers on
 >   a pass sold in advance (14c) and a FULL scan price (item 8).
 >
 > **Open web PRs:** #105 (patient delete; its CI predates #131's
 > `auth_views.py` change, so merge `main` in and re-run first) and #102 (GST
-> receipt view, ~3 weeks old, same), plus this wrap's own PR. #111 is
-> closed; #142, #143 and #144 merged. This banner does not update itself, so
+> receipt view, ~3 weeks old, same), plus this wrap's own PR. #146 merged
+> 2026-10-11 (item 42); #111 is closed. This banner does not update itself, so
 > re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
@@ -4483,7 +4523,7 @@ CANCELLED `FULL` booking, idempotently, under the existing lock, via
 daily ops to stop calling it owed, and say so in the provider terms. **Decide
 before the first `FULL` provider goes live.**
 
-### 36. Cut vc51 🟡 — app #49–#52 MERGED 2026-10-10 (app `main` now `74bc098`), in no build yet; **October is 2 of 2, so it needs Vishnu's go-ahead or waits for November**
+### 36. Cut vc51 🟡 — app #49–#54 MERGED (app `main` now `b93e1fc`; #54 = item 42's devices card), in no build yet; **October is 2 of 2, so it needs Vishnu's go-ahead or waits for November**
 
 **⚠️ The release-cadence rule applies (set by Vishnu 2026-10-10; CLAUDE.md,
 app `RELEASING.md`): at most 2 production releases a calendar month.**
@@ -4634,6 +4674,35 @@ written** (each verified against the repo):
   params for `pass_expiring` (use #141's approved shape) or
   `doctor_running_late`. The `_handle_reschedule` 409 message still says the
   fee "has not been used".
+
+### ~~42. Hospital signed-in devices~~ ✅ 2026-10-12 — LIVE (web #146, `f3dd333`; `/health/` → `f3dd3330`); app half #54 merged, rides vc51
+
+Vishnu's request: a hospital (one shared login) sees how many devices are
+signed in and can sign them out. Decided in session: **hospitals only; sign
+out one + sign out all others** (no device cap, no rename); **a password reset
+signs every device out**, including the one doing it (Change Password is the
+anonymous OTP reset, and both clients already land on login after it); **no
+new-login alert; existing hospital logins sign in again once** (a no-`sid`
+hospital refresh is refused, so nothing older can outlive a sign-out).
+
+- **Backend:** `users/sessions.py`; `LoginSession` (`users/0004`) and
+  `DeviceToken.session` (`notifications/0015`), both additive. `GET
+  /api/auth/sessions/`, `POST …/<id>/revoke/`, `POST …/revoke-others/`. The
+  `sid` claim is checked on every request and on refresh. Logout and both
+  resets end sessions; a signed-out device's push rows are deleted.
+- **Web:** `src/hospital/SignedInDevices.js` on `/Hprofile`; `getLoginPath()`
+  now sends a device kicked from `/Hprofile` to `/Hlogin`.
+- **App:** `components/SignedInDevices.tsx` on hospital Profile; the hospital
+  login sends `device_name` (native only).
+- **Rule for later sessions (also in CLAUDE.md):** mint hospital tokens only
+  via `issue_tokens()`. A plain `RefreshToken.for_user(hospital)` can't
+  refresh.
+- **Open:** (a) prove the migrations ran: one real hospital login (Now #1).
+  (b) Play Data safety question (Vishnu-only list). (c) A kicked **app**
+  device lands on the patient `/(auth)/login`. It works (that screen accepts
+  hospitals), but `/(hospital)/login` would be clearer: a tiny app change,
+  any release. (d) `LoginSession` rows are never pruned. Fine at this
+  volume; add a purge if it ever matters.
 
 ## Next
 
@@ -4958,6 +5027,15 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-12** (ninth session) — **hospital signed-in devices, live.** Item
+  **42** closed. Web **#146** merged and deployed: `/health/` → `f3dd3330`,
+  unauthenticated `/api/auth/sessions/` → 401, site bundle
+  `main.b6ef3195.js` (card in chunk `258.b070f826`), pass `enabled: true`,
+  `num_proxies: 2`. App **#54** merged, riding vc51. 682 backend / 177 web /
+  367 app jest. An adversarial review found a push leak to signed-out devices
+  (patient names), fixed before merge. Railway again went live before
+  `main`'s CI finished.
 
 - **2026-10-10** (seventh and eighth sessions) — **web #130–#144 merged and
   live; the backlog re-inventoried.** Items closed: **29, 31, 34, 39**, and

@@ -3,15 +3,28 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`48a8945`** (#144), **live**: the API's
-  `/health/` → `b8d72432` (#143, the last backend change) and the site serves
-  `main.24992fc9.js`, both checked 2026-10-10. App `main` tip **`74bc098`**
-  (#53); the last build is vc50 = `14d888a` (1.5.2, on Play). **Do NOT
-  delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`48a8945`**. #142, #143
-  and #144 merged; #111 closed. Still open: #105 and #102 (unchanged), plus
-  this wrap's PR.
-- **Last updated:** 2026-10-10 (**eighth session, second half**). #143 and
+- **Branch:** website `main` tip **`f3dd333`** (#146), **live**: `/health/`
+  → `f3dd3330` and the site serves `main.b6ef3195.js`, both checked
+  2026-10-12. App `main` tip **`b93e1fc`** (#54); the last build is still
+  vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete** `develop`, which
+  deploys to staging.
+- **Latest commit at last update:** website `main` **`f3dd333`**. #146 and
+  app #54 merged. Still open: #105 and #102 (unchanged), plus this wrap's PR.
+- **Last updated:** 2026-10-12 (**ninth session**). Hospital signed-in
+  devices (item 42) live on web; app half merged.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#146** → **LIVE** | item 42: a hospital sees every device signed in to its shared login and can sign one or all others out. It takes effect on the device's next request (`sid` checked per request + on refresh); logout and both resets end sessions | `users/tests_sessions.py` (18), red-checked: per-request check off → 6 red, no-`sid` refusal off → 1 red. 7 web tests. 682 backend / 177 web, 0 `graph.facebook.com`. E2E against a local API with a throwaway key: revoked device `/me` 401 + refresh 401 "This device was signed out.", the others 200; the kicked browser cleared storage and landed on `/Hlogin` |
+  | #146 review | adversarial agent. **Push leak (medium):** a signed-out tablet kept getting booking pushes, now `DeviceToken.session` + delete on revoke. Logout with an already-rotated refresh left its session live (low), now ended. A scoped IPv6 from XFF would 500 `inet` (low), now dropped | probe tests; each fix's test red on the pre-fix code |
+  | web `getLoginPath()` | a device kicked from `/Hprofile` went to the patient `/login` | e2e above |
+  | app **#54** merged | hospital Profile devices card; `device_name` on hospital login | 367 jest, `tsc`, `expo export`; rides vc51 |
+  | live check | — | `/health/` → `f3dd3330`; `/api/auth/sessions/` 401 unauth; bundle `main.b6ef3195.js`; pass on; `num_proxies: 2`. Railway went live **before** `main`'s CI finished (second time) |
+
+  **Not done:** one real hospital login to prove migrations `users/0004` and
+  `notifications/0015` ran (Vishnu); the Play Data safety question.
+
+- **Previously:** 2026-10-10 (**eighth session, second half**). #143 and
   #144 merged and live.
 
   | Change | What it fixed | Proof |

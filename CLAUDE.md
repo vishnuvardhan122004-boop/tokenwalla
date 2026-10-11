@@ -333,6 +333,21 @@ event (so hammering the endpoint can't hold your own counter open), and a
 successful login clears the attempt counter but deliberately NOT the daily send
 cap (resetting the spend ceiling on login would make flooding free again).
 
+## Hospital sessions (signed-in devices)
+
+Every hospital login opens a `users.LoginSession`, and its id rides in the
+JWTs as the `sid` claim. `StatusAwareJWTAuthentication` refuses a token whose
+session is revoked: one PK lookup per hospital request. Patients and admins
+carry no `sid` and skip it. **Mint hospital tokens only through
+`users.sessions.issue_tokens(user, request)`.** A hospital token from
+`RefreshToken.for_user()` has no `sid`, and `/auth/token/refresh/` refuses
+those on purpose (that's what forced the one-time re-login when this shipped,
+#146), so that device would be thrown out every 24h. End sessions through
+`revoke_sessions()`: it also deletes the device's `DeviceToken` rows, because
+a signed-out device must stop getting pushes that carry patient names. Tests
+may still put `RefreshToken.for_user(hospital).access_token` on a request,
+because a no-`sid` *access* token is accepted.
+
 ## Local dev gotchas
 
 `backend/.env` is gitignored and read by python-decouple, which keeps the **last**
