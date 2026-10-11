@@ -819,8 +819,12 @@ the things that can lose money or break a live booking come first.
 >    and #102 (GST receipt in My Bookings) are finished work, 10 and 24 days
 >    old. For each: merge `origin/main` in (never rebase), run both suites,
 >    set CLAUDE.md's count line to what the suite prints, push, and let CI
->    re-run. #105 touches `users/auth_views.py`, which #131 and #146 both
->    changed since, so expect a conflict around `LogoutView` / imports.
+>    re-run. GitHub reports both as merging cleanly (checked 2026-10-12), but
+>    #105 edits `tokenwalla/permissions.py`, `users/auth_views.py` and
+>    `users/urls.py`, the same three files #146 changed. After the merge,
+>    read `StatusAwareJWTAuthentication.get_user` to confirm it still calls
+>    `check_session` (CLAUDE.md "Hospital sessions") and the URL list keeps
+>    the `sessions/` routes.
 > 4. **vc51 needs a decision** (item 36). It now carries app #49–#54.
 >    October is 2 of 2, so it's Vishnu's explicit go-ahead or November 1.
 > 5. **Config-as-Code before 2026-12-01** (item 14b).
