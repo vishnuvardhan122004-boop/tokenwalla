@@ -9,7 +9,7 @@ from django.utils.dateparse import parse_date
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework_simplejwt.tokens import RefreshToken
+from users.sessions import issue_tokens, revoke_sessions
 
 from tokenwalla.utils import check_password_strength, is_valid_landline
 # One counter for both logins — a partner account and a patient account are the
@@ -351,7 +351,7 @@ class HospitalLoginView(APIView):
         if needs_save:
             user.save()
 
-        refresh = RefreshToken.for_user(user)
+        refresh = issue_tokens(user, request)
         return Response({
             'user': {
                 'id': user.id,
@@ -682,6 +682,8 @@ class HospitalResetPasswordView(APIView):
             user = User.objects.get(mobile=mobile)
             user.set_password(password)
             user.save(update_fields=['password'])
+            # Every signed-in device signs in again with the new password.
+            revoke_sessions(user)
         except User.DoesNotExist:
             pass
 

@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 from django.contrib.auth.models import AbstractUser
@@ -102,3 +103,32 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.username} ({self.mobile})"
+
+
+class LoginSession(models.Model):
+    """One signed-in device on a hospital account.
+
+    A hospital is a single shared login — reception tablet, the doctor's phone,
+    the owner's laptop — so "who is signed in" means the sessions on that one
+    User. The id rides in every token as the `sid` claim (SimpleJWT copies it
+    into each access token and keeps it through refresh rotation), and
+    StatusAwareJWTAuthentication refuses a token whose session is revoked. That
+    is what makes "sign out that device" take effect on the next request instead
+    of when the 24h access token runs out. See users/sessions.py.
+
+    Hospitals only. Patients and admins are minted tokens without a `sid` and
+    never touch this table.
+    """
+    id           = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user         = models.ForeignKey(User, on_delete=models.CASCADE, related_name='login_sessions')
+    device       = models.CharField(max_length=120, blank=True)
+    ip           = models.GenericIPAddressField(null=True, blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+    # Moves with each refresh: the refresh token it last issued dies here, so a
+    # session past this is gone even though nobody revoked it.
+    expires_at   = models.DateTimeField()
+    revoked_at   = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'{self.user_id} · {self.device or "unknown device"}'

@@ -5,6 +5,7 @@ import { tenDigitMobile } from "../services/phone";
 import { normaliseIfsc } from "../services/payout";
 import useOtpCooldown from "../componets/useOtpCooldown";
 import LocationSearch from "../componets/LocationSearch";
+import SignedInDevices from "./SignedInDevices";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
 const LocationPicker = lazy(() => import("../componets/LocationPicker"));
@@ -886,6 +887,8 @@ const Hprofile = () => {
             </button>
           ))}
         </div>
+
+        <SignedInDevices showToast={showToast} />
 
         <button className="btn btn-outline-danger w-100 py-2" onClick={confirmLogout}>
           <i className="bi bi-box-arrow-right me-2" />Logout

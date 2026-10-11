@@ -12,10 +12,11 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.throttling import AnonRateThrottle
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import RefreshToken, UntypedToken
 from rest_framework_simplejwt.exceptions import TokenError
 
 from .models import RateCounter
+from .sessions import SID, issue_tokens, revoke_sessions
 from .serializers import RegisterSerializer, UserSerializer
 from tokenwalla.permissions import IsAdmin
 from tokenwalla.utils import check_password_strength
@@ -473,7 +474,7 @@ class LoginView(APIView):
             return Response({'message': 'Invalid credentials.'}, status=401)
 
         clear_login_failures(mobile)
-        r = RefreshToken.for_user(user)
+        r = issue_tokens(user, request)
         user_data = UserSerializer(user).data
 
         # Attach hospital object for hospital-role users (needed by Hdashboard)
@@ -514,9 +515,23 @@ class LogoutView(APIView):
         try:
             token = RefreshToken(refresh_token)
             token.blacklist()
+            # Blacklisting stops the refresh; ending the session stops the
+            # access token too, and takes the device off the hospital's list.
+            if token.get(SID):
+                revoke_sessions(token.get('user_id'), only=token[SID])
             return Response({'message': 'Logged out successfully.'})
         except TokenError:
-            return Response({'message': 'Invalid or expired token.'}, status=400)
+            pass
+        # Already rotated away (the refresh response was lost in transit), so it
+        # can't be blacklisted again — but it's still a genuine, signed token for
+        # this device, and ending a session is the safe direction.
+        try:
+            stale = UntypedToken(refresh_token)
+            if stale.get('token_type') == 'refresh' and stale.get(SID):
+                revoke_sessions(stale.get('user_id'), only=stale[SID])
+        except TokenError:
+            pass
+        return Response({'message': 'Invalid or expired token.'}, status=400)
 
 
 class CheckMobileView(APIView):
@@ -661,6 +676,9 @@ class ResetPasswordView(APIView):
 
         user.set_password(password)
         user.save(update_fields=['password'])
+        # A reset is what you do when the password leaked: every device signs in
+        # again with the new one. (Only a hospital has sessions to end.)
+        revoke_sessions(user)
         clear_otp_proof(mobile)
         # Whoever got here proved they own the number via OTP, which is a
         # stronger signal than the successful password login that already
