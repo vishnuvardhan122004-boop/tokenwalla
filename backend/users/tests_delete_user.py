@@ -111,6 +111,14 @@ class DeletePatientTests(TestCase):
                                {'mobile': '9000009002', 'password': 'Str0ng!pass1'})
         self.assertIn(res.status_code, (401, 403), res.content)
 
+    def test_deleted_patients_device_stops_getting_pushes(self):
+        from notifications.models import DeviceToken
+        DeviceToken.objects.create(user=self.patient, expo_token='ExponentPushToken[p]')
+        other = DeviceToken.objects.create(user=self.admin, expo_token='ExponentPushToken[a]')
+        self.assertEqual(self.client.delete(self.url()).status_code, 200)
+        self.assertFalse(DeviceToken.objects.filter(user=self.patient).exists())
+        self.assertTrue(DeviceToken.objects.filter(pk=other.pk).exists())
+
     def test_deleted_users_token_stops_working(self):
         from rest_framework_simplejwt.tokens import RefreshToken
         access = str(RefreshToken.for_user(self.patient).access_token)

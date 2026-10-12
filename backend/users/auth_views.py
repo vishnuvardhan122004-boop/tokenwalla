@@ -880,6 +880,10 @@ class DeleteUserView(APIView):
             user.set_unusable_password()
             user.save()
             _revoke_all_tokens(user)
+            # Their phone would otherwise keep getting pushes (pass expiry, scan
+            # reports) for an account that no longer exists, and the app can't
+            # unregister: its token is dead. Same reason revoke_sessions does it.
+            user.device_tokens.all().delete()
 
         logger.info('User %s deleted/anonymised (by admin %s)', pk, request.user.id)
         return Response({'message': 'Patient account deleted.'})
