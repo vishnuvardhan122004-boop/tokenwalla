@@ -1,0 +1,231 @@
+"""
+Priority booking — a patient pays the doctor's priority fee (+18% GST) to be
+called first in their slot. The fee is the provider's and is paid out in full.
+
+Covers where it can go wrong with money or with the queue:
+
+  * the bill: priority is GST-taxable, folded into the provider's doctor_fee,
+    and a doctor with no priority prices exactly as before,
+  * checkout refuses before money moves; verify refunds if the priority seats
+    filled in between,
+  * the payout ledger pays the priority fee to the provider (SERVICE_ONLY too),
+  * the queue: slot time, then priority, then booking time,
+  * a hospital cannot switch it on without payout details.
+
+Run:  python manage.py test payments.tests_priority
+"""
+from datetime import timedelta
+from decimal import Decimal
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from bookings.models import Booking
+from doctors.models import Doctor
+from hospitals.models import Hospital
+from payments.fees import PASS_BUY, compute_fee_breakdown
+from payments.models import DoctorLedger, Payment
+
+User = get_user_model()
+
+# Computed, never a literal (CLAUDE.md trap 2); 3 days out clears the 2h cutoff
+# at any time of day (trap 3).
+FUTURE_DATE = str(timezone.localdate() + timedelta(days=3))
+
+
+class PriorityWorld:
+    def make_actors(self, *, priority_fee=50, per_slot=1, mode=Doctor.COLLECT_SERVICE_ONLY):
+        self.user = User.objects.create(username='pat', mobile='9000000001', role='patient')
+        self.hospital = Hospital.objects.create(
+            name='Apollo', city='Hyd', mobile='9000000002', password='x')
+        self.doctor = Doctor.objects.create(
+            hospital=self.hospital, name='Dr Rao', specialization='GP',
+            mobile='9000000003', fee=200, slots=['09:00 AM', '10:00 AM'],
+            payment_collection_mode=mode, upi_vpa='rao@okhdfc',
+            priority_fee=priority_fee, priority_per_slot=per_slot)
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+
+    def book(self, slot='09:00 AM', *, priority=False, date=FUTURE_DATE, n=[0]):
+        n[0] += 1
+        return Booking.objects.create(
+            user=self.user, doctor=self.doctor, hospital=self.hospital,
+            date=date, slot=slot, token=f'T{n[0]}', status='CONFIRMED',
+            is_priority=priority)
+
+
+class PriorityFeeMathTests(TestCase):
+    def test_service_only_priority_is_taxed_and_owed_to_the_provider(self):
+        b = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=50)
+        self.assertEqual(b['priority_fee'], Decimal('50.00'))
+        self.assertEqual(b['doctor_fee'], Decimal('50.00'))          # payout reads this
+        self.assertEqual(b['offline_doctor_fee'], Decimal('200.00'))  # still at the clinic
+        self.assertEqual(b['taxable_value'], Decimal('71.50'))        # 20 + 1.50 + 50
+        self.assertEqual(b['gst_amount'], Decimal('12.87'))
+        self.assertEqual(b['final_amount'], Decimal('84.37'))
+
+    def test_full_priority_rides_on_the_consultation_fee(self):
+        b = compute_fee_breakdown(200, 'FULL', priority_fee=50)
+        self.assertEqual(b['doctor_fee'], Decimal('250.00'))
+        self.assertEqual(b['final_amount'], Decimal('284.37'))
+
+    def test_with_a_pass_purchase_priority_adds_its_own_gst(self):
+        # ₹35 pass (GST-inclusive) + ₹50 priority + ₹9 GST on it.
+        b = compute_fee_breakdown(200, 'SERVICE_ONLY', PASS_BUY, priority_fee=50)
+        self.assertEqual(b['final_amount'], Decimal('94.00'))
+
+    def test_no_priority_prices_exactly_as_before(self):
+        self.assertEqual(compute_fee_breakdown(200, 'FULL')['final_amount'], Decimal('225.37'))
+        self.assertEqual(compute_fee_breakdown(200, 'SERVICE_ONLY')['final_amount'],
+                         Decimal('25.37'))
+
+
+@mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
+class PriorityCheckoutTests(PriorityWorld, TestCase):
+    def setUp(self):
+        self.make_actors()
+
+    def _order(self, **extra):
+        return self.client.post('/api/payment/create-order/', {
+            'doctorId': self.doctor.id, 'date': FUTURE_DATE, 'slot': '09:00 AM', **extra,
+        }, format='json')
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_order_prices_and_tags_the_priority_fee(self, mock_create):
+        r = self._order(priority=True)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['breakdown']['final_amount'], '84.37')
+        self.assertEqual(r.json()['breakdown']['priority_fee'], '50.00')
+        self.assertEqual(mock_create.call_args.kwargs['tags']['priority_fee'], '50')
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_without_the_flag_nothing_changes(self, mock_create):
+        r = self._order()
+        self.assertEqual(r.json()['breakdown']['final_amount'], '25.37')
+        self.assertEqual(mock_create.call_args.kwargs['tags']['priority_fee'], '0')
+
+    @mock.patch('payments.views.create_order')
+    def test_refused_before_payment_when_the_doctor_sells_none(self, mock_create):
+        self.doctor.priority_fee = 0
+        self.doctor.save(update_fields=['priority_fee'])
+        self.assertEqual(self._order(priority=True).status_code, 400)
+        mock_create.assert_not_called()
+
+    @mock.patch('payments.views.create_order')
+    def test_refused_before_payment_when_priority_seats_are_taken(self, mock_create):
+        self.book(priority=True)                       # per_slot=1 → now full
+        r = self._order(priority=True)
+        self.assertEqual(r.status_code, 409)
+        mock_create.assert_not_called()
+
+    def _verify(self, tags):
+        base = {'plan': 'booking', 'doctor_id': str(self.doctor.id), 'doctor_fee': '200',
+                'user_id': str(self.user.id), 'collection_mode': 'SERVICE_ONLY',
+                'pass': '', 'priority_fee': '50'}
+        base.update(tags)
+        with mock.patch('payments.views.confirm_order_paid',
+                        return_value=(True, 'rzp_pay_pri', Decimal('84.37'), base)):
+            return self.client.post('/api/payment/verify/', {
+                'order_id': 'o',
+                'booking': {'doctorId': self.doctor.id, 'date': FUTURE_DATE, 'slot': '09:00 AM'},
+            }, format='json')
+
+    def test_verify_books_a_priority_seat_and_records_the_fee(self):
+        r = self._verify({})
+        self.assertEqual(r.status_code, 200, r.content)
+        booking = Booking.objects.get()
+        self.assertTrue(booking.is_priority)
+        self.assertEqual(booking.payment.priority_fee, Decimal('50.00'))
+        self.assertEqual(booking.payment.doctor_fee, Decimal('50.00'))
+        self.assertEqual(booking.payment.final_amount, Decimal('84.37'))
+
+    def test_verify_rejects_a_paid_sum_the_tags_do_not_explain(self):
+        # Paid ₹84.37 but the order says no priority → the split is ₹25.37.
+        r = self._verify({'priority_fee': '0'})
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Booking.objects.exists())
+
+    @mock.patch('payments.views.refund_payment', return_value={'id': 'rfnd_1'})
+    def test_seats_taken_between_checkout_and_verify_is_refunded(self, mock_refund):
+        self.book(priority=True)
+        r = self._verify({})
+        self.assertEqual(r.status_code, 409)
+        mock_refund.assert_called_once()
+        self.assertEqual(Booking.objects.filter(payment_id='rzp_pay_pri').count(), 0)
+
+
+class PriorityPayoutTests(PriorityWorld, TestCase):
+    def test_a_completed_service_only_priority_booking_ledgers_the_fee(self):
+        self.make_actors()
+        b = self.book(priority=True)
+        b.status = 'COMPLETED'
+        b.save(update_fields=['status'])
+        bd = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=50)
+        Payment.objects.create(booking=b, order_id='o', payment_id='p', amount=84,
+                               status=Payment.PAID, doctor_fee=bd['doctor_fee'],
+                               priority_fee=bd['priority_fee'],
+                               platform_fee=bd['platform_fee'], gateway_fee=bd['gateway_fee'],
+                               gst_amount=bd['gst_amount'], final_amount=bd['final_amount'])
+        call_command('run_daily_payouts', stdout=mock.MagicMock())
+        row = DoctorLedger.objects.get(booking=b)
+        self.assertEqual(row.amount, Decimal('50.00'))
+        self.assertEqual(row.doctor_id, self.doctor.id)
+
+
+class PriorityQueueTests(PriorityWorld, TestCase):
+    def setUp(self):
+        self.make_actors(per_slot=2)
+        self.tomorrow = timezone.localdate() + timedelta(days=1)
+
+    def test_queue_is_slot_time_then_priority_then_booking_time(self):
+        late    = self.book('10:00 AM', date=self.tomorrow)                 # booked first
+        normal  = self.book('09:00 AM', date=self.tomorrow)
+        jumper  = self.book('09:00 AM', date=self.tomorrow, priority=True)  # booked last
+
+        staff = User.objects.create(username='staff', mobile='9000000004', role='hospital',
+                                    last_name=str(self.hospital.id))
+        self.client.force_authenticate(staff)
+        r = self.client.get(f'/api/bookings/queue/{self.hospital.id}/')
+        waiting = r.json()['waiting']
+        self.assertEqual([w['id'] for w in waiting], [jumper.id, normal.id, late.id])
+        self.assertEqual([w['queue_position'] for w in waiting], [1, 2, 3])
+        self.assertTrue(waiting[0]['is_priority'])
+
+    def test_slot_availability_reports_priority_seats_left(self):
+        self.book(priority=True)
+        r = self.client.get(f'/api/doctors/{self.doctor.id}/slot-availability/?date={FUTURE_DATE}')
+        self.assertEqual(r.json()['09:00 AM']['priority_left'], 1)
+        self.assertEqual(r.json()['10:00 AM']['priority_left'], 2)
+
+
+class PriorityDoctorFormTests(PriorityWorld, TestCase):
+    def setUp(self):
+        self.make_actors(priority_fee=0)
+        staff = User.objects.create(username='staff', mobile='9000000004', role='hospital',
+                                    last_name=str(self.hospital.id))
+        self.client.force_authenticate(staff)
+
+    def _patch(self, **data):
+        return self.client.patch(f'/api/doctors/{self.doctor.id}/', data, format='json')
+
+    def test_needs_payout_details(self):
+        self.doctor.upi_vpa = ''
+        self.doctor.save(update_fields=['upi_vpa'])
+        r = self._patch(priority_fee=50)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('priority_fee', r.json()['errors'])
+
+    def test_price_must_be_in_range(self):
+        for bad in (5, 500):
+            with self.subTest(bad=bad):
+                self.assertEqual(self._patch(priority_fee=bad).status_code, 400)
+
+    def test_owner_with_payout_details_can_switch_it_on_and_off(self):
+        self.assertEqual(self._patch(priority_fee=50, priority_per_slot=3).status_code, 200)
+        self.doctor.refresh_from_db()
+        self.assertEqual((self.doctor.priority_fee, self.doctor.priority_per_slot), (50, 3))
+        self.assertEqual(self._patch(priority_fee=0).status_code, 200)

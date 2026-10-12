@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timedelta
 
-from django.db.models import F
+from django.db.models import F, Q
 
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
@@ -258,6 +258,9 @@ class DoctorViewSet(viewsets.ModelViewSet):
         needing any frontend changes.
 
         Only counts bookings with status 'CONFIRMED' or 'IN_PROGRESS'.
+
+        `priority_left` (additive): priority seats still free in the slot, 0
+        when the doctor sells none or the slot is full.
         """
         from bookings.models import Booking
         from django.db.models import Count
@@ -282,9 +285,10 @@ class DoctorViewSet(viewsets.ModelViewSet):
             Booking.objects
             .filter(doctor=doctor, date=date, status__in=['CONFIRMED', 'IN_PROGRESS'])
             .values('slot')
-            .annotate(count=Count('id'))
+            .annotate(count=Count('id'), priority=Count('id', filter=Q(is_priority=True)))
         )
-        booked_map = {row['slot']: row['count'] for row in counts}
+        booked_map   = {row['slot']: row['count'] for row in counts}
+        priority_map = {row['slot']: row['priority'] for row in counts}
 
         result = {}
         for slot in (doctor.slots or []):
@@ -296,6 +300,8 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 'max': doctor.max_per_slot,
                 'too_soon': too_soon,
                 'full': capacity_full or too_soon,
+                'priority_left': 0 if (capacity_full or too_soon or not doctor.priority_fee)
+                                 else max(0, doctor.priority_per_slot - priority_map.get(slot, 0)),
             }
         return Response(result)
 

@@ -154,6 +154,9 @@ def _serialize_breakdown(b):
     """Render a fee breakdown (Decimals) as JSON-safe strings for the receipt."""
     return {
         'doctor_fee':    str(b['doctor_fee']),
+        # Already inside doctor_fee (it is owed to the provider); shown apart
+        # so a receipt can print consultation = doctor_fee − priority_fee.
+        'priority_fee':  str(b.get('priority_fee', '0')),
         'offline_doctor_fee': str(b.get('offline_doctor_fee', '0')),
         'collection_mode':    b.get('collection_mode', 'FULL'),
         'platform_fee':  str(b['platform_fee']),
@@ -382,7 +385,8 @@ class CreateOrderView(APIView):
                 # exclude_pk: re-picking the booking's own slot is a no-op, not
                 # a collision with itself.
                 check_slot_available(provider, date_val, slot_val,
-                                     exclude_pk=target.pk)
+                                     exclude_pk=target.pk,
+                                     priority=target.is_priority)
             except SlotUnavailable as exc:
                 return Response({'message': exc.message}, status=409)
 
@@ -501,15 +505,23 @@ class CreateOrderView(APIView):
         # after-capture backstop in _handle_new_booking, which refunds. Sending
         # them turns nearly every collision into a clean "slot full" message
         # with no payment involved.
+        # Priority seat: opt-in per checkout, priced by the doctor's hospital.
+        # An older client never sends the flag and is unaffected.
+        priority = bool(request.data.get('priority'))
+        if priority and not doctor.priority_fee:
+            return Response({'message': 'This doctor does not offer priority booking.'},
+                            status=400)
+
         date_val = str(request.data.get('date', '') or '').strip()
         slot_val = str(request.data.get('slot', '') or '').strip()
         if date_val and slot_val:
             try:
-                check_slot_available(doctor, date_val, slot_val)
+                check_slot_available(doctor, date_val, slot_val, priority=priority)
             except SlotUnavailable as exc:
                 return Response({'message': exc.message}, status=409)
 
         collection_mode = doctor.payment_collection_mode
+        priority_fee    = doctor.priority_fee if priority else 0
 
         # Appointment Pass upgrade: ₹35 in place of this visit's service fee,
         # buying a second visit's service fee inside 30 days. Opt-in per
@@ -543,7 +555,8 @@ class CreateOrderView(APIView):
                     status=409)
 
         pass_action = PASS_BUY if buy_pass else (PASS_REDEEM if redeem_pass else None)
-        breakdown = compute_fee_breakdown(doctor.fee, collection_mode, pass_action)
+        breakdown = compute_fee_breakdown(doctor.fee, collection_mode, pass_action,
+                                          priority_fee)
         order_id  = f'tw_{uuid.uuid4().hex}'
         try:
             order = create_order(
@@ -561,6 +574,9 @@ class CreateOrderView(APIView):
                     # offline split from `collection_mode`, so store the raw fee).
                     'doctor_fee': str(doctor.fee),
                     'collection_mode': collection_mode,
+                    # The price as quoted, like doctor_fee: verify charges what
+                    # the patient saw, never the doctor's price at verify time.
+                    'priority_fee': str(priority_fee),
                 },
             )
         except Exception as exc:
@@ -723,6 +739,7 @@ class VerifyPaymentView(APIView):
             tags.get('doctor_fee') or 0,
             tags.get('collection_mode') or 'FULL',
             pass_action,
+            tags.get('priority_fee') or 0,
         )
         # The amount actually captured must match the split we computed —
         # otherwise the doctor's fee changed mid-checkout or the amount was
@@ -758,13 +775,14 @@ class VerifyPaymentView(APIView):
             # service fee, not a separate ₹15 upgrade any more.
             queue_access=True, breakdown=breakdown, buy_pass=buy_pass,
             appointment_pass=appointment_pass,
+            priority=breakdown['priority_fee'] > 0,
         )
 
     # ── Handler: new appointment booking ─────────────────────────────────────
 
     def _handle_new_booking(self, request, booking_data, payment_id, order_id,
                             amount_inr, queue_access, breakdown,
-                            buy_pass=False, appointment_pass=None):
+                            buy_pass=False, appointment_pass=None, priority=False):
         """Create the booking (and its Payment) for a captured payment.
 
         `buy_pass` mints an Appointment Pass from this checkout;
@@ -824,7 +842,10 @@ class VerifyPaymentView(APIView):
                     provider = check_scan_slot_available_locked(provider.id, date_val, slot_val)
                     hospital = provider.center
                 else:
-                    provider = check_slot_available_locked(provider.id, date_val, slot_val)
+                    # A priority seat that filled (or a hospital that switched
+                    # priority off) since checkout raises here and is refunded.
+                    provider = check_slot_available_locked(provider.id, date_val, slot_val,
+                                                           priority=priority)
                     hospital = provider.hospital
 
                 # Spend the credit under a row lock, and re-check what the
@@ -885,6 +906,7 @@ class VerifyPaymentView(APIView):
                     amount       = amount_inr,
                     status       = 'CONFIRMED',
                     queue_access = queue_access,
+                    is_priority  = priority,
                     booked_for_name   = booked_for_name,
                     booked_for_mobile = booked_for_mobile,
                     appointment_pass  = appointment_pass,
@@ -919,6 +941,7 @@ class VerifyPaymentView(APIView):
                 if breakdown is not None:
                     payment_kwargs.update(
                         doctor_fee   = breakdown['doctor_fee'],
+                        priority_fee = breakdown.get('priority_fee', 0),
                         offline_doctor_fee = breakdown.get('offline_doctor_fee', 0),
                         platform_fee = breakdown['platform_fee'],
                         gateway_fee  = breakdown['gateway_fee'],
@@ -958,6 +981,7 @@ class VerifyPaymentView(APIView):
                     'hospital':     hospital.name,
                     'date':         str(new_booking.date),
                     'slot':         new_booking.slot,
+                    'isPriority':   new_booking.is_priority,
                     'paymentId':    payment_id,
                     'amount':       amount_inr,
                     'queue_access': queue_access,
@@ -1101,7 +1125,8 @@ class VerifyPaymentView(APIView):
                 else:
                     check_slot_available_locked(
                         existing_booking.doctor_id, new_date, new_slot,
-                        exclude_pk=existing_booking.pk)
+                        exclude_pk=existing_booking.pk,
+                        priority=existing_booking.is_priority)
 
                 # Update the booking dates
                 existing_booking.date = new_date
@@ -1408,12 +1433,14 @@ class BookingReceiptView(APIView):
         redeemed  = ap is not None and not bought
 
         gst_pct = f'{(GST_RATE * 100).normalize()}%'
-        taxable = payment.platform_fee + payment.gateway_fee
+        # payment.doctor_fee carries any priority fee (it is owed to the
+        # provider), but only the consultation part of it is GST-exempt.
+        taxable = payment.platform_fee + payment.gateway_fee + payment.priority_fee
         line_items = [
             {
                 'description':   'Doctor Consultation Fee',
                 'sac_code':      None,
-                'taxable_value': str(payment.doctor_fee),
+                'taxable_value': str(payment.doctor_fee - payment.priority_fee),
                 'gst_rate':      '0%',
                 'gst_amount':    '0.00',
                 'note':          'Healthcare service — GST exempt',
@@ -1435,6 +1462,14 @@ class BookingReceiptView(APIView):
                 'gst_amount':    None,
             },
         ]
+        if payment.priority_fee:
+            line_items.append({
+                'description':   'Priority Booking Fee',
+                'sac_code':      SAC_CODE,
+                'taxable_value': str(payment.priority_fee),
+                'gst_rate':      gst_pct,
+                'gst_amount':    None,
+            })
 
         return Response({
             'seller': {
@@ -1463,7 +1498,7 @@ class BookingReceiptView(APIView):
                               if ap else None),
             'note':          ('Service fee already paid on Appointment Pass '
                               f'#{ap.id}.') if redeemed else '',
-            'taxable_value': str(taxable),          # GST-taxable portion (platform + gateway)
+            'taxable_value': str(taxable),          # GST-taxable portion (platform + gateway + priority)
             'gst': {
                 'rate':   gst_pct,
                 'amount': str(payment.gst_amount),

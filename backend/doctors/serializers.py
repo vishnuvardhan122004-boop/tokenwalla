@@ -25,6 +25,9 @@ class DoctorSerializer(serializers.ModelSerializer):
     # server actually charges — including for SERVICE_ONLY doctors, whose
     # consultation fee is collected at the clinic and not online.
     fee_breakdown = serializers.SerializerMethodField()
+    # The same bill with a priority seat added (None when the doctor sells
+    # none), so checkout shows the GST-inclusive price without computing it.
+    priority_fee_breakdown = serializers.SerializerMethodField()
 
     slots = serializers.ListField(
         child=serializers.CharField(),
@@ -52,6 +55,7 @@ class DoctorSerializer(serializers.ModelSerializer):
             "id", "name", "specialization", "keywords", "experience",
             "mobile", "landline", "whatsapp_number",
             "available", "fee", "slots", "days", "max_per_slot",
+            "priority_fee", "priority_per_slot", "priority_fee_breakdown",
             "booking_cutoff_hours",
             "view_count",
             "payment_collection_mode", "fee_breakdown",
@@ -73,6 +77,8 @@ class DoctorSerializer(serializers.ModelSerializer):
             "whatsapp_number": {"required": False, "allow_blank": True},
             "experience":     {"required": False},
             "max_per_slot":   {"required": False},
+            "priority_fee":      {"required": False},
+            "priority_per_slot": {"required": False},
             # Ranking signal only — a client must never be able to set it.
             "view_count":     {"read_only": True},
             "available":      {"required": False},
@@ -125,6 +131,19 @@ class DoctorSerializer(serializers.ModelSerializer):
         # kind of number it is, is the clinic's business.
         if not mobile and not landline:
             errors["mobile"] = "Enter a mobile number or a landline."
+
+        # Priority money is collected online and owed to the provider, so —
+        # exactly like FULL collection — it needs somewhere to send it.
+        priority_fee = attrs.get("priority_fee", getattr(inst, "priority_fee", 0) if inst else 0)
+        if priority_fee:
+            from payments.fees import PRIORITY_FEE_MAX, PRIORITY_FEE_MIN
+            from payments.payout_utils import choose_mode, payout_target
+            if not PRIORITY_FEE_MIN <= priority_fee <= PRIORITY_FEE_MAX:
+                errors["priority_fee"] = (f"Priority fee must be ₹{PRIORITY_FEE_MIN}–"
+                                          f"₹{PRIORITY_FEE_MAX}, or 0 to switch it off.")
+            elif inst is None or choose_mode(payout_target(inst)) is None:
+                errors["priority_fee"] = ("Add payout details (UPI or bank) in Payments "
+                                          "before turning on priority booking.")
         if errors:
             raise serializers.ValidationError(errors)
 
@@ -150,6 +169,14 @@ class DoctorSerializer(serializers.ModelSerializer):
         # Local import: doctors must not import payments at module load time.
         from payments.fees import compute_fee_breakdown
         b = compute_fee_breakdown(obj.fee or 0, obj.payment_collection_mode)
+        return {k: (str(v) if not isinstance(v, str) else v) for k, v in b.items()}
+
+    def get_priority_fee_breakdown(self, obj):
+        if not obj.priority_fee:
+            return None
+        from payments.fees import compute_fee_breakdown
+        b = compute_fee_breakdown(obj.fee or 0, obj.payment_collection_mode,
+                                  priority_fee=obj.priority_fee)
         return {k: (str(v) if not isinstance(v, str) else v) for k, v in b.items()}
 
     def to_representation(self, instance):

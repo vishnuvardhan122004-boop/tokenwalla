@@ -43,6 +43,15 @@ PASS_DAYS     = 30
 PASS_BUY    = 'BUY'      # this checkout is buying one (service fee → ₹35)
 PASS_REDEEM = 'REDEEM'   # a credit is paying the service fee (service fee → ₹0)
 
+# ── Priority booking ──────────────────────────────────────────────────────────
+# A doctor's hospital may sell a few seats per slot that are called first, at a
+# price it sets (Doctor.priority_fee, 0 = off) inside this range. The fee is the
+# PROVIDER's money — paid out in full like the consultation fee — but, unlike
+# the consultation fee, it is GST-TAXABLE (decided 2026-10-13): GST on it is
+# charged to the patient on top and filed by TokenWalla.
+PRIORITY_FEE_MIN = 20
+PRIORITY_FEE_MAX = 200
+
 
 def _q(amount) -> Decimal:
     """Quantize to 2 decimal places, rounding half-up (currency rounding)."""
@@ -89,7 +98,7 @@ def pass_eligible(collection_mode) -> bool:
 
 
 def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
-                          pass_action=None) -> dict:
+                          pass_action=None, priority_fee=0) -> dict:
     """Split a doctor's consultation fee into the full patient bill.
 
         gst          = 18% × (platform_fee + gateway_fee)   # doctor_fee exempt
@@ -112,11 +121,19 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
       PASS_BUY     → the ₹35 pass price stands in for this visit's service fee
       PASS_REDEEM  → the service fee is ₹0, already paid for by a pass credit
 
+    `priority_fee` (a priority seat, either mode) is always charged online and
+    is owed to the provider, so it is folded into the returned `doctor_fee` —
+    the one number payouts, refund tiers and the late-cancel ledger read — and
+    also reported on its own for the receipt. It is GST-taxable, so it joins
+    `taxable_value`. 0 leaves every figure exactly as it was.
+
     Returns Decimals (2dp). `doctor_fee` may be an int/str/Decimal.
     Example: doctor_fee=200, FULL → total 225.37; SERVICE_ONLY → total 25.37;
-    SERVICE_ONLY + PASS_BUY → 35.00; SERVICE_ONLY + PASS_REDEEM → 0.00.
+    SERVICE_ONLY + PASS_BUY → 35.00; SERVICE_ONLY + PASS_REDEEM → 0.00;
+    SERVICE_ONLY + priority 50 → 84.37.
     """
     doctor_fee   = _q(doctor_fee)
+    priority_fee = _q(priority_fee or 0)
     service_only = (collection_mode != FULL)   # blank/unknown ⇒ service only
     online_doctor_fee  = _q(0) if service_only else doctor_fee
     offline_doctor_fee = doctor_fee if service_only else _q(0)
@@ -136,17 +153,25 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         gateway_fee  = _q(GATEWAY_FEE)
         taxable      = platform_fee + gateway_fee        # doctor_fee is exempt
         gst_amount   = _q(taxable * GST_RATE)
+    if priority_fee:
+        # Its own 18% on top, never re-derived from the pass's GST-inclusive
+        # split, so every pass branch above stays exactly what it was.
+        taxable    = taxable + priority_fee
+        gst_amount = _q(gst_amount + _q(priority_fee * GST_RATE))
+        online_doctor_fee = online_doctor_fee + priority_fee
     final_amount = _q(online_doctor_fee + platform_fee + gateway_fee + gst_amount)
     return {
-        # `doctor_fee` is the amount charged ONLINE (what payout logic reads).
+        # `doctor_fee` is the amount charged ONLINE and owed to the provider
+        # (what payout logic reads) — consultation fee + any priority fee.
         'doctor_fee':   online_doctor_fee,
+        'priority_fee': priority_fee,
         'offline_doctor_fee': offline_doctor_fee,  # payable at clinic (SERVICE_ONLY)
         # Canonical, never the raw input — a blank/unknown mode is reported as
         # SERVICE_ONLY so the receipt and Payment row match what was charged.
         'collection_mode':    FULL if not service_only else SERVICE_ONLY,
         'platform_fee': platform_fee,
         'gateway_fee':  gateway_fee,
-        'taxable_value': taxable,       # GST-taxable portion (platform + gateway)
+        'taxable_value': taxable,       # GST-taxable portion (platform + gateway + priority)
         'gst_amount':   gst_amount,
         'final_amount': final_amount,
         'gst_rate':     GST_RATE,

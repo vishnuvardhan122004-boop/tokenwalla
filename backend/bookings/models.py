@@ -80,6 +80,9 @@ class Booking(models.Model):
     order_id     = models.CharField(max_length=100, blank=True)
     amount       = models.IntegerField(default=0)
     queue_access = models.BooleanField(default=False)
+    # Paid a doctor's priority fee: called first within its slot (see
+    # bookings.utils.queue_sort_key). What was paid is on Payment.priority_fee.
+    is_priority  = models.BooleanField(default=False, db_default=False)
     # Set when an Appointment Pass paid for this booking's service fee — both on
     # the booking that bought the pass (it spends the first credit) and on the
     # free one redeemed against it later. A string reference, not an import:
