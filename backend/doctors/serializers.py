@@ -134,14 +134,20 @@ class DoctorSerializer(serializers.ModelSerializer):
 
         # Priority money is collected online and owed to the provider, so —
         # exactly like FULL collection — it needs somewhere to send it.
-        priority_fee = attrs.get("priority_fee", getattr(inst, "priority_fee", 0) if inst else 0)
+        # Checked only when the request SENDS a price, and the payout check
+        # only when it switches priority ON: re-running it on every save of a
+        # doctor that already sells priority would lock every unrelated edit
+        # (slots, fee, days) the moment payout details changed, from clients
+        # that never show this field at all.
+        priority_fee = attrs.get("priority_fee") or 0
         if priority_fee:
             from payments.fees import PRIORITY_FEE_MAX, PRIORITY_FEE_MIN
             from payments.payout_utils import choose_mode, payout_target
+            switching_on = inst is None or not inst.priority_fee
             if not PRIORITY_FEE_MIN <= priority_fee <= PRIORITY_FEE_MAX:
                 errors["priority_fee"] = (f"Priority fee must be ₹{PRIORITY_FEE_MIN}–"
                                           f"₹{PRIORITY_FEE_MAX}, or 0 to switch it off.")
-            elif inst is None or choose_mode(payout_target(inst)) is None:
+            elif switching_on and (inst is None or choose_mode(payout_target(inst)) is None):
                 errors["priority_fee"] = ("Add payout details (UPI or bank) in Payments "
                                           "before turning on priority booking.")
         if errors:

@@ -175,6 +175,8 @@ export default function Payment() {
   // not offered there.
   const priorityOffered  = !isScan && priorityExtra > 0 && priorityLeft > 0 && !redeemIsFree;
   const prioritySelected = priorityOffered && priority;
+  // Every label that quotes a price must include the seat once it's ticked.
+  const priorityOn = prioritySelected ? priorityExtra : 0;
   const base = redeemIsFree ? 0
     : redeemNeedsPay ? doctorFeeOnline
     : passSelected ? doctorFeeOnline + Number(passData.price)
@@ -717,7 +719,8 @@ export default function Payment() {
               <div className="pay-pass-title">
                 {redeemIsFree
                   ? 'This visit is covered — no payment needed.'
-                  : `Your pass covers the service fee — pay only the ₹${inr(doctorFeeOnline)} consultation fee.`}
+                  : `Your pass covers the service fee — pay only the ₹${inr(doctorFeeOnline)} consultation fee${
+                      priorityOn ? ` + ₹${inr(priorityOn)} priority` : ''}.`}
               </div>
               <div className="pay-pass-desc">
                 {creditsLeft === 1
@@ -740,7 +743,7 @@ export default function Payment() {
                        onChange={() => setBuyPass(false)} />
                 <div>
                   <div className="pay-pass-option-title">
-                    Just this visit — ₹{inr(total)}
+                    Just this visit — ₹{inr(Number(total) + priorityOn)}
                   </div>
                   <div className="pay-pass-option-desc">The usual service fee.</div>
                 </div>
@@ -752,7 +755,8 @@ export default function Payment() {
                   <div className="pay-pass-option-title">
                     {isFull
                       ? <>Doctor Consultation: ₹{inr(doctorFeeOnline)} + Appointment Pass: ₹{inr(passData.price)}
-                          {' '}= Total: ₹{inr(doctorFeeOnline + Number(passData.price))}</>
+                          {priorityOn ? <> + Priority: ₹{inr(priorityOn)}</> : null}
+                          {' '}= Total: ₹{inr(doctorFeeOnline + Number(passData.price) + priorityOn)}</>
                       : <>Appointment Pass — ₹{inr(passData.price)}</>}
                     <span className="pay-pass-save">
                       save ₹{inr(Number(serviceFeeTotal) * passData.bookings - Number(passData.price))}

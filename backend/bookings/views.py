@@ -566,7 +566,8 @@ class RescheduleBookingView(APIView):
             # A priority booking keeps its priority, so it needs a free
             # priority seat in the new slot too.
             if booking.is_priority and priority_full(
-                    booking.provider, new_date, new_slot, exclude_pk=booking.pk):
+                    booking.provider, new_date, new_slot, exclude_pk=booking.pk,
+                    moving=True):
                 return Response(
                     {'message': f'Priority seats for "{new_slot}" on {new_date} are taken. '
                                 f'Please pick another slot.'},

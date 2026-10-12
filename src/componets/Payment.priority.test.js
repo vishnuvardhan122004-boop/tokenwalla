@@ -65,3 +65,16 @@ test('no free priority seat, no option', async () => {
   await screen.findByRole('button', { name: /Pay ₹25.37/ });
   expect(screen.queryByRole('checkbox', { name: /priority booking/i })).toBeNull();
 });
+
+test('with a pass on offer, "Just this visit" quotes the price incl. the priority seat', async () => {
+  mockState = { doctorId: 7, doctorName: 'Rao', hospital: 'Apollo',
+                date: '2026-12-01', slot: '09:00 AM', priorityLeft: 2 };
+  API.get.mockImplementation((url) => Promise.resolve({
+    data: url.startsWith('/payment/pass')
+      ? { enabled: true, price: '35.00', bookings: 2, days: 30, pass: null }
+      : DOCTOR,
+  }));
+  render(<MemoryRouter><Payment /></MemoryRouter>);
+  await userEvent.click(await screen.findByRole('checkbox', { name: /priority booking/i }));
+  expect(await screen.findByText(/Just this visit — ₹84.37/)).toBeInTheDocument();
+});

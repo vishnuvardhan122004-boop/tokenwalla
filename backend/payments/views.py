@@ -386,7 +386,7 @@ class CreateOrderView(APIView):
                 # a collision with itself.
                 check_slot_available(provider, date_val, slot_val,
                                      exclude_pk=target.pk,
-                                     priority=target.is_priority)
+                                     priority=target.is_priority, moving=True)
             except SlotUnavailable as exc:
                 return Response({'message': exc.message}, status=409)
 
@@ -1126,7 +1126,7 @@ class VerifyPaymentView(APIView):
                     check_slot_available_locked(
                         existing_booking.doctor_id, new_date, new_slot,
                         exclude_pk=existing_booking.pk,
-                        priority=existing_booking.is_priority)
+                        priority=existing_booking.is_priority, moving=True)
 
                 # Update the booking dates
                 existing_booking.date = new_date

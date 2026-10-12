@@ -229,3 +229,58 @@ class PriorityDoctorFormTests(PriorityWorld, TestCase):
         self.doctor.refresh_from_db()
         self.assertEqual((self.doctor.priority_fee, self.doctor.priority_per_slot), (50, 3))
         self.assertEqual(self._patch(priority_fee=0).status_code, 200)
+
+
+class PriorityRescheduleTests(PriorityWorld, TestCase):
+    """A booking that paid for priority keeps it when moved — and can always move."""
+
+    def setUp(self):
+        self.make_actors(per_slot=1)
+        self.paid = self.book('09:00 AM', priority=True)
+        self.paid.free_reschedule = True
+        self.paid.save(update_fields=['free_reschedule'])
+
+    def _move(self):
+        return self.client.patch(f'/api/bookings/reschedule/{self.paid.id}/',
+                                 {'date': FUTURE_DATE, 'slot': '10:00 AM'}, format='json')
+
+    def test_still_movable_after_the_hospital_switches_priority_off(self):
+        for off in ({'priority_fee': 0}, {'priority_per_slot': 0}):
+            with self.subTest(off=off):
+                Doctor.objects.filter(pk=self.doctor.pk).update(
+                    **{'priority_fee': 50, 'priority_per_slot': 1, **off})
+                self.paid.slot = '09:00 AM'
+                self.paid.free_reschedule = True
+                self.paid.save(update_fields=['slot', 'free_reschedule'])
+                r = self._move()
+                self.assertEqual(r.status_code, 200, r.content)
+                self.paid.refresh_from_db()
+                self.assertEqual(self.paid.slot, '10:00 AM')
+                self.assertTrue(self.paid.is_priority)        # it was paid for
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_the_paid_reschedule_precheck_lets_it_move_too(self, _):
+        Doctor.objects.filter(pk=self.doctor.pk).update(priority_fee=0)
+        r = self.client.post('/api/payment/create-order/', {
+            'amount': 5, 'booking_id': self.paid.id, 'date': FUTURE_DATE, 'slot': '10:00 AM',
+        }, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+
+    def test_refused_while_priority_is_on_sale_and_the_seats_are_full(self):
+        self.book('10:00 AM', priority=True)
+        self.assertEqual(self._move().status_code, 400)
+
+
+class PriorityEditAfterPayoutChangeTests(PriorityWorld, TestCase):
+    def test_unrelated_edits_still_save_once_payout_details_are_gone(self):
+        self.make_actors(priority_fee=50)
+        Doctor.objects.filter(pk=self.doctor.pk).update(upi_vpa='')
+        staff = User.objects.create(username='staff', mobile='9000000004', role='hospital',
+                                    last_name=str(self.hospital.id))
+        self.client.force_authenticate(staff)
+        url = f'/api/doctors/{self.doctor.id}/'
+        # The app never sends priority_fee; the website re-sends it unchanged.
+        for body in ({'max_per_slot': 12}, {'max_per_slot': 13, 'priority_fee': 50}):
+            with self.subTest(body=body):
+                r = self.client.patch(url, body, format='json')
+                self.assertEqual(r.status_code, 200, r.content)
