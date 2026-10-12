@@ -180,7 +180,19 @@ salaried doctor's money goes to their hospital) and *on which rail*
   or doctor. Our revenue is the service fee (platform + gateway + GST); the
   doctor's payout is the full online consultation fee.
 - The doctor's consultation fee is a healthcare service and is **GST-exempt** —
-  GST applies only to (platform_fee + gateway_fee).
+  GST applies only to (platform_fee + gateway_fee), plus a priority fee when
+  one was bought (below).
+- **Priority booking** (decided 2026-10-13, ROADMAP 46): a hospital may set
+  `Doctor.priority_fee` (₹20–₹200, 0 = off) for a patient to be called first
+  in their slot, capped at `priority_per_slot`. The fee is the **provider's**,
+  paid out in full: `fees.py` folds it into `doctor_fee`, the amount owed to
+  the provider, so payouts, refund tiers and `CANCELLATION_RETAINED` handle it
+  untouched — which is also why a `SERVICE_ONLY` doctor selling priority is
+  owed a payout and must have payout details to switch it on. Unlike the
+  consultation fee it is **GST-taxable**: 18% on top, charged to the patient,
+  filed by TokenWalla (`Payment.priority_fee` keeps the split for the
+  receipt). A booking that paid for priority keeps it on reschedule and can
+  always move, even after the hospital switches priority off.
 - **Collecting the consultation fee online is opt-in.** Only an explicit
   `Doctor.payment_collection_mode == 'FULL'` does it; blank, missing, unknown or
   never-chosen all price as `SERVICE_ONLY` (patient pays the service fee online,
@@ -242,10 +254,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (695 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (188) — both measured 2026-10-12 on
-`feat/patient-receipt-view` merged with `main` `e7e4625` (+2 backend, +4 web:
-the GST receipt in My Bookings).
+`cd backend && python manage.py test` (716 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (191) — both measured 2026-10-13 on
+`feat/priority-booking` off `main` `44bbc01` (+21 backend, +3 web: priority
+booking).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,

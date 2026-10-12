@@ -47,6 +47,7 @@ const EMPTY_DOCTOR = {
   mobile: "", landline: "", whatsapp_number: "",
   available: true, fee: "", slots: [], days: [], max_per_slot: 10,
   booking_cutoff_hours: "",   // "" = use the platform default (2h)
+  priority_fee: "", priority_per_slot: 2,   // "" / 0 = no priority booking
 };
 
 const EMPTY_ERRORS = {
@@ -509,6 +510,8 @@ const Hdashboard = () => {
       days:           doctor.days           || [],
       max_per_slot:   doctor.max_per_slot   || 10,
       booking_cutoff_hours: doctor.booking_cutoff_hours == null ? "" : String(doctor.booking_cutoff_hours),
+      priority_fee:      doctor.priority_fee || "",
+      priority_per_slot: doctor.priority_per_slot ?? 2,
     });
     setErrors(EMPTY_ERRORS);
     setDoctorImagePreview(doctor.image          || null);
@@ -574,6 +577,12 @@ const Hdashboard = () => {
       fd.append("booking_cutoff_hours", String(formData.booking_cutoff_hours ?? "").trim());
       fd.append("slots",          JSON.stringify(formData.slots));
       fd.append("days",           JSON.stringify(formData.days));
+      // Edit only: switching priority on needs payout details, which a doctor
+      // being created cannot have yet — the server refuses it either way.
+      if (editDoctor) {
+        fd.append("priority_fee",      Number(formData.priority_fee) || 0);
+        fd.append("priority_per_slot", Number(formData.priority_per_slot) || 1);
+      }
 
       if (!editDoctor) {
         fd.append("hospital", hospital.id);
@@ -958,6 +967,11 @@ const Hdashboard = () => {
                     )}
                     {fWaiting.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                        {p.is_priority && (
+                          <span className="badge bg-warning text-dark mb-1">
+                            <i className="bi bi-star-fill me-1" />Priority — call first in slot
+                          </span>
+                        )}
                         <PatientName b={p} />
                         <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
@@ -1506,6 +1520,31 @@ const Hdashboard = () => {
                       />
                       <FieldError msg={errors.max_per_slot} />
                     </div>
+
+                    {editDoctor && (
+                      <>
+                        <div className="col-md-4">
+                          <label htmlFor="hd-priority-fee" className="form-label fw-semibold">Priority Fee (₹)</label>
+                          <input id="hd-priority-fee" className="form-control"
+                            type="number" min="0" max="200" placeholder="0 = off"
+                            value={formData.priority_fee}
+                            onChange={e => handleChange("priority_fee", e.target.value)}
+                          />
+                          <div className="form-text">
+                            ₹20–₹200 extra for a patient to be called first in their slot.
+                            Paid out to you in full; needs payout details in Payments. 0 = off.
+                          </div>
+                        </div>
+                        <div className="col-md-4">
+                          <label htmlFor="hd-priority-per-slot" className="form-label fw-semibold">Priority Seats Per Slot</label>
+                          <input id="hd-priority-per-slot" className="form-control"
+                            type="number" min="1" max="100"
+                            value={formData.priority_per_slot}
+                            onChange={e => handleChange("priority_per_slot", e.target.value)}
+                          />
+                        </div>
+                      </>
+                    )}
 
                     <div className="col-md-4">
                       <BookingNoticePicker

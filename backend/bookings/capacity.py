@@ -38,7 +38,7 @@ class SlotUnavailable(Exception):
     def __init__(self, message, *, reason):
         super().__init__(message)
         self.message = message
-        self.reason = reason        # 'full' | 'too_soon' | 'invalid_slot'
+        self.reason = reason        # 'full' | 'too_soon' | 'invalid_slot' | 'priority_full'
 
 
 def provider_filter(provider):
@@ -70,7 +70,32 @@ def _booked_count(provider, date_val, slot_val, exclude_pk=None):
     return qs.count()
 
 
-def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None):
+def priority_full(provider, date_val, slot_val, exclude_pk=None, *, moving=False):
+    """Can this slot NOT take one more priority booking?
+
+    A NEW priority seat needs a provider that sells priority (priority_fee and
+    priority_per_slot both set — never a Scan) and a free seat.
+
+    `moving` is a booking that already PAID for priority being rescheduled. It
+    is refused only while the provider still sells priority and the seats are
+    full: a hospital that switches priority off (fee 0, or 0 seats) must not
+    trap the priority bookings it already sold — nothing else lets them move.
+    """
+    sells = getattr(provider, 'priority_fee', 0) and getattr(provider, 'priority_per_slot', 0) > 0
+    if not sells:
+        return not moving
+    from bookings.models import Booking
+    qs = Booking.objects.filter(
+        **provider_filter(provider), date=date_val, slot=slot_val,
+        status__in=OCCUPYING_STATUSES, is_priority=True,
+    )
+    if exclude_pk is not None:
+        qs = qs.exclude(pk=exclude_pk)
+    return qs.count() >= provider.priority_per_slot
+
+
+def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None,
+                         priority=False, moving=False):
     """Raise SlotUnavailable if this slot can't take another booking.
 
     `provider` is a Doctor or a Scan — both carry `slots` and `max_per_slot`,
@@ -100,8 +125,17 @@ def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None):
             f'Slot "{slot_val}" on {date_val} is full. Please pick another slot.',
             reason='full')
 
+    # A priority seat is one of the slot's ordinary seats, so it needs both a
+    # free seat (above) and a free priority seat.
+    if priority and priority_full(provider, date_val, slot_val, exclude_pk, moving=moving):
+        raise SlotUnavailable(
+            f'Priority seats for "{slot_val}" on {date_val} are taken. Pick another '
+            f'slot' + ('.' if moving else ', or book this one without priority.'),
+            reason='priority_full')
 
-def check_slot_available_locked(doctor_id, date_val, slot_val, *, exclude_pk=None):
+
+def check_slot_available_locked(doctor_id, date_val, slot_val, *, exclude_pk=None,
+                                priority=False, moving=False):
     """The same check, serialised against concurrent bookings. Returns the Doctor.
 
     MUST be called inside `transaction.atomic()`.
@@ -124,7 +158,8 @@ def check_slot_available_locked(doctor_id, date_val, slot_val, *, exclude_pk=Non
             'check_slot_available_locked must run inside transaction.atomic()')
 
     doctor = Doctor.objects.select_for_update().select_related('hospital').get(pk=doctor_id)
-    check_slot_available(doctor, date_val, slot_val, exclude_pk=exclude_pk)
+    check_slot_available(doctor, date_val, slot_val, exclude_pk=exclude_pk,
+                         priority=priority, moving=moving)
     return doctor
 
 

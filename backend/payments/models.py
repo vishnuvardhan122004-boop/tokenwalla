@@ -25,9 +25,15 @@ class Payment(models.Model):
     # below — never read `amount` for money math.
     amount     = models.IntegerField()
     # ── Fee split (exact, 2dp) — never store just a lump total ────────────────
-    # gst_amount = 18% × (platform_fee + gateway_fee); doctor_fee is GST-exempt.
+    # gst_amount = 18% × (platform_fee + gateway_fee + priority_fee).
     # final_amount = doctor_fee + platform_fee + gateway_fee + gst_amount.
+    # `doctor_fee` is everything owed to the provider online — the GST-exempt
+    # consultation fee PLUS any taxable priority_fee — because payouts, refund
+    # tiers and the late-cancel ledger all read this one field.
     doctor_fee   = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # The part of doctor_fee that bought a priority seat. Display/tax only.
+    priority_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                       db_default=0)
     # Consultation fee collected OFFLINE at the hospital (Service-Fee-Only mode).
     # In that mode the patient pays only the service fee online, so `doctor_fee`
     # (the online-captured amount) is 0 and the consultation fee is recorded here

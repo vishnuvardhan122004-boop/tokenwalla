@@ -2,6 +2,7 @@ from django.db.models import Q
 from rest_framework import serializers
 
 from .models import Booking
+from .utils import queue_sort_key
 
 
 class BookingSerializer(serializers.ModelSerializer):
@@ -41,8 +42,9 @@ class BookingSerializer(serializers.ModelSerializer):
             'hospital', 'hospital_name', 'hospital_mobile',
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
             'booked_for_name', 'booked_for_mobile', 'is_for_other',
-            'uses_pass', 'pass_role',
+            'uses_pass', 'pass_role', 'is_priority',
         ]
+        read_only_fields = ['is_priority']
 
     def get_provider_kind(self, obj):
         return 'SCAN' if obj.is_scan else 'DOCTOR'
@@ -81,12 +83,12 @@ class BookingSerializer(serializers.ModelSerializer):
         # provider_filter, not `doctor=obj.doctor`: on a scan booking doctor is
         # None, which would filter `doctor__isnull=True` and queue the patient
         # against every scan booking in the system.
-        waiting_ids = list(
+        waiting = (
             Booking.objects
             .filter(**obj.provider_filter, date=obj.date, status='CONFIRMED')
-            .order_by('created')
-            .values_list('id', flat=True)
+            .values('id', 'date', 'slot', 'is_priority', 'created')
         )
+        waiting_ids = [r['id'] for r in sorted(waiting, key=queue_sort_key)]
         try:
             return waiting_ids.index(obj.id) + 1
         except ValueError:
@@ -137,13 +139,12 @@ def build_queue_map(bookings):
                 Q(doctor_id__in=doctor_ids) | Q(scan_id__in=scan_ids),
                 status='CONFIRMED',
             )
-            .order_by('doctor_id', 'scan_id', 'date', 'created')
-            .values('id', 'doctor_id', 'scan_id', 'date')
+            .values('id', 'doctor_id', 'scan_id', 'date', 'slot', 'is_priority', 'created')
         )
 
         # Position counters per (provider, date) group
         counters = {}
-        for row in active:
+        for row in sorted(active, key=queue_sort_key):
             key = (row['doctor_id'], row['scan_id'], str(row['date']))
             counters[key] = counters.get(key, 0) + 1
             queue_map[row['id']] = counters[key]

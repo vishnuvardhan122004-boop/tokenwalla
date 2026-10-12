@@ -177,6 +177,9 @@ export default function DoctorDetails() {
         // top of this and the SERVER recomputes the authoritative total.
         doctorFee:    doctor.fee,
         queue_access: true,
+        // Priority seats still free in this slot — 0 hides the option. The
+        // server re-checks before taking any money.
+        priorityLeft: slotAvail[selectedSlot]?.priority_left || 0,
       }
     });
   };
