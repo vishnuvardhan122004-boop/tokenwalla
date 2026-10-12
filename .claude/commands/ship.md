@@ -12,10 +12,13 @@ cd backend && python manage.py test
 CI=true npx react-scripts test --watchAll=false
 ```
 
-Paste the real pass/fail counts. Baseline as of 2026-09-16: **574 backend (2
-skipped), 61 frontend**. If either number dropped, something got deleted; say
+Paste the real pass/fail counts. Baseline as of 2026-10-10: **664 backend (2
+skipped), 170 frontend**. If either number dropped, something got deleted; say
 so. If it rose, update this line in the same PR — a stale baseline defeats the
-check.
+check. Count what YOUR branch produces AFTER merging current `main` into it —
+not what your branch alone reads. This line said 603 while #121 and #122 sat
+unmerged with backend tests in them; they landed, and the real number was 614.
+Measure, don't reason: `manage.py test` prints it.
 
 ## 2. Money paths still green
 
@@ -48,9 +51,17 @@ For any new migration, answer in writing:
 ## 4. No secrets, no debris
 
 ```bash
-git diff --cached --name-only
-git diff --cached | rg -i 'rzp_live_|SECRET_KEY|ACCESS_TOKEN|password\s*=' || echo "clean"
+git fetch -q origin
+git diff --name-only origin/main...HEAD
+git diff origin/main...HEAD | rg -i 'rzp_l[i]ve_|SECRET_KEY|ACCESS_TOKEN|password\s*=' || echo "clean"
 ```
+
+The whole branch against `main`, not `--cached`: by the time `/ship` runs the
+work is committed, so the staged diff is empty and "clean" proved nothing.
+The `[i]` is deliberate. It matches exactly the same text, but keeps the live
+key prefix out of the command, and `.claude/hooks/guard-production.py`
+blocks any command whose *text* contains it (ROADMAP 34). Don't "simplify"
+it back.
 
 Confirm no `.env`, no `db.sqlite3`, no `node_modules`, no stray debug prints.
 

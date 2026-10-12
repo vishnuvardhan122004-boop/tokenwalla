@@ -38,7 +38,8 @@ class RegisterDeviceView(APIView):
         DeviceToken.objects.update_or_create(
             expo_token=token,
             role=role,
-            defaults={'user': request.user},
+            defaults={'user': request.user,
+                      'session_id': request.auth.get('sid') if request.auth else None},
         )
         logger.info('[push] device registered for user %s (role %s)', request.user.id, role)
         return Response({'success': True})

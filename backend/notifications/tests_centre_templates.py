@@ -7,10 +7,17 @@ body, fails at send time against a real customer. The template names themselves
 are unapproved until someone fills in the form — an unapproved template is inert
 (send_template logs and returns), never an exception.
 """
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.test import TestCase
+from django.utils import timezone
+
+# Never hard-code a date in a test (see CLAUDE.md): a literal silently rots into
+# the past and then starts failing rules that compare against now. Tomorrow is
+# what a prep reminder is actually about, so compute it.
+BOOKING_DATE = timezone.localdate() + timedelta(days=1)
 
 from bookings.models import Booking
 from doctors.models import Doctor
@@ -20,7 +27,7 @@ from scans.models import Scan
 from users.models import User
 from notifications.whatsapp import (
     one_line, send_appointment_prep, send_centre_payout_paid,
-    send_doctor_payout_paid, send_hospital_new_booking,
+    send_doctor_payout_paid, send_hospital_cancellation, send_hospital_new_booking,
 )
 
 SENT = {'success': True, 'message_id': 'wamid.TEST', 'error': None}
@@ -110,7 +117,7 @@ class CentreBookingTests(TestCase):
         )
         self.booking = Booking.objects.create(
             user=self.user, scan=self.scan, hospital=self.centre,
-            date='2026-09-02', slot='08:00 AM', token='TW-TEST-0001',
+            date=BOOKING_DATE, slot='08:00 AM', token='TW-TEST-0001',
             status=Booking.CONFIRMED, amount=Decimal('300.00'),
         )
 
@@ -125,6 +132,21 @@ class CentreBookingTests(TestCase):
         self.assertEqual(kwargs['params'][3], 'Complete Blood Count')
 
     @mock.patch('notifications.whatsapp.send_template', return_value=SENT)
+    def test_a_cancelled_scan_tells_the_centre_with_the_centre_body(self, send):
+        # ROADMAP 28 claim 7: the doctor body read "Patient Rahul with Complete
+        # Blood Count" to a lab. Same six params; only the name differs (§18).
+        from notifications.models import WhatsAppLog
+        send_hospital_cancellation(self.booking)
+
+        _, kwargs = send.call_args
+        self.assertEqual(kwargs['template_name'], 'centre_cancellation')
+        self.assertEqual(kwargs['to_mobile'], '9000000021')
+        self.assertEqual(kwargs['params'], [
+            'Vijaya Diagnostics', 'Rahul', 'Complete Blood Count',
+            str(BOOKING_DATE), '08:00 AM', 'TW-TEST-0001'])
+        self.assertEqual(WhatsAppLog.objects.get().event_type, 'centre_cancellation')
+
+    @mock.patch('notifications.whatsapp.send_template', return_value=SENT)
     def test_prep_is_flattened_and_carries_the_reference(self, send):
         send_appointment_prep(self.booking)
 
@@ -133,7 +155,7 @@ class CentreBookingTests(TestCase):
         self.assertEqual(kwargs['to_mobile'], '9000000020')
         self.assertEqual(kwargs['params'], [
             'Rahul', 'Complete Blood Count', 'Vijaya Diagnostics',
-            '2026-09-02', 'Fast for 8 hours. Water is fine.', 'TW-TEST-0001',
+            str(BOOKING_DATE), 'Fast for 8 hours. Water is fine.', 'TW-TEST-0001',
         ])
         # The whole point of one_line(): Meta rejects either of these outright.
         self.assertNotIn('\n', kwargs['params'][4])

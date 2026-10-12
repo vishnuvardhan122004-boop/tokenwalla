@@ -320,3 +320,14 @@ class ScanReportWhatsAppTests(TestCase):
         st = self._send()
         self.assertFalse(st.called)
         self.assertFalse(WhatsAppLog.objects.exists())
+
+    def test_a_booking_for_someone_else_still_messages_the_account_holder(self):
+        # Item 28 claim 4: the body says "open TokenWalla to view it" and only
+        # the booker's account can, and booked_for_mobile is unverified
+        # checkout input — so the beneficiary's number is never the recipient.
+        self.booking.booked_for_name = 'Lakshmi'
+        self.booking.booked_for_mobile = '9000000999'
+        self.booking.save(update_fields=['booked_for_name', 'booked_for_mobile'])
+        st = self._send()
+        self.assertEqual(st.call_args.kwargs['to_mobile'], self.patient.mobile)
+        self.assertEqual(st.call_args.kwargs['params'][0], 'Rahul')

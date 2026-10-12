@@ -1,8 +1,10 @@
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import { authCSS } from '../componets/authStyles';
 import useAuthKeyboard from '../componets/useAuthKeyboard';
+import useOtpCooldown from '../componets/useOtpCooldown';
 import LocationSearch from '../componets/LocationSearch';
 
 // Leaflet is ~47kB gzipped — keep it out of the bundle until someone opens it.
@@ -48,6 +50,7 @@ const Husercreate = () => {
   const [otpLoading,  setOtpLoading]  = useState(false);
   const [otp,         setOtp]         = useState('');
   const [otpSent,     setOtpSent]     = useState(false);
+  const [cooldown,    startCooldown] = useOtpCooldown();
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpToken, setOtpToken] = useState('');
   const [showPass,    setShowPass]    = useState(false);
@@ -59,7 +62,9 @@ const Husercreate = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    const v = name === 'mobile' ? value.replace(/\D/g, '').slice(0, 10) : value;
+    // maxLength is deliberately absent from the mobile box: it clips a paste
+    // before this runs (see services/phone.js), so this is the length cap too.
+    const v = name === 'mobile' ? tenDigitMobile(value) : value;
     setHospital(prev => ({ ...prev, [name]: v }));
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
     // Editing the mobile invalidates a prior verification.
@@ -89,8 +94,10 @@ const Husercreate = () => {
     try {
       await API.post('/auth/otp/request/', { mobile: hospital.mobile });
       setOtpSent(true);
-    } catch {
+      startCooldown();
+    } catch (err) {
       setError('Could not send OTP. Please try again.');
+      if (err?.response?.status === 429) startCooldown();
     } finally {
       setOtpLoading(false);
     }
@@ -249,8 +256,11 @@ const Husercreate = () => {
           </div>
 
           {/* ── We also offer ────────────────────────────────────────────────
-              One account, many services. Ticked here they go live with the
-              account; added later from the dashboard they need admin approval.
+              One account, many services. Ticked here they are REQUESTED, not
+              live: they land as PENDING in the admin capability queue, the
+              same place a request added later from the dashboard lands.
+              Before 2026-10-04 they went live with the account, which meant
+              nobody ever reviewed them — ROADMAP 28, claim 1.
               Only segments the card does not already cover are listed, so the
               primary choice cannot be un-ticked into an account selling
               nothing. */}
@@ -258,6 +268,7 @@ const Husercreate = () => {
             <div className="also-offer-title">We also offer</div>
             <div className="also-offer-hint">
               Optional. Tick anything else you do — one dashboard, one login.
+              Our team approves these before they go live.
             </div>
             {[
               { seg: 'CONSULT', icon: '🩺', label: 'Doctor consultations' },
@@ -420,13 +431,13 @@ const Husercreate = () => {
                   <span className="auth-input-icon">📱</span>
                   <input id="hsignup-mobile"
                     className={`auth-input ${errors.mobile ? 'has-error' : ''}`}
-                    name="mobile" placeholder="10-digit mobile" maxLength={10} inputMode="numeric"
+                    name="mobile" placeholder="10-digit mobile" inputMode="numeric"
                     value={hospital.mobile} onChange={handleChange} disabled={otpVerified}
                   />
                 </div>
                 {!otpVerified && (
-                  <button type="button" className="auth-otp-btn" onClick={requestOTP} disabled={otpLoading}>
-                    {otpLoading ? '...' : otpSent ? 'Resend' : 'Get OTP'}
+                  <button type="button" className="auth-otp-btn" onClick={requestOTP} disabled={otpLoading || cooldown > 0}>
+                    {otpLoading ? '...' : cooldown > 0 ? `Resend in ${cooldown}s` : otpSent ? 'Resend' : 'Get OTP'}
                   </button>
                 )}
               </div>
@@ -443,7 +454,7 @@ const Husercreate = () => {
                     <span className="auth-input-icon">🔢</span>
                     <input
                       className="auth-input"
-                      placeholder="6-digit code" maxLength={6} inputMode="numeric"
+                      placeholder="6-digit code" inputMode="numeric"
                       value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     />
                   </div>

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
 import useAuthKeyboard from './useAuthKeyboard';
+import useOtpCooldown from './useOtpCooldown';
+import { tenDigitMobile } from '../services/phone';
 
 export default function ForgotPassword({ type = 'patient' }) {
   const navigate   = useNavigate();
@@ -19,6 +21,7 @@ export default function ForgotPassword({ type = 'patient' }) {
   const [success,  setSuccess]  = useState('');
   const [showPass,    setShowPass]    = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [cooldown,    startCooldown] = useOtpCooldown();
 
   const requestOTP = async () => {
     if (!mobile || mobile.length !== 10) { setError('Enter a valid 10-digit mobile number'); return; }
@@ -27,8 +30,12 @@ export default function ForgotPassword({ type = 'patient' }) {
       await API.post('/auth/otp/request/', { mobile, via: 'sms' });
       setSuccess(`A text message is being sent to ${mobile} with your OTP.`);
       setStep(2);
+      startCooldown();
     } catch (err) {
       setError(err?.response?.data?.message || 'Failed to send OTP. Try again.');
+      // A 429 is the server's own 60s cooldown. Start the countdown anyway,
+      // or the button stays live and the next tap sends a real SMS.
+      if (err?.response?.status === 429) startCooldown();
     } finally { setLoading(false); }
   };
 
@@ -249,15 +256,16 @@ export default function ForgotPassword({ type = 'patient' }) {
                 <div className="fp-wrap">
                   <span className="fp-icon"><i className="bi bi-phone me-1" /></span>
                   <input className="fp-input" type="text" id="fp-mobile" placeholder="10-digit mobile number"
-                    value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/,'').slice(0,10))} maxLength={10} />
+                    value={mobile} onChange={e => setMobile(tenDigitMobile(e.target.value))} />
                 </div>
               </div>
               <div className="fp-call-info">
                 <span className="fp-call-icon"><i className="bi bi-chat-dots me-1" /></span>
                 <span>We'll send a <strong>text message</strong> Sms to your mobile. Note down the OTP sent to you.</span>
               </div>
-              <button className="fp-btn" onClick={requestOTP} disabled={loading}>
-                {loading ? <><div className="fp-spinner" /> Sending…</> : ' Send OTP →'}
+              <button className="fp-btn" onClick={requestOTP} disabled={loading || cooldown > 0}>
+                {loading ? <><div className="fp-spinner" /> Sending…</>
+                  : cooldown > 0 ? `Resend in ${cooldown}s` : ' Send OTP →'}
               </button>
             </>
           )}
@@ -273,8 +281,10 @@ export default function ForgotPassword({ type = 'patient' }) {
                 <label htmlFor="fp-otp">OTP from Text Message</label>
                 <div className="fp-wrap">
                   <span className="fp-icon"><i className="bi bi-123 me-1" /></span>
+                  {/* No maxLength: it clips a paste before onChange — see services/phone.js.
+                      Digits only, and deliberately no country-code strip; this is a code. */}
                   <input className="fp-input" type="text" id="fp-otp" placeholder="Enter 6-digit OTP"
-                    value={otp} onChange={e => setOtp(e.target.value.replace(/\D/,'').slice(0,6))} maxLength={6} />
+                    value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} />
                 </div>
               </div>
               <button className="fp-btn" onClick={verifyOTP} disabled={loading}>
@@ -283,7 +293,9 @@ export default function ForgotPassword({ type = 'patient' }) {
               <button className="fp-btn-ghost" onClick={() => { setStep(1); setError(''); setSuccess(''); setOtp(''); }}>
                 ← Change Mobile Number
               </button>
-              <button className="fp-btn-ghost" onClick={requestOTP} disabled={loading}>Send OTP Again</button>
+              <button className="fp-btn-ghost" onClick={requestOTP} disabled={loading || cooldown > 0}>
+                {cooldown > 0 ? `Send OTP Again in ${cooldown}s` : 'Send OTP Again'}
+              </button>
             </>
           )}
 

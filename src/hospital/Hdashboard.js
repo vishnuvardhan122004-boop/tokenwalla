@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import API from "../services/api";
 import { logoutUser } from "../services/api";
 import QRScanner from './QRScanner';
@@ -8,6 +8,7 @@ import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import { providerLabel } from '../services/providerLabel';
+import { tenDigitMobile } from '../services/phone';
 
 // Icon stylesheet, pulled in dynamically so its ~14 kB gzip stays out of the
 // bundle every patient downloads. See the longer note in Hprofile.js.
@@ -43,13 +44,14 @@ const LANDLINE_RE = /^0[1-9][0-9]{1,3}[- ]?[0-9]{6,8}$/;
 
 const EMPTY_DOCTOR = {
   name: "", specialization: "", keywords: "", experience: "",
-  mobile: "", landline: "", available: true, fee: "", slots: [], days: [], max_per_slot: 10,
+  mobile: "", landline: "", whatsapp_number: "",
+  available: true, fee: "", slots: [], days: [], max_per_slot: 10,
   booking_cutoff_hours: "",   // "" = use the platform default (2h)
 };
 
 const EMPTY_ERRORS = {
-  name: "", specialization: "", mobile: "", landline: "", experience: "",
-  fee: "", max_per_slot: "", slots: "", days: "",
+  name: "", specialization: "", mobile: "", landline: "", whatsapp_number: "",
+  experience: "", fee: "", max_per_slot: "", slots: "", days: "",
 };
 
 const validate = (formData) => {
@@ -63,6 +65,10 @@ const validate = (formData) => {
   if (mobile && !MOBILE_RE.test(mobile)) { errors.mobile = "Enter a valid 10-digit Indian mobile number"; valid = false; }
   if (landline && !LANDLINE_RE.test(landline)) { errors.landline = "Enter a valid landline with the STD code, e.g. 08812-234567"; valid = false; }
   if (!mobile && !landline) { errors.mobile = "Enter a mobile number or a landline"; valid = false; }
+  // Optional — blank means the doctor isn't WhatsApped about bookings. A typo is
+  // silent in production (nothing ever arrives), so catch it here.
+  const whatsapp = formData.whatsapp_number.trim();
+  if (whatsapp && !MOBILE_RE.test(whatsapp)) { errors.whatsapp_number = "Enter a valid 10-digit Indian mobile number"; valid = false; }
   if (formData.experience !== "" && (isNaN(formData.experience) || Number(formData.experience) < 0))
     { errors.experience = "Experience must be a positive number"; valid = false; }
   if (formData.fee !== "" && (isNaN(formData.fee) || Number(formData.fee) < 0))
@@ -77,11 +83,34 @@ const validate = (formData) => {
   return { errors, valid };
 };
 
+// The dashboard's tabs, as ?tab= values. Anything else (or none) is the queue.
+const DASH_TABS = ["queue", "doctors", "payments", "scanner"];
+
+// Who the appointment is FOR — the beneficiary when it was booked for someone
+// else — with the booking account underneath. The queue showed the account
+// holder's name, so reception called out "Ravi" for Ravi's mother (audit
+// HD-3), while the QR scanner for the same token said her name.
+function PatientName({ b }) {
+  return (
+    <>
+      <div className="fw-semibold">{b.patient_name || b.user_name || "Patient"}</div>
+      {b.is_for_other && b.user_name && (
+        <div className="small text-muted"><i className="bi bi-person me-1" />Booked by {b.user_name}</div>
+      )}
+    </>
+  );
+}
+
 const Hdashboard = () => {
   const navigate = useNavigate();
 
   const [hospital,             setHospital]             = useState(null);
-  const [activeTab,            setActiveTab]            = useState("queue");
+  // The tab lives in the URL (?tab=scanner) so the navbar's Scanner button can
+  // open it — including while already on this page, where only the query
+  // string changes. Tab clicks here replace the entry, as before: no history.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = DASH_TABS.includes(searchParams.get("tab")) ? searchParams.get("tab") : "queue";
+  const setActiveTab = (key) => setSearchParams(key === "queue" ? {} : { tab: key }, { replace: true });
   // Which day's bookings the queue shows. The queue endpoint returns bookings
   // from ALL dates mixed together, so staff need to split them by day.
   const [dayFilter,            setDayFilter]            = useState("today");
@@ -276,7 +305,9 @@ const Hdashboard = () => {
       await fetchScans();
       setToast({ type: 'success', msg: scanForm.id ? 'Scan updated' : 'Scan added' });
     } catch (err) {
-      const errs = err?.response?.data?.errors;
+      // Create wraps serializer errors in {errors}; an update returns them bare.
+      const data = err?.response?.data;
+      const errs = data?.errors || (data && typeof data === 'object' && !data.message ? data : null);
       setToast({
         type: 'error',
         msg: errs ? Object.values(errs).flat().join(' ') : 'Could not save the scan.',
@@ -358,9 +389,24 @@ const Hdashboard = () => {
   };
   // Skip a patient who isn't ready without cancelling them. The same endpoint
   // toggles: waiting → held (hold), held → waiting (resume).
-  const handleHold    = async (id) => {
-    try { await API.patch(`/bookings/hold/${id}/`); loadQueue(); }
+  // Say which way, and one request per patient at a time. The endpoint is a
+  // toggle, so a second tap reversed the first (audit HD-4): the patient was
+  // told they were on hold and stayed in the queue, or was re-held. With
+  // `action` the server 409s a repeat instead; the ref stops a same-render
+  // double tap from sending it at all.
+  const holdingRef = useRef(new Set());
+  const [holding, setHolding] = useState(() => new Set());
+  const handleHold    = async (id, action) => {
+    if (holdingRef.current.has(id)) return;
+    holdingRef.current.add(id);
+    setHolding(new Set(holdingRef.current));
+    try { await API.patch(`/bookings/hold/${id}/`, { action }); }
     catch (err) { showToast(err?.response?.data?.message || "Failed to update hold status", "error"); }
+    finally {
+      holdingRef.current.delete(id);
+      setHolding(new Set(holdingRef.current));
+      loadQueue();   // a 409 means it already moved; show where it is now
+    }
   };
   // Patient never turned up — drops them from the queue (can't be undone here).
   const handleNoShow  = async (id) => {
@@ -398,7 +444,10 @@ const Hdashboard = () => {
   };
 
   // ── Doctor Running Late ──────────────────────────────────────────────────────
-  const DELAY_PRESETS = [10, 15, 20, 30];
+  // The endpoint has always accepted 45 and 60 (doctors/views.py
+  // DELAY_MINUTES_CHOICES) — only this list capped the UI at 30.
+  const DELAY_PRESETS = [10, 15, 20, 30, 45, 60];
+  const delayLabel = (m) => (m === 60 ? "+1h" : `+${m}m`);
 
   const setDoctorDelay = async (doctor, minutes) => {
     const docId = doctor.id;
@@ -411,7 +460,7 @@ const Hdashboard = () => {
       const label = providerLabel(doctor.name, 'DOCTOR');
       showToast(
         minutes > 0
-          ? `${label} marked ${minutes}m late. ${data.notified_count} patients notified.`
+          ? `${label} marked ${minutes === 60 ? '1h' : `${minutes}m`} late. ${data.notified_count} patients notified.`
           : `${label}'s delay cleared.`
       );
     } catch (err) {
@@ -451,6 +500,9 @@ const Hdashboard = () => {
       experience:     doctor.experience     || "",
       mobile:         doctor.mobile         || "",
       landline:       doctor.landline       || "",
+      // Only the owning hospital is served this field — see
+      // DoctorSerializer.to_representation. Absent for anyone else.
+      whatsapp_number: doctor.whatsapp_number || "",
       available:      doctor.available      ?? true,
       fee:            doctor.fee            ?? "",
       slots:          doctor.slots          || [],
@@ -506,7 +558,14 @@ const Hdashboard = () => {
       fd.append("experience",     Number(formData.experience)  || 0);
       fd.append("mobile",         formData.mobile.trim());
       fd.append("landline",       formData.landline.trim());
-      fd.append("available",      formData.available);
+      fd.append("whatsapp_number", formData.whatsapp_number.trim());
+      // Only when staff changed it here: the switch is snapshotted when the
+      // form opens, so resending it let a stale form silently undo a newer
+      // card toggle (audit HD-2) — making the doctor bookable again after
+      // patients were told they were unavailable.
+      if (!editDoctor || formData.available !== editDoctor.available) {
+        fd.append("available",      formData.available);
+      }
       fd.append("fee",            Number(formData.fee) || 0);
       fd.append("max_per_slot",   Number(formData.max_per_slot) || 10);
       // Send it empty when blank so DRF writes NULL. Omitting the key would
@@ -645,13 +704,12 @@ const Hdashboard = () => {
 
         /* ── Cleaner navbar ── */
         .tw-navbar{position:sticky;top:0;z-index:1020;background:rgba(255,255,255,.85);backdrop-filter:saturate(180%) blur(8px);-webkit-backdrop-filter:saturate(180%) blur(8px);border-bottom:1px solid #eceef1}
-        .tw-back{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid #e4e8ec;background:#fff;color:#5b6672;border-radius:10px;font-size:18px;line-height:1;transition:all .15s ease;cursor:pointer}
-        .tw-back:hover{background:#f4f6f8;color:#185FA5;border-color:#d4dbe1}
         .tw-brand{font-weight:700;letter-spacing:-.02em;color:#185FA5;font-size:16px}
         .tw-hosp{display:inline-flex;align-items:center;gap:6px;background:#f4f6f8;color:#5b6672;font-size:13px;font-weight:500;padding:6px 13px;border-radius:999px}
         .tw-nav-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid #e4e8ec;background:#fff;color:#5b6672;font-size:13px;font-weight:600;padding:7px 15px;border-radius:10px;transition:all .15s ease;cursor:pointer}
         .tw-nav-btn:hover{background:#f4f6f8;color:#212529}
         .tw-nav-btn--danger{color:#A32D2D}
+        .tw-nav-btn--active{background:#eef4fb;color:#185FA5;border-color:#c9dcf0}
         .tw-nav-btn--danger:hover{background:#fdecec;border-color:#f3c9c9}
 
         /* ── Cleaner stat cards ── */
@@ -684,7 +742,6 @@ const Hdashboard = () => {
           .tw-dash .form-select,
           .tw-dash .tw-nav-btn,
           .tw-dash .tw-tab { min-height: 44px; }
-          .tw-dash .tw-back { width: 44px; height: 44px; }
           /* The Available switch is the one control staff flip most often. */
           .tw-dash .form-switch .form-check-input { width: 52px; height: 28px; margin-top: 0; }
           .tw-dash .form-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; }
@@ -755,8 +812,11 @@ const Hdashboard = () => {
               <h5 className="fw-bold mb-0 text-primary"><i className="bi bi-ticket-perforated me-2" />Token {tokenDetail.token ?? "—"}</h5>
               <button className="btn-close" onClick={() => setTokenDetail(null)} />
             </div>
-            <div className="small mb-1"><span className="text-muted">Patient:</span> <strong>{tokenDetail.user_name || "Patient"}</strong></div>
-            {tokenDetail.user_mobile && <div className="small mb-1"><span className="text-muted">Mobile:</span> {tokenDetail.user_mobile}</div>}
+            <div className="small mb-1"><span className="text-muted">Patient:</span> <strong>{tokenDetail.patient_name || tokenDetail.user_name || "Patient"}</strong></div>
+            {(tokenDetail.patient_mobile || tokenDetail.user_mobile) && <div className="small mb-1"><span className="text-muted">Mobile:</span> {tokenDetail.patient_mobile || tokenDetail.user_mobile}</div>}
+            {tokenDetail.is_for_other && (
+              <div className="small mb-1"><span className="text-muted">Booked by:</span> {tokenDetail.user_name || "—"}{tokenDetail.user_mobile ? ` · ${tokenDetail.user_mobile}` : ""}</div>
+            )}
             {tokenDetail.doctor_name && <div className="small mb-1"><span className="text-muted">Doctor:</span> {tokenDetail.doctor_name}</div>}
             {tokenDetail.slot && <div className="small mb-1"><span className="text-muted">Slot:</span> {tokenDetail.slot}</div>}
             <div className="small mb-3"><span className="text-muted">Day:</span> {dayLabelFor(tokenDetail.date)}</div>
@@ -789,10 +849,25 @@ const Hdashboard = () => {
 
       {/* Navbar */}
       <nav className="tw-navbar navbar px-4 py-2">
+        {/* Dashboard | Scanner, where a "← Back to home" button used to send a
+            hospital to the patient home page. Profile and Logout stay right. */}
         <div className="d-flex align-items-center gap-2">
-          <button className="tw-back" onClick={() => navigate("/")} title="Back to home" aria-label="Back to home">←</button>
           <img src="/logo.png" alt="TW" style={{ width: 32, borderRadius: 8 }} />
           <span className="tw-brand">TokenWalla</span>
+          {[
+            { key: "queue",   label: "Dashboard", icon: "bi-grid",         on: activeTab !== "scanner" },
+            { key: "scanner", label: "Scanner",   icon: "bi-qr-code-scan", on: activeTab === "scanner" },
+          ].map(({ key, label, icon, on }) => (
+            <button
+              key={key}
+              type="button"
+              className={`tw-nav-btn ${on ? "tw-nav-btn--active" : ""}`}
+              aria-current={on ? "page" : undefined}
+              onClick={() => setActiveTab(key)}
+            >
+              <i className={`bi ${icon}`} />{label}
+            </button>
+          ))}
         </div>
         <div className="d-flex align-items-center gap-2 gap-md-3">
           <span className="tw-hosp" title={hospital?.name}><i className="bi bi-hospital" /> <span>{hospital?.name}</span></span>
@@ -883,8 +958,8 @@ const Hdashboard = () => {
                     )}
                     {fWaiting.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <div className="fw-semibold">{p.user_name || "Patient"}</div>
-                        <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.user_mobile || "N/A"}</div>
+                        <PatientName b={p} />
+                        <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                         <button
@@ -898,7 +973,7 @@ const Hdashboard = () => {
                           Call Patient
                         </button>
                         <div className="d-flex gap-1 mt-1">
-                          <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => handleHold(p.id)} title="Skip to next patient">
+                          <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
                             <i className="bi bi-pause me-1" />Hold
                           </button>
                           <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
@@ -923,7 +998,7 @@ const Hdashboard = () => {
                     )}
                     {fInProgress.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <div className="fw-semibold">{p.user_name || "Patient"}</div>
+                        <PatientName b={p} />
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                         <button
@@ -954,7 +1029,7 @@ const Hdashboard = () => {
                     )}
                     {fCompleted.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <div className="fw-semibold">{p.user_name || "Patient"}</div>
+                        <PatientName b={p} />
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                         <button
@@ -1005,7 +1080,7 @@ const Hdashboard = () => {
                         {fOnHold.map(p => (
                           <div key={p.id} className="col-md-4">
                             <div className="border rounded p-2 bg-light h-100">
-                              <div className="fw-semibold">{p.user_name || "Patient"}</div>
+                              <PatientName b={p} />
                               <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                               <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
                               <button
@@ -1015,7 +1090,7 @@ const Hdashboard = () => {
                               >
                                 <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
                               </button>
-                              <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id)}>
+                              <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id, 'resume')} disabled={holding.has(p.id)}>
                                 ▶ Resume
                               </button>
                             </div>
@@ -1376,9 +1451,9 @@ const Hdashboard = () => {
                         <span className="input-group-text text-muted">+91</span>
                         <input
                           className={`form-control ${errors.mobile ? "is-invalid" : formData.mobile && MOBILE_RE.test(formData.mobile) ? "is-valid" : ""}`}
-                          type="tel" placeholder="9000000000" maxLength={10}
+                          type="tel" placeholder="9000000000"
                           value={formData.mobile}
-                          onChange={e => handleChange("mobile", e.target.value.replace(/\D/, "").slice(0, 10))}
+                          onChange={e => handleChange("mobile", tenDigitMobile(e.target.value))}
                         />
                       </div>
                       <FieldError msg={errors.mobile} />
@@ -1390,13 +1465,34 @@ const Hdashboard = () => {
                       </label>
                       <input id="hd-08812-234567"
                         className={`form-control ${errors.landline ? "is-invalid" : formData.landline && LANDLINE_RE.test(formData.landline) ? "is-valid" : ""}`}
-                        type="tel" placeholder="08812-234567" maxLength={15}
+                        type="tel" placeholder="08812-234567"
                         value={formData.landline}
                         onChange={e => handleChange("landline", e.target.value.replace(/[^\d\-\s]/g, "").slice(0, 15))}
                       />
                       <FieldError msg={errors.landline} />
                       <div className="form-text">
                         Mobile or landline — at least one. Only a mobile receives WhatsApp updates.
+                      </div>
+                    </div>
+
+                    <div className="col-md-4">
+                      <label htmlFor="hd-whatsapp-number" className="form-label fw-semibold">
+                        <i className="bi bi-whatsapp text-success me-1" />
+                        Doctor's WhatsApp <small className="text-muted">(optional)</small>
+                      </label>
+                      <div className="input-group">
+                        <span className="input-group-text text-muted">+91</span>
+                        <input id="hd-whatsapp-number"
+                          className={`form-control ${errors.whatsapp_number ? "is-invalid" : formData.whatsapp_number && MOBILE_RE.test(formData.whatsapp_number) ? "is-valid" : ""}`}
+                          type="tel" placeholder="9000000000"
+                          value={formData.whatsapp_number}
+                          onChange={e => handleChange("whatsapp_number", tenDigitMobile(e.target.value))}
+                        />
+                      </div>
+                      <FieldError msg={errors.whatsapp_number} />
+                      <div className="form-text">
+                        Add a number and the doctor gets a WhatsApp message each time a
+                        patient books them. Leave it blank for no messages.
                       </div>
                     </div>
 
@@ -1612,7 +1708,7 @@ const Hdashboard = () => {
                             <small className="fw-semibold text-muted d-block mb-1">
                               <i className="bi bi-alarm me-1" />Running Late
                               {doc.running_delay_minutes > 0 && (
-                                <span className="text-warning-emphasis"> · +{doc.running_delay_minutes}m</span>
+                                <span className="text-warning-emphasis"> · {delayLabel(doc.running_delay_minutes)}</span>
                               )}
                             </small>
                             <div className="d-flex flex-wrap gap-1">
@@ -1624,7 +1720,7 @@ const Hdashboard = () => {
                                   onClick={() => setDoctorDelay(doc, m)}
                                   disabled={isDelaySaving}
                                 >
-                                  +{m}m
+                                  {delayLabel(m)}
                                 </button>
                               ))}
                               <button

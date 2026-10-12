@@ -801,8 +801,11 @@ export default function MyBookings() {
                       </div>
                     )}
 
-                    {/* ── RESCHEDULE PANEL ── */}
-                    {booking.status === 'CONFIRMED' && (
+                    {/* ── RESCHEDULE PANEL ── Not for a scan: the modal reads a
+                        doctor's slots, so a scan always showed "No slots
+                        available", and the app already hides it
+                        (my-bookings.tsx canReschedule). */}
+                    {booking.status === 'CONFIRMED' && booking.provider_kind !== 'SCAN' && (
                       <div className="mb-action-panel">
                         <div>
                           <div className="mb-action-title"><i className="bi bi-calendar-event me-1" />Reschedule Appointment</div>

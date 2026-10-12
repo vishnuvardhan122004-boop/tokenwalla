@@ -31,7 +31,7 @@ function shouldSkipRefresh(url = '') {
 // ── Decide where to redirect an unauthenticated user ─────────────────────────
 function getLoginPath() {
   const path = window.location.pathname;
-  if (path.startsWith('/Hdashboard') || path.startsWith('/Hlogin')) return '/Hlogin';
+  if (path.startsWith('/Hdashboard') || path.startsWith('/Hprofile') || path.startsWith('/Hlogin')) return '/Hlogin';
   if (path.startsWith('/Adashboard') || path.startsWith('/2004'))   return '/2004';
   return '/login';
 }

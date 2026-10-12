@@ -6,13 +6,13 @@ from datetime import timedelta
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.pagination import PageNumberPagination
 from django.db import connection, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
+from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
 from payments.refunds import (
     process_cancellation_refund, record_absence_refund, RefundNotAllowed,
@@ -94,27 +94,6 @@ def _claim_transition(booking, expected, new_status, **extra_fields):
         for field, value in extra_fields.items():
             setattr(booking, field, value)
     return bool(claimed)
-
-
-class StandardPagination(PageNumberPagination):
-    page_size             = 50
-    page_size_query_param = 'page_size'
-    max_page_size         = 200
-
-
-class OptionalPagination(StandardPagination):
-    """Same page sizing as StandardPagination, but off unless the caller asks.
-
-    MyBookingsView's bare-array response is a live contract with the website
-    and the mobile app (a separate repo, released on its own schedule) —
-    neither sends a `page` param today, so this must stay opt-in rather than
-    always-on like AllBookingsView's pagination.
-    """
-
-    def paginate_queryset(self, queryset, request, view=None):
-        if self.page_query_param not in request.query_params:
-            return None
-        return super().paginate_queryset(queryset, request, view)
 
 
 def _get_user_hospital_id(user):
@@ -218,7 +197,13 @@ class HospitalQueueView(APIView):
                 many=True, context=ctx
             ).data,
             'completed':  BookingSerializer(
-                base.filter(status='COMPLETED').order_by('-created')[:50],
+                # By VISIT date, not booking time: ordered on -created, a visit
+                # booked days ahead and completed today sorted below newer
+                # bookings and fell out of the 50, out of Today's count and out
+                # of the only Share-document UI (audit HD-6). ponytail: still a
+                # 50-row cap, so a hospital completing 50+ a day loses the
+                # oldest of today; page it if one ever does.
+                base.filter(status='COMPLETED').order_by('-date', '-created')[:50],
                 many=True, context=ctx
             ).data,
         })
@@ -297,13 +282,18 @@ class NoShowView(APIView):
         if user_hospital_id != booking.hospital_id and request.user.role != 'admin':
             return Response({'message': 'Access denied.'}, status=403)
 
-        if booking.status not in ('CONFIRMED', 'IN_PROGRESS'):
+        # ON_HOLD included: a held patient who never comes back is the most
+        # obvious no-show there is, and the token modal offers the button for
+        # one — it 400'd (audit HD-5). The crons still leave ON_HOLD alone;
+        # this is an explicit staff action, like Hold itself.
+        sources = ('CONFIRMED', 'IN_PROGRESS', 'ON_HOLD')
+        if booking.status not in sources:
             return Response(
                 {'message': f'Cannot mark a booking with status "{booking.status}" as no-show.'},
                 status=400
             )
 
-        if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), Booking.NO_SHOW):
+        if not _claim_transition(booking, sources, Booking.NO_SHOW):
             return Response(
                 {'message': 'This booking was updated by someone else. Refresh and try again.'},
                 status=409
@@ -335,6 +325,23 @@ class HoldBookingView(APIView):
             return Response({'message': 'Access denied.'}, status=403)
 
         previous = booking.status
+        # Optional, additive: a client that says what it MEANS ('hold' or
+        # 'resume') gets a 409 instead of a reversal when the booking has
+        # already moved. As a bare toggle, a double-tapped Hold resumed the
+        # patient after they had been told "your turn is on hold", and a
+        # double-tapped Resume re-held them with a fresh alert (audit HD-4).
+        # Builds that send no body keep the toggle.
+        action = str(request.data.get('action') or '').strip().lower()
+        wants = {'hold': 'CONFIRMED', 'resume': 'ON_HOLD'}
+        if action and action not in wants:
+            return Response({'message': 'action must be "hold" or "resume".'}, status=400)
+        if action and booking.status != wants[action]:
+            return Response(
+                {'message': ('This patient is already on hold.' if action == 'hold'
+                             else 'This patient is already back in the queue.'),
+                 'status': booking.status},
+                status=409)
+
         if booking.status == 'CONFIRMED':
             booking.status = 'ON_HOLD'
         elif booking.status == 'ON_HOLD':
@@ -752,12 +759,24 @@ class ScanQRView(APIView):
                 status=409,
                             )
  
+        # ── Guard: not a confirmed booking (e.g. PENDING payment) ──
+        # Fell through to the claim below and came back "already scanned".
+        if booking.status not in ('CONFIRMED', 'ON_HOLD'):
+            return Response(
+                {'success': False,
+                 'message': f'This booking is not confirmed (status "{booking.status}").'},
+                status=400,
+            )
+
         # ── Mark as in_progress ──
         # Same atomic claim as the staff transitions. Losing the race here
         # means someone else already advanced this booking, which is exactly
         # what the already_done contract above describes — so reuse it rather
         # than inventing a second shape for installed apps to learn.
-        if not _claim_transition(booking, ('CONFIRMED',), 'IN_PROGRESS', called_at=timezone.now()):
+        # ON_HOLD is a source: a held patient who steps back in and shows their
+        # QR goes straight in. It was told "Already Attended" (audit HD-5).
+        if not _claim_transition(booking, ('CONFIRMED', 'ON_HOLD'), 'IN_PROGRESS',
+                                 called_at=timezone.now()):
             booking.refresh_from_db()
             return Response({
                 'success':      False,

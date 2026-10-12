@@ -93,3 +93,31 @@ test('OTP field accepts 6 digits, strips non-digits, and gates the verify button
   await userEvent.type(otpInput, '7');
   expect(otpInput).toHaveValue('123456');
 });
+
+test('a pasted mobile normalises, and neither box carries maxLength', async () => {
+  // maxLength clips a paste before onChange runs (Chrome 152), and this box had
+  // no digit filter at all — the clip was the only thing shaping the value, so
+  // "+91 98765 43210" arrived as "+91 98765 " and failed the form's own check.
+  API.post.mockImplementation((url) =>
+    url === '/auth/otp/request/' ? Promise.resolve({ data: {} }) : Promise.reject());
+
+  render(<MemoryRouter><Profilecreate /></MemoryRouter>);
+  const mobile = screen.getByLabelText('Mobile Number');
+  expect(mobile).not.toHaveAttribute('maxlength');
+
+  for (const [pasted, expected] of [
+    ['+91 98765 43210', '9876543210'],
+    ['(98765) 43210',   '9876543210'],
+    ['9198765432',      '9198765432'],   // a real mobile starting 91 survives
+    ['98765432109999',  '9876543210'],   // the filter is the cap now, not maxLength
+  ]) {
+    await userEvent.clear(mobile);
+    await userEvent.paste(mobile, pasted);
+    expect(mobile).toHaveValue(expected);
+  }
+
+  await userEvent.clear(mobile);
+  await userEvent.paste(mobile, '9876543210');
+  await userEvent.click(screen.getByRole('button', { name: 'Get OTP' }));
+  expect(await screen.findByPlaceholderText('6-digit OTP')).not.toHaveAttribute('maxlength');
+});

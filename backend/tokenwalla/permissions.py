@@ -28,6 +28,10 @@ class StatusAwareJWTAuthentication(JWTAuthentication):
         user = super().get_user(validated_token)
         if getattr(user, 'status', 'active') == 'blocked':
             raise AuthenticationFailed('Account blocked.', code='user_blocked')
+        # A hospital device signed out from another device. Imported here:
+        # users.sessions imports this module for IsHospitalStaff.
+        from users.sessions import check_session
+        check_session(user, validated_token)
         return user
 
 

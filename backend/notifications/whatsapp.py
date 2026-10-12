@@ -5,12 +5,15 @@ Thin wrapper around Meta's WhatsApp Cloud API.
 Never raises - callers should treat send_template() as fire-and-forget
 and check the returned dict for success/failure, logging via WhatsAppLog.
 """
+import math
 import logging
 from datetime import timedelta
 
 import requests
 from django.conf import settings
 from django.utils import timezone
+
+from tokenwalla.utils import whatsapp_recipient
 
 logger = logging.getLogger('tokenwalla')
 
@@ -73,9 +76,10 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
         )
         return {'success': False, 'message_id': None, 'error': 'WhatsApp send skipped in DEBUG mode.'}
 
-    to = to_mobile.strip()
-    if not to.startswith('91'):
-        to = f'91{to}'
+    # Length, not prefix — a valid Indian mobile can itself start with 91, and
+    # the old `startswith('91')` check then sent Meta a 10-digit number it
+    # cannot route, silently. See tokenwalla.utils.whatsapp_recipient.
+    to = whatsapp_recipient(to_mobile)
 
     lang = getattr(settings, 'WHATSAPP_TEMPLATE_LANG', 'en')
 
@@ -229,6 +233,58 @@ def send_hospital_new_booking(booking):
     WhatsAppLog.objects.create(
         booking=booking,
         event_type='centre_new_booking' if booking.is_scan else 'hospital_new_booking',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )
+
+
+def send_doctor_new_booking(booking):
+    """Ping the DOCTOR's own WhatsApp that a patient has booked them.
+
+    Opt-in by presence: no-ops unless the hospital put a number in
+    `Doctor.whatsapp_number`. A blank field is the off switch — see the model.
+
+    Reuses the already-approved `hospital_new_booking` template rather than
+    waiting on a new Meta submission. This is safe here and ONLY here because
+    all seven params carry the same meaning for a doctor as for the hospital
+    team — the hazard the rest of this module warns about (see
+    send_centre_payout_paid) is reusing an approved body whose params would be
+    *meaningless*, not one whose params are identical. The cost is the body's
+    closing line, which tells the reader to open the hospital app; a doctor has
+    no login for it. Swap `WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING` to a
+    doctor-worded template once one is approved — the params are unchanged, so
+    that is a settings change, not a code change.
+
+    Not gated on the patient's `whatsapp_opt_in`: that flag governs messages to
+    the patient, and this is the provider's own operational alert — the same
+    reasoning as send_hospital_new_booking, which already sends this exact
+    content (patient name and mobile included) to the hospital's number.
+    """
+    from .models import WhatsAppLog
+
+    doctor = booking.doctor
+    # A scan booking has no doctor, and there is nothing to send to when the
+    # hospital never filled the field in.
+    if booking.is_scan or not doctor or not doctor.whatsapp_number:
+        return
+
+    result = send_template(
+        to_mobile=doctor.whatsapp_number,
+        template_name=settings.WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING,
+        params=[
+            booking.hospital.name,
+            booking.patient_display_name,
+            booking.patient_display_mobile,
+            booking.provider_name,
+            str(booking.date),
+            booking.slot,
+            booking.token,
+        ],
+    )
+    WhatsAppLog.objects.create(
+        booking=booking,
+        event_type='doctor_new_booking',
         status='sent' if result['success'] else 'failed',
         wa_message_id=result.get('message_id') or '',
         error=result.get('error') or '',
@@ -595,8 +651,12 @@ def send_hospital_cancellation(booking):
     so it should be told when one goes away.
 
     Template body (see notifications/WHATSAPP_TEMPLATES.md) params:
-      {{1}} hospital name  {{2}} patient name  {{3}} doctor
+      {{1}} hospital name  {{2}} patient name  {{3}} doctor (or test)
       {{4}} date           {{5}} slot          {{6}} token
+
+    A scan or lab booking gets the centre-worded body (§18): the doctor one
+    reads "Patient X with Complete Blood Count". Branched on the BOOKING, the
+    same as send_hospital_new_booking, for the same reason.
     """
     from .models import WhatsAppLog
 
@@ -604,9 +664,11 @@ def send_hospital_cancellation(booking):
     if not hospital.mobile:
         return
 
+    template = (settings.WHATSAPP_TEMPLATE_CENTRE_CANCELLED if booking.is_scan
+                else settings.WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED)
     result = send_template(
         to_mobile=hospital.mobile,
-        template_name=settings.WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED,
+        template_name=template,
         params=[
             hospital.name,
             booking.patient_display_name,
@@ -618,7 +680,7 @@ def send_hospital_cancellation(booking):
     )
     WhatsAppLog.objects.create(
         booking=booking,
-        event_type='hospital_cancellation',
+        event_type='centre_cancellation' if booking.is_scan else 'hospital_cancellation',
         status='sent' if result['success'] else 'failed',
         wa_message_id=result.get('message_id') or '',
         error=result.get('error') or '',
@@ -637,6 +699,12 @@ def send_scan_report_ready(booking):
     "Booking reference", never "token" — the word token beside a code-like value
     trips Meta's Authentication/OTP classifier and gets the template rejected
     (see WHATSAPP_TEMPLATES.md §2).
+
+    Goes to the ACCOUNT HOLDER, like every other patient message — never the
+    beneficiary's `booked_for_mobile`. The body says "open TokenWalla to view
+    it", and only the account that booked can open the report; and that
+    number is whatever the booker typed at checkout, unverified, so sending
+    there let any patient point a report notice at any phone.
     """
     from .models import WhatsAppLog
 
@@ -645,10 +713,10 @@ def send_scan_report_ready(booking):
         return
 
     result = send_template(
-        to_mobile=booking.patient_display_mobile or user.mobile,
+        to_mobile=user.mobile,
         template_name=settings.WHATSAPP_TEMPLATE_SCAN_REPORT,
         params=[
-            booking.patient_display_name,
+            user.first_name or user.username,
             booking.provider_name,
             booking.hospital.name,
             booking.token,
@@ -672,13 +740,17 @@ def send_pass_expiring(appointment_pass):
     (ROADMAP 14c). Both fire; each already declines on its own terms — push on
     having no registered device, this on `whatsapp_opt_in`.
 
-    Params: {{1}} patient  {{2}} what is left  {{3}} the date it lapses.
-    {{2}} is pre-rendered because a Meta template is fixed text and cannot
-    pluralise — the same trick as the cancellation refund line.
+    Params: {{1}} patient  {{2}} whole days until it lapses  {{3}} visits left.
+    That is the APPROVED body, read off WhatsApp Manager 2026-10-10: "Hi {{1}},
+    your TokenWalla Appointment Pass expires in {{2}} days. You still have {{3}}
+    visit(s) remaining." The body first drafted in WHATSAPP_TEMPLATES.md §15
+    took "2 free visits" and a date, which is what this sent — rendering
+    "expires in 2 free visits days. You still have 12 Oct 2026 visit(s)".
+    Meta renders what it approved, so the params follow the approved body.
 
-    The template is NOT approved yet (WHATSAPP_TEMPLATES.md section 15), so
-    until it is, `send_template` logs a warning, returns, and this writes a
-    `failed` row. Inert, not broken.
+    The template is APPROVED (2026-09-09, WHATSAPP_TEMPLATES.md section 15), so
+    a `failed` row here is a real delivery failure to investigate, not the
+    expected unapproved state — ROADMAP 14c is waiting on the first `sent` one.
     """
     from .models import WhatsAppLog
 
@@ -686,16 +758,17 @@ def send_pass_expiring(appointment_pass):
     if not getattr(user, 'whatsapp_opt_in', True):
         return
 
-    left = appointment_pass.remaining
+    # Rounded UP, never 0: the cron fires on the first run inside the 3-day
+    # window (~2.99 days left), which should read "3 days", not "2".
+    seconds_left = (appointment_pass.expires_at - timezone.now()).total_seconds()
+    days_left = max(1, math.ceil(seconds_left / 86400))
     result = send_template(
         to_mobile=user.mobile,
         template_name=settings.WHATSAPP_TEMPLATE_PASS_EXPIRING,
         params=[
             user.first_name or user.username,
-            f'{left} free visit' if left == 1 else f'{left} free visits',
-            # localtime, not the raw UTC value: a pass expiring just after
-            # midnight IST would otherwise be announced as the day before.
-            f'{timezone.localtime(appointment_pass.expires_at):%d %b %Y}',
+            str(days_left),
+            str(appointment_pass.remaining),
         ],
     )
     # No booking to point at — a pass outlives the booking that bought it, the
@@ -708,17 +781,27 @@ def send_pass_expiring(appointment_pass):
     )
 
 
-def send_doctor_delay_alert(booking, delay_minutes, updated_time):
+def send_doctor_delay_alert(booking, delay_minutes, updated_time, escalated=False):
     """Tell the patient their doctor is running late and give the new time.
 
     Template body (see notifications/WHATSAPP_TEMPLATES.md) params:
       {{1}} patient name  {{2}} doctor name  {{3}} delay in minutes  {{4}} updated time
 
-    Idempotency guard: a receptionist can nudge the delay more than once in a
-    few minutes (10 → 15 → 20 as the doctor keeps slipping), and each nudge
-    fires this per affected booking — so skip if this booking already got a
-    delay alert in the last 15 minutes, sent or failed, rather than re-texting
-    the patient every time the value changes.
+    Idempotency guard: a receptionist can re-send the same delay more than once
+    in a few minutes, and each click fires this per affected booking — so skip
+    if this booking already got a delay alert in the last 15 minutes, sent or
+    failed, rather than re-texting the patient every time.
+
+    `escalated=True` bypasses the guard, and the caller
+    (doctors.views.set_delay) sets it when the delay GREW. A bigger number is
+    new information the patient has to have: suppressing 30 → 60 leaves them
+    believing 30 and arriving half an hour early, which is worse than a second
+    text. Note the default is False, so a caller that doesn't know the previous
+    value keeps the old behaviour.
+
+    ponytail: any growth re-sends, so 10 → 15 → 20 now costs three texts where
+    it used to cost one. Add a minimum-growth threshold here if receptionists
+    report the noise; don't add it on a guess.
     """
     from .models import WhatsAppLog
 
@@ -727,7 +810,7 @@ def send_doctor_delay_alert(booking, delay_minutes, updated_time):
         return
 
     window_start = timezone.now() - timedelta(minutes=15)
-    if WhatsAppLog.objects.filter(
+    if not escalated and WhatsAppLog.objects.filter(
         booking=booking, event_type='doctor_delay', created__gte=window_start,
     ).exists():
         return

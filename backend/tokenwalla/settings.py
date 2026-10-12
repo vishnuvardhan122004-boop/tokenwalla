@@ -199,7 +199,28 @@ ANON_RATE = config('ANON_RATE', default='300/minute')
 # off switch that isn't a deploy. Set PASS_ENABLED=False on Railway to stop
 # selling and stop redeeming immediately; passes already sold keep their data
 # and simply can't be spent until it is switched back on.
-PASS_ENABLED = config('PASS_ENABLED', default=True, cast=bool)
+#
+# The default is False because this is a kill switch, and a kill switch must
+# fail SAFE. It defaulted to True, which meant a cleared variable or a freshly
+# created environment would start selling passes — ~₹11.84 of revenue per
+# fully-redeemed pass — with nobody having chosen to. That is the same argument
+# APP_MIN_VERSION already makes for itself further down this file: an action
+# with a real cost has to be switched on deliberately.
+#
+# Production is unaffected: ROADMAP item 14 records Vishnu setting this in the
+# Railway dashboard twice (2026-09-06 and again 2026-09-07), so the variable
+# holds an explicit value and the default is never consulted. The warning below
+# exists because that is an assumption about a thing a session cannot read —
+# if it is ever wrong, the log says so on the next boot instead of the pass
+# quietly going off sale.
+PASS_ENABLED = config('PASS_ENABLED', default=False, cast=bool)
+# Only worth saying where it would be a surprise: on Railway. Locally the
+# variable is routinely absent, and under `manage.py test` every pass test sets
+# the flag itself with override_settings — a warning in either place would just
+# be noise in the one log the thread-leak check needs to stay readable.
+if not DEBUG and 'test' not in sys.argv and config('PASS_ENABLED', default=None) is None:
+    print('WARNING: PASS_ENABLED is not set — the Appointment Pass is OFF. '
+          'Set it explicitly on Railway to sell or redeem passes.')
 
 # ── How many proxies sit in front of us ───────────────────────────────────────
 # This one line decides whether EVERY per-IP limit in the product actually
@@ -226,17 +247,42 @@ PASS_ENABLED = config('PASS_ENABLED', default=True, cast=bool)
 # one number is still capped at 10/day, and the login and OTP attempt caps
 # still hold. The exposure was breadth: one host walking many numbers, unmetered.
 #
-# With NUM_PROXIES = 1, get_ident takes `addrs[-1]` — the address Railway itself
-# appended, which a client cannot forge.
+# get_ident takes `addrs[-min(NUM_PROXIES, len(addrs))]`, i.e. it counts hops
+# from the RIGHT. Railway's chain is 2 long and Railway REPLACES a
+# client-supplied X-Forwarded-For rather than appending to it, so `addrs[-2]`
+# is the caller's real address and is not forgeable.
 #
 # Env-overridable, and the value MATTERS in both directions:
 #   too HIGH  → reads further left into attacker-supplied entries, re-opening this.
 #   0         → returns REMOTE_ADDR, which behind a proxy is the PROXY's own
 #               address, so every user on the platform shares one bucket and
 #               everyone gets 429s. Never set this to 0 on Railway.
-# 1 is correct for Railway fronting the app directly (the current deployment).
-# Add a hop only if something else is ever put in front (a CDN, a WAF).
-NUM_PROXIES = config('NUM_PROXIES', default=1, cast=int)
+# 2 is correct for the current Railway deployment, and is what is set in prod.
+# This line said 1 until 2026-10-02. It was written before the topology was ever
+# measured, and 1 is the value ROADMAP item 16 recorded as BROKEN on 2026-09-09:
+# three reloads from one caller returned three different idents in Railway's
+# rotating edge ASN, keying every per-IP control to the wrong value. A later
+# session read this stale comment, saw prod serving 2, and filed a live
+# vulnerability that did not exist — so the comment itself was the bug.
+#
+# Do not change this from a code comment or from the echoed number. Settle it
+# with the probe (`_proxy_probe`, tokenwalla/urls.py:41), which is public:
+#   GET /health/ three times  → `resolved_ident` identical, and your own address
+#   GET /health/ with `X-Forwarded-For: 1.2.3.4` → `resolved_ident` unchanged
+# Both hold as of 2026-10-02. Re-run them if Railway changes its edge topology,
+# or if a CDN or WAF is ever put in front.
+#
+# The DEFAULT is 2, matching prod — raised from 1 on 2026-10-10 at Vishnu's
+# instruction (first asked for in web #111). It only applies when the env var is
+# absent, and the point is the one case where that happens by accident: if the
+# Railway variable is ever deleted, the service keeps resolving the real caller
+# instead of silently falling back to the value item 16 recorded as broken.
+#
+# It changes nothing locally. With no proxy there is no X-Forwarded-For, and
+# get_ident returns REMOTE_ADDR when xff is None whatever this is set to.
+# tests_security.ThrottleIdentSpoofTests pins 2; if that test fails, re-run the
+# probe above, never just edit the number.
+NUM_PROXIES = config('NUM_PROXIES', default=2, cast=int)
 
 # ── REST Framework ────────────────────────────────────────────────────────────
 REST_FRAMEWORK = {
@@ -400,9 +446,9 @@ WHATSAPP_TEMPLATE_NO_SHOW        = config('WHATSAPP_TEMPLATE_NO_SHOW', default='
 WHATSAPP_TEMPLATE_QUEUE_ADVANCE  = config('WHATSAPP_TEMPLATE_QUEUE_ADVANCE', default='queue_advance')
 WHATSAPP_TEMPLATE_ON_HOLD        = config('WHATSAPP_TEMPLATE_ON_HOLD', default='booking_on_hold')
 WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED = config('WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED', default='hospital_cancellation')
-# Scan report ready (item 8 slice 10). Not yet submitted to Meta — until the
-# name is APPROVED, send_template logs a warning and returns, so the paired push
-# still fires and the patient is still told. Inert, never broken.
+# Scan report ready (item 8 slice 10). APPROVED 2026-08-29 (Active in WhatsApp
+# Manager, ROADMAP 9a) — a live sender, so a `failed` WhatsAppLog row for it is
+# a real failure, not the expected unapproved state.
 WHATSAPP_TEMPLATE_SCAN_REPORT    = config('WHATSAPP_TEMPLATE_SCAN_REPORT', default='scan_report_ready')
 
 # Centre-shaped templates. A scanning or blood centre sells a Scan, not a
@@ -410,16 +456,31 @@ WHATSAPP_TEMPLATE_SCAN_REPORT    = config('WHATSAPP_TEMPLATE_SCAN_REPORT', defau
 # notifications/WHATSAPP_TEMPLATES.md sections 12-14. Params are deliberately
 # identical to their doctor counterparts where one exists, so the sender picks
 # a NAME and nothing else changes.
+# Status as last recorded (ROADMAP item 9 is the source of truth, not this
+# comment): centre_payout, centre_new_booking and appointment_prep were
+# SUBMITTED 2026-09-09 and In review; centre_cancellation (§18) is NOT
+# submitted yet. Until a name is approved, Meta refuses it, send_template logs
+# a warning and returns failure, the sender writes a `failed` row and the
+# paired push still fires — inert, never an exception.
 WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING = config('WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING', default='centre_new_booking')
 WHATSAPP_TEMPLATE_CENTRE_PAYOUT  = config('WHATSAPP_TEMPLATE_CENTRE_PAYOUT', default='centre_payout')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')
+WHATSAPP_TEMPLATE_CENTRE_CANCELLED = config('WHATSAPP_TEMPLATE_CENTRE_CANCELLED', default='centre_cancellation')
 # The 3-days-before Appointment Pass nudge — WHATSAPP_TEMPLATES.md section 15.
-# NOT submitted to Meta yet, so this one is inert until it is approved:
-# send_template logs a warning and returns, and nothing else breaks.
+# APPROVED 2026-09-09, so it is live: a `failed` row is a real failure, and
+# ROADMAP 14c stays red until the first `sent` one.
 WHATSAPP_TEMPLATE_PASS_EXPIRING  = config('WHATSAPP_TEMPLATE_PASS_EXPIRING', default='pass_expiring')
-# Doctor Running Late broadcast — WHATSAPP_TEMPLATES.md section 16. NOT
-# submitted to Meta yet, so this one is inert until approved (same as above).
+# Doctor Running Late broadcast — WHATSAPP_TEMPLATES.md section 16. APPROVED
+# and delivering (confirmed on a real phone 2026-09-09).
 WHATSAPP_TEMPLATE_DOCTOR_DELAY   = config('WHATSAPP_TEMPLATE_DOCTOR_DELAY', default='doctor_running_late')
+# Doctor's own WhatsApp ping when a patient books them (Doctor.whatsapp_number).
+# Defaults to the APPROVED `hospital_new_booking` body on purpose — the seven
+# params mean the same thing to a doctor as to the hospital team, so this ships
+# delivering instead of waiting in Meta's review queue. Point it at a
+# doctor-worded template (WHATSAPP_TEMPLATES.md §17) once one is approved; the
+# params are identical, so that is this one line and nothing else.
+WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING = config(
+    'WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING', default='hospital_new_booking')
 WHATSAPP_TEMPLATE_LANG           = config('WHATSAPP_TEMPLATE_LANG', default='en')
 ADMIN_SETUP_KEY = config('ADMIN_SETUP_KEY', default='')
 

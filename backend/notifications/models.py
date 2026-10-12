@@ -22,6 +22,12 @@ class DeviceToken(models.Model):
                                    related_name='device_tokens')
     expo_token = models.CharField(max_length=255)
     role       = models.CharField(max_length=20, choices=ROLE_CHOICES, default='patient')
+    # The hospital login this device registered under. Signing that device out
+    # (users.sessions.revoke_sessions) deletes the row, so a lost tablet stops
+    # getting patient names in pushes even if the app is never opened again —
+    # the app's own unregister can't run: its session is already dead.
+    session    = models.ForeignKey('users.LoginSession', null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name='+')
     updated    = models.DateTimeField(auto_now=True)
     created    = models.DateTimeField(auto_now_add=True)
 
@@ -58,6 +64,8 @@ class WhatsAppLog(models.Model):
         ('appointment_prep',      'Appointment Preparation'),
         ('pass_expiring',         'Appointment Pass Expiring'),
         ('doctor_delay',          'Doctor Running Late'),
+        ('doctor_new_booking',    'Doctor New Booking'),
+        ('centre_cancellation',   'Centre Cancellation Alert'),
     ]
     STATUS_CHOICES = [
         ('sent',   'Sent'),

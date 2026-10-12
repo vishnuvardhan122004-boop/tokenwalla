@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
 import API from '../services/api';
+import { dayName, pageLocale } from '../i18n/locale';
 import SEO from './SEO';
 import ProviderAboutPanel from './ProviderAboutPanel';
 
@@ -28,6 +30,8 @@ const SCAN_CHECKOUT_ENABLED = true;
 export default function ScanCenterDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const locale = pageLocale(i18n);
 
   const [centre,  setCentre]  = useState(null);
   const [scans,   setScans]   = useState([]);
@@ -50,11 +54,11 @@ export default function ScanCenterDetails() {
     return u && String(u).startsWith('http') && !String(u).includes('placehold') ? u : null;
   };
 
-  const noun = centre?.kind === 'BLOOD_CENTER'
-    ? { Title: 'Tests', plural: 'tests', one: 'test',
-        label: 'Blood Centre',    icon: 'bi-droplet' }
-    : { Title: 'Scans', plural: 'scans', one: 'scan',
-        label: 'Scanning Centre', icon: 'bi-activity' };
+  // Whole sentences per kind rather than a noun spliced into one sentence:
+  // Hindi, Telugu and Kannada inflect around the noun, so splicing reads wrong.
+  const kind = centre?.kind === 'BLOOD_CENTER' ? 'blood' : 'scan';
+  const kt = (key, opts) => t(`centreDetails.${kind}.${key}`, opts);
+  const icon = kind === 'blood' ? 'bi-droplet' : 'bi-activity';
 
   const [selectedScan, setSelectedScan] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -77,7 +81,13 @@ export default function ScanCenterDetails() {
         setCentre(cRes.data);
         setScans(Array.isArray(sRes.data) ? sRes.data : (sRes.data.results || []));
       })
-      .catch(() => { if (!cancelled) setError('We could not load this centre.'); })
+      // A 404 is the server saying this centre is not public (pending,
+      // rejected or [TEST], ROADMAP 33), not a network failure, so say so
+      // instead of inviting a retry that cannot help.
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err?.response?.status === 404 ? 'notAvailable' : 'loadFailed');
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [id]);
@@ -88,9 +98,9 @@ export default function ScanCenterDetails() {
     d.setDate(d.getDate() + i);
     return {
       value: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-      label: d.toLocaleDateString('en-IN', { weekday: 'short' }),
+      label: d.toLocaleDateString(locale, { weekday: 'short' }),
       num:   d.getDate(),
-      month: d.toLocaleDateString('en-IN', { month: 'short' }),
+      month: d.toLocaleDateString(locale, { month: 'short' }),
     };
   });
 
@@ -120,7 +130,7 @@ export default function ScanCenterDetails() {
     if (!user) { navigate('/login'); return; }
     if (!selectedScan || !selectedSlot) return;
     if (slotAvail[selectedSlot]?.full) {
-      alert('That slot just filled up. Please choose another.');
+      alert(t('centreDetails.slotJustFilled'));
       setSelectedSlot('');
       return;
     }
@@ -140,12 +150,12 @@ export default function ScanCenterDetails() {
 
   const callNumber = centre?.landline || centre?.mobile;
 
-  if (loading) return <div className="sc-state">Loading…</div>;
+  if (loading) return <div className="sc-state">{t('centreDetails.loading')}</div>;
   if (error || !centre) {
     return (
       <div className="sc-state">
-        {error || 'Centre not found.'}
-        <div><Link to="/alldoctor" className="sc-back-link">← Back to browse</Link></div>
+        {t(`centreDetails.${error || 'notFound'}`)}
+        <div><Link to="/alldoctor" className="sc-back-link">{t('centreDetails.backToBrowse')}</Link></div>
       </div>
     );
   }
@@ -153,14 +163,14 @@ export default function ScanCenterDetails() {
   return (
     <>
       <SEO
-        title={`${centre.name} — ${noun.plural} & prices | TokenWalla`}
-        description={`Book MRI, CT, X-ray and blood tests at ${centre.name}, ${centre.city}. See prices and available slots.`}
+        title={kt('seoTitle', { name: centre.name })}
+        description={t('centreDetails.seoDescription', { name: centre.name, city: centre.city })}
       />
       <style>{css}</style>
 
       <div className="sc-page">
         <div className="tw-container">
-          <button className="sc-back" onClick={() => navigate(-1)}>← Back</button>
+          <button className="sc-back" onClick={() => navigate(-1)}>{t('centreDetails.back')}</button>
 
           {/* Banner. Mirrors the doctor page: a centre is chosen largely on
               whether it looks like somewhere you would walk into, and
@@ -176,14 +186,14 @@ export default function ScanCenterDetails() {
           {/* ── Header ── */}
           <div className="sc-header">
             <div className="sc-header-main">
-              <div className="sc-kind"><i className={`bi ${noun.icon} me-1`} /> {noun.label}</div>
+              <div className="sc-kind"><i className={`bi ${icon} me-1`} /> {kt('label')}</div>
               <h1 className="sc-name">{centre.name}</h1>
               <div className="sc-meta">
                 {centre.city && <span><i className="bi bi-geo-alt me-1" />{centre.city}</span>}
                 {(centre.open_time || centre.close_time) && (
                   <span><i className="bi bi-clock me-1" />{centre.open_time || '—'} – {centre.close_time || '—'}</span>
                 )}
-                <span><i className="bi bi-clipboard2-pulse me-1" />{scans.length} {noun.one}{scans.length === 1 ? '' : 's'}</span>
+                <span><i className="bi bi-clipboard2-pulse me-1" />{t(`centres.${kind}.items`, { count: scans.length })}</span>
               </div>
               {centre.address && <div className="sc-address">{centre.address}</div>}
             </div>
@@ -191,7 +201,7 @@ export default function ScanCenterDetails() {
             <div className="sc-header-actions">
               {callNumber && (
                 <a className="sc-call" href={`tel:${callNumber}`}>
-                  <i className="bi bi-telephone me-1" />Call {callNumber}
+                  <i className="bi bi-telephone me-1" />{t('centreDetails.call', { number: callNumber })}
                 </a>
               )}
               {centre.latitude != null && centre.longitude != null && (
@@ -201,7 +211,7 @@ export default function ScanCenterDetails() {
                   rel="noreferrer"
                   href={`https://www.google.com/maps/search/?api=1&query=${centre.latitude},${centre.longitude}`}
                 >
-                  <i className="bi bi-geo-alt me-1" />View on Map
+                  <i className="bi bi-geo-alt me-1" />{t('centreDetails.viewOnMap')}
                 </a>
               )}
             </div>
@@ -217,17 +227,18 @@ export default function ScanCenterDetails() {
               and thrown away. */}
           <ProviderAboutPanel
             info={centre}
-            title={`About the ${noun.label}`}
-            icon={noun.icon}
+            title={kt('about')}
+            icon={icon}
           />
 
           {/* ── The menu ── */}
-          <h2 className="sc-section-title">{noun.Title} &amp; Prices</h2>
+          <h2 className="sc-section-title">{kt('menuTitle')}</h2>
 
           {scans.length === 0 && (
             <div className="sc-empty">
-              This centre has not listed its {noun.plural} yet.
-              {callNumber && <> Call <a href={`tel:${callNumber}`}>{callNumber}</a> to ask what they offer.</>}
+              {kt('notListed')}
+              {callNumber && <>{' '}<Trans t={t} i18nKey="centreDetails.callToAsk" values={{ number: callNumber }}
+                components={{ a: <a href={`tel:${callNumber}`}>{callNumber}</a> }} /></>}
             </div>
           )}
 
@@ -244,14 +255,14 @@ export default function ScanCenterDetails() {
                       <span className="sc-item-name">{scan.name}</span>
                       <span className="sc-item-tags">
                         {scan.modality && <span className="sc-tag">{scan.modality}</span>}
-                        {isWalkIn(scan) && <span className="sc-tag sc-tag-walkin">Walk-in</span>}
-                        <span className="sc-dur">{scan.duration_minutes} min</span>
+                        {isWalkIn(scan) && <span className="sc-tag sc-tag-walkin">{t('centreDetails.walkIn')}</span>}
+                        <span className="sc-dur">{t('centreDetails.minutes', { count: scan.duration_minutes })}</span>
                       </span>
                     </span>
                     <span className="sc-item-right">
                       <span className="sc-price">₹{scan.price}</span>
                       <span className="sc-select">
-                        {open ? 'Close' : isWalkIn(scan) ? 'Details' : 'Select'}
+                        {t(`centreDetails.${open ? 'close' : isWalkIn(scan) ? 'details' : 'select'}`)}
                       </span>
                     </span>
                   </button>
@@ -265,18 +276,18 @@ export default function ScanCenterDetails() {
                           the machine time. Shown before the slots, not after. */}
                       {scan.prep_instructions && (
                         <div className="sc-prep">
-                          <div className="sc-prep-title"><i className="bi bi-exclamation-triangle me-1" />Before you come</div>
+                          <div className="sc-prep-title"><i className="bi bi-exclamation-triangle me-1" />{t('centreDetails.beforeYouCome')}</div>
                           <div className="sc-prep-body">{scan.prep_instructions}</div>
                         </div>
                       )}
 
                       {scan.days?.length > 0 && (
-                        <div className="sc-days"><strong>Available days:</strong> {scan.days.join(', ')}</div>
+                        <div className="sc-days"><strong>{t('centreDetails.availableDays')}:</strong> {scan.days.map(d => dayName(d, locale)).join(', ')}</div>
                       )}
 
                       {scan.slots?.length > 0 ? (
                         <>
-                          <div className="sc-sub">Pick a date</div>
+                          <div className="sc-sub">{t('centreDetails.pickDate')}</div>
                           <div className="sc-dates">
                             {dates.map(d => (
                               <button
@@ -291,7 +302,7 @@ export default function ScanCenterDetails() {
                             ))}
                           </div>
 
-                          <div className="sc-sub">Pick a time</div>
+                          <div className="sc-sub">{t('centreDetails.pickTime')}</div>
                           <div className={`sc-slots ${availLoading ? 'is-loading' : ''}`}>
                             {scan.slots.map(sl => {
                               const info = slotAvail[sl];
@@ -302,7 +313,7 @@ export default function ScanCenterDetails() {
                                   key={sl}
                                   className={`sc-slot ${selectedSlot === sl ? 'is-active' : ''} ${full ? 'is-full' : ''}`}
                                   disabled={full}
-                                  title={full ? 'This slot is full or too close to start' : left != null ? `${left} left` : ''}
+                                  title={full ? t('centreDetails.slotFull') : left != null ? t('centreDetails.slotsLeft', { count: left }) : ''}
                                   onClick={() => !full && setSelectedSlot(sl)}
                                 >
                                   {sl}
@@ -322,63 +333,61 @@ export default function ScanCenterDetails() {
                                 onClick={handleBook}
                               >
                                 {!scan.available
-                                  ? 'Currently unavailable'
+                                  ? t('centreDetails.unavailable')
                                   : !selectedSlot
-                                    ? 'Select a time slot'
+                                    ? t('centreDetails.selectSlot')
                                     : user
-                                      ? `Book ${scan.name} →`
-                                      : 'Login to Book →'}
+                                      ? t('centreDetails.book', { name: scan.name })
+                                      : t('centreDetails.loginToBook')}
                               </button>
                               <p className="sc-note">
                                 {scan.fee_breakdown?.collection_mode === 'FULL'
-                                  ? `${noun.Title.slice(0, -1)} price + service fee payable now`
-                                  : `Pay the ₹${scan.price} ${noun.one} price at the centre — only the service fee is paid online`}
+                                  ? kt('fullNote')
+                                  : kt('payAtCentre', { price: scan.price })}
                               </p>
                             </>
                           ) : callNumber ? (
                             <>
                               <a className="sc-book sc-book-call" href={`tel:${callNumber}`}>
-                                <i className="bi bi-telephone me-1" />Call {callNumber} to book
+                                <i className="bi bi-telephone me-1" />{t('centreDetails.callToBook', { number: callNumber })}
                               </a>
                               <p className="sc-note">
                                 {selectedSlot
-                                  ? `Ask for ${scan.name} at ${selectedSlot}.`
-                                  : 'This scan is booked over the phone.'}
+                                  ? t('centreDetails.askFor', { name: scan.name, slot: selectedSlot })
+                                  : kt('bookedByPhone')}
                               </p>
                             </>
                           ) : (
                             <p className="sc-note">
-                              Contact the centre directly to book this scan.
+                              {kt('contactToBook')}
                             </p>
                           )}
                         </>
                       ) : (
                         <div className="sc-walkin">
                           <div className="sc-walkin-lead">
-                            This {noun.one} is walk-in — the centre takes patients as they
-                            arrive rather than at fixed times, so there is nothing to book
-                            online.
+                            {kt('walkInLead')}
                           </div>
                           {(centre.open_time || centre.close_time) && (
                             <div className="sc-walkin-row">
-                              <span><i className="bi bi-clock me-1" />Centre hours</span>
+                              <span><i className="bi bi-clock me-1" />{t('centreDetails.centreHours')}</span>
                               <strong>{centre.open_time || '—'} – {centre.close_time || '—'}</strong>
                             </div>
                           )}
                           {scan.days?.length > 0 && (
                             <div className="sc-walkin-row">
-                              <span><i className="bi bi-calendar-event me-1" />Available days</span>
-                              <strong>{scan.days.join(', ')}</strong>
+                              <span><i className="bi bi-calendar-event me-1" />{t('centreDetails.availableDays')}</span>
+                              <strong>{scan.days.map(d => dayName(d, locale)).join(', ')}</strong>
                             </div>
                           )}
                           {callNumber ? (
                             <a className="sc-walkin-call" href={`tel:${callNumber}`}>
-                              <i className="bi bi-telephone me-1" />Call {callNumber}
+                              <i className="bi bi-telephone me-1" />{t('centreDetails.call', { number: callNumber })}
                             </a>
                           ) : (
-                            <div className="sc-walkin-lead">Contact the centre directly to visit.</div>
+                            <div className="sc-walkin-lead">{t('centreDetails.contactToVisit')}</div>
                           )}
-                          <p className="sc-walkin-note">Pay at the centre. No online booking for this {noun.one}.</p>
+                          <p className="sc-walkin-note">{kt('walkInNote')}</p>
                         </div>
                       )}
                     </div>

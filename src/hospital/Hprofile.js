@@ -1,7 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import API, { logoutUser } from "../services/api";
+import { tenDigitMobile } from "../services/phone";
+import { normaliseIfsc } from "../services/payout";
+import useOtpCooldown from "../componets/useOtpCooldown";
 import LocationSearch from "../componets/LocationSearch";
+import SignedInDevices from "./SignedInDevices";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
 const LocationPicker = lazy(() => import("../componets/LocationPicker"));
@@ -97,6 +101,7 @@ const Hprofile = () => {
   const [origMobile,  setOrigMobile]  = useState("");
   const [otp,         setOtp]         = useState("");
   const [otpSent,     setOtpSent]     = useState(false);
+  const [cooldown,    startCooldown] = useOtpCooldown();
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpToken,    setOtpToken]    = useState("");
   const [otpLoading,  setOtpLoading]  = useState(false);
@@ -222,8 +227,10 @@ const Hprofile = () => {
       await API.post("/auth/otp/request/", { mobile: form.mobile.trim(), via: "sms" });
       setOtpSent(true); setOtpVerified(false);
       showToast("OTP sent to the new number.");
+      startCooldown();
     } catch (err) {
       showToast(err?.response?.data?.message || "Could not send OTP. Try again.", "error");
+      if (err?.response?.status === 429) startCooldown();
     } finally { setOtpLoading(false); }
   };
 
@@ -564,9 +571,9 @@ const Hprofile = () => {
 
               <label htmlFor="hp-10-digit-mobile" className="form-label fw-semibold small">Mobile Number</label>
               <input id="hp-10-digit-mobile"
-                className="form-control mb-2" type="tel" maxLength={10}
+                className="form-control mb-2" type="tel"
                 value={form.mobile}
-                onChange={e => { setField("mobile", e.target.value.replace(/\D/g, "").slice(0, 10)); setOtpSent(false); setOtpVerified(false); }}
+                onChange={e => { setField("mobile", tenDigitMobile(e.target.value)); setOtpSent(false); setOtpVerified(false); }}
                 placeholder="10-digit mobile"
               />
 
@@ -574,18 +581,21 @@ const Hprofile = () => {
                 <div className="border rounded p-3 mb-3" style={{ background: "#EAF3FF", borderColor: "#cfe2f3" }}>
                   <div className="small text-primary mb-2">Changing the hospital mobile requires OTP verification.</div>
                   {!otpSent ? (
-                    <button className="btn btn-primary btn-sm w-100" onClick={sendOtp} disabled={otpLoading}>
-                      {otpLoading ? <span className="spinner-border spinner-border-sm" /> : "Send OTP to new number"}
+                    <button className="btn btn-primary btn-sm w-100" onClick={sendOtp} disabled={otpLoading || cooldown > 0}>
+                      {otpLoading ? <span className="spinner-border spinner-border-sm" />
+                        : cooldown > 0 ? `Resend in ${cooldown}s` : "Send OTP to new number"}
                     </button>
                   ) : (
                     <>
                       <div className="d-flex gap-2 mb-2">
-                        <input className="form-control" type="tel" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="Enter OTP" />
+                        <input className="form-control" type="tel" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter OTP" />
                         <button className="btn btn-primary" onClick={verifyOtp} disabled={otpLoading}>
                           {otpLoading ? <span className="spinner-border spinner-border-sm" /> : "Verify"}
                         </button>
                       </div>
-                      <button className="btn btn-link btn-sm p-0" onClick={sendOtp}>Resend OTP</button>
+                      <button className="btn btn-link btn-sm p-0" onClick={sendOtp} disabled={otpLoading || cooldown > 0}>
+                        {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
+                      </button>
                     </>
                   )}
                 </div>
@@ -594,7 +604,7 @@ const Hprofile = () => {
 
               <label htmlFor="hp-08812-234567" className="form-label fw-semibold small"><i className="bi bi-telephone me-1" />Landline (optional)</label>
               <input id="hp-08812-234567"
-                className="form-control mb-1" type="tel" maxLength={15}
+                className="form-control mb-1" type="tel"
                 value={form.landline}
                 onChange={e => setField("landline", e.target.value.replace(/[^\d\-\s]/g, "").slice(0, 15))}
                 placeholder="08812-234567"
@@ -785,7 +795,7 @@ const Hprofile = () => {
                   <label htmlFor="hp-hdfc0001234" className="form-label fw-semibold small">IFSC Code *</label>
                   <input id="hp-hdfc0001234" className={`form-control text-uppercase ${payErrors.ifsc_code ? "is-invalid" : "mb-1"}`}
                          placeholder="HDFC0001234" value={payForm.ifsc_code}
-                         onChange={e => setPayField("ifsc_code", e.target.value)} />
+                         onChange={e => setPayField("ifsc_code", normaliseIfsc(e.target.value))} />
                   {payErrors.ifsc_code
                     ? <div className="invalid-feedback">{payErrors.ifsc_code}</div>
                     : <div className="form-text mb-3">11-character branch code, found on your cheque / passbook.</div>}
@@ -877,6 +887,8 @@ const Hprofile = () => {
             </button>
           ))}
         </div>
+
+        <SignedInDevices showToast={showToast} />
 
         <button className="btn btn-outline-danger w-100 py-2" onClick={confirmLogout}>
           <i className="bi bi-box-arrow-right me-2" />Logout
