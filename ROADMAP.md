@@ -827,9 +827,15 @@ the things that can lose money or break a live booking come first.
 >    recorded as done.
 > 4. **Item 44: review the Django-admin block PR** once the separate session
 >    opens it. Same bug class as item 43, via the admin form.
-> 5. **#105 (patient delete) now conflicts with `main`** in
->    `BlockUserView.patch`. Merge `main` in, keep both `_revoke_all_tokens(user)`
->    and `revoke_sessions(user)`, and let CI re-run.
+> 5. **#105 (patient delete): brought up to date 2026-10-12, merge once CI
+>    is green.** `main` merged in (`b125815`); the `BlockUserView` conflict
+>    keeps both `_revoke_all_tokens(user)` and `revoke_sessions(user)`. 693
+>    backend (2 skipped) / 184 web, 0 `graph.facebook.com`, no migration.
+>    Checked after the merge: `StatusAwareJWTAuthentication.get_user` still
+>    calls `check_session`, and the three `sessions/` routes survive.
+>    **Then #102** (GST receipt in My Bookings, ~24 days old): the same
+>    routine. Merge `origin/main` in (never rebase), run both suites, set
+>    CLAUDE.md's count line to what they print, push, `/ship`.
 > 6. **vc51 needs a decision** (item 36). October is 2 of 2.
 > 7. **Config-as-Code before 2026-12-01** (item 14b).
 > 8. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
@@ -926,11 +932,12 @@ the things that can lose money or break a live booking come first.
 >   redeemed pass, still unanswered while it's ON); the CA's GST answers on
 >   a pass sold in advance (14c) and a FULL scan price (item 8).
 >
-> **Open web PRs:** #105 (patient delete; **conflicts with `main` since
-> #151**, resolution in item 43; merge `main` in and re-run first) and #102
-> (GST receipt view, ~3 weeks old, same), plus this wrap's own PR and item
-> 44's when it opens. #148 and #151 merged 2026-10-12; #147 merged. This
-> banner does not update itself, so re-check them before trusting it.
+> **Open web PRs:** #105 (patient delete; up to date with `main` as of
+> `b125815`, see Now #5) and #102 (GST receipt view, ~3 weeks old, needs
+> `main` merged in), plus this wrap's own PR and item 44's when it opens.
+> #148 and #151 merged 2026-10-12; #147 merged; #149 (the ninth session's
+> closing wrap) closed, its content folded into this wrap. This banner does
+> not update itself, so re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -4625,11 +4632,12 @@ item 9 applies. While there, check whether item 9's three (`centre_payout`,
 - **The CLAUDE.md test-count line conflicts on every parallel PR.** Seven did
   today. Consider moving the number out of CLAUDE.md, or bumping it only in
   the wrap PR.
-- **The website's MyBookings, Payment and DoctorsDetails pages are English
-  only too** (none imports `src/i18n`), found by item 24's sweep and never
-  carried here. Payment is where Telugu matters most. One page per slice;
-  **DoctorsDetails first**: since #144 its About panel is already translated,
-  so a Telugu patient sees a mixed page there today. Reuse #144's pattern:
+- **The website's MyBookings and Payment pages are English only too**
+  (neither imports `src/i18n`), found by item 24's sweep and never carried
+  here. Payment is where Telugu matters most. One page per slice.
+  ~~DoctorsDetails~~ ✅ 2026-10-12, web #148, live (`4a17398`): 60
+  `doctorDetails.*` keys in all four languages, 7 tests, and the "Too soon"
+  badge now reads "booking closed". Reuse #144's pattern:
   whole sentences per kind, `<Trans>` for embedded links, and a render test
   in each language that checks text and attributes.
 
