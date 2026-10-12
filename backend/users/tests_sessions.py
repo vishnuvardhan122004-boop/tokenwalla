@@ -189,6 +189,18 @@ class HospitalSessionTests(TestCase):
         self.as_(a_access).post(OTHERS)
         self.assertEqual(self.push_targets(), ['ExponentPushToken[a]'])
 
+    def test_blocking_the_account_signs_every_device_out(self):
+        access, _ = self.login()
+        self.register_push(access, 'ExponentPushToken[a]')
+        user = User.objects.get(mobile='9222200101')
+        admin = User.objects.create_user(username='9000000299', mobile='9000000299',
+                                         password='pw123456', role='admin')
+        res = self.as_(RefreshToken.for_user(admin).access_token).patch(
+            f'/api/auth/users/{user.id}/block/', {'status': 'blocked'}, format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertFalse(LoginSession.objects.filter(revoked_at__isnull=True).exists())
+        self.assertFalse(DeviceToken.objects.exists())
+
     def test_password_reset_signs_every_device_out(self):
         tokens = [self.login() for _ in range(2)]
         self.register_push(tokens[0][0], 'ExponentPushToken[a]')
@@ -219,6 +231,19 @@ class PatientsAreUntouchedTests(TestCase):
         self.assertFalse(LoginSession.objects.exists())
         self.assertEqual(APIClient().post(REFRESH, {'refresh': res.data['refresh']},
                                           format='json').status_code, 200)
+
+    def test_blocking_a_patient_keeps_their_own_push_registration(self):
+        # Their pushes are about their own bookings (a refund, a cancellation),
+        # not anyone else's — so block ends their tokens, not their pushes.
+        DeviceToken.objects.create(user=self.patient, expo_token='ExponentPushToken[p]')
+        admin = User.objects.create_user(username='9000000299', mobile='9000000299',
+                                         password='pw123456', role='admin')
+        c = APIClient()
+        c.credentials(HTTP_AUTHORIZATION=f'Bearer {RefreshToken.for_user(admin).access_token}')
+        res = c.patch(f'/api/auth/users/{self.patient.id}/block/', {'status': 'blocked'},
+                      format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertTrue(DeviceToken.objects.filter(user=self.patient).exists())
 
     def test_a_patient_cannot_use_the_devices_endpoints(self):
         c = APIClient()
