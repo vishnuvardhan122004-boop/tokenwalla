@@ -810,11 +810,12 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> ✅ **2026-10-12 (eleventh session): #105 and #102 are ready to merge.**
-> Both have `main` (incl. #151) merged in, were reviewed with adversarial
-> verification, got their fixes, and passed `/ship`. What's open from the
-> reviews is in item 45. The list below is still the order; #105 / #102 are
-> step 6.
+> ✅ **2026-10-12 (eleventh session): #105 and #102 are merged.** #105
+> (admins can delete a patient account) → `main` `1a5278c`, live. #102 (GST
+> receipt in My Bookings) → `f81d5ee`, live on both halves. Done entry
+> below; what the reviews left open is item 45. **Close #152**: its content
+> landed via #154, so merging it now only conflicts. The list below is the
+> order now.
 
 > ✅ **2026-10-12 (tenth session): blocking a hospital signs its devices
 > out** (item 43, web #151 → `main` `51c7528`, live). #148 (item 38) is
@@ -823,7 +824,9 @@ the things that can lose money or break a live booking come first.
 > **What's left, in order:**
 > 1. **Railway doesn't wait for CI (Vishnu, dashboard).** #151 was live by
 >    09:58 UTC while `main`'s CI run was still `in_progress`, the third time
->    after #143 and #146. CLAUDE.md says "Wait for CI" holds a red deploy;
+>    after #143 and #146. **A fourth:** #102 merged 10:43:58 UTC, and
+>    `/health/` read `f81d5ee8` at 10:45:33 with `main`'s CI still
+>    `in_progress`. CLAUDE.md says "Wait for CI" holds a red deploy;
 >    on this evidence it doesn't. Check what that Railway setting is
 >    attached to. Until then, a `main` that fails CI still ships.
 > 2. **Prove the item-42 migrations ran on prod (Vishnu, 2 min):** sign in
@@ -838,25 +841,11 @@ the things that can lose money or break a live booking come first.
 >    the `ADMIN_MOBILE` row was missing. It runs in Railway's pre-deploy
 >    command, so that would hold every deploy. CI green. Found in #105's
 >    review (item 45).
-> 6. **Merge #105 and #102; `/ship` passed on both 2026-10-12** (item 45).
->    - **#105** (admin deletes a patient account) at `16331ce`: `main` incl.
->      #151 merged in; `BlockUserView` keeps `_revoke_all_tokens(user)` then
->      `revoke_sessions(user)`. 693 backend (2 skipped) / 184 web, 0
->      `graph.facebook.com`, no migration. The review added one fix: a
->      deleted patient's push tokens are deleted. `16331ce` is an empty
->      commit to re-run a Vercel `git_info_fail` (no build ran).
->    - **#102** (GST receipt in My Bookings) at `2af6c00`: 686 / 188. The
->      review added three fixes: Print / Save PDF printed a blank page then
->      a 0px sliver; pre-split payments (₹0 GST on a taxable total under our
->      GSTIN) now get a 404 instead of a receipt; `issued_at` is IST, not
->      UTC. Touches `/api/payment/receipt/` (one new 404, shape unchanged).
->      The app doesn't call it.
->    - **Whichever merges second conflicts on the CLAUDE.md / `/ship` count
->      line.** Merge `main` into it (no rebase), run both suites, and set
->      the line to what they print. Expect about 695 / 188, but measure it.
->    - After #102 is live: open the Receipt on a pre-split booking as its
->      patient. Expect "No itemised receipt is available for this booking.",
->      not a ₹0.00-GST receipt.
+> 6. **Check one pre-split receipt (Vishnu, 2 min).** Sign in as a patient
+>    whose booking predates the fee split (2026-07-28), open My Bookings →
+>    Receipt. Expect "No itemised receipt is available for this booking.",
+>    not a receipt showing GST ₹0.00. A session can't do this without a real
+>    patient login on prod.
 > 7. **vc51 needs a decision** (item 36). October is 2 of 2.
 > 8. **Config-as-Code before 2026-12-01** (item 14b).
 > 9. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
@@ -5168,6 +5157,20 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-12** (eleventh session) — **#105 and #102 merged and live.**
+  Web **#105** (admins can delete a patient account; the identity is
+  scrubbed but bookings, payments and the ledger are kept; non-patients and
+  patients with open bookings are refused) → `1a5278c`. Web **#102** (GST
+  receipt in My Bookings, with Print / Save PDF) → `f81d5ee`. Both had
+  `main` merged in and adversarial reviews, with fixes before merge: a
+  deleted patient's push tokens are deleted; print works; pre-split payments
+  get a 404 instead of a ₹0-GST receipt; `issued_at` is IST. 695 backend (2
+  skipped) / 188 web, measured. Live: `/health/` → `f81d5ee8`; anonymous
+  `DELETE /api/auth/users/1/` and `GET /api/payment/receipt/1/` → 401; pass
+  `enabled: true`; `num_proxies: 2`; site bundle `main.81eb692b.js`, receipt
+  code in chunk `631.213fbf62`. Railway went live before CI finished again
+  (Now step 1). Left open, decided: item 45.
 
 - **2026-10-12** (ninth session) — **hospital signed-in devices, live.** Item
   **42** closed. Web **#146** merged and deployed: `/health/` → `f3dd3330`,

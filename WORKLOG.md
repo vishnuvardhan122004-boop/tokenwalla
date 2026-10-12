@@ -3,14 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`51c7528`** (#151), **live**:
-  `/health/` → `51c75280` and the site serves `main.10043d2b.js` (#148
-  live), both checked 2026-10-12. App `main` tip **`b93e1fc`** (#54); the
+- **Branch:** website `main` tip **`f81d5ee`** (#102), **live**:
+  `/health/` → `f81d5ee8` and the site serves `main.81eb692b.js`, both
+  checked 2026-10-12 10:45 UTC. App `main` tip **`b93e1fc`** (#54); the
   last build is still vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete**
   `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`51c7528`**. Open and
-  ready: #105 (`16331ce`) and #102 (`2af6c00`), both through `/ship`; #150
-  and #153 (not yet reviewed); the wrap PRs #152 and this one.
+- **Latest commit at last update:** website `main` **`f81d5ee`**. #105
+  (`1a5278c`), #154 and #102 (`f81d5ee`) merged and live. Still open: #150
+  and #153 (not yet reviewed), and #152, whose content already landed via
+  #154 (close it; merging it now only conflicts).
 - **Last updated:** 2026-10-12 (**eleventh session**). #105 and #102
   brought up to date, reviewed, fixed, and through `/ship` (ROADMAP Now
   step 6, item 45).
@@ -25,8 +26,12 @@ Newest entry on top. Update the **Status** columns as things land.
   | reviews (3 + 2 lenses, adversarial verify) | the rest is recorded, decided, in ROADMAP item 45; refusing to delete a blocked patient was declined by Vishnu | — |
   | filed from #105's review | `create_admin_user` crash → **#150**; hospital block not signing out → **#151** (live) | — |
 
-  **Not done:** merging #105 / #102 (Vishnu; the second needs `main` merged
-  in for the count line). Everything in the tenth session's "Not done".
+  | **#105** merged → `1a5278c`, live | — | `/health/` → `e7e46252` (#154 on top); anonymous `DELETE /api/auth/users/1/` → 401, not 404 |
+  | #102: `main` merged in again (`a2e8f8e`) after #105 | the count-line conflict, as predicted | 695 backend (2 skipped) / 188 web, measured; count lines set to match |
+  | **#102** merged → `f81d5ee`, live | — | `/health/` → `f81d5ee8` at 10:45:33 UTC **with `main`'s CI still running** (fourth time); receipt route 401 unauth; bundle `main.81eb692b.js`, receipt code in chunk `631.213fbf62`; pass on; `num_proxies: 2` |
+
+  **Not done:** one pre-split booking's Receipt checked as its patient
+  (Vishnu, ROADMAP Now step 6). Everything in the tenth session's "Not done".
 
 - **Previously:** 2026-10-12 (**tenth session**). Blocking a hospital
   signs its devices out (item 43); the Django-admin block path handed to a
