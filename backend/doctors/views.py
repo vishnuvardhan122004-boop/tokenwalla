@@ -14,6 +14,7 @@ from hospitals.models import (
     Hospital, in_segment, exclude_test_hospitals, show_test_hospitals_to,
 )
 from payments.payout_utils import payout_target
+from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin
 from tokenwalla.utils import cutoff_hours_for, is_slot_bookable
 
@@ -83,12 +84,18 @@ def _notify_doctor_unavailable(doctor_id):
 DELAY_MINUTES_CHOICES = (0, 10, 15, 20, 30, 45, 60)
 
 
-def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes):
+def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=False):
     """Broadcast a running-late alert (push + WhatsApp) to today's CONFIRMED
     patients for this doctor. Off-thread for the same reason as
     _notify_doctor_unavailable above — see CLAUDE.md's background-thread table,
     this is another row in it. Best-effort: a single patient's failed send
     never blocks the rest.
+
+    `escalated` means the delay GREW (set_delay compares against the stored
+    value). It overrides send_doctor_delay_alert's 15-minute re-send guard,
+    because the guard otherwise swallows the one case that matters most: staff
+    clicking 30 and then 60 as the doctor keeps slipping would leave every
+    patient believing 30. The guard still absorbs a same-or-smaller repeat.
     """
     def _run():
         from django.db import connection
@@ -115,7 +122,8 @@ def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes):
                 except Exception as exc:
                     logger.warning('doctor_delay push failed for booking %s: %s', b.id, exc)
                 try:
-                    send_doctor_delay_alert(b, delay_minutes, updated_time)
+                    send_doctor_delay_alert(b, delay_minutes, updated_time,
+                                            escalated=escalated)
                 except Exception as exc:
                     logger.warning('doctor_delay WhatsApp failed for booking %s: %s', b.id, exc)
             logger.info('Doctor %s delay set to %s min — notified %d patient(s) for %s',
@@ -130,6 +138,11 @@ def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes):
 
 class DoctorViewSet(viewsets.ModelViewSet):
     serializer_class = DoctorSerializer
+    # The global default (PageNumberPagination, PAGE_SIZE=50) silently capped
+    # this list at 50 doctors, and no client reads `next` — so doctor 51 would
+    # simply not exist to a patient, on the website and in the app, with no
+    # error. Answer with the whole list unless the caller asks for a page.
+    pagination_class = OptionalPagination
     # Reads are public; any write (create/update/partial_update/destroy) requires
     # an authenticated hospital-staff or admin account. Without this, the
     # class-level default let anonymous callers create, edit, and delete doctors
@@ -667,6 +680,11 @@ class DoctorViewSet(viewsets.ModelViewSet):
             )
         reason = str(request.data.get('reason', '') or '').strip()[:200]
 
+        # Read before the write: a delay that GREW has to reach patients even
+        # inside the WhatsApp sender's 15-minute re-send window, or 30 → 60 as
+        # the doctor keeps slipping leaves everyone believing 30.
+        escalated = delay_minutes > doctor.running_delay_minutes
+
         doctor.running_delay_minutes = delay_minutes
         doctor.delay_updated_at = timezone.now()
         doctor.save(update_fields=['running_delay_minutes', 'delay_updated_at'])
@@ -677,7 +695,8 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 doctor=doctor, date=timezone.localdate(), status=Booking.CONFIRMED,
             ).count()
             if notified_count:
-                _dispatch_doctor_delay_notifications(doctor.id, delay_minutes)
+                _dispatch_doctor_delay_notifications(
+                    doctor.id, delay_minutes, escalated=escalated)
 
         logger.info('Doctor %s delay set to %s min by user %s (reason=%r)',
                     doctor.id, delay_minutes, request.user.id, reason)
@@ -821,6 +840,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
 
         # Full / partial form update (multipart FormData)
         data = self._prepare_data(incoming)
+        was_available = instance.available
 
         serializer = self.get_serializer(instance, data=data, partial=True)
         if not serializer.is_valid():
@@ -831,27 +851,40 @@ class DoctorViewSet(viewsets.ModelViewSet):
             )
 
         self.perform_update(serializer)
+        # The Edit Doctor form has its own Available switch and always takes
+        # this path, so switching a doctor off there skipped the patient alert
+        # and the free reschedule the card toggle sends (audit HD-2).
+        if was_available and not serializer.instance.available:
+            _notify_doctor_unavailable(instance.id)
         return Response(serializer.data)
 
     def destroy(self, request, *args, **kwargs):
         """
-        Delete a doctor.
+        Delete a doctor — the hospital dashboard's trash button (web and app).
 
-        - Blocks (409) if the doctor still has ACTIVE bookings
-          (waiting / in_progress) — those must be completed or cancelled first.
-        - Otherwise removes the doctor's historical (completed / cancelled)
-          bookings in the same transaction. This is required because the
-          Booking -> Doctor FK uses on_delete=PROTECT, so any leftover booking
-          row would otherwise raise ProtectedError and make deletion fail.
+        - 409 while ANY booking is still live (pending, waiting, in progress or
+          on hold). The list was CONFIRMED / IN_PROGRESS only, so a held patient
+          holding a paid token had their booking and Payment deleted unrefunded.
+        - 409 if the doctor has any money history or any shared patient
+          document. Deleting the bookings to get past Booking.doctor PROTECT
+          cascades into Payment, Refund, ReschedulePayment, DoctorLedger,
+          PayoutBatch and ScanReport — the GST record, hand-entered payout UTRs
+          and patients' prescriptions, gone behind a 204. The same guard
+          (financial_rows_for) already covered force-delete and both admins;
+          this path was never wired to it.
+        - Otherwise (a doctor added by mistake, or with only unpaid walk-in
+          history) the historical bookings go with it, as before.
         """
         from bookings.models import Booking
         from django.db import transaction
         from django.db.models import ProtectedError
+        from payments.models import financial_rows_for
+        from scans.models import ScanReport
 
         instance = self.get_object()
         active = Booking.objects.filter(
             doctor=instance,
-            status__in=['CONFIRMED', 'IN_PROGRESS'],
+            status__in=Booking.REFUNDABLE_STATUSES,
         ).exists()
 
         if active:
@@ -864,6 +897,17 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 },
                 status=status.HTTP_409_CONFLICT,
             )
+
+        blocking = financial_rows_for(doctor=instance)
+        documents = ScanReport.objects.filter(booking__doctor=instance).count()
+        if documents:
+            blocking['shared documents'] = documents
+        if blocking:
+            detail = ', '.join(f'{n} {label}' for label, n in blocking.items())
+            msg = (f'This doctor has history that must be kept ({detail}), so '
+                   'they cannot be deleted. Mark the doctor Unavailable instead.')
+            return Response({'error': msg, 'message': msg, 'blocking': blocking},
+                            status=status.HTTP_409_CONFLICT)
 
         try:
             with transaction.atomic():

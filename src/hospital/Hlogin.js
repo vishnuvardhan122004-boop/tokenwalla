@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import { authCSS } from '../componets/authStyles';
 import useAuthKeyboard from '../componets/useAuthKeyboard';
+import useOtpCooldown from '../componets/useOtpCooldown';
 
 export default function Hlogin() {
   const navigate = useNavigate();
@@ -24,8 +26,15 @@ export default function Hlogin() {
   const [otpSent,    setOtpSent]    = useState(false);
   const [showPass,   setShowPass]   = useState(false);
   const [error,      setError]      = useState('');
+  const [cooldown,   startCooldown] = useOtpCooldown();
 
-  const handleChange = e => setDetails(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  // Mobile normalises through the shared helper; maxLength is deliberately
+  // absent because it clips a paste before this runs (see services/phone.js),
+  // which makes this filter the length cap too.
+  const handleChange = e => setDetails(prev => ({
+    ...prev,
+    [e.target.name]: e.target.name === 'mobile' ? tenDigitMobile(e.target.value) : e.target.value,
+  }));
 
   const requestOTP = async () => {
     if (!details.mobile) { setError('Enter mobile number first'); return; }
@@ -62,9 +71,11 @@ export default function Hlogin() {
       // ── Step 2: Account confirmed and active — send OTP ───────────────────
       await API.post('/auth/otp/request/', { mobile: details.mobile });
       setOtpSent(true);
+      startCooldown();
 
     } catch (err) {
       setError(err?.response?.data?.message || 'OTP failed. Please try again.');
+      if (err?.response?.status === 429) startCooldown();
     } finally {
       setOtpLoading(false);
     }
@@ -151,7 +162,6 @@ export default function Hlogin() {
                   placeholder="Registered mobile number"
                   value={details.mobile}
                   onChange={handleChange}
-                  maxLength={10}
                 />
               </div>
             </div>
@@ -182,9 +192,9 @@ export default function Hlogin() {
                   type="button"
                   className="auth-otp-btn"
                   onClick={requestOTP}
-                  disabled={otpLoading}
+                  disabled={otpLoading || cooldown > 0}
                 >
-                  {otpLoading ? '...' : otpSent ? 'Resend' : 'Get OTP'}
+                  {otpLoading ? '...' : cooldown > 0 ? `Resend in ${cooldown}s` : otpSent ? 'Resend' : 'Get OTP'}
                 </button>
               </div>
               {otpSent && <span className="otp-hint">✓ OTP sent to {details.mobile}</span>}

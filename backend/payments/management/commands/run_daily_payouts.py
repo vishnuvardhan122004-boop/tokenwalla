@@ -10,6 +10,10 @@ Steps (see the feature spec §6):
      the doctor or — for a scan booking — to the scanning centre. Nothing is
      deducted; the provider receives the whole online fee. Move the booking to
      PROCESSING.
+  3. CANCELLED bookings whose provider fee was collected online: ledger the
+     part the patient's refund tier did NOT return (CANCELLATION_RETAINED).
+     Decided 2026-10-10 (ROADMAP 35): that money is the provider's, which is
+     what the hospital's payment summary already showed them as owed.
 
 Payouts themselves are MANUAL from here — the admin payouts page
 (payments.views.PendingPayoutsView / MarkPayoutPaidView) aggregates every
@@ -24,14 +28,34 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from decimal import Decimal, ROUND_HALF_UP
+
 from bookings.models import Booking
 from doctors.models import Doctor
-from payments.models import DoctorLedger
+from payments.models import DoctorLedger, Payment
 from payments.payout_utils import ledger_owner
 # Housekeeping passengers at the end of run(); see the notes there.
 from users.models import RateCounter
 
 logger = logging.getLogger('tokenwalla')
+
+
+def _ledger_once(booking, amount, reason, owner) -> bool:
+    """Write ONE ledger row for `booking` and move it to PROCESSING.
+
+    Re-fetches under a row lock and re-checks the payout status: the
+    idempotency guard against a second concurrent run double-ledgering (and so
+    double-paying) the same booking. The loser sees PROCESSING/PAID and skips.
+    Shared by every kind of row this command writes, so there is one copy of it.
+    """
+    with transaction.atomic():
+        locked = Booking.objects.select_for_update().get(pk=booking.pk)
+        if locked.doctor_payout_status != Booking.PAYOUT_PENDING:
+            return False
+        DoctorLedger.objects.create(booking=locked, amount=amount, reason=reason, **owner)
+        locked.doctor_payout_status = Booking.PAYOUT_PROCESSING
+        locked.save(update_fields=['doctor_payout_status'])
+    return True
 
 
 class Command(BaseCommand):
@@ -80,29 +104,68 @@ class Command(BaseCommand):
                 continue
 
             try:
-                with transaction.atomic():
-                    # Re-fetch under a row lock and re-check the payout status:
-                    # this is the idempotency guard against a second concurrent
-                    # run double-ledgering (and therefore double-paying) the
-                    # same completed booking. The loser sees PROCESSING/PAID
-                    # and skips.
-                    locked = Booking.objects.select_for_update().get(pk=booking.pk)
-                    if locked.doctor_payout_status != Booking.PAYOUT_PENDING:
-                        continue
-                    DoctorLedger.objects.create(
-                        booking=locked, amount=doctor_fee,
-                        reason=DoctorLedger.BOOKING_COMPLETED, **owner,
-                    )
-                    locked.doctor_payout_status = Booking.PAYOUT_PROCESSING
-                    locked.save(update_fields=['doctor_payout_status'])
-                written += 1
+                if _ledger_once(booking, doctor_fee, DoctorLedger.BOOKING_COMPLETED, owner):
+                    written += 1
             except Exception as exc:
                 logger.exception('Ledgering failed for booking %s: %s', booking.id, exc)
+
+        written += self._ledger_cancellations()
 
         msg = f'Ledgered {written} booking(s). Payouts are manual — see the admin payouts page.'
         logger.info(msg)
         self.stdout.write(self.style.SUCCESS(msg))
 
+        self._housekeeping()
+
+    def _ledger_cancellations(self) -> int:
+        """Step 3: the provider's unrefunded share of a cancelled FULL booking.
+
+        A cancellation refunds pct x (provider fee + platform fee) and books the
+        provider's part of that as Refund.doctor_loss; the rest of the provider
+        fee, (1 - pct) x fee, 100% under the 2h cutoff, stayed with TokenWalla,
+        ledgered to nobody (audit SCAN-2). Only a booking whose provider fee was
+        collected ONLINE qualifies (SERVICE_ONLY has doctor_fee 0), and only one
+        with a Refund row: with no record of what went back to the patient, this
+        will not guess — it logs and leaves the booking PENDING.
+        """
+        cancelled = (
+            Booking.objects
+            .filter(status=Booking.CANCELLED,
+                    doctor_payout_status=Booking.PAYOUT_PENDING,
+                    payment__status=Payment.PAID,
+                    payment__doctor_fee__gt=0)
+            .select_related('doctor', 'payment', 'scan__center')
+        )
+        written = 0
+        for booking in cancelled:
+            payment = booking.payment
+            refund = payment.refunds.first()
+            if refund is None:
+                logger.warning(
+                    'Cancelled booking %s collected ₹%s for its provider online but '
+                    'has no Refund row — not ledgered; left PENDING for a human.',
+                    booking.id, payment.doctor_fee)
+                continue
+            retained = (Decimal(payment.doctor_fee) - Decimal(refund.doctor_loss)).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP)
+            if retained <= 0:
+                # The whole provider fee went back to the patient: nothing owed.
+                booking.doctor_payout_status = Booking.PAYOUT_PAID
+                booking.save(update_fields=['doctor_payout_status'])
+                continue
+            owner = ledger_owner(booking)
+            if owner is None:
+                logger.error('Cancelled booking %s has no payout owner. Left PENDING on purpose.',
+                             booking.id)
+                continue
+            try:
+                if _ledger_once(booking, retained, DoctorLedger.CANCELLATION_RETAINED, owner):
+                    written += 1
+            except Exception as exc:
+                logger.exception('Ledgering cancellation %s failed: %s', booking.id, exc)
+        return written
+
+    def _housekeeping(self):
         # Housekeeping: drop expired rate-limit counters.
         #
         # RateCounter.purge_expired() existed but was called from NOTHING except

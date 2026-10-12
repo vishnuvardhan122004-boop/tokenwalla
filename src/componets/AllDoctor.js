@@ -68,14 +68,11 @@ export default function AllDoctor() {
   const isCentreMode = mode !== 'doctors';
   const isBlood      = mode === 'BLOOD_CENTER';
   const centres      = centresByKind[mode] || [];
-  // Every label that separates the two centre kinds, in one place.
-  const centreCopy = isBlood
-    ? { label: 'Blood Centre', unit: 'test', icon: 'bi-droplet',
-        eyebrow: 'FIND A BLOOD CENTRE', titleAccent: 'Blood Test',
-        blurb: 'blood tests and full body checkups', empty: 'No blood centres yet' }
-    : { label: 'Scan Centre',  unit: 'scan', icon: 'bi-activity',
-        eyebrow: 'FIND A SCANNING CENTRE', titleAccent: 'Scan or Test',
-        blurb: 'MRI, CT, X-ray and ultrasound', empty: 'No scanning centres yet' };
+  // Every label that separates the two centre kinds, in one place. The words
+  // live in i18n `centres.scan.*` / `centres.blood.*`; only the icon is here.
+  const kindKey    = isBlood ? 'blood' : 'scan';
+  const centreCopy = { icon: isBlood ? 'bi-droplet' : 'bi-activity' };
+  const ct         = (key, opts) => t(`centres.${kindKey}.${key}`, opts);
   const [scans,      setScans]      = useState([]);
   const [modality,   setModality]   = useState('All');
 
@@ -507,14 +504,14 @@ export default function AllDoctor() {
               </>
             ) : (
               <>
-                <div className="tw-section-label">{centreCopy.eyebrow}</div>
+                <div className="tw-section-label">{ct('eyebrow')}</div>
                 <h1 className="ad-title">
-                  Book a <span style={{ color: 'var(--blue-600)' }}>{centreCopy.titleAccent}</span>
+                  {t('doctors.titlePrefix')} <span style={{ color: 'var(--blue-600)' }}>{ct('titleAccent')}</span>
                 </h1>
                 <p className="ad-sub">
                   {loading
                     ? t('doctors.loading')
-                    : `${centres.length} centre${centres.length === 1 ? '' : 's'} · ${centreCopy.blurb}`}
+                    : t('centres.summary', { count: centres.length, blurb: ct('blurb') })}
                 </p>
                 <div className="spec-pills">
                   {modalities.map(m => (
@@ -523,7 +520,7 @@ export default function AllDoctor() {
                       className={`spec-pill ${modality === m ? 'active' : ''}`}
                       onClick={() => setModality(m)}
                     >
-                      {m === 'All' ? 'All' : m}
+                      {m === 'All' ? t('centres.all') : m}
                     </button>
                   ))}
                 </div>
@@ -542,9 +539,9 @@ export default function AllDoctor() {
                 blood tab down to nothing and read as an empty segment. */}
             <div className="mode-switch">
               {[
-                { key: 'doctors', icon: 'bi-clipboard-pulse', label: 'Doctors' },
-                { key: 'SCAN_CENTER',  icon: 'bi-activity', label: 'Scan Centres' },
-                { key: 'BLOOD_CENTER', icon: 'bi-droplet',  label: 'Blood Tests' },
+                { key: 'doctors', icon: 'bi-clipboard-pulse', label: t('centres.modeDoctors') },
+                { key: 'SCAN_CENTER',  icon: 'bi-activity', label: t('centres.modeScan') },
+                { key: 'BLOOD_CENTER', icon: 'bi-droplet',  label: t('centres.modeBlood') },
               ].map(m => (
                 <button
                   key={m.key}
@@ -604,7 +601,7 @@ export default function AllDoctor() {
                    are not on leave. Modality is the filter that matters here. */
                 <select className="filter-select" value={modality} onChange={e => setModality(e.target.value)}>
                   {modalities.map(m => (
-                    <option key={m} value={m}>{m === 'All' ? `All ${centreCopy.unit} types` : m}</option>
+                    <option key={m} value={m}>{m === 'All' ? ct('allTypes') : m}</option>
                   ))}
                 </select>
               )}
@@ -613,7 +610,7 @@ export default function AllDoctor() {
                   ? '...'
                   : mode === 'doctors'
                     ? t('doctors.results', { count: filtered.length })
-                    : `${filteredCentres.length} centre${filteredCentres.length === 1 ? '' : 's'}`}
+                    : t('centres.count', { count: filteredCentres.length })}
               </span>
             </div>
           </div>
@@ -632,16 +629,14 @@ export default function AllDoctor() {
             {!loading && loadError && (
               <div className="empty-state">
                 <span className="empty-icon"><i className="bi bi-wifi-off me-1" /></span>
-                <div className="empty-title">Couldn't load doctors</div>
-                <p className="empty-sub">
-                  We couldn't reach the server. Check your connection and try again.
-                </p>
+                <div className="empty-title">{t('doctors.loadErrorTitle')}</div>
+                <p className="empty-sub">{t('doctors.loadErrorSub')}</p>
                 <button
                   className="btn-outline"
                   style={{ marginTop: 20 }}
                   onClick={() => window.location.reload()}
                 >
-                  Try again
+                  {t('doctors.tryAgain')}
                 </button>
               </div>
             )}
@@ -665,10 +660,8 @@ export default function AllDoctor() {
             {!loading && isCentreMode && filteredCentres.length === 0 && (
               <div className="centre-empty">
                 <i className={`bi ${centreCopy.icon}`} />
-                <div className="centre-empty-title">{centreCopy.empty}</div>
-                <div className="centre-empty-sub">
-                  We're onboarding diagnostic partners now. Try the Doctors tab.
-                </div>
+                <div className="centre-empty-title">{ct('empty')}</div>
+                <div className="centre-empty-sub">{t('centres.onboarding')}</div>
               </div>
             )}
 
@@ -688,7 +681,7 @@ export default function AllDoctor() {
                       }
                       <div className="card-avail yes">
                         <span className="avail-dot" />
-                        {centreCopy.label}
+                        {ct('label')}
                       </div>
                       {(c.open_time || c.close_time) && (
                         <div className="hospital-tag">
@@ -699,7 +692,7 @@ export default function AllDoctor() {
 
                     <div className="card-body">
                       <div className="card-spec">
-                        {[...new Set(c.scans.map(sc => sc.modality).filter(Boolean))].slice(0, 3).join(' · ') || 'Diagnostics'}
+                        {[...new Set(c.scans.map(sc => sc.modality).filter(Boolean))].slice(0, 3).join(' · ') || t('centres.diagnostics')}
                       </div>
                       <div className="card-name">{c.name}</div>
                       <div className="card-meta">
@@ -709,7 +702,7 @@ export default function AllDoctor() {
                         </div>
                         <div className="meta-item">
                           <div className="meta-icon"><i className="bi bi-clipboard2-pulse me-1" /></div>
-                          {c.scans.length} {centreCopy.unit}{c.scans.length === 1 ? '' : 's'}
+                          {ct('items', { count: c.scans.length })}
                         </div>
                       </div>
                       {c.scans.length > 0 && (
@@ -722,21 +715,21 @@ export default function AllDoctor() {
                       )}
                       <div className="card-slots-count">
                         {c.scans.length > 0
-                          ? `${c.scans.length} ${centreCopy.unit}${c.scans.length === 1 ? '' : 's'} available`
-                          : 'Contact the centre directly'}
+                          ? ct('available', { count: c.scans.length })
+                          : t('centres.contactCentre')}
                       </div>
                       <div className="card-footer">
                         <div className="card-fee">
                           {c.scans.length > 0 ? (
                             <>
-                              <span className="card-fee-amount">from ₹{priceFrom(c.scans)}</span>
-                              <span className="card-fee-sub">per {centreCopy.unit}</span>
+                              <span className="card-fee-amount">{t('centres.fromPrice', { price: priceFrom(c.scans) })}</span>
+                              <span className="card-fee-sub">{ct('per')}</span>
                             </>
                           ) : (
-                            <span className="card-fee-sub">Prices on request</span>
+                            <span className="card-fee-sub">{t('centres.pricesOnRequest')}</span>
                           )}
                         </div>
-                        <span className="book-btn">View {centreCopy.unit}s</span>
+                        <span className="book-btn">{ct('view')}</span>
                       </div>
                     </div>
                   </Link>
@@ -775,7 +768,7 @@ export default function AllDoctor() {
                         </div>
                         <div className="meta-item">
                           <div className="meta-icon"><i className="bi bi-hourglass-split me-1" /></div>
-                          {t('doctors.yearsExp', { count: doc.experience })}
+                          {t('doctors.yearsExp', { count: Number(doc.experience) || 0 })}
                         </div>
                       </div>
                       {doc.slots && doc.slots.length > 0 && (

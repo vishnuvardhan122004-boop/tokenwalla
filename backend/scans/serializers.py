@@ -1,3 +1,4 @@
+from datetime import datetime
 from rest_framework import serializers
 
 from hospitals.models import Hospital
@@ -88,6 +89,28 @@ class ScanSerializer(serializers.ModelSerializer):
                 'A scan cannot be moved to another centre.'
             )
         return value
+
+    def validate_slots(self, value):
+        """Every slot must parse the way booking does, or the scan is unbookable.
+
+        is_slot_bookable fails CLOSED on a slot it cannot parse, so '10:00',
+        '9 AM' or '9:00AM' saved fine, listed fine, and then refused every
+        booking on every date with no error anywhere for the centre to see.
+        """
+        from tokenwalla.utils import SLOT_TIME_FORMAT
+        cleaned, bad = [], []
+        for raw in value:
+            slot = str(raw).strip()
+            try:
+                datetime.strptime(slot, SLOT_TIME_FORMAT)
+            except ValueError:
+                bad.append(slot)
+            else:
+                cleaned.append(slot)
+        if bad:
+            raise serializers.ValidationError(
+                f'Use times like 09:00 AM or 02:30 PM. Not understood: {", ".join(bad)}')
+        return cleaned
 
     def validate_price(self, value):
         if value is not None and value < 0:

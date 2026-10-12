@@ -20,6 +20,7 @@ from rest_framework.test import APIClient
 
 from doctors.models import Doctor
 from hospitals.models import Hospital
+from hospitals.serializers import HospitalSerializer
 from scans.models import Scan
 from users.auth_views import issue_otp_token
 
@@ -515,7 +516,14 @@ class CapabilityEndpointTests(TestCase):
 
 
 class RegistrationCapabilityTests(TestCase):
-    """Capabilities chosen at registration are live once the account is."""
+    """The picked card is live with the account; `also_offers` is only REQUESTED.
+
+    Changed 2026-10-04 (ROADMAP 28, claim 1). `also_offers` used to go ACTIVE
+    with the account, justified by a claim that the approving admin saw the
+    full registration. The approval card rendered no capabilities at all, so
+    those ticks went live unreviewed. They are PENDING now, which puts them in
+    the capability queue the admin screen already drains.
+    """
     def setUp(self):
         self.client = APIClient()
 
@@ -526,12 +534,46 @@ class RegistrationCapabilityTests(TestCase):
             'city': 'Hindupur', 'otp_token': token, **extra,
         }, format='json')
 
-    def test_also_offers_activates_extra_segments(self):
+    def test_also_offers_is_requested_not_activated(self):
         res = self._register('9111100101', kind='HOSPITAL', also_offers=['SCAN', 'BLOOD'])
         self.assertIn(res.status_code, (200, 201), res.content)
         h = Hospital.objects.get(mobile='9111100101')
-        self.assertCountEqual(h.active_segments, ['CONSULT', 'SCAN', 'BLOOD'])
+        # Live in the picked card only — a patient browsing Scans must not
+        # find this provider before anybody approved the request.
+        self.assertCountEqual(h.active_segments, ['CONSULT'])
+        self.assertEqual(h.svc_scans, Hospital.CAP_PENDING)
+        self.assertEqual(h.svc_blood, Hospital.CAP_PENDING)
+        self.assertEqual(h.svc_consultations, Hospital.CAP_ACTIVE)
         self.assertEqual(h.kind, 'HOSPITAL')   # identity unchanged
+
+    def test_requested_segments_reach_the_admin_queue(self):
+        """PENDING is the state `src/ADMIN/Hospitals.js` filters its queue on.
+
+        The fix is only worth anything if the request is visible, so pin the
+        serialized shape the admin screen actually reads rather than the model
+        field alone.
+        """
+        self._register('9111100104', kind='HOSPITAL', also_offers=['SCAN'])
+        h = Hospital.objects.get(mobile='9111100104')
+        caps = HospitalSerializer(h).data['capabilities']
+        self.assertEqual(caps['SCAN'], 'PENDING')
+        self.assertEqual(caps['CONSULT'], 'ACTIVE')
+        self.assertEqual(caps['BLOOD'], 'OFF')
+
+    def test_primary_in_also_offers_stays_active(self):
+        """Ticking the card you already picked must not demote it to PENDING.
+
+        Usercreate.js filters the primary out of the checkbox list, so this
+        only arrives from the app or a hand-rolled call — which is exactly why
+        the server cannot rely on the client having filtered it.
+        """
+        res = self._register('9111100105', kind='SCAN_CENTER',
+                             also_offers=['SCAN', 'BLOOD'])
+        self.assertIn(res.status_code, (200, 201), res.content)
+        h = Hospital.objects.get(mobile='9111100105')
+        self.assertEqual(h.svc_scans, Hospital.CAP_ACTIVE)
+        self.assertEqual(h.svc_blood, Hospital.CAP_PENDING)
+        self.assertCountEqual(h.active_segments, ['SCAN'])
 
     def test_the_picked_card_is_always_on(self):
         res = self._register('9111100102', kind='BLOOD_CENTER')
@@ -543,6 +585,7 @@ class RegistrationCapabilityTests(TestCase):
         res = self._register('9111100103', kind='HOSPITAL',
                              also_offers=['SCAN', 'DENTAL', '', None])
         self.assertIn(res.status_code, (200, 201), res.content)
-        self.assertCountEqual(
-            Hospital.objects.get(mobile='9111100103').active_segments,
-            ['CONSULT', 'SCAN'])
+        h = Hospital.objects.get(mobile='9111100103')
+        self.assertCountEqual(h.active_segments, ['CONSULT'])
+        self.assertEqual(h.svc_scans, Hospital.CAP_PENDING)
+        self.assertEqual(h.svc_blood, Hospital.CAP_OFF)

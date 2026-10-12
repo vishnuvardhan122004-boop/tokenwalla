@@ -61,10 +61,28 @@ class DoctorAdmin(admin.ModelAdmin):
         """
         from bookings.models import Booking
 
+        from payments.models import financial_rows_for
+
         deleted = []
         errors  = []
 
         for doctor in queryset:
+            # Same guard the API force-delete carries (doctors/views.py) and the
+            # User admin applies. Deleting this doctor's Bookings below cascades
+            # into Payment, Refund, ReschedulePayment, DoctorLedger and
+            # PayoutBatch — so without this, one click erases the record that
+            # money was collected, that GST was charged, and that a payout was
+            # wired, and the admin reports simply drop by that amount.
+            blocking = financial_rows_for(doctor=doctor)
+            if blocking:
+                detail = ', '.join(f'{n} {label}' for label, n in blocking.items())
+                errors.append(
+                    f'{doctor.name}: refusing to delete — this would destroy '
+                    f'{detail}. Those rows must outlive the doctor. Mark them '
+                    f'unavailable instead.'
+                )
+                continue
+
             try:
                 with transaction.atomic():
                     # Cancel active bookings first
@@ -101,6 +119,22 @@ class DoctorAdmin(admin.ModelAdmin):
         return actions
 
     # ── Single-object delete override ─────────────────────────────────────────
+
+    def has_delete_permission(self, request, obj=None):
+        """Refuse to delete a doctor who carries money history.
+
+        `delete_model` below deletes this doctor's Bookings to get around
+        `on_delete=PROTECT`, and every money model behind a Booking is CASCADE
+        (payments.models.financial_rows_for). Mirrors the hospital and User
+        admins — the button greys out rather than succeeding destructively.
+        """
+        if obj is None:
+            return super().has_delete_permission(request, obj)
+        from payments.models import financial_rows_for
+        if financial_rows_for(doctor=obj):
+            return False
+        return super().has_delete_permission(request, obj)
+
 
     def delete_model(self, request, obj):
         from bookings.models import Booking

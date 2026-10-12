@@ -19,6 +19,15 @@ class Doctor(models.Model):
     # (notifications.whatsapp.send_doctor_payout_paid).
     mobile         = models.CharField(max_length=15, blank=True, default="")
     landline       = models.CharField(max_length=20, blank=True, default="")
+    # Where this doctor is pinged on WhatsApp when a patient books them
+    # (notifications.whatsapp.send_doctor_new_booking). Deliberately SEPARATE
+    # from `mobile`: `mobile` is the clinic's public call-us number, this is the
+    # doctor's own handset, and the two are often different people's phones.
+    # Blank is the off switch — there is no second opt-in boolean, because
+    # "filled in" is the only consent signal that cannot drift out of sync with
+    # the number itself. Never exposed on the public doctor endpoints; see
+    # DoctorSerializer.to_representation.
+    whatsapp_number = models.CharField(max_length=15, blank=True, default="")
     available      = models.BooleanField(default=True)
     fee            = models.IntegerField(default=0)          # consultation fee in ₹
     # Must be JSONField — stores ["09:00 AM", "09:30 AM", ...]

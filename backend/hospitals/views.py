@@ -3,12 +3,13 @@ import logging
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password, check_password
 from django.db import transaction
+from django.db.models import Q
 from django.utils.dateparse import parse_date
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework_simplejwt.tokens import RefreshToken
+from users.sessions import issue_tokens, revoke_sessions
 
 from tokenwalla.utils import check_password_strength, is_valid_landline
 # One counter for both logins — a partner account and a patient account are the
@@ -32,6 +33,22 @@ def _is_owner_or_admin(user, hospital):
     is_owner = getattr(user, 'role', None) == 'hospital' and str(getattr(user, 'last_name', '')) == str(hospital.id)
     is_admin = getattr(user, 'role', None) == 'admin' or user.is_staff
     return is_owner or is_admin
+
+
+def _hidden_from(user, hospital):
+    """True when this caller must get a 404 for one facility's public routes.
+
+    The LIST shows active, non-[TEST] facilities only; a per-facility route
+    must not show more to anyone who guesses a sequential id. Owner and admin
+    are exempt: a pending partner still loads its own profile (Hprofile.js,
+    the app's hospital profile). ROADMAP 33 (was item 28, claim 2).
+    """
+    if _is_owner_or_admin(user, hospital):
+        return False
+    if hospital.status != 'active':
+        return True
+    return (not show_test_hospitals_to(user)
+            and not exclude_test_hospitals(Hospital.objects.filter(pk=hospital.pk)).exists())
 from tokenwalla.permissions import IsAdmin
 
 logger = logging.getLogger('tokenwalla')
@@ -172,19 +189,24 @@ class HospitalRegisterView(APIView):
         # Staff record what the call turns up in Django admin.
         license_number = str(data.get('license_number', '') or '').strip()[:60]
 
-        # What they sell. The card they picked is always on; `also_offers` is
-        # the "we also do…" tick-boxes beside it. Both go straight to ACTIVE
-        # rather than PENDING, because the whole account is already gated by the
-        # admin approval that flips status to 'active' — the reviewer sees the
-        # full registration, capabilities included. Only capabilities added
-        # LATER, from Profile, need their own approval.
+        # What they sell. The card they picked goes ACTIVE — it is the kind the
+        # account IS, and status='pending' withholds the whole account anyway.
+        # The "we also do…" tick-boxes (`also_offers`) go PENDING.
+        #
+        # They used to go ACTIVE too, justified by a comment claiming "the
+        # reviewer sees the full registration, capabilities included". The
+        # reviewer did not: `src/ADMIN/Hospitals.js` builds its capability queue
+        # from `state === 'PENDING'` (`pendingCaps`), and the approval card
+        # renders no capabilities at all, so an ACTIVE-at-birth tick went live
+        # without ever appearing in front of a human. PENDING puts it in the
+        # queue that already exists, which HospitalCapabilityView's
+        # approve/reject path already drains. (ROADMAP 28, claim 1.)
         caps = {f: Hospital.CAP_OFF for f in Hospital.SEGMENT_FIELD.values()}
-        chosen = {Hospital.KIND_TO_SEGMENT[kind]}
+        primary = Hospital.KIND_TO_SEGMENT[kind]
+        caps[Hospital.SEGMENT_FIELD[primary]] = Hospital.CAP_ACTIVE
         for seg in (data.get('also_offers') or []):
-            if seg in Hospital.SEGMENT_FIELD:
-                chosen.add(seg)
-        for seg in chosen:
-            caps[Hospital.SEGMENT_FIELD[seg]] = Hospital.CAP_ACTIVE
+            if seg in Hospital.SEGMENT_FIELD and seg != primary:
+                caps[Hospital.SEGMENT_FIELD[seg]] = Hospital.CAP_PENDING
 
         hospital = Hospital.objects.create(
             name=name,
@@ -329,7 +351,7 @@ class HospitalLoginView(APIView):
         if needs_save:
             user.save()
 
-        refresh = RefreshToken.for_user(user)
+        refresh = issue_tokens(user, request)
         return Response({
             'user': {
                 'id': user.id,
@@ -377,41 +399,15 @@ class HospitalDetailView(APIView):
         except Hospital.DoesNotExist:
             return Response({'message': 'Not found.'}, status=404)
 
-        # The LIST endpoint hides pending/rejected registrations and internal
-        # [TEST] fixtures; this one returned them to anyone who guessed the id.
-        # That is the same leak the [TEST] filter was added for after it bit in
-        # production on 2026-08-11 — a demo provider is the one row set to
-        # collect the FULL fee, so a patient reaching it can be charged for an
-        # appointment that does not exist.
-        #
-        # Owner and admin are exempt: a hospital awaiting approval still loads
-        # its own profile page (Hprofile.js fetches this endpoint), and filtering
-        # it out would lock a pending partner out of their own settings.
-        # [TEST] fixtures only. This deliberately does NOT also 404 a
-        # pending/rejected facility, though the LIST hides both.
-        #
-        # Neither the doctor list nor the scan list filters on facility status,
-        # so a pending hospital's doctors and a pending centre's scans are still
-        # returned publicly — the detail page is reachable from a link the API
-        # itself handed out. 404ing it there does not stop the booking; it just
-        # breaks the page. And it breaks it hard on the centre screens, which
-        # fetch this inside a Promise.all and show a failure state
-        # (ScanCenterDetails.js, and the app's scan-center/[id].tsx). The doctor
-        # screens swallow it and merely lose the contact block.
-        #
-        # The real defect is that non-active facilities have their providers
-        # listed at all — see ROADMAP 21. Fixing THAT is the change worth
-        # making, and it belongs in its own PR because it has to decide what
-        # happens to bookings already taken against such a facility.
-        #
-        # The [TEST] half carries a production incident behind it (2026-08-11, a
-        # demo provider in FULL mode chargeable by real patients), and is inert
-        # for every real active facility, so it stays.
-        if not _is_owner_or_admin(request.user, hospital):
-            if not show_test_hospitals_to(request.user) and \
-                    not exclude_test_hospitals(
-                        Hospital.objects.filter(pk=hospital.pk)).exists():
-                return Response({'message': 'Not found.'}, status=404)
+        # Pending, rejected and [TEST] facilities 404 for everyone but their
+        # owner and admins (_hidden_from). Pending/rejected leaked a business's
+        # name, address, mobile and landline on a guessable id; [TEST] is the
+        # 2026-08-11 incident, a demo provider in FULL mode chargeable by real
+        # patients. Both clients render a 404 here as "not available"
+        # (ScanCenterDetails.js; the app's scan-center/[id].tsx since app #51);
+        # the doctor screens swallow it and only lose the contact block.
+        if _hidden_from(request.user, hospital):
+            return Response({'message': 'Not found.'}, status=404)
 
         return Response(HospitalSerializer(hospital).data)
 
@@ -502,6 +498,17 @@ class HospitalDetailView(APIView):
                 return Response({'message': 'Please verify the new mobile with OTP first.'}, status=400)
             if Hospital.objects.filter(mobile=new_mobile).exclude(pk=hospital.pk).exists():
                 return Response({'message': 'This mobile is already in use.'}, status=400)
+            # And the User table, which the Hospital check cannot see.
+            # Registration checks both (see above); this path checked only
+            # Hospital, so moving to a number a PATIENT already held passed the
+            # guard and then 500'd below, when the linked user's mobile and
+            # username — both unique — collided on save. username is checked
+            # too because a row can hold one without the other and either
+            # column raises. The hospital's own user still has old_mobile at
+            # this point, so it cannot match itself. (ROADMAP 28, claim 3.)
+            if User.objects.filter(
+                    Q(mobile=new_mobile) | Q(username=new_mobile)).exists():
+                return Response({'message': 'This mobile is already in use.'}, status=400)
             old_mobile = hospital.mobile
             hospital.mobile = new_mobile
             clear_otp_proof(new_mobile)
@@ -528,6 +535,14 @@ class HospitalPhotoView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, pk):
+        # Same visibility as the detail route: a pending, rejected or [TEST]
+        # facility's gallery is not public either.
+        try:
+            hospital = Hospital.objects.get(pk=pk)
+        except Hospital.DoesNotExist:
+            return Response({'message': 'Not found.'}, status=404)
+        if _hidden_from(request.user, hospital):
+            return Response({'message': 'Not found.'}, status=404)
         photos = HospitalPhoto.objects.filter(hospital_id=pk)
         return Response([
             {'id': p.id, 'url': (p.image.url if p.image else '')}
@@ -667,6 +682,8 @@ class HospitalResetPasswordView(APIView):
             user = User.objects.get(mobile=mobile)
             user.set_password(password)
             user.save(update_fields=['password'])
+            # Every signed-in device signs in again with the new password.
+            revoke_sessions(user)
         except User.DoesNotExist:
             pass
 

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import { computeFeeBreakdown } from '../services/fees';
 import { providerLabel } from '../services/providerLabel';
 
@@ -39,6 +40,17 @@ export default function Payment() {
 
   const [user,    setUser]    = useState(null);
   const [loading, setLoading] = useState(false);
+  // `loading` alone cannot stop a double-submit: setLoading is async, so the
+  // button's disabled attribute only lands on the next render and two clicks
+  // inside one frame both get through. A ref flips synchronously. The app has
+  // always done it this way (app/(patient)/payment.tsx) — this is the website
+  // catching up. The server is defensive either way (a repeat redeem hits "You
+  // already booked this slot a moment ago"), so this prevents an orphan
+  // Razorpay order and a confusing second modal, not a double charge.
+  const payInFlight = useRef(false);
+  // Every exit from the two handlers below goes through this, so the ref can
+  // never be left stuck true (which would wedge the button permanently).
+  const endPay = () => { payInFlight.current = false; setLoading(false); };
 
   // Every message on this screen used a native alert(). On the one page where a
   // patient decides whether to hand over money, an unstyled OS dialog is the
@@ -185,20 +197,22 @@ export default function Payment() {
   // redemption goes through handlePayment (Razorpay) with redeemNeedsPay
   // instead — see the pass-price flag on /payment/create-order/ below.
   const handleRedeem = async () => {
+    if (payInFlight.current) return;   // a second click inside the same frame
     if (forOther) {
       if (bookedForName.length < 2) { showToast("Please enter the other person's name."); return; }
       if (!/^[6-9]\d{9}$/.test(bookedForMobile)) { showToast("Please enter a valid 10-digit mobile number for the other person."); return; }
     }
+    payInFlight.current = true;
     setLoading(true);
     try {
       const { data } = await API.post('/payment/pass/redeem/', {
         doctorId, hospital, date, slot, bookedForName, bookedForMobile,
       });
       if (data.success) goToToken(data);
-      else { showToast(data.message || 'Could not use your pass.'); setLoading(false); }
+      else { showToast(data.message || 'Could not use your pass.'); endPay(); }
     } catch (err) {
       showToast(err?.response?.data?.message || 'Could not use your pass. Please try again.');
-      setLoading(false);
+      endPay();
     }
   };
 
@@ -226,15 +240,17 @@ export default function Payment() {
   });
 
   const handlePayment = async () => {
+    if (payInFlight.current) return;   // a second click inside the same frame
     // Validate the "book for someone else" details before charging.
     if (forOther) {
       if (bookedForName.length < 2) { showToast("Please enter the other person's name."); return; }
       if (!/^[6-9]\d{9}$/.test(bookedForMobile)) { showToast("Please enter a valid 10-digit mobile number for the other person."); return; }
     }
+    payInFlight.current = true;
     setLoading(true);
     try {
       const ready = await loadScript();
-      if (!ready || !window.Razorpay) { showToast('Razorpay SDK failed. Check internet.'); setLoading(false); return; }
+      if (!ready || !window.Razorpay) { showToast('Razorpay SDK failed. Check internet.'); endPay(); return; }
 
       // Server computes the full fee from the doctor's consultation fee — we
       // send only doctorId, never an amount. It returns a Razorpay order_id +
@@ -263,11 +279,11 @@ export default function Payment() {
             goToToken(verifyData);
           } else {
             showToast(verifyData.message || 'Verification failed. Contact support.', 'error', true);
-            setLoading(false);
+            endPay();
           }
         } catch {
           showToast('Verification error. Contact support.', 'error', true);
-          setLoading(false);
+          endPay();
         }
       };
 
@@ -291,17 +307,17 @@ export default function Payment() {
         theme: { color: '#185FA5' },
         handler: verify,
         modal: {
-          ondismiss: () => setLoading(false),
+          ondismiss: () => endPay(),
         },
       });
       rzp.on('payment.failed', (resp) => {
         showToast(resp?.error?.description || 'Payment was not completed.');
-        setLoading(false);
+        endPay();
       });
       rzp.open();
     } catch (err) {
       showToast(err?.response?.data?.message || 'Could not initiate payment.');
-      setLoading(false);
+      endPay();
     }
   };
 
@@ -768,8 +784,7 @@ export default function Payment() {
                     id="pay-other-mobile"
                     placeholder="10-digit mobile number"
                     value={otherMobile}
-                    onChange={(e) => setOtherMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    maxLength={10}
+                    onChange={(e) => setOtherMobile(tenDigitMobile(e.target.value))}
                   />
                 </div>
                 <p className="pay-other-note">

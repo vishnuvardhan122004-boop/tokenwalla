@@ -159,6 +159,29 @@ class WritePermissionTests(ScanApiMixin, TestCase):
         self.assertEqual(res.status_code, 201, res.content)
         self.assertTrue(Scan.objects.filter(center=self.centre, name='X-Ray Chest').exists())
 
+    def test_a_slot_booking_cannot_parse_is_refused_on_save(self):
+        # Audit SCAN-4: is_slot_bookable fails closed on an unparseable slot,
+        # so these saved fine and then refused every booking, silently.
+        client = self.centre_client(self.centre)
+        for slots in (['10:00'], ['9 AM'], ['9:00AM'], ['09:00 AM', 'noon']):
+            with self.subTest(slots=slots):
+                res = client.post(
+                    URL, {'center': self.centre.id, 'name': f'Bad {slots}', 'price': 400,
+                          'slots': slots}, format='json')
+                self.assertEqual(res.status_code, 400, res.content)
+                self.assertIn('slots', res.json()['errors'])
+        res = client.patch(f'{URL}{self.mri.id}/', {'slots': ['10:00']}, format='json')
+        self.assertEqual(res.status_code, 400, res.content)
+        self.mri.refresh_from_db()
+        self.assertEqual(self.mri.slots, ['09:00 AM', '10:00 AM'])
+
+    def test_well_formed_slots_save_as_typed(self):
+        res = self.centre_client(self.centre).post(
+            URL, {'center': self.centre.id, 'name': 'CT Head', 'price': 900,
+                  'slots': [' 09:00 AM', '2:30 pm']}, format='json')
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual(Scan.objects.get(name='CT Head').slots, ['09:00 AM', '2:30 pm'])
+
     def test_a_centre_cannot_create_for_another_centre(self):
         res = self.centre_client(self.centre).post(
             URL, {'center': self.other_centre.id, 'name': 'Sneaky', 'price': 1},

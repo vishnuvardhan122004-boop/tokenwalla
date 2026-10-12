@@ -772,10 +772,10 @@ class PassExpiryReminderTests(PassWorldMixin, TestCase):
 class PassExpiringWhatsAppTests(PassWorldMixin, TestCase):
     """The WhatsApp half of the nudge, on its own.
 
-    The template is not approved yet (WHATSAPP_TEMPLATES.md section 15), so in
-    production this currently writes a `failed` row and nothing arrives. What
-    these lock down is what gets sent the moment it IS approved — params in the
-    right order is the failure mode that only shows up live (ROADMAP 4b).
+    The template is APPROVED, and its live body is not the one first drafted in
+    WHATSAPP_TEMPLATES.md §15: "...expires in {{2}} days. You still have {{3}}
+    visit(s) remaining." These lock the params to THAT body — params meaning
+    the wrong thing is the failure that only shows up on a handset (ROADMAP 4b).
     """
 
     def setUp(self):
@@ -794,12 +794,12 @@ class PassExpiringWhatsAppTests(PassWorldMixin, TestCase):
         kwargs = st.call_args.kwargs
         self.assertEqual(kwargs['to_mobile'], '9000000001')
         self.assertEqual(kwargs['template_name'], 'pass_expiring')
-        name, left, when = kwargs['params']
+        # The APPROVED body: "...expires in {{2}} days. You still have {{3}}
+        # visit(s) remaining." It previously got "1 free visit" and a date.
+        name, days, visits = kwargs['params']
         self.assertEqual(name, 'pat')
-        self.assertEqual(left, '1 free visit')
-        # Local time: a pass expiring just after midnight IST would otherwise
-        # be announced as the previous day.
-        self.assertEqual(when, f'{timezone.localtime(ap.expires_at):%d %b %Y}')
+        self.assertEqual(days, '3')
+        self.assertEqual(visits, '1')
 
         log = WhatsAppLog.objects.get()
         self.assertEqual(log.event_type, 'pass_expiring')
@@ -808,9 +808,22 @@ class PassExpiringWhatsAppTests(PassWorldMixin, TestCase):
         # at — the same reason the payout notification leaves this null.
         self.assertIsNone(log.booking)
 
-    def test_two_credits_left_reads_as_plural(self):
+    def test_two_credits_left_sends_the_count(self):
         st = self._send(self.give_pass(used=0, days=3))
-        self.assertEqual(st.call_args.kwargs['params'][1], '2 free visits')
+        self.assertEqual(st.call_args.kwargs['params'][2], '2')
+
+    def test_days_round_up_and_never_read_zero(self):
+        # The cron's first run inside the window sees ~2.99 days: "3 days".
+        ap = self.give_pass(used=1, days=3)
+        AppointmentPass.objects.filter(pk=ap.pk).update(
+            expires_at=timezone.now() + timedelta(days=2, hours=23, minutes=50))
+        ap.refresh_from_db()
+        self.assertEqual(self._send(ap).call_args.kwargs['params'][1], '3')
+        AppointmentPass.objects.filter(pk=ap.pk).update(
+            expires_at=timezone.now() + timedelta(hours=5))
+        ap.refresh_from_db()
+        WhatsAppLog.objects.all().delete()
+        self.assertEqual(self._send(ap).call_args.kwargs['params'][1], '1')
 
     def test_a_refused_send_is_recorded_not_swallowed(self):
         # An unapproved template comes back 132001; the row is the only way
@@ -898,8 +911,14 @@ class ConcurrentCancelTests(TestCase):
         self.assertEqual(self.booking.status, Booking.CANCELLED)
 
 
+@override_settings(PASS_ENABLED=True)
 class PassRedeemDoubleTapTests(TestCase):
     """A double-tapped redemption must spend ONE credit, not two.
+
+    The decorator is not decoration: every other class in this file carries it,
+    this one did not, and it passed only because PASS_ENABLED used to default to
+    True. A test of the pass has to turn the pass on itself rather than inherit
+    it from a deployment default it does not control.
 
     A redemption is a ₹0 booking with a blank payment_id, and the partial unique
     index only covers non-blank ones — so nothing collapsed a repeat the way the

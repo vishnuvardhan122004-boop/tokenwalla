@@ -99,6 +99,18 @@ schedule. Additive changes only; if a breaking change is unavoidable, version
 the endpoint and keep the old one alive until the app release has rolled out.
 Call it out explicitly in the PR — `/ship` checks for this.
 
+**App release cadence (a rule, set by Vishnu 2026-10-10): build locally as
+often as you like, release to production at most TWICE a calendar month.**
+Local and test builds are unlimited: `expo start` / Expo web, the simulator,
+`expo run:*`, and EAS `development` or `preview`. A production release is a
+`production`-profile EAS build uploaded to the store. Never use that profile
+to test, because its remote `autoIncrement` spends a versionCode even on a
+failed build (vc48). Batch merged app fixes into the two releases. Before
+starting one, count the month's releases in the tally in the app repo's
+`RELEASING.md` and say the number. A third in the same month needs Vishnu's
+explicit go-ahead in the session. Log every production build there, including
+failed or unshipped ones.
+
 ## How we work
 
 Sessions are ~3 hours. One slice per session, merged before it ends.
@@ -217,6 +229,12 @@ salaried doctor's money goes to their hospital) and *on which rail*
   apply — that generic handling is why the `FULL` paid-redemption path needed
   no changes here.
 - Gateway fee and GST are **never refunded** (the gateway doesn't return them).
+- **A late cancellation's unrefunded provider fee is the provider's**
+  (decided 2026-10-10, ROADMAP 35). A `FULL` booking cancelled inside the
+  refund tiers refunds `pct × fee`; the other `(1 − pct) × fee`, all of it
+  under the 2h cutoff, is ledgered to the provider by `run_daily_payouts` as
+  `CANCELLATION_RETAINED`, never kept by TokenWalla. Mark-paid settles a booking
+  on any `DoctorLedger.EARNINGS` row.
 - Idempotency and locking on the money paths are load-bearing. `Payment` has a
   partial unique index on non-blank `payment_id`; refunds, absence adjustments,
   ledger writes and mark-paid all re-check under `select_for_update()`. Preserve
@@ -224,8 +242,12 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (495 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (47) — baseline measured 2026-09-06.
+`cd backend && python manage.py test` (682 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (184) — both measured 2026-10-12 on
+`feat/doctor-details-i18n` merged with `main` `f3dd333` (+7 web: the doctor
+page in hi / te / kn).
+The web number went 74 → 132 across #114, #116 and #118, none of which updated
+this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
 `payments/tests_pass.py` and `payments/tests_integration.py` green — they cover the fee math, refund
 tiers, the manual-payout flow, and the order-binding/idempotency regressions.
@@ -311,6 +333,21 @@ Two behaviours that look like bugs and aren't: the window rolls from the FIRST
 event (so hammering the endpoint can't hold your own counter open), and a
 successful login clears the attempt counter but deliberately NOT the daily send
 cap (resetting the spend ceiling on login would make flooding free again).
+
+## Hospital sessions (signed-in devices)
+
+Every hospital login opens a `users.LoginSession`, and its id rides in the
+JWTs as the `sid` claim. `StatusAwareJWTAuthentication` refuses a token whose
+session is revoked: one PK lookup per hospital request. Patients and admins
+carry no `sid` and skip it. **Mint hospital tokens only through
+`users.sessions.issue_tokens(user, request)`.** A hospital token from
+`RefreshToken.for_user()` has no `sid`, and `/auth/token/refresh/` refuses
+those on purpose (that's what forced the one-time re-login when this shipped,
+#146), so that device would be thrown out every 24h. End sessions through
+`revoke_sessions()`: it also deletes the device's `DeviceToken` rows, because
+a signed-out device must stop getting pushes that carry patient names. Tests
+may still put `RefreshToken.for_user(hospital).access_token` on a request,
+because a no-`sid` *access* token is accepted.
 
 ## Local dev gotchas
 

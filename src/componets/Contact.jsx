@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import SEO from './SEO';
+import { tenDigitMobile } from '../services/phone';
 
 const WHATSAPP_NUMBER = '917286995933'; // Replace with real support number
 
@@ -8,8 +9,14 @@ const Contact = () => {
   const [loading, setLoading] = useState(false);
   const [status, setStatus]   = useState(null); // { type: 'success'|'error', msg }
 
+  // Mobile normalises through the shared helper; maxLength is deliberately
+  // absent because it clips a paste before this runs (see services/phone.js),
+  // which makes this filter the length cap too.
   const handleChange = (e) =>
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setForm((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.name === 'mobile' ? tenDigitMobile(e.target.value) : e.target.value,
+    }));
 
   const submitHandler = async (e) => {
     e.preventDefault();
@@ -226,7 +233,7 @@ const Contact = () => {
                 <div className="ct-field">
                   <label htmlFor="contact-mobile">Mobile *</label>
                   <input id="contact-mobile" className="ct-input" name="mobile" type="tel" placeholder="10-digit number"
-                    value={form.mobile} onChange={handleChange} maxLength={10} />
+                    value={form.mobile} onChange={handleChange} />
                 </div>
               </div>
 

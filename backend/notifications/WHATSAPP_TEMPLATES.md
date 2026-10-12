@@ -21,15 +21,17 @@ order** by the `params` list in `notifications/whatsapp.py`.
 > all confirmed to match what `notifications/whatsapp.py` sends. Those seven need
 > **no** submitting; treat them as a record of what was approved.
 >
-> **§11 (`scan_report_ready`) was submitted 2026-08-27 and was last seen "In
-> review" — check WhatsApp Manager rather than resubmitting. §12–14 are ⏳ NOT
-> SUBMITTED, added 2026-08-29 for scanning and blood centres, and §15 is ⏳ NOT
-> SUBMITTED, added 2026-09-06 for the Appointment Pass expiry nudge. §1–10 are
-> all ✅.**
-> Any section marked ⏳ SUBMIT THIS is NOT approved yet and does need
-> submitting. Templates get added whenever a new sender is written, so this block
-> deliberately does not name a total — check the per-section marker, which is the
-> only thing that stays true.
+> **This block no longer lists which templates are approved — it kept rotting.**
+> It named §11 as "In review" five weeks after Meta activated it and §12–15 as
+> "not submitted" after three were submitted and one approved, and PR #112 nearly
+> reasoned from one of those wrong markers. **Live status lives in `ROADMAP.md`
+> item 9** (plus 9a for §11, 14c for §15, 22 for §16) — that is where a session
+> records what it actually saw in WhatsApp Manager. The per-section markers below
+> are a cache of it, dated so you can tell how old the cache is; where they
+> disagree with ROADMAP, ROADMAP wins and the marker is the bug.
+>
+> Any section marked ⏳ is NOT approved yet. Templates get added whenever a new
+> sender is written, so this block deliberately does not name a total.
 >
 > **✅ means approved by Meta. It does not mean proven.** §1–7 carry a *verified*
 > date because each actually arrived on a handset; §8–10 have approval only. An
@@ -428,11 +430,11 @@ Env var: `WHATSAPP_TEMPLATE_HOSPITAL_CANCELLED` (default `hospital_cancellation`
 
 ---
 
-## 11. `scan_report_ready`  ⏳ SUBMIT THIS (added 2026-08-18, not yet submitted)
+## 11. `scan_report_ready`  ✅ approved 2026-08-29 (not yet sent to a handset)
 
 Sent when a scanning centre uploads a result file for a completed scan booking
-(`POST /api/bookings/<id>/reports/`). The push half fires today regardless, so
-until this is approved the patient is still told — just on one channel.
+(`POST /api/bookings/<id>/reports/`). The push half fires alongside it, so the
+patient is told on both channels.
 
 **Category: Utility.** Language: `en`.
 
@@ -462,7 +464,10 @@ any questions.
 **"Booking reference", never "token"** — the word *token* beside a code-like
 value trips Meta's Authentication/OTP classifier (see §2).
 
-Verify after approval:
+**Approval confirmed in WhatsApp Manager, delivery not.** ROADMAP item 9a:
+status **Active**, last edited 28 Aug 2026, body matching these four params on
+sight. Like §8–10 it has approval only — no handset arrival is recorded. Close
+that gap on the next real report upload, or deliberately:
 
 ```bash
 python manage.py send_test_whatsapp <mobile> --template scan_report_ready
@@ -470,7 +475,7 @@ python manage.py send_test_whatsapp <mobile> --template scan_report_ready
 
 Sample params are built into the command.
 
-## 12. `centre_payout`  ⏳ SUBMIT THIS (added 2026-08-29, not yet submitted)
+## 12. `centre_payout`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sent to a **scanning or blood centre** (`center.mobile`) when admin staff mark
 its balance paid — the centre-shaped twin of §5. Sender:
@@ -515,7 +520,7 @@ Open the TokenWalla dashboard to see the bookings it covers.
 
 ---
 
-## 13. `centre_new_booking`  ⏳ SUBMIT THIS (added 2026-08-29, not yet submitted)
+## 13. `centre_new_booking`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sent to the **centre's own number** when a scan or blood-test booking is paid
 and confirmed. The scan-shaped twin of §2, and it takes the **same seven params
@@ -566,7 +571,7 @@ Open the TokenWalla dashboard to see the day's list.
 
 ---
 
-## 14. `appointment_prep`  ⏳ SUBMIT THIS (added 2026-08-29, not yet submitted)
+## 14. `appointment_prep`  ✅ Active (seen in WhatsApp Manager 2026-10-10; body matches the sender)
 
 Sends the centre's **own preparation instructions** to the patient at booking
 time. Sender: `notifications.whatsapp.send_appointment_prep(booking)`.
@@ -624,16 +629,21 @@ Booking reference {{6}}. Contact the centre if anything is unclear.
 
 ---
 
-## 15. `pass_expiring`  ⏳ SUBMIT THIS (added 2026-09-06, not yet submitted)
+## 15. `pass_expiring`  ✅ approved 2026-09-09 (test send accepted, no handset arrival recorded)
 
 The 3-days-before Appointment Pass nudge — ~day 27 of the 30-day pass.
 Sender: `notifications.whatsapp.send_pass_expiring(appointment_pass)`, called
 by `manage.py send_pass_expiry_reminders` off the 10-minute reminders cron.
 
-**Until this is approved the nudge still reaches nobody.** The command sent
-push only, and no current buyer has the app — the pass is sold on the web and
-the app has not been built since 1.1.3 (36). The code half shipped 2026-09-06;
-this form is the other half, and ROADMAP 14c does not close without it.
+**Approved, but ROADMAP 14c still does not close.** Meta activated it
+2026-09-09 (confirmed in the Manage Templates list) and a manual
+`send_test_whatsapp --template pass_expiring` came back with a real `wamid`, so
+the body sends. What is still missing is one `status='sent'` `WhatsAppLog` row
+from the real cron: that direct test call goes through `send_template`, which
+writes no row, and only the `send_pass_expiring` wrapper fired by
+`send_pass_expiry_reminders` against a pass inside its 3-day window does. Push
+alone reached nobody — the pass is sold on the web and no current buyer has the
+app, unbuilt since 1.1.3 (36).
 
 **Category is Utility, and the wording is load-bearing for that.** It reports
 the status of something the patient has already paid for, which is why it says
@@ -650,19 +660,26 @@ needs a separate opt-in we do not collect.
 | **Footer** | `TokenWalla` |
 | **Buttons** | None |
 
-**Body** (paste exactly):
+**Body — as APPROVED and live** (read off WhatsApp Manager 2026-10-10; last
+edited there 7 Sep 2026):
 
 ```
-Hi {{1}}, you still have {{2}} on your TokenWalla Appointment Pass.
-
-It expires on {{3}} — the service fee is already paid, so book before then to use it.
+Hi {{1}}, your TokenWalla Appointment Pass expires in {{2}} days. You still have {{3}} visit(s) remaining.
 ```
 
-| Placeholder | Meaning | Sample value for review |
-|-------------|---------|-------------------------|
+| Placeholder | Meaning | Example sent |
+|-------------|---------|--------------|
 | `{{1}}` | Patient name | Rahul |
-| `{{2}}` | What is left, pre-rendered | 1 free visit |
-| `{{3}}` | Expiry date, local time | 09 Sep 2026 |
+| `{{2}}` | Whole days until it lapses, rounded up, at least 1 | 3 |
+| `{{3}}` | Visits left on the pass | 1 |
+
+> **⚠️ Corrected 2026-10-10.** This section used to give a different body
+> (*"you still have {{2}} on your… Pass. It expires on {{3}}…"*), and
+> `send_pass_expiring` was written against it, sending `"1 free visit"` and a
+> date. The approved body takes a day count and a visit count, so every nudge
+> would have read *"expires in 1 free visit days. You still have 12 Oct 2026
+> visit(s) remaining."* **Check this file against WhatsApp Manager, not the
+> other way round.** Meta renders what it approved.
 
 > **{{2}} is pre-rendered, not a number.** A Meta template is fixed text and
 > cannot pluralise, so the sender passes `1 free visit` / `2 free visits` whole
@@ -676,7 +693,7 @@ It expires on {{3}} — the service fee is already paid, so book before then to 
 
 ---
 
-## 16. `doctor_running_late`  ⏳ SUBMIT THIS (added 2026-09-07, not yet submitted)
+## 16. `doctor_running_late`  ✅ approved & delivering (confirmed on a real phone 2026-09-09)
 
 Sent when hospital staff mark a doctor delayed via `POST
 /api/doctors/<id>/set-delay/`, to every patient with a **today, CONFIRMED**
@@ -728,16 +745,107 @@ Your appointment is now expected around {{4}}. Thank you for your patience.
 
 ---
 
+## 17. The doctor's own new-booking alert — **no new template**
+
+Sent to **`Doctor.whatsapp_number`** (the doctor's own handset, not the clinic's
+public `mobile`) when a patient's booking is paid and confirmed. Sender:
+`notifications.whatsapp.send_doctor_new_booking(booking)`. Opt-in is the
+presence of the number — blank is the off switch, and there is no second
+boolean.
+
+**It reuses the approved `hospital_new_booking` body from §2 verbatim**, via
+`WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING` (default `hospital_new_booking`). Nothing
+to submit, so this shipped delivering instead of joining the review queue.
+
+That is legitimate here and nowhere else in this file: all seven params carry
+the **same meaning** for a doctor as for the hospital team, so the rendered
+sentence is true as written. The hazard the rest of this document warns about
+(see §12) is reusing an approved body whose params would be *meaningless* —
+which is a different thing from reusing one whose params are identical.
+
+**Two known costs, both accepted deliberately:**
+
+1. The body closes with *"Open the TokenWalla hospital app to view the queue."*
+   A doctor has no login for it. Harmless, but wrong.
+2. `{{3}}` is the **patient's mobile number**, and a 7-variable approved body
+   cannot drop a variable. The hospital's own number already receives this exact
+   content, and the recipient is the treating clinician, so this is a widening
+   of who sees it rather than a new disclosure.
+
+**To fix both, submit a doctor-worded body and point the setting at it** — the
+param list is unchanged, so that is one line in `settings.py` (or one Railway
+env var) and no code change. Suggested body, Utility / English / no
+header-footer-buttons, same seven variables in the same order:
+
+```
+New appointment at {{1}}.
+
+{{2}} (mobile {{3}}) has booked with {{4}} on {{5}} at {{6}}. Booking reference {{7}}. Please be ready for this visit.
+```
+
+*Corrected 2026-10-09 (ROADMAP 28, claim 6):* the version first written here
+ended on `{{7}}.`, which §10's rule says Meta refuses at submission ("Leading
+or trailing params not allowed"; the full stop doesn't count as text). The
+closing sentence is the fix. The variables still appear in ascending order,
+which the bare-`{{` auto-numbering in the checklist depends on.
+
+Logged as `event_type='doctor_new_booking'`. Not gated on the patient's
+`whatsapp_opt_in` — that flag governs messages to the patient; this is the
+provider's operational alert, exactly like §2.
+
+---
+
+## 18. `centre_cancellation`  ⏳ submitted 2026-10-10 — In review (row confirmed in Manage Templates, body exact)
+
+The centre-worded half of §10, the same way §13 is the centre-worded half of
+§2. `send_hospital_cancellation` picks it on `booking.is_scan` and sends the
+**same six params in the same order**, so only the name differs. §10's body
+read *"Patient Rahul with Complete Blood Count on …"* to a lab (ROADMAP 28,
+claim 7). Goes to the centre's own number, never gated on the patient's
+`whatsapp_opt_in`. Logged as `event_type='centre_cancellation'`.
+
+**Category: Utility.** Language: `en`. No header, footer or buttons.
+
+```
+A booking at {{1}} has been cancelled.
+
+Patient {{2}}, booked for {{3}} on {{4}} at {{5}}, has cancelled. Booking reference {{6}}. The slot is free again.
+```
+
+It opens and closes with text, uses "Booking reference" rather than "token"
+(§2), and its variables appear in ascending order.
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Centre name | Vijaya Diagnostics |
+| `{{2}}` | Patient name | Rahul |
+| `{{3}}` | Test / scan name | Complete Blood Count |
+| `{{4}}` | Appointment date | 2026-09-02 |
+| `{{5}}` | Slot | 08:00 AM |
+| `{{6}}` | Booking reference (token) | TW-TEST-0001 |
+
+Env var: `WHATSAPP_TEMPLATE_CENTRE_CANCELLED` (default `centre_cancellation`).
+**Until it's approved, a centre gets no cancellation WhatsApp.** Meta refuses
+the name, a `failed` row is written and the push still fires. That's the same
+state `centre_new_booking` (§13) is in, so a centre is never WhatsApped about
+a cancellation of a booking it was never WhatsApped about. Test send:
+`send_test_whatsapp <mobile> --template centre_cancellation`.
+
+---
+
 ## Submission checklist
 
 1. WhatsApp Manager → **Message templates** → **Create template**.
 2. Category **Utility**, language **English**, name exactly as above.
 3. Paste the body; add the sample values from the table so review can render it.
    **Type the body by hand, do not paste `{{1}}` into the composer.** The editor
-   auto-closes braces, so typing `{{1}}` yields `{{1}}1}}`. Either type `{{1`
-   and let it close itself, or use the **+ Add variable** button — but note that
-   button trims the space before the variable, so check the preview pane reads
-   `Hello {{1}}, ...` and not `Hello{{1}}, ...` before submitting.
+   auto-closes braces, so typing `{{1}}` yields `{{1}}1}}`. Type the **bare
+   `{{`** — no digit, no closing braces — and let the field insert the whole
+   correctly-numbered `{{N}}` itself; typing even the digit mangles it (verified
+   character-by-character on 2026-09-09, ROADMAP item 9). Or use the **+ Add
+   variable** button — but note that button trims the space before the variable.
+   Either way, read the field back before moving to the next one, and check the
+   preview reads `Hello {{1}}, ...` and not `Hello{{1}}, ...` before submitting.
 4. Submit. Approval is usually minutes to a few hours. **Re-open the list and
    confirm the row is actually there** — a failed submit can return you to the
    list looking like it worked.

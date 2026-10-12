@@ -120,7 +120,9 @@ class PushPayloadTests(TestCase):
     def setUp(self):
         self.booking = mock.Mock(
             id=7, token='TW-TEST-9',
-            date='2026-08-20', slot='09:00 AM',
+            # Computed, not a literal — see CLAUDE.md. Inert on a Mock today,
+            # but a date literal in a test is how the last one started too.
+            date=str(timezone.localdate() + timedelta(days=1)), slot='09:00 AM',
             doctor=mock.Mock(name_='x'), hospital=mock.Mock())
         self.booking.doctor.name = 'Dr Rao'
         self.booking.hospital.name = 'Apollo'
@@ -237,6 +239,7 @@ class NewWhatsAppSenderTests(TestCase):
 
         self.assertEqual(st.call_args.kwargs['to_mobile'], self.hospital.mobile)
         self.assertNotEqual(st.call_args.kwargs['to_mobile'], self.user.mobile)
+        self.assertEqual(st.call_args.kwargs['template_name'], 'hospital_cancellation')
         self.assertTrue(WhatsAppLog.objects.filter(
             booking=self.booking, event_type='hospital_cancellation').exists())
 

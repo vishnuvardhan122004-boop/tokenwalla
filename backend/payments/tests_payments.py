@@ -178,6 +178,98 @@ class PayoutPipelineTests(BaseDataMixin, TestCase):
         self.assertEqual(DoctorLedger.objects.count(), 1)
 
 
+class CancellationRetainedTests(BaseDataMixin, TestCase):
+    """ROADMAP 35 (audit SCAN-2), decided 2026-10-10: on a FULL booking the
+    patient cancels inside the refund tiers, the part of the provider's fee the
+    tier did NOT return is the provider's. It was ledgered to nobody — kept by
+    TokenWalla while the hospital's payment summary showed it as owed."""
+
+    def _cancel(self, pct):
+        from payments.refunds import compute_refund_split
+        split = compute_refund_split(self.payment, Decimal(pct))
+        Refund.objects.create(payment=self.payment, refund_percentage=Decimal(pct),
+                              doctor_loss=split['doctor_loss'],
+                              platform_loss=split['platform_loss'])
+        self.booking.status = Booking.CANCELLED
+        self.booking.save(update_fields=['status'])
+        return split
+
+    def _retained(self):
+        return DoctorLedger.objects.get(booking=self.booking,
+                                        reason=DoctorLedger.CANCELLATION_RETAINED)
+
+    def test_a_60_percent_cancel_ledgers_the_other_40_percent_of_the_fee(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR1')
+        split = self._cancel('0.60')
+        call_command('run_daily_payouts')
+        row = self._retained()
+        self.assertEqual(row.amount, Decimal('200.00') - split['doctor_loss'])
+        self.assertEqual(row.amount, Decimal('80.00'))
+        self.assertEqual(row.doctor, self.doctor)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PROCESSING)
+
+    def test_a_cancel_under_the_cutoff_ledgers_the_whole_fee(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR2')
+        self._cancel('0.00')
+        call_command('run_daily_payouts')
+        self.assertEqual(self._retained().amount, Decimal('200.00'))
+
+    def test_it_is_written_once(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR3')
+        self._cancel('0.50')
+        call_command('run_daily_payouts')
+        call_command('run_daily_payouts')
+        self.assertEqual(DoctorLedger.objects.count(), 1)
+
+    def test_it_reaches_the_payouts_page_and_marks_paid(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR4')
+        self._cancel('0.70')
+        call_command('run_daily_payouts')
+        admin = User.objects.create(username='adm-cr', mobile='9000000099', role='admin')
+        client = APIClient()
+        client.force_authenticate(admin)
+        rows = client.get('/api/payment/payouts/pending/').json()['payouts']
+        self.assertEqual(next(r for r in rows if r['doctor_id'] == self.doctor.id)['pending_amount'],
+                         '60.00')
+        with mock.patch('payments.views._notify_doctor_payout_async', lambda b: None):
+            r = client.post('/api/payment/payouts/mark-paid/', {'doctor_id': self.doctor.id})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PAID)
+
+    def test_service_only_cancellations_are_untouched(self):
+        # The provider fee was never collected online, so nothing is owed.
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR5')
+        Payment.objects.filter(pk=self.payment.pk).update(doctor_fee=Decimal('0.00'))
+        self.payment.refresh_from_db()
+        self._cancel('0.70')
+        call_command('run_daily_payouts')
+        self.assertFalse(DoctorLedger.objects.exists())
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PENDING)
+
+    def test_no_refund_record_means_no_guess(self):
+        self.make_world(status=Booking.CONFIRMED, token='TW-CR6')
+        self.booking.status = Booking.CANCELLED
+        self.booking.save(update_fields=['status'])
+        call_command('run_daily_payouts')
+        self.assertFalse(DoctorLedger.objects.exists())
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.doctor_payout_status, Booking.PAYOUT_PENDING)
+
+    def test_an_unpaid_booking_is_not_ledgered(self):
+        self.make_world(status=Booking.CANCELLED, token='TW-CR7', paid=False)
+        call_command('run_daily_payouts')
+        self.assertFalse(DoctorLedger.objects.exists())
+
+    def test_completed_bookings_still_ledger_the_full_fee(self):
+        self.make_world(status=Booking.COMPLETED, token='TW-CR8')
+        call_command('run_daily_payouts')
+        self.assertEqual(DoctorLedger.objects.get().reason, DoctorLedger.BOOKING_COMPLETED)
+        self.assertEqual(DoctorLedger.objects.get().amount, Decimal('200.00'))
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Manual payouts — admin payouts page (PendingPayoutsView / MarkPayoutPaidView)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -647,6 +739,88 @@ class ForceDeleteFinancialGuardTests(TestCase):
             'Booking.user is CASCADE, so deleting this account would destroy '
             'its Payment and Refund rows and the GST charged on them')
 
+    def _admin_req(self):
+        class _Req:
+            def __init__(self, u): self.user = u
+        req = _Req(self.patient)
+        req.user.is_superuser = True
+        return req
+
+    # ── The same hole, with an admin button in front of it ───────────────────
+    # financial_rows_for guarded the API force-delete endpoints and the User
+    # admin, but hospitals/admin.py and doctors/admin.py both delete Bookings
+    # to get around PROTECT and were never wired to it. Four unguarded paths.
+
+    def test_a_hospital_with_payments_cannot_be_deleted_from_the_admin(self):
+        from hospitals.admin import HospitalAdmin
+        from hospitals.models import Hospital
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = HospitalAdmin(Hospital, site)
+        self.assertFalse(
+            admin_obj.has_delete_permission(self._admin_req(), self.hospital),
+            'deleting this hospital would cascade through its Bookings into '
+            'Payment, Refund and PayoutBatch rows')
+
+    def test_a_doctor_with_payments_cannot_be_deleted_from_the_admin(self):
+        from doctors.admin import DoctorAdmin
+        from doctors.models import Doctor
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = DoctorAdmin(Doctor, site)
+        self.assertFalse(
+            admin_obj.has_delete_permission(self._admin_req(), self.doctor))
+
+    def test_the_bulk_hospital_action_skips_one_with_payments_and_says_why(self):
+        from hospitals.admin import HospitalAdmin
+        from hospitals.models import Hospital
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = HospitalAdmin(Hospital, site)
+        said = []
+        admin_obj.message_user = lambda req, msg, *a, **kw: said.append(str(msg))
+
+        admin_obj.safe_delete_hospitals(
+            self._admin_req(), Hospital.objects.filter(pk=self.hospital.pk))
+
+        # Nothing destroyed, and the refusal names what it would have cost.
+        self.assertTrue(Hospital.objects.filter(pk=self.hospital.pk).exists())
+        self.assertEqual(Payment.objects.count(), 1)
+        self.assertTrue(any('refusing to delete' in m for m in said), said)
+        self.assertTrue(any('payments' in m for m in said), said)
+
+    def test_the_bulk_doctor_action_skips_one_with_payments(self):
+        from doctors.admin import DoctorAdmin
+        from doctors.models import Doctor
+        from django.contrib.admin.sites import site
+        self._paid_booking()
+        admin_obj = DoctorAdmin(Doctor, site)
+        said = []
+        admin_obj.message_user = lambda req, msg, *a, **kw: said.append(str(msg))
+
+        admin_obj.safe_delete_doctors(
+            self._admin_req(), Doctor.objects.filter(pk=self.doctor.pk))
+
+        self.assertTrue(Doctor.objects.filter(pk=self.doctor.pk).exists())
+        self.assertEqual(Payment.objects.count(), 1)
+        self.assertTrue(any('refusing to delete' in m for m in said), said)
+
+    def test_a_clean_hospital_can_still_be_bulk_deleted(self):
+        # The case these actions exist for — an abandoned registration or a
+        # test fixture. Guarding must not break it.
+        from hospitals.admin import HospitalAdmin
+        from hospitals.models import Hospital
+        from django.contrib.admin.sites import site
+        clean = Hospital.objects.create(
+            name='Empty Clinic', city='Hyd', mobile='9800000077', password='x')
+        admin_obj = HospitalAdmin(Hospital, site)
+        admin_obj.message_user = lambda *a, **kw: None
+
+        admin_obj.safe_delete_hospitals(
+            self._admin_req(), Hospital.objects.filter(pk=clean.pk))
+
+        self.assertFalse(Hospital.objects.filter(pk=clean.pk).exists())
+
     def test_a_patient_with_no_payments_can_still_be_deleted(self):
         from users.admin import CustomUserAdmin
         from django.contrib.admin.sites import site
@@ -661,6 +835,62 @@ class ForceDeleteFinancialGuardTests(TestCase):
         req.user.is_superuser = True
 
         self.assertTrue(admin_obj.has_delete_permission(req, clean))
+
+    # ── The hospital's OWN trash button (Hdashboard.js, the app dashboard) ──
+    # DoctorViewSet.destroy deleted the doctor's bookings to get past PROTECT
+    # and was never wired to financial_rows_for, so it was a fifth path.
+
+    def _hospital_staff(self):
+        from django.contrib.auth import get_user_model
+        staff = get_user_model().objects.create(
+            username='hstaff', mobile='9800000077', role='hospital',
+            last_name=str(self.hospital.id))
+        client = APIClient()
+        client.force_authenticate(staff)
+        return client
+
+    def test_the_hospital_cannot_delete_a_doctor_with_payment_history(self):
+        self._paid_booking()
+        res = self._hospital_staff().delete(f'/api/doctors/{self.doctor.id}/')
+        self.assertEqual(res.status_code, 409, res.content)
+        self.assertIn('payments', res.json()['blocking'])
+        self.assertIn('Unavailable', res.json()['message'])
+        self.assertEqual(Payment.objects.count(), 1)
+        self.assertEqual(Booking.objects.count(), 1)
+        self.assertTrue(Doctor.objects.filter(pk=self.doctor.id).exists())
+
+    def test_a_shared_patient_document_also_blocks_the_delete(self):
+        # No money, but the patient's prescription lives on the booking
+        # (ScanReport.booking CASCADE) — deleting would take it with it.
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from scans.models import ScanReport
+        b = Booking.objects.create(
+            user=self.patient, doctor=self.doctor, hospital=self.hospital,
+            date=timezone.localdate(), slot='09:00 AM', token='TW-FD2',
+            status=Booking.COMPLETED)
+        ScanReport.objects.create(booking=b, file=SimpleUploadedFile('rx.pdf', b'%PDF-1.4'))
+        res = self._hospital_staff().delete(f'/api/doctors/{self.doctor.id}/')
+        self.assertEqual(res.status_code, 409, res.content)
+        self.assertEqual(res.json()['blocking'], {'shared documents': 1})
+        self.assertEqual(ScanReport.objects.count(), 1)
+
+    def test_a_held_or_pending_booking_blocks_the_delete(self):
+        staff = self._hospital_staff()
+        for st in (Booking.ON_HOLD, Booking.PENDING):
+            with self.subTest(status=st):
+                Booking.objects.all().delete()
+                Booking.objects.create(
+                    user=self.patient, doctor=self.doctor, hospital=self.hospital,
+                    date=timezone.localdate(), slot='09:00 AM', token=f'TW-{st}',
+                    status=st)
+                res = staff.delete(f'/api/doctors/{self.doctor.id}/')
+                self.assertEqual(res.status_code, 409, res.content)
+                self.assertTrue(Doctor.objects.filter(pk=self.doctor.id).exists())
+
+    def test_a_doctor_with_no_history_is_still_deleted(self):
+        res = self._hospital_staff().delete(f'/api/doctors/{self.doctor.id}/')
+        self.assertEqual(res.status_code, 204, res.content)
+        self.assertFalse(Doctor.objects.filter(pk=self.doctor.id).exists())
 
 
 # ─────────────────────────────────────────────────────────────────────────────

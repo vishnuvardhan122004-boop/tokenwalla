@@ -7,7 +7,451 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-09-17 (second session) — **item 17's real next step
+- **Last updated:** 2026-10-12 (**ninth session**). **Live is `main`
+  `f3dd333`** (web #146): **hospitals can see and sign out their signed-in
+  devices** (item 42), on web now and in the app from vc51 (app #54, merged).
+  - Verified live: `/health/` → `f3dd3330`; unauthenticated
+    `/api/auth/sessions/` → 401 (deployed, not 404); site bundle
+    `main.b6ef3195.js` with the card in chunk `258.b070f826`; pass `enabled:
+    true`; `num_proxies: 2`.
+  - **Not provable from outside:** that migrations `users/0004` and
+    `notifications/0015` ran. One real hospital login proves it (Now #1).
+  - **Deliberate side effect:** every hospital device is sent to login once,
+    within a day of the deploy (2026-10-11 20:38 UTC).
+  - **Railway again deployed before `main`'s CI finished** (second time,
+    after #143).
+
+- **Previously:** 2026-10-10 (**eighth session, second half**). Live was
+  `main` `48a8945`, with nothing open from that session.
+  - **Web #143** (item 39, `NUM_PROXIES` default 2) is merged and deployed:
+    `/health/` → `b8d72432`, `num_proxies: 2`. #111 is closed.
+  - **Web #144** (item 38: the scan-centre page and its About panel in hi /
+    te / kn) is merged and **live**. The site serves `main.24992fc9.js`,
+    which carries the review-fixed strings in all three languages.
+  - **#144 was reviewed by four agents** (one per language, plus one for
+    completeness). All three language reviewers confirmed the money lines.
+  - **Still worth doing:** a native speaker skimming the Telugu.
+  - **Side effect:** the doctor page's About panel is now translated too,
+    because the doctor page shares it. The rest of that page is still English
+    (item 38's next bullet).
+
+- **Earlier the same session** (eighth, first half): live was `7041ea4`. One
+  fix shipped to a PR, web #143. 664 backend / 164 web.
+
+  **The rest of the session was a pending-work inventory.** Four read-only
+  agents checked every status line in this file against git, gh and the code.
+  About a third of the "open" lines were already done. What they found that
+  matters: **`feat/booking-chat`**, a 3,566-line feature with no PR and no
+  trace on `main` (item 40); **the 14b runbook would have dropped two of the
+  four reminder-cron commands** and never covered the API service's
+  `railway.json` (fixed in 14b, deadline 2026-12-01); and **October already
+  has 2 of 2 app releases**, so vc51 this month needs Vishnu's go-ahead (item
+  36). Items 31–41 now sit under **Now**, where the banner already treated
+  them. The drift the wrap didn't fix is listed in item 41.
+
+  **The lesson: a status line is a claim, not a fact.** The banner's own merge
+  list, three item headers and ten backlog bullets were wrong by the time this
+  session read them. Check `gh`, and `git merge-base --is-ancestor <sha>
+  14d888a` for "is it in a build", before planning off them.
+
+- **Previously:** 2026-10-10 (**seventh session, continuing the sixth**).
+  **Item 29's server gate went LIVE** (`/health/` → `4d34d8b6`). The rest of
+  Now was fixed in 9 web PRs (#131–#139), **all since merged and live** (see
+  Done, 2026-10-10), and the 4 app PRs (#49–#52) were merged on request.
+
+  **The two never-audited dimensions finally ran** (`Hdashboard.js` and the
+  scans feature): 10 findings, 6 adversarially verified by a second agent, 4
+  verified by hand after that verifier hit the session limit. **One was
+  high:** the hospital's own *Delete doctor* button wiped every Payment, Refund,
+  PayoutBatch, DoctorLedger row **and every prescription shared with a
+  patient** for that doctor, behind a 204. That's the fifth unguarded path to
+  `financial_rows_for` (web #135). All ten are fixed. SCAN-2 was a money-policy
+  decision: Vishnu chose "the provider keeps it" (item 35, #139).
+
+  **The lesson, again: a check is worth what it actually runs.** `/ship`'s
+  secrets grep read the *staged* diff, empty by the time it runs, so it had
+  been printing "clean" over nothing (#138). And the app's `nameOf()` briefly
+  called itself after a bulk replace: a stack overflow on first render that
+  jest and lint passed and only `tsc` caught. That's why app #52's test
+  renders the real screen.
+
+- **Previously:** 2026-10-09 (**sixth session**). **Three security fixes,
+  one PR each, all CI-green and NOT merged: nothing from today is live.** Web
+  **#130** is item 29's server gate (a hospital can no longer place an order),
+  web **#131** is item 31 (app logout now actually revokes), app **#49** is
+  item 32 (concurrent 401s no longer log the user out). Item 28 claim 2 is
+  **decided**: 404 it, client-first, now item 33.
+
+  **Two things worth carrying forward.** First, the app's request interceptor
+  re-reads `access` from storage on every send, *including a 401 retry*, so
+  a retry never used the token its own refresh returned. That would have kept
+  the logout-DELETE leak alive inside the "fix", and only a test asserting
+  *which* token each retry carried caught it. Second, the production guard
+  blocks `/ship`'s own secrets grep (item 34).
+
+- **Previously:** 2026-10-04 (**fourth session**) — **nine more audit
+  findings fixed and all three PRs MERGED the same evening.** Web **#126** is
+  **live and verified** (`/health/` → `399c74ab` = `origin/main`, pass still
+  `enabled: true`, 22 doctors / 18 hospitals unchanged, Redis ok,
+  `num_proxies: 2`). App **#39** and **#40** are on `main` and **in no build**
+  — item 26 now needs a vc48 carrying **four** app PRs, not one.
+
+  **Item 28's queue is 10 of 16 verified, 9 fixed, 1 handed back.** Six left:
+  claim 2 (a decision for Vishnu, below), claims 4–7 (WhatsApp) and 15–16
+  (i18n, and **15 is the website, not the app**).
+
+  **The two that mattered most.** `also_offers` ticked at hospital
+  registration went **ACTIVE and unreviewed** — the comment justifying it
+  claimed the approving admin saw the full registration, and the approval card
+  rendered no capabilities at all, so it appeared in neither the card nor the
+  PENDING queue beside it. And on the app, **"Pick another slot — you will not
+  be charged again" was hard-coded English**: a patient who has just been
+  charged and been told the slot failed pays twice out of fear if they cannot
+  read it. Telugu is the pilot language.
+
+  **⚠️ One behaviour change is now LIVE on production.** A hospital ticking
+  "we also do scans" at registration is no longer in the Scans tab until an
+  admin approves it. Agreed in-session, and the admin screen already had the
+  queue to drain it — but it is new behaviour for every registration from
+  tonight, and two tests that pinned the old result were rewritten.
+
+  **Three guards that existed and did not fire, which is this week's actual
+  pattern.** `financial_rows_for` already protected the API and User admin but
+  was never wired to the two provider admins (2026-10-04, earlier). The admin
+  approval card was *assumed* by a code comment to show capabilities and never
+  did. And `i18n.keys.test.ts` checks that every key exists in four languages —
+  **a hard-coded literal is not a missing key**, so it is invisible to that
+  test, to `tsc` and to review. A guard is only worth what it actually
+  asserts; `services/i18n.hardcoded.test.ts` now asserts the literals.
+
+  **⚠️ Item 14's stale text is STILL the lesson of the week, now four
+  sessions running.** It says the pass is "SERVICE_ONLY doctors only"; false
+  since 2026-09-07. The same shape turned up twice more today — the
+  registration-capabilities comment and the detail-endpoint comment, both
+  arguing from premises that died on 2026-09-06. Prose that reads as current
+  is how this codebase actually breaks.
+
+- **Previously:** 2026-10-04 (**third-and-a-half session**) — **the
+  coverage-gap audit ran, and five more defects are fixed and merged.** All of
+  them landed: web #121, #122, #123 and #124 are **live and verified** (`/health/` → `21674cff`, pass still
+  `enabled: true`); app #37 (`aa40864`) and #38 (`6eed727`) are on `main` and
+  **not in any build — see item 26, which now says cut a vc48**. The worst of
+  them: **the hospital and doctor admin
+  delete destroyed every Payment, Refund and PayoutBatch row for that
+  provider** behind a green success banner, using a guard that already existed
+  and was simply never wired to those two paths. Full detail in **item 28**.
+
+  **16 findings are left and are written into item 28 as tomorrow's queue, all
+  UNVERIFIED** — the second workflow lost every one of its 14 verifiers to the
+  subagent limit, and today proved a finder's claim is right about four times
+  in five. Verify before fixing. Two dimensions never ran at all:
+  `src/hospital/Hdashboard.js` and the scans app, so those are unexamined
+  rather than clean.
+
+  **⚠️ Item 14's stale text is still the lesson of the week.** It says the pass
+  is "SERVICE_ONLY doctors only"; that has been false since 2026-09-07, the app
+  believed it for a month, and the same shape turned up again today in the
+  WhatsApp template comments (item 28, claim 5). Prose that reads as current is
+  how this codebase actually breaks.
+
+- **Previously:** 2026-10-03 (**third session — an audit of all three
+  codebases**) — **ten findings, all ten fixed and merged the same session.**
+  Web #119 (`905cbb19`) and #120 (`56f66fb0`) are **live and verified** against
+  the deployment; app #36 (`3c047551`) is on `main` and **rides the next build
+  — note it is NOT in vc47**, see item 26. Full detail in **item 28**.
+
+  **The three that mattered:** the **app was still on the v1 pass rule** and
+  hid the Appointment Pass at a FULL doctor, so a credit-holder in the app paid
+  the service fee twice while the same patient on the website spent the credit
+  (invisible only because no real doctor is on `FULL` yet); **every browse list
+  silently stopped at 50 rows** because no viewset overrode the global
+  `PAGE_SIZE` and **neither client reads `next`**, so doctor 51 did not exist
+  to a patient; and **`PASS_ENABLED` defaulted to True**, a kill switch failing
+  open. That last one was the only real risk in the change — flipping it would
+  have taken the pass off sale if Railway relied on the default — and the live
+  `GET /api/payment/pass/` came back **`enabled: true` after merge**, so the
+  variable is explicitly set and the default is never read.
+
+  **⚠️ Item 14's text is now stale** where it says the pass is "v1 SERVICE_ONLY
+  doctors only, for both buying and redeeming". That has been false since
+  2026-09-07, and believing it is how the app's gap survived a month. CLAUDE.md
+  has the current rule.
+
+  **The process lesson, and it cost more than the bugs:** the 13-agent audit
+  fan-out **died with every agent reporting `You've hit your session limit`**
+  after ~1.1M subagent tokens, returning nothing. The work was redone inline by
+  one reader — so the coverage gap in item 28 is real, and re-running the
+  workflow over the files it never reached is the honest follow-up, not a
+  formality.
+
+- **Previously:** 2026-10-03 (**second session — a live OTP-flood report**) —
+  **a real patient-facing complaint, diagnosed from production logs, fixed in
+  both repos, and the website is LIVE.** Reported as "my brother is getting
+  five to seven OTPs every minute without doing anything." **Every backend cap
+  held.** The real rate was **5 SMS in 4 minutes — one per minute — with 13
+  requests 429'd in between**, taps arriving every 6-8 seconds. web **#118**
+  (`22e9736`) is merged and **verified in the deployed bundles**: 6 of 31 live
+  JS chunks on `www.tokenwalla.com` now carry the countdown label, one per
+  screen changed. App **#35** (`2e2a2e9`) is merged and **in build 47**.
+  **The cause was invisible, not absent.** `RequestOTPView` enforces a 60s
+  per-number cooldown and a hard 10/day ceiling; both worked. But every OTP
+  button in both repos was `disabled={otpLoading}` only — true for about
+  200ms — so the 429 rendered as an ordinary transient error and the button
+  came back live immediately. Each tap that landed the instant a cooldown
+  lapsed sent a real SMS. One text per minute, for as long as someone kept
+  tapping. `useOtpCooldown` now counts down from 60 in the UI, **and starts on
+  a 429 as well as on a success** — that second branch is what actually breaks
+  the loop, because a 429 means the next tap can only produce another one.
+  **Web 6 send sites, app 9** — three more, and two of the app's had no
+  `disabled` prop at all (`(hospital)/profile.tsx` and
+  `(patient)/edit-profile.tsx` "Resend OTP"). `Hforgotpassword` has two senders
+  against one number, so they share a countdown.
+  **WARNING: build 47 SUPERSEDES build 46 — item 26 is rewritten for it.** vc46
+  does not contain this fix, and Play refuses a duplicate versionCode, so
+  uploading 46 would both ship without the fix and burn the lower code.
+  **The first answer this session gave was wrong, and the logs are what
+  corrected it.** "Five to seven per minute" was read as a sustained rate; the
+  10/day cap makes that impossible, so the conclusion was "not this codebase"
+  — plausible, and wrong. The actual shape was 5-7 *total* at ~1/minute, which
+  the code does by design. **The lesson: get the rate and the sender IDs before
+  reasoning from the caps.** `railway logs --service tokenwalla` prints `OTP
+  sent via SMS to mobile ...NNNN` per send and `OTP daily send cap reached`
+  when the ceiling fires, so the three cases — client retry, SMS-bomber
+  service, real incident — are separable from logs alone. Many different sender
+  brands means a bomber and nothing here to fix; ~1/minute from our sender
+  means the cooldown UI; hundreds/hour from our sender is a real incident.
+  **`eas submit` is still blocked, and now confirmed harder than item 26 knew:**
+  the Play service-account key is not merely missing from the app root, it is
+  **nowhere on this Mac**. A filename sweep of `~` found no `api-*.json` or
+  `pc-api-*.json`; the only JSON keys present are three `google-services.json`
+  (Firebase/FCM), which the release checklist explicitly says will not work.
+  The interactive submit prompts for a path and fails. Manual upload stands.
+  **Three production-guard false positives worth recognising.** The hook matches
+  command *text*, not intent, so it blocked a `grep` of the hook file for one
+  of its own blocked subcommand names, a read-only `gh api` call because the
+  deploy platform's name sat in an `echo`, and then **this very ROADMAP edit**,
+  because the paragraph you are reading quoted one of those names. Reworded
+  rather than bypassed. All surfaced, none worked around.
+- **Also 2026-10-03** (**app-config session**) — **Play Console's four
+  recommendations on 1.5.1, answered: two fixed, two parked, and one fix BACKED
+  OUT after a device test caught it breaking every image in the app.** App repo
+  only — nothing in this repo changed. `tokenwalla.app` `main` is **`c038bf8`**
+  (PRs #32 + #34) and the **production AAB 1.5.2 / versionCode 46 is built and
+  verified**. **The Play upload is Vishnu's — item 26.**
+  **What shipped:** `android:screenOrientation` is stripped from MainActivity by
+  a new `plugins/withPlayFixes.js` config plugin — Android only, iOS stays
+  portrait off app.json's `orientation` — and the two `StatusBar
+  backgroundColor` props that called the deprecated `setStatusBarColor` are
+  gone. Edge-to-edge already ignored them, so the removal is invisible.
+  **The trap, which is why this session was worth a device:** "Optimisation
+  isn't enabled" is a real finding — the Expo template passes
+  `proguard-android.txt`, which contains `-dontoptimize`, so R8 shrinks and
+  obfuscates but never optimises. Swapping in `proguard-android-optimize.txt`
+  (#32) does enable it **and breaks expo-image**: `Cannot cast 'DynamicFromMap'
+  to 'Either<List<SourceMap>, …>'`, because expo-modules-core resolves view
+  props through Kotlin type reflection. Every remote image renders as an empty
+  box — **no crash, no stack trace, nothing a code review or the test suite
+  would catch.** Backed out in #34. Measured rather than assumed: the optimised
+  APK is one 8.41 MB dex, the reverted one is two dex files totalling 12.35 MB.
+  **There was no Android SDK on this Mac** — installed one, booted an Android 16
+  Pixel 7 AVD, drove the APK over adb, and that is how the image bug surfaced.
+  Torn down afterwards at Vishnu's request; the recipe lives in session memory,
+  including the one trap that costs a cycle: this Mac's resolver is IPv6-only,
+  which the emulator's NAT cannot forward, so without `-dns-server 8.8.8.8`
+  every lookup dies and a perfectly good build reads as broken.
+  **Then verified on Vishnu's own handset, not only the emulator:** images load,
+  the hospital dashboard's doctor WhatsApp field works, rotation is clean.
+  **A stale line corrected:** WORKLOG said the store was on 1.5.0 / versionCode
+  41. Play has **1.5.1 / versionCode 45** — that is the release its own
+  recommendations are addressed to. `APP_LATEST_VERSION` on Railway is still
+  `1.5.0` though, confirmed by curl today, so the in-app nag points two
+  releases back. Item 26 step 3.
+- **Previously:** 2026-10-02 (**feature session**) — **doctors now get
+  WhatsApped when a patient books them, and the running-late control goes to
+  1 hour.** **Both halves are MERGED**: website+backend #112 (`40635f8`, live on
+  Railway + Vercel) and app #30 (`f72c474`, on `main` — **not in a build**, so
+  it rides the next EAS release). Full detail in **item 25**.
+  **Verified against the live deployment, not assumed:** `GET /api/doctors/`
+  returns 200 with 22 rows, so migration `doctors/0016` ran (a missing column
+  would 500), and `whatsapp_number` is **absent** for an anonymous caller while
+  `mobile` is still served — the owner-gate holds in production and the strip is
+  targeted. That is the same one-curl discipline item 17 used for
+  `APP_LATEST_VERSION`, and it is available here for the same reason: the
+  doctor list is public and read-only.
+  **The decision that bought a week: no new Meta template.** The doctor alert
+  reuses the already-approved `hospital_new_booking` body, so it ships
+  delivering instead of joining the three templates still in review. Only
+  legitimate because all seven params mean the same thing to a doctor as to the
+  hospital team — `WHATSAPP_TEMPLATES.md` §17 records the two costs and carries
+  a doctor-worded replacement that is one env var away.
+  **Two bugs found that nobody reported.** (1) The 1-hour button would have
+  shipped silent: the delay sender suppresses a second text inside 15 minutes,
+  so 30 → 60 would have left every patient believing 30. A growing delay now
+  bypasses the guard. (2) `replace(/\D/, "")` with no `g` flag kept only the
+  FIRST non-digit, so a pasted `"+91 98765 43210"` became `"91 98765 4"` in the
+  Mobile box this feature copied from. **Adding the `g` alone would have been
+  worse** — the paste then lands as a plausible-but-wrong `"9198765432"` that
+  passes validation, and this field never logs in, so nothing would ever have
+  errored and the doctor would simply never hear anything.
+  **The process lesson:** jsdom cannot show you a paste. Seventy-four passing
+  web tests did not find it; opening the form in a browser found it in two
+  minutes. A test that simulates an interaction is not the interaction.
+  **Also corrected:** `WHATSAPP_TEMPLATES.md` §16 claimed `doctor_running_late`
+  was unsubmitted when item 22 has it Active and proven on a handset since
+  2026-09-09 — wrong in exactly the file you read to decide what can be sent.
+  Four more headers are wrong the same way; spun out to its own session. The
+  test baselines in `/ship` (574/61) and `CLAUDE.md` (495/47) were both stale
+  *before* this branch; now **600 backend / 74 web** (app 196).
+  **The spun-out template-headers session finished and merged first, as #113**
+  (`f58e5c7`, §11–§15 reconciled — it left §16 to this branch, correctly).
+  `origin/main` was merged into #112 and the two sets of header edits now
+  coexist; suites re-run green after it (600 / 74). **So the merge-order
+  warning this bullet originally carried is spent** — recorded because the
+  near-miss is the point: two sessions editing the same file is the normal
+  case now, and `git fetch` before writing a merge-order note is what caught it.
+  **⚠️ Still live: this bullet edits the top of ROADMAP**, which is the
+  conflict the **Next** section warns about — #103, #85 and #83 all do too.
+  Whichever lands first, take #112's **item 25** and keep both dated bullets.
+- **Previously:** 2026-10-02 — **the 2026-09-17 release sequence is
+  finished.** App 1.5.0 is live on the Play Store (versionCode 41) and
+  `APP_LATEST_VERSION=1.5.0` is set on Railway by Vishnu and **verified against
+  the live deployment**, not assumed: `GET /api/app-version/` returns
+  `latest_version: "1.5.0"` with `min_version` still `""`, so the nag points
+  forward again and the hard block stays off. That endpoint is public and
+  read-only (`urls.py:95`), so unlike `PASS_ENABLED` this flag can be proven
+  from a one-line curl instead of a human opening a checkout.
+  **Item 17 is unblocked but NOT closeable, and today is the start of the
+  clock, not the end of it.** The `otp_token_missing:<date>` tally
+  (`users/auth_views.py:136`, readable at `/admin` → Rate counters) only begins
+  reflecting a 1.5.0 world as installs update, and `APP_LATEST_VERSION` is a
+  *dismissible* nag — a 1.4.0 user can decline it indefinitely. Retire the
+  `otp_verified` fallback when that counter reads zero across a real stretch of
+  days, or accept the cost of setting `APP_MIN_VERSION` deliberately. Do not
+  retire it on "1.5.0 has been out a while".
+  Shipped alongside: the facility photo viewer on both repos — website #106/#107
+  (live), app #29 (on `main`, **not** in the 1.5.0 build, so it rides the next
+  one). No `/api/*` change in either.
+  **One process lesson, written up in WORKLOG and worth more than the feature:**
+  `git log origin/main..HEAD` cannot tell you whether work has landed in a repo
+  that squash-merges — the squashed commit has a different SHA, so the branch
+  commit reads as unmerged forever. This session trusted it, reported an
+  already-live feature as unmerged, and opened a redundant PR that merged as an
+  empty commit. Ask `gh pr list --state merged --head <branch>` instead, and
+  never sweep with `--state open` alone.
+- **Previously:** 2026-10-02 — **both repos shipped, and the app
+  registration bug was never the backend.** Website PR #104 merged
+  (`720e87d`, live on Vercel); app PR #28 merged (`9d733bf`).
+  **Website:** `ScrollManager` in `src/Router/Routing.js` — scroll to top on a
+  forward route change, restore the saved offset on back. Before it, tapping a
+  doctor partway down `/alldoctor` opened that doctor's page *already scrolled
+  partway down*; measured at 375x812, list at 1800 → landed at 1514 of a
+  2545px page.
+  **Two traps that cost more than the fix.** (1) Bootstrap's reboot ships
+  `:root { scroll-behavior: smooth }`, and under it **both**
+  `window.scrollTo(0, 0)` and `documentElement.scrollTop = 0` are *silently
+  ignored* — sampled for 2s, zero movement. Only `behavior: 'instant'` works;
+  the first version of ScrollManager read as obviously correct and did
+  nothing. (2) **A programmatic `scrollTo` fires no scroll events in the
+  browser-automation harness**, so the saved-position map read empty and the
+  back-restore looked broken when it was fine — a real wheel scroll fired
+  events and it worked first try. Never conclude from a scripted scroll test
+  alone here.
+  **The app registration failure: the app was hiding the server's reason.**
+  `/auth/register/` is the one auth endpoint that rejects through a
+  *serializer*, so it answers `{"mobile":[...]}` / `{"password":[...]}` with
+  **no `message` key**; the app read only `message` and fell through to
+  "Registration failed. Try again." Compounding it, the app validated
+  `length >= 6` only, while the server also refuses all-numeric, common and
+  mobile-similar passwords — so `123456` passed locally and died server-side
+  with the reason hidden. The website filters client-side, which is why
+  **"the website works fine" was the clue, not a counter-example.** Fixed
+  app-side: `apiMessage()` (`services/api.ts`) reads message → detail → first
+  field key; `passwordComplaint()` (`utils/password.ts`) mirrors
+  `profilecreate.js`'s rule across register *and* password reset. 185 tests.
+  **PR #27 landed the same core fix inline in `register.tsx` independently**
+  while #28 was open; the conflict was resolved in favour of the shared
+  helpers, which also cover login and reset.
+  **Build queued, NOT submitted:** `ae69a04b-7b7e-43ba-9d10-77f93f0e650b`,
+  **v1.5.0 / versionCode 44**, commit `9d733bf`. There are now **two
+  artifacts named 1.5.0** — vc 43 (2026-09-18) and vc 44 (today, carrying all
+  of the above). **Submit vc 44.** `eas submit` is still blocked on the same
+  missing `play-service-account.json`.
+  **New, unfixed, and live:** prod `/health/` reports `num_proxies: 2` while
+  `settings.py:237` documents 1 as correct for Railway — see the new item at
+  the top of **Next**.
+  **Also found:** the docs-wrap PRs have been piling up unmerged — #83 and
+  #85 (2026-09-10) and #103 (2026-09-18, now carrying this entry too). ROADMAP
+  on `main` is ~2 weeks stale until those land.
+- **Previously:** 2026-09-18 (second session) — **the v1.5.0 production
+  Android build exists now; it is NOT on the Play Store.** Ran
+  `eas build --profile production --platform android --non-interactive`
+  from `~/Desktop/app/Tokenwalla` (`main`, clean, already at version
+  `1.5.0` in both `app.json`/`package.json` from a prior session) — built
+  clean, no errors. **Corrects a stale build-history claim while it's live:**
+  versionCode incremented **42 → 43**, not the 40 → 41 the previous note
+  assumed — meaning builds happened between the last one this file recorded
+  (40, 2026-08-29) and today that nobody wrote up. Don't trust a versionCode
+  number in this file without re-checking; nothing here re-derives it from
+  EAS automatically. Artifact:
+  `https://expo.dev/artifacts/eas/iElj3wPkNKDto3_5sjYpnIHkY2BvdO5Cpl35JlkH9w0.aab`;
+  build record (the durable link, unlike the artifact one):
+  `https://expo.dev/accounts/vishnu2004/projects/tokenwalla/builds/6b0510bb-71ac-479e-93eb-1df42f4e0e06`.
+  **Confirmed live, not assumed: the Play Store is still serving 1.4.0**
+  (`GET /api/app-version/` on `tokenwalla-production.up.railway.app` →
+  `latest_version: "1.4.0"`, checked this session).
+  **`eas submit` is still blocked, same reason as 2026-09-17 flagged it
+  could be:** `play-service-account.json` is not present in the mobile repo
+  (correctly gitignored, machine-local only) and a bounded search of
+  `~/Desktop` and `~/Downloads` didn't turn it up either. Needs a fresh key
+  from Google Play Console → API access → service accounts, placed at
+  `~/Desktop/app/Tokenwalla/play-service-account.json`, before submit can
+  run — that part is Vishnu's.
+  **One thing worth being precise about: `APP_LATEST_VERSION` is NOT in
+  CLAUDE.md's feature-flag carve-out table — only `PASS_ENABLED` is.** The
+  2026-09-17 note that called the next version bump "one Railway variable,
+  same place as today" was describing *what* changes, not *who's allowed to
+  change it* — CLAUDE.md is explicit that a session may touch only the
+  variables the table lists, and that adding a row is "a deliberate edit to
+  this file, as its own commit — never something a session decides mid-task."
+  So once 1.5.0 is actually live on Play, setting
+  `APP_LATEST_VERSION=1.5.0` is Vishnu's to do directly, not a session's,
+  unless that table gets a deliberate row added first.
+- **Previously:** 2026-09-18 — **`main` had zero branch protection; fixed,
+  and three PRs are now sitting open waiting on a merge, not on any more
+  session work.** Picked up the "CI does not always run on a PR" note from
+  the top of **Next** and root-caused it instead of re-guessing: PR #96's
+  first commit had **zero** GitHub Actions runs against it, ever (confirmed
+  via the Actions API) — not a draft PR, not disabled Actions, not a
+  `deploy.yml` config gap, so it reads as a one-off GitHub delivery miss this
+  repo's config can't fix. **What was actually fixable and mattered more:**
+  `GET .../branches/main/protection` returned `404` — nothing on GitHub's
+  side has ever gated a merge here, regardless of whether any one run fires.
+  Closed with `gh api PUT .../branches/main/protection`: required checks
+  `Backend tests` + `Website tests & build`, `strict: false`,
+  **`enforce_admins: true`** on Vishnu's explicit call (he merges everything
+  himself, so an admin-exempt rule gates nothing real). Verified live, not
+  just by reading the setting back: opened **PR #103** for this doc update
+  and watched its own `mergeStateStatus` go `BLOCKED` → `CLEAN` as
+  `Backend tests` and `Website tests & build` finished — the gate holds and
+  unblocks correctly. Full detail in the **Next** section (now closed there)
+  and in WORKLOG.
+  **Found along the way, not this session's to fix: #102's session
+  (`feat/patient-receipt-view` — wires `GET /api/payment/receipt/<pk>/` into
+  My Bookings, 67 frontend tests, verified live) shipped a complete PR and
+  never ran `/wrap`**, so neither this file nor WORKLOG recorded it until
+  today. **Three PRs are open right now, all green, all just waiting on a
+  merge:** #100 (item 17's otp_token adoption metric), #102 (the receipt
+  view), #103 (this branch-protection fix). None of them are a session's to
+  merge. **Nothing in `## Now` is session-actionable** — every numbered item
+  is closed, waiting on Meta/an app release, or explicitly Vishnu-only (4c's
+  live key, 14b's Railway dashboard step). **Tomorrow's first move is the top
+  of `## Next`:** `/ship`'s own secret-scan step trips `guard-production.py`
+  on the live Razorpay key prefix in the scan command's own text — described
+  as a one-line regex fix three separate times now (2026-08-19, 2026-09-07,
+  2026-09-17) and still nobody has landed it as its own commit. Confirmed
+  still present today: `guard-production.py:74` still has the bare
+  `r"rzp_live_"` pattern with no exemption for the scan step itself.
+- **Previously:** 2026-09-17 (second session) — **item 17's real next step
   (instrument the six consumers for otp_token adoption) is written, tested,
   and open as PR #100 — not merged.** `check_otp_proof()`
   (`backend/users/auth_views.py`) is the one chokepoint all 6 consumers
@@ -351,6 +795,103 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> ✅ **2026-10-12 (ninth session): hospital signed-in devices are LIVE** (item
+> 42). Web #146 → `main` `f3dd333`; app #54 merged (app `main` `b93e1fc`) and
+> rides vc51.
+>
+> **What's left, in order:**
+> 1. **Prove the item-42 migrations ran on prod (Vishnu, 2 min):** sign in
+>    as a hospital at www.tokenwalla.com/Hlogin → Profile → "Signed-in
+>    devices" shows one row badged "This device". Nothing public can prove
+>    the `users_loginsession` table exists, and if it doesn't, every hospital
+>    login 500s. A session must not check this against prod itself.
+> 2. **`/Adashboard/payouts` before paying anyone** (item 35). It was due
+>    2026-10-11 and isn't recorded as done.
+> 3. **Merge web #148** (item 38: the doctor booking page in hi / te / kn).
+>    `/ship` passed 2026-10-12 after merging `main` in: 682 backend / 184 web,
+>    CI build clean, money lines checked in all four languages. Then confirm
+>    the live bundle hash changes.
+> 4. **vc51 needs a decision** (item 36). It now carries app #49–#54.
+>    October is 2 of 2, so it's Vishnu's explicit go-ahead or November 1.
+> 5. **Config-as-Code before 2026-12-01** (item 14b).
+> 6. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
+>    the rest of item 38's i18n (MyBookings, Payment), then demand (item 7).
+>
+> **Expect:** hospitals reporting "it logged me out" up to ~2026-10-12 20:40
+> UTC. That's item 42's one-time re-login, not a bug.
+
+> ✅ **2026-10-09 — vc50 (1.5.2) is on the Play Store** — Vishnu uploaded it
+> and reports it working. It is app `main` `14d888a` and carries everything the
+> last two sessions fixed: the hospital booking gate (#44), the hospital's own
+> **Dashboard | Scanner** bottom bar (#46, merged via #44), Alert on web (#45)
+> and the **item-30 logout loop fix (#47 + #48)**. Items **26 and 30 are
+> closed**; the website side of the hospital nav (#129) has been live since
+> 2026-10-05. vc49 was never uploaded and never will be.
+>
+> 🟡 **2026-10-10 (eighth session): live is `main` `48a8945`.** Web
+> #130–#144 are all merged and live: API `/health/` → `b8d72432`,
+> `num_proxies: 2`; the website serves `main.24992fc9.js`. The seventh
+> session's live checks are in the Done entry. **Today: #143 (item 39) and
+> #144 (item 38, the scan-centre page in hi/te/kn), both live, plus a full
+> pending-work inventory**, which found item 40 and the drift listed in
+> item 41.
+>
+> **What was left, in order** (superseded by the 2026-10-12 list above):
+> 1. **Tomorrow morning, before paying anyone: `/Adashboard/payouts`** (item
+>    35). #139's first nightly run adds `CANCELLATION_RETAINED` rows for old
+>    cancelled FULL bookings, possibly against August's `[TEST]` FULL
+>    provider.
+> 2. **vc51 needs a decision** (item 36). On repo evidence October has used
+>    2 of 2 releases (vc45, vc50), so vc51 this month needs Vishnu's explicit
+>    go-ahead; otherwise it waits for November 1. Until it ships, #134 shows
+>    old installs "couldn't load" on a non-active centre (item 33), and
+>    hospitals get logged out on a normal token expiry (item 32).
+> 3. **Config-as-Code before 2026-12-01** (item 14b). The runbook table was
+>    wrong (2 of 4 cron commands) and is fixed. The API service's
+>    `railway.json`, which runs `migrate` before every deploy, was never in the
+>    runbook. The dashboard steps are Vishnu's.
+> 4. **`feat/booking-chat`: revive or drop** (item 40, Vishnu's call).
+> 5. **Item 41's drift fixes** (docs, ~1h), then **item 38's next i18n
+>    page** (DoctorsDetails, whose About panel #144 already translated, then
+>    MyBookings and Payment), then demand (item 7), which is still the real
+>    bottleneck.
+>
+> **Waiting on Meta:** `centre_cancellation`, submitted 2026-10-10 and in
+> review (item 37). No code needed.
+>
+> **After each web merge:** `/health/` shows the merge SHA, and `GET
+> /api/payment/pass/` still says `enabled: true`, and `num_proxies` still
+> reads `2`. For a website-only merge, the live `main.*.js` bundle hash
+> changes. **Railway deployed #143 before `main`'s CI run had finished**
+> (backend tests had passed; the website job was still running), which
+> contradicts CLAUDE.md's "Wait for CI holds a deploy". Vishnu: check what
+> Railway's setting actually waits on.
+>
+> **App:** `main` is `b93e1fc` (#49–#54 merged, in no build; #54 is item 42's
+> devices card, merged 2026-10-11). The last build is vc50 = `14d888a`.
+>
+> **Vishnu-only:**
+> - `APP_LATEST_VERSION=1.5.2` on Railway once the 1.5.2 rollout is
+>   complete (last recorded `1.5.0`; check `/api/app-version/` first). Not a
+>   carve-out flag; a session may not set it.
+> - **Revoke the leaked Fast2SMS API key.** It's in git history and no
+>   revocation is recorded anywhere (the code path is dead; OTP runs on
+>   2Factor).
+> - Swap the local live Razorpay pair for `rzp_test_` (item 4c).
+> - **Play Data safety (item 42):** the server now stores IP + a device
+>   label per hospital sign-in, and the app sends the phone's name
+>   (`Constants.deviceName`). Does the form need a line?
+> - Open money decisions: the pass budget (item 14, −₹11.84 per fully
+>   redeemed pass, still unanswered while it's ON); the CA's GST answers on
+>   a pass sold in advance (14c) and a FULL scan price (item 8).
+>
+> **Open web PRs:** #105 (patient delete; its CI predates #131's
+> `auth_views.py` change, so merge `main` in and re-run first) and #102 (GST
+> receipt view, ~3 weeks old, same), **#148** (doctor page i18n, gate
+> passed), plus this wrap's own PR #147. #146 merged 2026-10-11 (item 42);
+> #111 is closed. This banner does not update itself, so
+> re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -1480,7 +2021,14 @@ Payouts stay **manual**, per the standing decision. No payout API.
 
 ---
 
-### 9. Three WhatsApp templates are waiting on a form 🟡 — all three submitted 2026-09-09, In review
+### ~~9. Three WhatsApp templates are waiting on a form~~ ✅ 2026-10-10 — all three ACTIVE
+
+**Seen Active in WhatsApp Manager 2026-10-10** (`centre_payout`,
+`centre_new_booking`, `appointment_prep`), each body checked against its
+sender's params: they match. So since #132, a centre has been getting the
+centre-worded new-booking alert.
+
+*History:*
 
 > **Widened 2026-08-29, then narrowed the same day.** ✅ **`scan_report_ready`
 > is APPROVED** — verified in WhatsApp Manager: status **Active**, last edited
@@ -1675,6 +2223,17 @@ Migrations, all additive and safe to run before the code: `doctors.0014`,
 and unbuilt. See 5b.
 
 ### 14. The Appointment Pass — ₹35 for two visits, 30 days 🟡 — ON, guest-visible on web + app as of 2026-09-07
+
+> **⚠️ STALE BELOW, in one specific way (flagged 2026-10-03, item 28).** This
+> item is the v1 plan and still says **"v1 is SERVICE_ONLY doctors only, for
+> both buying and redeeming"** and "a FULL doctor → the pass is neither offered
+> nor redeemable (400)". **That stopped being true on 2026-09-07.**
+> `pass_eligible` is universal; at a FULL doctor a redemption is a **paid**
+> checkout for the consultation fee alone (`redeemPass: true`, priced
+> `PASS_REDEEM`, order tag `pass: 'redeem'`), and only the ₹0 `RedeemPassView`
+> still refuses FULL. **CLAUDE.md has the current rule — trust it over the
+> prose below.** The app shipped the v1 gate and kept it for a month because
+> this text reads as current; that was item 28's first finding.
 
 **Where it stands, 2026-09-06: ON.** `PASS_ENABLED=True` on the Railway
 `tokenwalla-backend` project, set by Vishnu in the dashboard at ~01:10 IST and
@@ -1996,7 +2555,24 @@ nowhere the repo can see them. Sharing a cron that is already declared in this
 repo keeps the whole schedule reviewable in a PR. A half-created service
 (`invigorating-light`) was discarded rather than left staged.
 
-### 14b. Config-as-code dies on 2026-12-01 🟡 — runbook written 2026-09-09, dashboard steps still Vishnu's
+### 14b. Config-as-code dies on 2026-12-01 🟡 — runbook written 2026-09-09, **table corrected 2026-10-10**; dashboard steps still Vishnu's
+
+**⚠️ Corrected 2026-10-10 (eighth session). The table below listed 2 of the
+4 commands the reminders cron actually runs.** `backend/railway.cron.json`
+has run four since #93 (2026-09-16). Copying the old table into the dashboard
+would have silently dropped `close_stale_bookings` and `mark_daily_no_shows`,
+with no error. The table now matches the file. **Copy the start command from
+the file on the day, not from here.**
+
+**And the API service is Config-as-Code too, and this runbook never covered
+it.** `backend/railway.json` holds the API's `preDeployCommand` (`migrate &&
+createcachetable tw_cache_table && create_admin_user`), its build and its
+gunicorn start line. If Railway stops reading it on 2026-12-01, **migrations
+stop running before deploys**, and the next PR with a migration deploys code
+against an unmigrated database. Unlike the crons, IaC *does* have a
+`preDeploy` field, so the API service may be able to migrate to
+`.railway/railway.ts`. Settle which path (IaC or dashboard) before the
+deadline, and add the API service to steps 1–5 below.
 
 Railway's service settings now carry: *"Config as Code is deprecated… Existing
 config files keep working until **2026-12-01**. Starting 2026-08-28, services
@@ -2031,7 +2607,7 @@ if it's ever in doubt. The exact values today:
 
 | Service | Root | Start command | Schedule |
 |---|---|---|---|
-| `send_appointment_reminders` | `/backend` | `python manage.py send_appointment_reminders; python manage.py send_pass_expiry_reminders` | `*/10 * * * *` |
+| `send_appointment_reminders` | `/backend` | `python manage.py send_appointment_reminders; python manage.py send_pass_expiry_reminders; python manage.py close_stale_bookings; python manage.py mark_daily_no_shows` | `*/10 * * * *` |
 | `payouts.cron` | `/backend` | `python manage.py run_daily_payouts` | `0 15 * * *` |
 
 Both: repo `vishnuvardhan122004-boop/tokenwalla`, branch `main`, region
@@ -2072,6 +2648,14 @@ Migration `payments.0013` adds two columns, both nullable/defaulted. 429 backend
 tests (42 in `tests_pass.py`), 44 web.
 
 #### 14c. Prove the expiry nudge actually runs 🔴 — template Active (approved) 2026-09-09, still red until a real `sent` row
+
+**2026-10-10: the first real nudge would have been garbled. Fixed in web
+#141.** The APPROVED body is "…expires in {{2}} days. You still have {{3}}
+visit(s) remaining.", not §15's draft, and the sender passed "1 free visit"
+and a date. ~~Merge #141 BEFORE the first `sent` row means anything.~~
+**#141 is merged and deployed** (`/health/` → `7041ea4e`, checked
+2026-10-10). **Left:** the first real `pass_expiring` WhatsAppLog row with
+status `sent`, seen in the admin (Vishnu).
 
 > **2026-09-06 (third session):** the WhatsApp half shipped. Still 🔴 — the
 > cron run is unobserved AND the template is unsubmitted, so no patient has
@@ -2342,7 +2926,7 @@ the raw header is deliberately not returned.
 
 ---
 
-### 17. `otp_verified` is a bearer flag, and the real fix is breaking 🟢 — nonce SHIPPED; adoption metric written (PR #100, unmerged); app release still the blocker — 2026-09-17
+### 17. `otp_verified` is a bearer flag, and the real fix is breaking 🟢 — nonce SHIPPED; adoption metric merged (PR #100); app 1.5.0 live 2026-10-02, so the measuring window is now OPEN — retire only on a zero reading
 
 > ✅ **Corrected 2026-09-17: this item's own text was stale and was under-selling
 > how done it is.** It still read "the real fix is breaking … not a quiet
@@ -2844,26 +3428,1356 @@ were left alone (nothing force-pushed, nothing deleted).
 
 ---
 
+### 24. Full production-readiness QA sweep 🟡 — two sessions 2026-09-10/11, never finished, salvaged 2026-10-02
+
+**Renumbered from 23 to 24 on 2026-10-02.** This record sat unmerged in PR #85 for three weeks while `23` was reused for the admin bookings-by-location item (closed 2026-09-16). Nothing below has been re-verified since 2026-09-11 — treat the ticks as "was true then", and the two unfinished threads at the end as still open.
+
+
+Not a bug fix, an ongoing exercise: click through every screen on web + app,
+patient and hospital, and fix what's actually broken. Requested explicitly by
+Vishnu rather than picked from `## Now`. Two sessions in, still going.
+
+**Tested and confirmed correct** (no bug, verified live, not just read):
+full Razorpay payment lifecycle (create-order → checkout → capture → verify
+with recovery from a dropped client → idempotent re-verify → cancel → tiered
+refund, both the 0% and a real 70% refund through Razorpay's own API);
+Appointment Pass (free redemption at a `SERVICE_ONLY` provider, cancellation
+returning the credit, "book for someone else" combined with a pass credit);
+reschedule fee wiring (code + the item-15 double-charge tests, 140/140);
+patient + hospital OTP-gated auth end to end (register, login-by-OTP,
+forgot-password → reset → login) once local dev-mode OTP was unlocked (see
+below); the hospital queue lifecycle (Waiting → Hold → Resume → Call →
+QR-scan check-in → Complete); Add Doctor; blood-test booking and its fee math;
+the report-sharing loop (hospital uploads → patient sees it in My Documents →
+downloads the exact bytes → hospital deletes it and the file is actually
+gone); the language switcher (English/Hindi/Telugu/Kannada all render
+correctly on the pages that have been migrated to `src/i18n/`).
+
+**Unlocked, not previously possible:** local OTP testing. `backend/.env`'s
+`TWOFACTOR_API_KEY` is present but real — `send_otp()` only drops into its
+built-in dev-mode (OTP printed to the console) when the key is **empty**, and
+a present real key takes the live-send branch every time, so registration/
+login-by-OTP/forgot-password could never be exercised locally before this
+session overrode it as an OS env var (`TWOFACTOR_API_KEY=""`) when starting
+`runserver` — `.env` itself untouched, same technique already used for the
+Razorpay test key. **This is process, not a fix** — it does not persist
+past this session's server process, so the next session hits the same wall
+unless it does the same override (or Vishnu blanks the local key for good).
+See the **Next** section below — this replaces the older "local
+`TWOFACTOR_API_KEY` is invalid" bullet, which had the wrong diagnosis.
+
+**6 bugs found and fixed, all in open PRs** (see the dated bullet at the top
+of this file for links) — the "Too soon"/"Full" slot label, the corrupted `�`
+on the OTP resend button, "Doctor Consultation Fee" on a scan/blood-test
+checkout, a hospital's deleted/replaced photo leaking in storage forever, and
+the local-dev Cloudinary/WhatsApp risk below.
+
+**2 real production-safety risks found and closed, not bugs in the product
+itself but in how local dev is configured** — `backend/.env` carries the
+*real* Cloudinary and WhatsApp Business credentials, because neither has a
+separate sandbox account. Before this session:
+- Any file upload from `manage.py runserver` (hospital gallery photo, banner,
+  logo, scan report) wrote to the **production Cloudinary account**.
+- Any booking-lifecycle action (cancel/hold/no-show/call/QR-scan/doctor-
+  unavailable/mark-paid/scan-report-ready/doctor-delay) could fire a **real
+  WhatsApp message** to a real phone.
+
+Both are now gated on `DEBUG` (PR #90) — Cloudinary the same way the test
+suite has been gated since 2026-08-18, WhatsApp the same way `send_otp`
+already treats an empty key, with one deliberate carve-out
+(`manage.py send_test_whatsapp --force`) for the one legitimate reason to
+send for real from a dev machine. **Confirmed this had already fired once**,
+before the fix existed — see the top-of-file bullet for the exact incident.
+Fixing this *found* a second bug: local files now serving from
+`FileSystemStorage` came back with a bare relative `/media/…` URL, which
+404s the instant the website (port 3000) and the API (port 8000) are
+different origins — Cloudinary's own URLs are absolute, so production never
+showed this. Fixed by giving the storage backend an absolute `base_url`
+while keeping `MEDIA_URL` itself relative (Django's own dev file-server is a
+no-op when its serving prefix is a full URL).
+
+**Found, not fixed — flagged as a scope decision, not a quick bug:** the
+website's i18n rollout is partial. `src/i18n/` covers `Navbar`/`Footer`/
+`Hero`/`AllDoctor` only; `MyBookings.js`, `Payment.js` and
+`DoctorsDetails.js` still render English-only regardless of the selected
+language. Translating the rest reliably into three languages is its own
+feature project — worth deciding whether/when to do, not something to
+improvise mid-sweep.
+
+**Still blocked, not this session's to fix:**
+- **The Razorpay checkout iframe stopped accepting any synthetic click** —
+  every coordinate, on two separate tabs, confirmed via cross-frame
+  diagnostics (`hover` reaches it, `click` doesn't). A browser-automation
+  tooling limitation, not an app bug — the same family of flakiness noted
+  informally in an earlier session ("tab died after clicking Success"), now
+  characterised precisely. Blocks click-through testing of anything needing
+  a **new** real payment: Pass purchase, reschedule's paid path, a
+  `FULL`-doctor paid pass redemption. The underlying gateway mechanics
+  (create → capture → verify → idempotent → refund) were already proven
+  end-to-end earlier in this same sweep, before the iframe stopped
+  responding — so this limits new coverage, not confidence in the code.
+- **iOS Simulator work** — Xcode isn't installed on this machine. Needs
+  Vishnu to install it and run `sudo xcode-select -s
+  /Applications/Xcode.app/Contents/Developer` himself; a session cannot do
+  this (it needs his Apple ID / admin password).
+
+**Not yet swept:** the admin dashboard beyond Doctor Payouts (no sidebar nav
+rendered at the tested viewport width — worth checking at desktop width),
+the hospital Scans/Services-management screens beyond Add Doctor, Terms/
+Privacy/Refund Policy static pages, Contact/support screens end to end.
+
+### 25. Doctors get WhatsApped when a patient books them 🟢 — both repos MERGED 2026-10-02; web live, app awaiting a build
+
+**Vishnu's ask, one slice, two PRs:** a `Doctor.whatsapp_number` field on the
+doctor add/edit form, and a 1-hour option on the running-late control.
+
+| | PR | State | What it holds |
+|---|---|---|---|
+| website + backend | [#112](https://github.com/vishnuvardhan122004-boop/tokenwalla/pull/112) | ✅ **merged `40635f8`, live** | the column, the sender, the owner-gate, both UI changes, the paste fix |
+| app | [tokenwalla.app#30](https://github.com/vishnuvardhan122004-boop/tokenwalla.app/pull/30) | ✅ **merged `f72c474`** — on `main`, **not in a build** | the same two UI changes, `utils/phone.ts` |
+
+**The asymmetry CLAUDE.md warns about is live right now:** the website shipped
+the moment #112 merged, the app's copy sits on `main` until someone builds and
+the store approves. A hospital using the app will not see the WhatsApp field
+until then — but the backend already honours any number the *website* saves, so
+the feature works today for anyone using the web dashboard.
+
+**Nothing needed configuring.** `WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING` defaults
+to the approved `hospital_new_booking`, and Railway ran both migrations
+(`doctors/0016`, `notifications/0013`) itself.
+
+**Post-deploy probe, 2026-10-02:** `GET /api/doctors/` → 200, 22 rows,
+`whatsapp_number` absent, `mobile` present. Migration applied, owner-gate
+holding, nothing else stripped.
+
+**What is NOT yet proven, and cannot be from a session:** no doctor has
+received one of these messages, because that needs a real booking against a
+doctor with a number on file. The template itself is confirmed delivering
+(Vishnu, 2026-10-02) and the params are pinned by tests, so the remaining risk
+is narrow — but the first real one is worth watching for a `doctor_new_booking`
+row in `WhatsAppLog` with `status='sent'`. **Until a hospital actually fills in
+a number, the feature is inert by design**, which is also why merging it was
+low-risk.
+
+**Four decisions worth not re-litigating:**
+
+1. **Presence is the opt-in.** A blank `whatsapp_number` is the off switch;
+   there is no second boolean, because a boolean can drift out of sync with the
+   number it guards. Every existing doctor migrates to `''`, so the migration
+   starts no messages.
+2. **It is NOT `mobile`.** That field is the clinic's public call-us number,
+   often the front desk's phone. Which is why `whatsapp_number` is stripped from
+   the anonymous doctor list/detail in `DoctorSerializer.to_representation` —
+   it is served only to the owning hospital and admins, and fails **closed**
+   with no request in context. Six tests pin that; a regression publishes a
+   doctor's personal number on a public endpoint.
+3. **No new Meta template, deliberately.** `send_doctor_new_booking` reuses the
+   **approved** `hospital_new_booking` body, so it ships delivering rather than
+   joining the review queue. Legitimate only because all seven params mean the
+   same thing to a doctor — the hazard this codebase warns about is reusing a
+   body whose params would be *meaningless*. The two costs are written up in
+   `WHATSAPP_TEMPLATES.md` §17, which also carries a paste-ready doctor-worded
+   replacement: adopting it is **one env var**, no code change, because the
+   params are identical.
+4. **45m and 60m needed no backend change.** `DELAY_MINUTES_CHOICES` has always
+   been `0|10|15|20|30|45|60`; only the two UI arrays capped it at 30. So an
+   older installed app and a new one both work.
+
+**The bug the 1-hour button would have shipped.** `send_doctor_delay_alert`
+skips a booking that got a delay text in the last 15 minutes — right for a
+repeated click, wrong for 30 → 60 as the doctor keeps slipping, which would
+leave every patient believing 30 and arriving half an hour early. `set_delay`
+now reads the stored value before writing and passes `escalated=True` when the
+delay **grew**, which bypasses the guard. Opt-out is still honoured. Marked
+`ponytail:` — any growth re-sends, so 10 → 15 → 20 now costs three texts;
+add a minimum-growth threshold only if receptionists report the noise.
+
+**The find that only a browser produced.** `replace(/\D/, "")` with no `g` flag
+strips just the FIRST non-digit, so a pasted `"+91 98765 43210"` became
+`"91 98765 4"`. Typing never hit it, which is how it survived in the Mobile box
+this feature copied from. **Adding the `g` alone would have made it worse** —
+that paste then lands as `"9198765432"`, ten digits starting with 9, which
+`MOBILE_RE` *accepts*: a wrong number saving clean. Every other phone box in
+this app is used to log in and fails loudly at the OTP; this one never logs in,
+so nothing errors and the doctor simply never hears anything. Both inputs now
+route through `tenDigitMobile`, which drops a leading country code at exactly
+12 digits. **The lesson: jsdom cannot show you a paste. The browser check was
+the only thing that found this, and it took two minutes.**
+
+**Still unverified, and now merged anyway:** the app's form has never been seen
+on a handset — jest there covers pure `utils/` logic and the screen has no
+component harness, so it has tsc + lint and `utils/phone.ts`'s 6 tests behind it
+and nothing else. It is on `main` but **not in a build**, so there is still time:
+check it in the simulator before the next EAS release rather than after.
+
+**Out of scope on purpose:** four sibling inputs still carry the non-global
+filter — `src/ADMIN/Admin.js:372,477` and `src/componets/ForgotPassword.js:252,277`.
+All auth flows; changing a login input inside a feature PR makes it harder to
+review. Spun out to its own session 2026-10-02 — **still running at wrap time**,
+so check for its PR before touching those files. It was told the OTP box at
+`ForgotPassword.js:277` takes the `g` flag only and **not** the country-code
+strip; a 6-digit code must not be rewritten.
+
+---
+
+### ~~26. Get the app's fixes to a handset~~ ✅ 2026-10-09 — **vc50 (1.5.2) is on the Play Store**
+
+**Closed.** vc50 was built 2026-10-05 from app `main` **`14d888a`** — EAS
+`79b72faa`, `FINISHED`, versionCode auto-incremented 49 → 50, artifact
+`https://expo.dev/artifacts/eas/uQ3pwqTBOa6KVAkbQ_pvuNUKTAXGj-ZWMUMOQQlAOCk.aab`
+— after the full checklist on that exact tree (jest 350/350, `tsc`, eslint
+`--quiet`, `expo export --platform android`, the localhost/LAN sweep). Vishnu
+uploaded it and reports it working (2026-10-09). It carries #36–#41, #44
+(+#46), #45, #47 and #48. **vc49 was never uploaded.**
+
+**Built from a git worktree, which needs two things the main checkout has for
+free:** a REAL `node_modules` (a symlink is not matched by `.easignore`'s
+`node_modules/` and would be uploaded — `cp -c -R` makes an APFS clone in
+~10s) and a copy of the gitignored `google-services.json` (eas-cli copies the
+working folder through `.easignore`, which deliberately lets it through; a
+worktree simply doesn't have it). Upload was 1.7 MB.
+
+**Not yet seen on a real handset**, worth a look on the first hospital phone
+with 1.5.2: the Dashboard | Scanner bar; Android back from Dashboard leaves
+the app (from Scanner it goes to Dashboard); the camera stops when switching
+tabs; and Logout on a session idle for a day or more completes.
+
+*History, as written before the build:*
+
+
+**Nothing merged in the app repo on 2026-10-03 or 2026-10-04 reaches a patient
+or a hospital until this happens** — **five** PRs now, including one that is
+still destroying data on installed builds every time a hospital edits a doctor.
+
+**Release notes are written and ready to paste — step 1 below.** They were
+stale until 2026-10-04 (they described only the rotation work).
+
+#### The build — done 2026-10-04/05, and it took two
+
+| Build | Commit | Result |
+|---|---|---|
+| **vc49** | `6c33e887` (app `main` after #41) | ✅ **FINISHED** — `https://expo.dev/artifacts/eas/mGtOda-z2_90_BSqfXid2f96wTe72UcEgsPByZhWrfE.aab` |
+| vc48 | `cb312f9c` | ❌ ERRORED in *Bundle JavaScript* — and it spent the versionCode |
+
+**vc48 failed because of a session mistake, now fixed and guarded.** App #39
+put a test file at `app/(hospital)/queueState.test.ts`. Everything under
+`app/` is an expo-router route, so Metro bundled the test into the app and
+died on `import fs`. **jest, `tsc` and `expo lint` were all green** — only a
+real bundle shows it. App **#41** moved it to `services/` and added a test
+that fails if any `.test.*` file ever lands under `app/` again. **Before
+claiming an app change is safe, run `npx expo export --platform android`;**
+it takes about a minute and is the only local check that bundles.
+
+**Two exit codes lied during the build, so do not trust them.** The first run
+was piped through `tail`, so it returned `tail`'s 0 on a failed build. The
+second returned 0 while the build was still `IN_PROGRESS` remotely. **The only
+trustworthy signal is `eas build:list` / `build:view` status.**
+
+**🔴 vc49 must NOT be uploaded.** It contains app #38's logout, which loops
+forever on an expired session (item 30). Store users on 1.5.1 don't have #38,
+so uploading vc49 would ship the regression to everyone. **The release is
+vc50**, built from `main` once these are merged:
+  - item 30's `logoutUser` fix (not written yet — the first move),
+  - app **#44** (the working hospital gate — item 29),
+  - app **#45** (Alert on web — item 30).
+Add to the release notes: *"Hospital accounts no longer see patient booking.
+Logging out is now reliable."* vc49 stays built and unused; Play only needs
+vc50's versionCode to be higher, which it will be.
+
+**⚠️ vc47 carries NONE of the five fixes merged since it was built.** It came
+from app `2e2a2e9`. App `main` is now **`cb312f9`**, and all five sit above it.
+**The count has gone 1 → 3 → 5 across three sessions**, which is the real
+argument for cutting the build rather than batching one more thing into it:
+
+| Commit | PR | What it fixes |
+|---|---|---|
+| `cb312f9` | app #40 | **hard-coded English on the login and pay screens** — including "you will not be charged again", the reassurance a just-charged patient needs in order not to pay twice |
+| `fcedad1` | app #39 | **analytics called a 38-day window "Today"** (and a completion rate that could exceed 100%); **a picked photo uploaded onto the next scan saved**; a resumed patient announced as a new booking |
+| `6eed727` | app #38 | **logout left the push token registered** — the previous account's booking pushes, carrying the patient's name, kept arriving on that handset |
+| `aa40864` | app #37 | **editing a doctor wiped their WhatsApp alert number** — every edit from the app erased it, silently, with a success toast |
+| `3c04755` | app #36 | **the pass was never offered at a FULL doctor** — a credit-holder paid the service fee twice |
+
+**So the recommendation stands and hardens: cut a vc48 from `main`
+(`cb312f9`) and upload that.** Uploading 47 spends a versionCode on a build
+that fixes none of the above, and Play refuses a duplicate — so the next
+correction needs yet another build anyway. The earlier text said "either 47
+now, or a vc48"; at one pending fix that was a real choice, at five it is not.
+
+**Two things to look at on the first handset that gets vc48**, both from #39
+and #40 and neither covered by a test that can render a screen:
+  - **Analytics has a new seventh "On Hold" tile**, so the grid wraps 3+3+1
+    and the last tile sits alone on its row.
+  - **The pay-commit screen is newly translated.** Check it on the Telugu
+    setting — that is the pilot language, and the CTA now carries the amount
+    as a `{amount}` placeholder so word order can differ by language.
+
+**app #37 is why this is not cosmetic.** The code no longer erases the number,
+but **the installed build still does** — every hospital that edits a doctor
+from the app today loses that doctor's booking alert, and the doctor simply
+stops hearing about bookings. Numbers already wiped stay wiped; they are
+re-enterable from the website's hospital dashboard. Nothing else in the three
+is actively destructive: #38 leaks notifications to whoever next holds the
+handset (orphaned `DeviceToken` rows from past logouts also stay orphaned,
+clearable only against prod), and #36 is harmless while no real doctor is on
+`FULL` (item 7).
+
+**What a vc48 needs:** `eas build` from `main`, versionCode 48, same release
+notes and the same staged-at-20% rollout as below. vc47's artifact can simply
+be abandoned — it was never put on a handset (vc46 was), so nothing is lost by
+skipping it, and the rotation code path it was built to exercise is in vc48 too.
+
+**For the record, on vc46 vs vc47** — both are now superseded by the vc48
+above, and this is kept only so nobody resurrects either. Build `ec33883d`,
+**v1.5.2 / versionCode 47**, from app `main` **`2e2a2e9`**, finished
+2026-10-03. Artifact:
+`https://expo.dev/artifacts/eas/CImMFC6M4e_OQIshzlOzTT-cDNoOFFe8lGARa-E-hoU.aab`
+It carries the Play-recommendation fixes **and** the OTP cooldown (item 27).
+**vc46 (`2e9b6e5e`) is obsolete** — it predates the cooldown fix, and Play
+refuses a duplicate versionCode, so uploading 46 would ship without the fix
+*and* spend the lower code, leaving no way to correct it except another build.
+**vc47 was not put on a handset; vc46 was.** The only delta between them is the
+OTP button, covered by tests in both repos — but if you want a device pass
+before a staged rollout, that is the gap to close.
+
+1. **Upload.** Play Console → Production → Create new release → drop the
+   `.aab`. Release name `tokenwalla-1.5.2`. **Staged at 20%**, not 100% —
+   rotation is a code path no user has ever exercised.
+
+   **"What's new" — paste this (444 chars; Play's limit is 500):**
+
+   > TokenWalla now works in landscape on phones, tablets and foldables, and
+   > is updated for Android 15 and 16.
+   >
+   > Hospitals: today's analytics now count today only, with a new On Hold
+   > total. Editing a doctor no longer clears their WhatsApp booking alerts,
+   > and a scan photo no longer lands on the wrong scan.
+   >
+   > Patients: the Appointment Pass now works at every doctor, and the login
+   > and payment screens are fully translated in Hindi, Telugu and Kannada.
+
+   **The old draft here said only the rotation line**, because it was written
+   on 2026-10-03 when 1.5.2 *was* only the Play-recommendation fixes. The
+   build now carries five PRs, and the rotation line alone does not tell a
+   hospital that the WhatsApp-wipe is fixed — which is the one defect in this
+   release that is actively destroying data on installed builds. Rewritten
+   2026-10-04 (fourth session).
+
+   **Deliberately NOT in the notes**, because no user can act on them: the
+   logout push-token cleanup (#38 — phrasing it publicly amounts to "the
+   previous owner of your phone could see your bookings"), and the i18n
+   groundwork that is invisible in English. Both are in WORKLOG.
+
+   **Version numbering is already correct and needs no edit.** `app.json`
+   says `1.5.2` and `versionCode` is `null` with `autoIncrement: true` on the
+   production profile, so EAS assigns vc48 itself. The store has never seen
+   1.5.2 — it is on 1.5.1 / vc45 — so the number is still free. If vc47 ever
+   does get uploaded, this becomes 1.5.3 and the notes need the same
+   treatment again.
+   (`eas submit` is wired to `track: production` / `releaseStatus: completed`,
+   i.e. straight to everyone, and needs `play-service-account.json` in the app
+   root, which is not there. The manual upload avoids both.)
+2. **Confirm the two recommendations clear** once Play scans **vc48** (not
+   vc46 — that build is obsolete and is not being uploaded) — the deprecated
+   status-bar APIs and the orientation restriction. The MLKit scanner's own
+   portrait lock will still be listed: that is GMS's activity, not ours.
+3. **Set `APP_LATEST_VERSION=1.5.2` on Railway** — it reads `1.5.0` today, so
+   the nag is two releases stale. Vishnu's variable, same as item 13/17.
+4. **Watch Sentry** for landscape crashes in the first day.
+
+**Parked, with a reason, not forgotten** — all four wait on the next Expo SDK
+bump: optimised resource shrinking (needs AGP ≥ 8.12; RN 0.81 pins 8.11),
+AGP 9 (needs a newer SDK), the manual bitmap decode (it is
+`expo-notifications`' own `downloadImage`), and **a retry of R8 optimisation —
+which must come with a full on-device pass including the authenticated flows,
+because expo-image proved it fails silently.**
+
+**Loose end:** app `origin/docs/changelog-1.5.0` is the last remote branch and
+holds an unmerged 27-line `CHANGELOG.md` for 1.5.0 (no PR, `main` has no
+changelog). Land it with 1.5.1 + 1.5.2 entries added, or delete it. Every other
+branch in that repo was pruned 2026-10-03.
+
+### 27. OTP flood report — the cooldown was invisible 🟢 — both repos MERGED 2026-10-03; web LIVE, app in build 47
+
+**Closed except for the app reaching phones (item 26).** Diagnosed from
+production logs, not from a reproduction.
+
+**What was reported:** a family member receiving continuous OTPs, "around five
+to seven", every minute, with nobody using his account.
+
+**What the logs showed** for `...8622` on 2026-10-03:
+
+```
+02:19:33  OTP sent via SMS          02:21:42  OTP sent via SMS
+02:19:43  429  x5 over 50s          02:21:50  429  x4
+02:20:34  OTP sent via SMS   (61s)  02:22:44  OTP sent via SMS   (62s)
+02:20:43  429  x3                   02:23:31  429
+                                    02:23:50  OTP sent via SMS   (66s)
+                                    02:24:07  OTP verified
+```
+
+5 sends, 13 refusals, 18 requests, taps every 6-8 seconds.
+
+**Every backend cap held and nothing server-side changed.** The 60s
+per-number cooldown refused all but one send per minute; the 10/day per-number
+ceiling never fired and would have stopped it at ten. `_reserve_otp_send` and
+`RateCounter.bump` are not implicated.
+
+**The defect was client-side, in both repos.** `disabled={otpLoading}` is true
+for ~200ms, so the button returned to life instantly and the 429 read as a
+transient error. Each tap landing after a lapsed window sent a real SMS.
+
+| Repo | Sites | Guard | Tests |
+|---|---|---|---|
+| web #118 `22e9736` | 6 | `useOtpCooldown` + `cooldown > 0` on every button | 3 behavioural in `useOtpCooldown.test.js`; 132/25 green |
+| app #35 `2e2a2e9` | 9 | same hook + `isCooldown429` helper | 27 in `hooks/useOtpCooldown.test.ts`, a source scan; 235/22 green |
+
+**Why the app's test is a source scan.** There is no React renderer in that
+suite — every other test is pure logic — so it asserts each OTP screen imports
+the hook, starts the countdown on both paths, and gates its button, and it
+holds the list of nine so a tenth screen fails by name. **Confirmed to have
+teeth:** reverting `register.tsx` alone fails 3 of its tests. The behavioural
+tests live in the web repo against the same logic.
+
+**Also in #35:** `resend_in` added to all four i18n dictionaries (en/hi/te/kn)
+for the two screens that use `t()`; the other six carry hardcoded copy and keep
+it. And `Hforgotpassword`'s "Calling…" / "Call again" — leftovers from the
+voice-OTP era on a function that posts `via: 'SMS'` — became "Sending…" /
+"Send again", because "Call again" beside a new "Resend in 43s" reads as two
+different features.
+
+**Deliberately not done:** no new rate limit. 10/day already holds under test,
+and a second guard over a working one is dead code that would not stop messages
+we are not sending. If the flood ever needs stopping without an app release,
+the lever is lowering `OTP_MAX_SENDS_PER_DAY` — Vishnu's call, a live limit.
+
+**Verified live, not assumed:** `www.tokenwalla.com` returns 200 and 6 of its
+31 JS chunks contain the countdown label — exactly the six screens changed.
+
+
+### 28. Audit of all three codebases — ten findings, all ten merged 🟢 — 2026-10-03 (third session); web LIVE, app awaiting a build
+
+**Asked for: "check complete app and website with backend, did we make
+mistakes."** Ten findings. All ten fixed and merged the same session: web
+**#119** (`905cbb19`, housekeeping), web **#120** (`56f66fb0`, behaviour), app
+**#36** (`3c047551`). Full table in WORKLOG 2026-10-03 (third session).
+
+**The method failed before the work did, and that is the part worth keeping.**
+The planned 13-agent fan-out — one finder per risk dimension, every finding
+then adversarially verified by an independent skeptic — **died with all 13
+agents reporting `You've hit your session limit`** after ~1.1M subagent tokens,
+and returned an empty result. The audit was redone inline by one reader. So
+**this was one pass, not thirteen, and the coverage gap below is real** rather
+than a formality.
+
+**The three that mattered:**
+
+1. **The app was still on the v1 pass rule.** It required
+   `collection_mode === 'SERVICE_ONLY'` before showing the Appointment Pass at
+   all, which the backend and website left behind on **2026-09-07** when
+   `pass_eligible` went universal. A credit-holder booking a FULL doctor in the
+   app was shown no pass, paid the ₹25.37 service fee again, and kept a credit
+   that could expire — while the same patient on the website paid only the
+   consultation fee and spent the credit. **Nothing errored**, because the app
+   simply never called the path `RedeemPassView` would have refused. This is
+   the website/app release asymmetry landing on a money path, and it was
+   invisible only because no real doctor has opted into `FULL` yet (item 7).
+   **Item 14 below still describes the v1 SERVICE_ONLY-only rule as current —
+   that text is now stale, and reading it is how this gap survived a month.**
+2. **Every browse list silently stopped at 50 rows.** Global `PAGE_SIZE=50`, no
+   viewset overrode it, and **neither client reads `next`** — all twelve list
+   call sites unwrap `results` and stop. Doctor 51 did not exist to a patient,
+   on either client, with no error anywhere. 22 doctors today made it invisible
+   rather than absent; the Hindupur pilot adds hospitals with several doctors
+   each.
+3. **`PASS_ENABLED` defaulted to `True`** — a kill switch that failed OPEN. A
+   cleared variable or a new environment would have started selling passes
+   (~₹11.84 of revenue each) with nobody having chosen to.
+
+**The flag flip was the one real risk, and it is now closed by evidence.**
+Changing the default to `False` would have taken the pass off sale if Railway
+were relying on the default. It was flagged in the PR for Vishnu to check, and
+**after merge the live answer came back `enabled: true`** from the public
+`GET /api/payment/pass/` — so the variable holds an explicit value and the new
+default is never consulted. Same one-curl discipline as `APP_LATEST_VERSION`.
+
+**Two bugs found by fixing a bug, which is the argument for fixing properly
+rather than narrowly.** Making the pass universal in the app exposed that the
+pass-PURCHASE total was `Number(passData.price)` — the ₹35 price with **no
+consultation-fee term**. Harmless for as long as the pass only ever appeared at
+SERVICE_ONLY doctors, where `doctor_fee` is 0; the moment finding 1 shipped it
+would have displayed ₹35 and opened Razorpay for ₹235. And `pay_pass_covered`
+("no payment needed") is simply false next to a Pay ₹200 button. Flipping
+`PASS_ENABLED`'s default likewise exposed `PassRedeemDoubleTapTests` as the one
+class in `tests_pass.py` that never set the flag itself and passed only by
+inheriting the old default.
+
+**Two new tests were verified to FAIL without their fix**, because a guard that
+cannot go red was itself one of the findings: the pagination tests catch the
+real envelope (`count: 51, next: ?page=2, results: 50`), and the new fee-pin
+test goes red when `PLATFORM_FEE` is perturbed to `22.00`. That pin is the
+first thing that actually enforces the three-repo fee mirror — `fees.js` has
+always said "keep in sync" and `fees.test.js` pinned the mirror to *itself*, so
+a change made only in `fees.py` drifted with nothing noticing.
+
+**Also: the baselines in CLAUDE.md and `/ship` were stale by 59 tests** (74 vs
+a real 132), because #114, #116 and #118 each added web tests and left the line
+alone — the exact thing `ship.md` forbids in the sentence that defines it. Now
+600 / 133.
+
+**Verified against the live deployment:** `/health/` → `commit: 56f66fb0` =
+`origin/main`; `/api/doctors/` a bare list of 22, `/api/hospitals/` 18,
+`?page=1` still an envelope so opt-in paging survived; `www.tokenwalla.com`
+200. **One correction to the audit's own first draft:** `/api/hospitals/` was
+never affected by the cap — it is an APIView returning a bare list already.
+
+**The coverage-gap audit RAN, 2026-10-04, and it is the queue below.** The
+second workflow covered the five areas the inline pass missed. It also died on
+the subagent limit, but later: **4 of 6 finders finished and returned 23
+findings, and then every single one of the 14 verifiers died.** So what came
+back is 23 RAW, UNVERIFIED claims. Five were verified by hand and fixed (see
+the next bullet); **16 are still unverified and are listed below**.
+
+**Five more fixed and merged the same day**, each verified by hand first
+because the adversarial stage never ran:
+
+| PR | Defect | Severity |
+|---|---|---|
+| web #121 (`905cbb19`… merged) | **The hospital and doctor ADMIN delete destroyed every money row.** `financial_rows_for()` already existed and guarded the API force-delete and the User admin; it was never wired to the two provider admins, which delete Bookings deliberately to get around PROTECT. One click erased every Payment for that provider, the GST on it, every Refund, and every PROCESSED PayoutBatch with its hand-entered UTR — with a green success banner | critical |
+| web #122 (merged) | **A mobile starting with 91 never received a single WhatsApp.** `startswith('91')` read the subscriber's own first two digits as a country code and handed Meta ten digits it cannot route. `send_template` logs and returns rather than raising, so it failed silently and permanently | high |
+| web #123 | **Telugu was missing 20 of 137 keys** — the homepage search bar and all sixteen specialty chips — and the website had **no key-parity guard**, which is why it shipped. Telugu is the pilot language | high |
+| app #37 | **Editing a doctor from the app wiped their WhatsApp alert number.** The list GET went out unauthenticated, the serializer fails closed on `whatsapp_number`, the form prefilled `''`, and saving any other field erased it. Killed item 25's feature two days after it shipped | high |
+| app #38 | **Logout left the push token registered**, so the previous account's booking pushes — carrying the patient's name — kept arriving on that handset. The backend's DELETE for this had existed all along and nothing called it. Also cleared the cached notification history, which is keyed by audience, not by user | high |
+
+**Two things the hand-verification caught that matter more than the fixes.**
+The WhatsApp finding ALSO claimed the OTP SMS path was broken the same way; it
+is not — 2Factor takes the native 10-digit Indian format, so those digits
+deliver, and "fixing" it would have changed a working OTP path on the agent's
+word. And the first attempt at app #38 used a dynamic `import()`, which throws
+under jest where the surrounding try/catch swallowed it, leaving the cleanup
+**silently dead in the exact shape being fixed**; the test caught it only
+because it asserted the real modules register themselves rather than the test's
+own stubs. **Treat every claim below as a lead, not a bug.**
+
+#### The 16 unverified claims — the queue
+
+Ordered by the finder's own severity, which was wrong at least once today.
+**Verify before fixing.** Nothing here loses money, data or privacy on the
+evidence available; that is why they were left.
+
+**Progress 2026-10-04 (fourth session): 10 of 16 verified, 9 fixed and
+MERGED, 1 handed back as a decision. 6 left, still unverified.** Three PRs,
+all merged the same evening: web **#126** (claims 1, 3 — **live, verified at
+`399c74ab`**), app **#39** (claims 8, 9, 10) and app **#40** (claims 11–14).
+Both app PRs are on `main` and **in no build** — see item 26.
+
+**Every one of the ten was real as written**, which is the opposite of what
+the first day's sample suggested (right about four times in five) and is NOT
+a reason to retire "verify before fixing" — two of the ten were materially
+different from the finder's description once read, and fixing what the claim
+literally said would have left the bug in place:
+
+- **Claim 2** was "pending hospitals are readable", which is true, but the
+  thing to fix was the comment's dead justification, not the endpoint.
+- **Claim 12** said "translated keys for them already exist". Four of six
+  labels did (`bt_doctor`, `bt_date`, `bt_slot`, `dr_hospital`); the CTA and
+  both notes did not, so taking the claim at its word would have been a
+  five-minute job that silently skipped the string a patient taps to pay.
+
+**Start the next session at claim 4** (the scan-report WhatsApp recipient).
+
+*backend / hospitals* — **all three verified 2026-10-04 (fourth session). 1 and
+3 are FIXED; 2 is confirmed real and is now a decision for Vishnu, below.**
+
+1. ✅ **FIXED** — (med) **Capabilities ticked at registration went live
+   unreviewed.** Verified exactly as claimed, and it was the week's pattern a
+   third time: `hospitals/views.py` set every chosen capability ACTIVE,
+   justified by a comment reading "the reviewer sees the full registration,
+   capabilities included". The reviewer never did. `src/ADMIN/Hospitals.js`
+   builds its capability queue from `state === 'PENDING'` (`pendingCaps`), and
+   the approval card rendered no capabilities at all, so an ACTIVE-at-birth
+   tick appeared in neither place. **Fixed in both halves**: `also_offers` now
+   files as PENDING, which lands in the queue `HospitalCapabilityView` already
+   drains, and the approval card renders every non-OFF capability with its
+   state. The picked card still goes ACTIVE — it is the kind the account IS,
+   and `status='pending'` withholds the account anyway. `Usercreate.js` now
+   says so to the provider ("Our team approves these before they go live")
+   instead of implying instant go-live.
+   **This is a behaviour change for new registrations**, agreed in-session: a
+   hospital ticking "we also do scans" is not in the Scans tab until an admin
+   approves it. Two existing tests pinned the old ACTIVE result and were
+   rewritten; four new tests go red against the old behaviour.
+   **No app release is needed, and this was checked rather than assumed.** The
+   app registers hospitals through this same endpoint
+   (`app/(hospital)/Huser.tsx:200` sends `also_offers`), and the SHIPPED app
+   already renders the new state correctly: `app/(hospital)/profile.tsx:434-446`
+   reads `capabilities[seg]`, branches on `'PENDING'` and draws "Waiting for
+   approval" with the switch on. The response shape did not change — PENDING
+   was always a documented state of that field.
+   **One app follow-up, docs-only and non-blocking:** `Huser.tsx:290-294`
+   carries the same now-false comment the web's `Usercreate.js` did ("Ticked
+   here they go live with the account"). Its user-facing hint promises nothing
+   about timing, so no provider is misled — but it is the same web/app prose
+   drift as [[provider-label-mirrored-in-both-repos]], and it should ride the
+   next app PR. NOT done this session: separate repo, separate release cycle,
+   and outside the agreed scope.
+2. ➡️ **DECIDED 2026-10-09: 404 it, client-first. Now item 33.** The rest of
+   this entry is the analysis it was decided on. (med) **Pending and
+   rejected hospitals are readable by any anonymous caller** at
+   `/api/hospitals/<pk>/`. The claim is right that the comment holding this
+   open died on 2026-09-06: it argued "neither the doctor list nor the scan
+   list filters on facility status" and "the real defect is ROADMAP 21".
+   **Both halves are now false** — `doctors/views.py:206` filters
+   `hospital__status='active'` and `scans/views.py:86` filters
+   `center__status='active'`, which is ROADMAP 21, fixed. The comment has been
+   rewritten in place to say that, so nobody re-derives a dead argument.
+   **Behaviour deliberately unchanged**, because the reason for the original
+   revert did NOT expire with the justification: 404ing this breaks the centre
+   screens hard (`ScanCenterDetails.js` and the app's `scan-center/[id].tsx`
+   fetch it inside a `Promise.all` and render a failure state), and the app
+   cannot be fixed on this repo's schedule. **What actually leaks** is a
+   business's name, address, mobile, landline and status on a guessable
+   sequential id — no patient data, which is why it was not worth a
+   patient-visible change made in passing.
+   **The decision:** 404 it for non-owners and accept a broken-looking page on
+   a direct link to a pending centre, or leave it and close this as
+   "working as intended, now correctly documented". **It needs an app release
+   to do cleanly**, so the honest sequencing is: fix the two clients to treat a
+   404 here as "facility not available" rather than a failure state, ship the
+   app, then flip the server.
+3. ✅ **FIXED** — (low) **A hospital changing its mobile to one a patient
+   account already holds 500'd.** Verified by test: the dup-check read the
+   Hospital table only, so the request passed the guard and then raised
+   IntegrityError writing `mobile`/`username` — both unique — onto the linked
+   User row. Registration checks both tables; this path now does too, on
+   `username` as well as `mobile`, since either column raises and a legacy row
+   can hold one without the other. Four tests, two of which go red with
+   `IntegrityError` without the guard.
+
+*notifications / WhatsApp* — **all four verified, FIXED and LIVE 2026-10-10
+(web #132).** 4 was worse than written: `booked_for_mobile` is unverified
+checkout input, so any patient could point a report notice at any phone. 7
+needs a new template (`centre_cancellation`, §18) submitted to Meta (item 37).
+4. (med) **The scan-report WhatsApp goes to the beneficiary's phone, but only
+   the account holder can open the report.** `whatsapp.py:695-707`,
+   `bookings/models.py:123-126`, `scans/views.py:242-260`, `push.py:502-511`.
+5. (med) **Three `settings.py` comments and one `whatsapp.py` docstring still
+   say templates are unsubmitted and inert** while ROADMAP records all four
+   Active — and the stale claim short-circuits the one still-red item.
+   `settings.py:445-448`, `:458-461`, `:462-464`; `whatsapp.py:731-733`. This is
+   the same drift as item 22; see [[whatsapp-template-status-is-in-roadmap]].
+6. (low) **§17's paste-ready body ends with a variable**, which §10 of the same
+   file documents as an automatic submission rejection.
+   `WHATSAPP_TEMPLATES.md:776`, rule at `:396-405`, same shape at `:261`.
+7. (low) **A cancelled scan or lab booking sends the centre the doctor-worded
+   body** — the exact defect §13 was created to fix for the mirror-image
+   message. `whatsapp.py:659-670` has no `is_scan` branch; contrast `:214-215`.
+
+*app — hospital dashboard* — **all three FIXED, app #39, merged 2026-10-04.
+On `main`, NOT in a build.**
+
+8. ✅ **FIXED** — (med) **Analytics labelled a 38-day queue window "Today."**
+   Confirmed against the backend: `/bookings/queue/` answers today−7 … today+30
+   (`QUEUE_LOOKBACK_DAYS` / `QUEUE_LOOKAHEAD_DAYS`) deliberately, and the app's
+   own dashboard narrows it (`dashboard.tsx:845`). The analytics screen never
+   did, so "Today Total", the busiest-slot list and the per-doctor breakdown
+   were a month's totals wearing today's label. Narrowed through a new
+   `rowsForDay` in `utils/booking.ts`, beside the `toLocalISODate` it uses —
+   the local-date helper, never `toISOString()`, which shifts the day after
+   18:30 IST.
+   **Two further faults found by fixing it**, both the same number wrong
+   another way: `onHold` was never read off the response at all, so a held
+   patient was missing from a total claiming to be today's; and
+   `completionRate` divided an unfiltered 38-day numerator by a today-only
+   denominator, so it **could read over 100%**. Each per-status tile is now
+   counted for today, so the tiles reconcile with the total they break down.
+   **One visual change: "On Hold" is a new seventh tile**, so the grid wraps
+   3+3+1 and the last tile sits alone. Correct over symmetrical — worth an eye
+   on a handset.
+9. ✅ **FIXED** — (med) **ScanEditorModal uploaded the previous scan's photo.**
+   The modal is mounted unconditionally, so one instance serves every edit, and
+   its open-reset cleared `form` and `error` but not `picked` — the effect's own
+   comment describes this exact bug class for `price` and the photo was missed.
+   A photo chosen for one scan was uploaded onto the **next scan saved**, and
+   because `picked` also decides multipart-vs-JSON, a save that touched no image
+   still shipped the previous file. One line, in the effect that already resets
+   the rest.
+10. ✅ **FIXED** — (low) **Resuming a held patient announced a new booking.**
+    The seen-id baseline was built from waiting + inProgress + completed,
+    omitting `onHold`. The set means "every id already seen", so a held patient
+    left it and came back looking new.
+
+*i18n — hard-coded English, incl. on money screens* — **11–14 FIXED, app #40,
+merged 2026-10-04. On `main`, NOT in a build. 15 and 16 still open, and 15 is
+the WEBSITE, not the app.**
+
+11. ✅ **FIXED** — (med) `login.tsx` translated all 26 chrome strings and
+    hard-coded **all seven** errors a patient can hit. The screen looked fully
+    translated until something went wrong.
+12. ✅ **FIXED** — (med) The pay-commit screen hard-coded the sticky CTA —
+    including the **"Pay ₹X & Book Appointment" a patient taps to spend
+    money** — all six booking-summary labels and both notes under the button.
+    **The claim's "keys already exist" was only two-thirds true**: four of six
+    labels had keys, the CTA and both notes did not.
+13. ✅ **FIXED** — (med) Money-path errors, **including "Pick another slot —
+    you will not be charged again."** A patient who has just been charged and
+    been told the slot failed pays twice out of fear if they cannot read the
+    reassurance; in English only, that string defeats its own purpose.
+    `pay_verify_error` already said one of the four, word for word.
+14. ✅ **FIXED** — (low) Two of the three ticket share sheets. Pure reuse of
+    `mb_save_ticket`, **zero new keys**.
+
+**21 new keys × 4 languages, 484 → 505, all four dictionaries identical.**
+Reuse came first, which is why it was 21 and not 30, and where an identical
+sentence already existed under another prefix its hi/te/kn strings were copied
+verbatim rather than re-translated, so the two cannot drift. English copy
+shifts in two places: "Slot is Full" → "Slot Full" and "Select a Slot First"
+→ "Select Slot", reusing `dr_slot_full` / `dr_select_slot`.
+
+**Two faults introduced BY translating, and caught the same session** — the
+reason a mechanical i18n pass is not actually mechanical:
+  - the booking-summary rows keyed their React list on `label`, now a
+    translated string: two labels could render identically in some language and
+    silently collide. They carry a stable `id` now.
+  - `payment.tsx` held the fee-load failure as a translated STRING in state,
+    set inside a fetch effect — which required `t` in the dependency array
+    (refetching the fee on a language switch) and froze the message in whatever
+    language was active when the request failed. It is a boolean now,
+    translated at render.
+
+**The guard that existed did not catch any of this, and that is the lesson.**
+`i18n.keys.test.ts` checks key parity and placeholder drift across all four
+dictionaries. **A hard-coded literal is not a missing key**, so it is invisible
+to that test, to `tsc` and to review — which is how English shipped on a screen
+whose 26 chrome strings were all translated.
+`services/i18n.hardcoded.test.ts` now pins the literals per screen; 27 of its
+33 assertions go red against the pre-fix code.
+
+**15–16 verified and FIXED 2026-10-10: web #133 LIVE; app #50 merged, in vc51.** 15
+was far bigger than written: AllDoctor.js's WHOLE centre mode was English,
+not four lines. 16's `hero.doctorsPreview.yearsExp` part was wrong (`1y exp`
+reads fine).
+
+15. (low) **WEBSITE, not the app** — `AllDoctor.js` is translated except its
+    error and empty states — `:635`, `:636`, `:669`, `:736`.
+16. (low) **Counted strings read "1 slots today" / "1 yrs."** The website splits
+    one key on plurals and no others; the app has no plural machinery at all.
+    `src/i18n/en.json` (`doctors.yearsExp`, `doctors.slotsToday`,
+    `hero.doctorsPreview.yearsExp`); app `services/i18n.tsx` (`slots_today`,
+    `results_count`, `scans_count`, `tests_count`, `centres_count`,
+    `centres_near_you`, `doctors_available`) and its `t()` at `:2110-2119`.
+
+#### Two dimensions never ran at all — ✅ AUDITED 2026-10-10
+
+**Ran 2026-10-10:** a finder plus an adversarial verifier per dimension, on a
+frozen `origin/main` worktree. `Hdashboard.js`: **6 findings, all CONFIRMED**
+(HD-1 high → web #135; HD-2..6 → web #137 + app #52). Scans: **4 findings;
+its verifier died at the session limit, so all 4 were verified by hand**:
+SCAN-1/3/4 → web #136, and SCAN-2 is a money-policy decision (item 35). Full
+finder output is in the workflow journal; the findings are summarised in the
+PR bodies.
+
+*As written before the run:*
+
+Their finders died before returning anything, so these are **unexamined**, not
+clean: `src/hospital/Hdashboard.js` (1713 LOC — the screen hospital staff run
+the live queue from) and the **scans app** end to end, including the scan
+checkout, the report upload/download permissions and the payout owner for a
+scan booking. Production has **zero scans**, so that feature has never run
+against real traffic — audit it as code that has never run in anger.
+
+The script is saved and resumable at
+`.claude/projects/…/workflows/scripts/tokenwalla-coverage-gap-audit-wf_112d1d56-344.js`.
+**Budget the verifiers, not just the finders** — both runs died because
+verification is 3× the agent count of the finding stage, and a finder's claim
+without it is worth about four in five.
+
+**Do not re-audit what has already been cleared** (the six notification threads
+all patched, no committed secrets, no model drift, all 45 app API paths
+resolving, ownership on cancel/reschedule/receipt, money aggregation reading
+`final_amount`) — that list is in WORKLOG, 2026-10-03.
+
+
+### ~~29. A hospital login could see — and reach — patient booking~~ ✅ 2026-10-10 — CLOSED: app gate in vc50, server gate LIVE (web #130)
+
+**Closed.** Web #130 merged 2026-10-09 17:26 UTC; `/health/` reported
+`4d34d8b6` (its merge commit) on two reads, and `GET /api/payment/pass/`
+still returned `enabled: true`. Not exercised end to end against production
+(that needs a hospital login); `payments/tests_role_gate.py` pins it in CI.
+
+*Before merge, 2026-10-09:* **What was left: merge web #130, then verify
+`/health/` shows its SHA.**
+
+**What #130 does.** A single `_refuse_non_booking_role` is the first statement
+of `CreateOrderView.post` and `RedeemPassView.post`
+(`backend/payments/views.py`), so it covers doctor, scan, the ₹5 reschedule,
+buying a pass, spending one at a FULL doctor, and the ₹0 redeem. It's an
+allow-list `('patient', 'admin')`, so a blank or unknown role fails closed.
+The response is `403 {success: false, code: 'role_cannot_book', message}`.
+Both apps render `response.data.message` at every call site and neither has a
+global 403 handler, so old installs show the message with no app change.
+**`/verify/` is deliberately NOT gated (Vishnu's call, 2026-10-09).** With
+create-order closed, no new hospital order can exist. Refusing one captured
+before deploy would leave money with no booking and no refund, so a test pins
+that a captured hospital order still reconciles. Proof:
+`payments/tests_role_gate.py`, 5 tests; the 3 gate tests are red against
+`main`.
+
+*Before #130, as written 2026-10-09 (fifth-session wrap):* App #44 (the working
+gate) merged 2026-10-05 and is in vc50; the website was always correct. A
+hospital on 1.5.2 can no longer see or reach booking — it now lands on its own
+Dashboard | Scanner bar and is redirected off patient Home. **Every older
+install, and any direct API call, still can:** `CreateOrderView` and
+`VerifyPaymentView` (`backend/payments/views.py`) are `IsAuthenticated` with no
+role check. The fix: refuse `request.user.role == 'hospital'` in both, with a
+distinct error code the apps can render — additive only, its own PR, with the
+API-contract callout `/ship` checks for (both repos call these endpoints).
+Check `/verify/`'s refund path first: an order already CAPTURED by a hospital
+must still reconcile or refund, not strand the money.
+
+*History:*
+
+
+**Asked for by Vishnu, and it was never written here — which is the only
+reason it had not been done.** Recorded 2026-10-05 so it cannot be lost a
+second time.
+
+**The defect.** A logged-in hospital lands in the patient area for real: the
+dashboard's back button goes to `/(patient)/home`, which is the patient tab
+bar — Home, **Doctors**, **My Bookings**, Profile. From there it could browse
+and book, and `CreateOrderView` / `VerifyPaymentView` are `IsAuthenticated`
+with **no role check**, so the order would have gone through and taken real
+money. **The website was already correct** (`Navbar.js` gates `my-bookings`
+on `isPatient || isAdmin`); this was the app only.
+
+**⚠️ #42 was squash-merged with only its FIRST commit, and that one does not
+work.** Vishnu merged it at 00:54 IST with head `af72f6e`; the working fix
+`3dd414c` was pushed to the branch 18 minutes later and never reached `main`.
+**So app `main` has the broken gate right now.** The working commit is
+cherry-picked onto `main` as **app #44**, unchanged. A correction is posted on
+#42, whose description still describes the working version. This is the
+silent-merge trap from memory, hit again: **re-check `gh pr view N` before
+pushing to a PR branch, not only before writing docs.**
+
+**The two commits:**
+- `af72f6e` hid the two tabs with `href: isHospital ? null`, reading the role
+  in a mount-only `useEffect`. **Vishnu tested it and reported "showing normal
+  now also" — correctly.** The patient layout mounts at app launch, before
+  login, and hospital login is pushed on top of it, so the mount-time answer
+  was "not a hospital" for the whole session. Its source-scan test was green
+  throughout. And `href: null` only hides a button; Home still pushed into the
+  booking routes from seven places.
+- `3dd414c` is the working fix: the role is re-read **on focus**
+  (`useCurrentUser({ refetchOnFocus: true })`), and the seven booking screens
+  sit inside `<Tabs.Protected guard={!isHospital}>`, which **unregisters**
+  them. Home's and About's booking controls are hidden so nothing is a dead
+  tap. `notifications` stays outside the guard — the dashboard opens it.
+
+**Verified on the iOS simulator** against a test hospital user seeded into
+local storage with no tokens: **two tabs, no booking control on Home**; and
+with no user, the patient view unchanged. The new test goes **18/26 red**
+against `af72f6e`. **Not reproduced:** the in-session path itself (log in
+while the tab bar is mounted, then back) — it needs a real hospital login.
+**Check that on a handset before upload.**
+
+**What is left:**
+1. **Merge app #44** — the working gate. Then it rides vc50 (item 26).
+2. **The server gate — not started, and the only real control.** Make
+   `CreateOrderView` and `VerifyPaymentView` (`payments/views.py:277`, `:554`)
+   refuse a `role == 'hospital'` user. It is a behaviour change on a money
+   endpoint installed apps call, so: additive only, a clear error code the app
+   can render, and its own PR with the API-contract callout `/ship` checks for.
+   **Until it exists, every installed app build — and any direct API call —
+   can still place an order from a hospital account.**
+
+**The lesson, which is item 14's again:** a test that asserts what the source
+*says* can be green while the screen does the opposite. Two of today's three
+app defects (#39's bundle break, #42's stale role) passed jest, `tsc` and
+lint; a bundle and a simulator caught them.
+
+
+### ~~30. Logout could not complete — dead on web, and loops forever on a phone~~ ✅ 2026-10-05 — app #45, #47, #48 merged; shipped in vc50
+
+**Closed.** Web: #45. Phone: **#47 + #48**, and the fix is NOT the one-function
+version sketched below — three adversarial reviews took it to a different
+design, because the first version (re-entrancy flag + 8s deadline) had four
+defects of its own: a DELETE slower than the deadline restarted logout every
+~9s; an unregister outliving the deadline deleted the NEXT account's
+DeviceToken row; a refresh landing after logout wrote live tokens back; a
+second Logout tap returned before the first finished. What shipped
+(`services/api.ts`):
+  - **every request is stamped with a session epoch** that moves when a logout
+    starts, again just before storage is cleared, and again when it ends. The
+    401 handler gives a stale-epoch request no refresh, no logout and no token
+    writes; a request the running logout sent itself **may refresh and retry
+    but never starts a logout** (that call was the loop) — refusing the
+    refresh too re-opened #38's leak for any session idle a day;
+  - **`logoutUser` is single-flight** — a second call gets the running one;
+  - the **8s deadline** on cleanup tasks stays, and `unregisterPushToken` skips
+    its DELETE once its logout has ended.
+13 tests in `services/logout.cleanup.test.ts`, each red on the code before its
+fix. **That file used to send a real `POST /auth/logout/` to production on
+every run** — its transport is stubbed now. **Reproduced for real on the iOS
+simulator 2026-10-05:** 77 push-token attempts in ~90s, logout never finishing
+— by accident: that Debug sim build has no dev-client, so it ignores
+`API_BASE_URL` and always talks to PRODUCTION (no token, so every call 401'd
+and nothing was written). Test a role on Expo web with a dead-port API
+instead (memory: app-ui-verifiable-in-simulator). Two defects the reviews
+found are NOT fixed here — items **31** and **32** in Next.
+
+*History, as written before the fix:*
+
+
+Reported 2026-10-05 as "logout button is not working, user can't logout",
+by a hospital, testing through `expo start` → **the web option**. **Two
+separate defects, and the reported one is not the dangerous one.**
+
+**1. On web, every Alert was an empty function — FIXED in app #45 (OPEN).**
+react-native-web 0.21.2 implements Alert as `class Alert { static alert() {} }`.
+All three logout buttons (patient Profile, hospital dashboard, hospital
+Profile) confirm through `Alert.alert`, so on web no dialog appeared and
+`logoutUser()` never ran. All 100 alerts in the app are silent on web,
+error messages included. `utils/webAlert.ts` maps them onto `window.alert` /
+`window.confirm`, installed at startup on web only. The confirm text says what
+OK does, so OK on the hospital token popup ("Mark as No-show") can't be
+mistaken for "close". 10 tests. **Not yet run in a browser.** Phones were
+never affected by this one, and it predates #38 and #42.
+
+**2. On a phone, logout can loop forever — NOT FIXED, introduced by app #38,
+and in vc49.** Three independent code reads agree, plus mine; **not
+reproduced on a device**, and the adversarial reviewer agent failed on a
+network error, so treat it as strongly evidenced, not proven.
+  - #38 made `logoutUser` run a push-token task FIRST, and that task sends an
+    **authenticated** `API.delete('/notifications/register-device/')`
+    (`services/notifications.ts:186`).
+  - On a dead session that DELETE gets a 401. The response interceptor
+    (`services/api.ts:91`, `:103`) then calls `await logoutUser()` again, which
+    sends the DELETE again, which gets another 401… Storage is only cleared in
+    the outermost `finally`, which is never reached. `_retry` doesn't stop it,
+    because each DELETE is a new request.
+  - **A session is dead** when the refresh token is more than 14 days old
+    (`settings.py:314`), blacklisted by rotation, the account is blocked, or
+    there are no tokens. The user sees a Logout button that does nothing, and
+    the hospital dashboard's 10-second poll starts a fresh loop every time.
+  - **Before #38 this could not happen.** `logoutUser`'s only request was
+    `POST /auth/logout/`, which is public, and the interceptor rejects public
+    requests without refreshing (`api.ts:84-86`).
+  - **Second, smaller hole from the same PR:** `unregisterPushToken` awaits
+    `getExpoPushTokenAsync` (`notifications.ts:183`), which runs outside the
+    axios timeout. On iOS it waits on the APNs callback with no deadline, and
+    the exp.host fetch has no timeout.
+  - On web neither happens: `getExpoPushTokenAsync` throws at once there (no
+    `vapidPublicKey`), so the DELETE is never sent.
+
+**The fix — one function, `services/api.ts` `logoutUser()`. Every logout goes
+through it: the three buttons and the two interceptor calls.**
+  (a) **Re-entrancy no-op.** A module-level `let _loggingOut = false`;
+      `if (_loggingOut) return; _loggingOut = true;`, reset in `finally`.
+      **Do NOT return the in-flight promise instead**: the outer call is
+      waiting on that same DELETE, so it deadlocks. One investigator preferred
+      a single-flight promise **plus** making the interceptor reject without
+      refreshing while `_loggingOut` is set. That works too, but the interceptor
+      half is not optional if you go that way.
+  (b) **A deadline on the tasks**, e.g.
+      `Promise.race([Promise.allSettled(tasks.map(t => Promise.resolve().then(t.run))), sleep(8000)])`,
+      with a `ponytail:` comment. A timed-out unregister leaves the server's
+      DeviceToken row behind (#38's original bug), which is acceptable as
+      best-effort; trapping the user logged in is not.
+**Test**, in `services/logout.cleanup.test.ts`: register a task whose DELETE
+gets a 401, with the refresh rejecting. Assert `await logoutUser()` resolves,
+`multiRemove` runs, and the DELETE runs **exactly once**. Then a task that
+never settles still clears the session. **Both must go red on today's `main`
+first.** Then `expo export`, then the simulator.
+
+### ~~31. App logout has never revoked a refresh token~~ ✅ 2026-10-10 — LIVE (web #131, `42e22c0`; anonymous logout probe → 400)
+
+**2026-10-10:** `main` (#130) merged INTO the branch, with a normal merge
+commit; the guard blocked the rebase's force-push, correctly. 629 tests.
+
+**2026-10-09: confirmed and fixed.** It was confirmed against the real view in
+the test client: with no header, the old `LogoutView` 401s every call. #131
+makes it `AllowAny` with `authentication_classes = []`, so a stale access
+header can't 401 the revocation either, and a non-string `refresh` is a 400
+instead of a 500. No client change. **Left:** merge #131 (rebasing its
+CLAUDE.md baseline to 629 if #130 lands first), then the anonymous-curl probe
+in the Now banner. Proof: `users/tests_logout.py`, 4 tests, all red on `main`.
+
+*As found 2026-10-05:*
+
+`/auth/logout/` is in the app's `PUBLIC_ROUTES` (`services/api.ts`), so it is
+sent with **no Authorization header** — but `LogoutView`
+(`backend/users/auth_views.py:497`) is `IsAuthenticated`. Every app logout
+therefore gets a **401 and blacklists nothing**: the refresh token stays valid
+for its full 14 days after the user "logged out". The website is fine — it
+sends the header. Found by code reading during the item-30 review; **not yet
+confirmed against a server**. The smallest fix is the backend: possession of
+the refresh token IS the credential being revoked, so `LogoutView` can be
+`AllowAny` (then it also works when the access token has expired, which the
+web's header-based call does not). Additive — no client changes; both apps
+start working on deploy. Its own PR, with a test that an unauthenticated
+POST with a valid refresh blacklists it and one without a refresh still 400s.
+
+### 32. No single-flight token refresh 🟢 — FIXED in app #49, **MERGED 2026-10-10** (`d168c27`), in no build yet; rides vc51 (item 36)
+
+**2026-10-09.** The website already had single-flight refresh
+(`src/services/api.js:47`); the app did not. #49 adds `refreshOnce`, which is
+**keyed by the refresh token, not the epoch**. That way the logout's DELETE
+joins a refresh already in flight (no double-spend, no leaked DeviceToken
+row), while a new login's token never joins the old account's. The storage
+write happens inside the shared promise, before the entry clears. **A retry
+now keeps the header the 401 handler set.** The request interceptor used to
+re-read storage on the retry, which would have defeated the DELETE case, and
+only a test asserting the retry's token caught it. **Left:** ship it in vc51
+(#49 is merged), then open the hospital dashboard a day after logging in
+(`ACCESS_TOKEN_LIFETIME` is 1 day) and confirm it stays logged in. That path
+was not reproduced on a device.
+
+*As found 2026-10-05:*
+
+Two requests that 401 together (the hospital dashboard fires several on mount)
+each POST `/auth/token/refresh/` with the same refresh token. Rotation +
+blacklist-after-rotation are on (`settings.py:315-316`), so the second fails,
+its catch calls `logoutUser()`, and **the user is logged out on an ordinary
+expiry**. During a logout the same race can also make the push-token
+unregister fail (a leaked DeviceToken row — no loop, no logout). Fix: one
+shared in-flight refresh promise in the app's 401 handler, which the epoch
+logic from item 30 must keep working with (the tests in
+`services/logout.cleanup.test.ts` cover it). **Check the website's
+`src/services/api.js` for the same pattern.**
+
+### 33. 404 a pending/rejected facility's detail endpoint 🟡 — server LIVE 2026-10-10 (web #134); the app half (#51) waits on vc51
+
+**Live and verified:** every unlisted hospital id 404s on detail and photos;
+all 18 listed facilities still return 200. Merged before vc51, so old
+installs show "couldn't load" for a non-active centre until the build ships.
+
+**Built in full.** App **#51**: the scan-centre screen renders a 404 as "not
+available" (a test on the real screen). Web **#134**: one `_hidden_from`
+helper 404s a pending, rejected or `[TEST]` facility on BOTH
+`/api/hospitals/<pk>/` and **`/photos/`**, which had no check at all (not in
+the claim). The owner and admins are exempt, and the website client ships in
+the same PR. ~~Left: merge #51 → build → rollout → THEN merge #134.~~ **The
+order broke: #134 merged 2026-10-10 before any build carried #51** (app #51
+is merged, `eb091db`, in no build). **Left: vc51 (item 36) reaching phones.**
+Until then a 1.5.2-or-older install opening a non-active centre shows
+"couldn't load + Go back". No crash, and no list links there.
+
+*As decided 2026-10-09:*
+
+**Vishnu's call: 404 it, the strict way.** Today `/api/hospitals/<pk>/` gives
+any anonymous caller a pending or rejected business's name, address, mobile,
+landline and status, on a guessable sequential id. There is no patient data.
+**The sequencing is the whole item, because the order can't be swapped:**
+`src/componets/ScanCenterDetails.js` (web) and `app/(patient)/scan-center/[id].tsx` (app) fetch this
+inside a `Promise.all` and render a failure state on any error, so flipping
+the server first breaks those screens on installed apps.
+1. **Web and app:** treat a 404 from that fetch as "this facility isn't
+   available" (a calm empty state, not an error), with a test in each repo.
+2. **Ship the app** and let the build roll out.
+3. **Then the server:** 404 for anyone but the owner or an admin when
+   `status != 'active'`, with a test, as its own PR.
+Steps 1 and 2 are one session plus a build. Step 3 is small, but not before 2
+is on phones.
+
+### ~~34. `/ship`'s secrets grep can't run past the production guard~~ ✅ 2026-10-10 — MERGED (web #138)
+
+**2026-10-10, and worse than it looked:** the step grepped `git diff
+--cached`, which is EMPTY once the work is committed, so it had been printing
+"clean" over nothing on every real run. #138 greps `origin/main...HEAD` with
+`rzp_l[i]ve_`. Verified: it runs unblocked and catches a planted test string.
+
+*As found 2026-10-09:*
+
+`/ship` step 4 greps the staged diff for the literal live-key prefix.
+`.claude/hooks/guard-production.py` matches **command text**, so that exact
+command is always BLOCKED. Today it was replaced by grepping `rzp_` and
+reading every hit. **Fix:** change the skill's pattern to a regex that matches
+the same content without containing the literal (a character class around
+one letter of `live`). That's a deliberate edit to `.claude/commands/ship.md`, as its
+own commit. **Don't loosen the guard** — it's working as designed.
+
+### 35. Who keeps the unrefunded provider fee on a late FULL cancellation? 🟡 LIVE 2026-10-10 (web #139, cron redeployed) — **the provider keeps it**; check `/Adashboard/payouts` after the first nightly run
+
+**Vishnu's call: the provider.** Web **#139**: `run_daily_payouts` step 3
+ledgers `CANCELLATION_RETAINED = doctor_fee − doctor_loss` for cancelled FULL
+bookings, and mark-paid settles on any `DoctorLedger.EARNINGS` row (it had
+left these PROCESSING forever, and the test caught it). Migration 0015 is a
+no-op. **After it deploys: check `/Adashboard/payouts` the next morning
+before paying anyone.** The first run ledgers historical cancelled-FULL
+remainders, possibly against August's `[TEST]` FULL provider.
+
+*The question as raised:*
+
+**Verified by hand, not fixed, because it's policy and not a bug I can
+decide.** On a `FULL` booking (doctor or scan) cancelled inside the refund
+tiers, `refunds.compute_refund_split` refunds `pct × (provider_fee +
+platform_fee)` and books the provider's share of that as `doctor_loss`. The
+remainder of the provider's fee, `doctor_fee − doctor_loss` (40% at a 60%
+tier, **100% under the 2h cutoff**), is then **never written to
+`DoctorLedger`**: `run_daily_payouts` only ledgers `COMPLETED` and `NO_SHOW`.
+So TokenWalla keeps money the split itself labels as the provider's. Daily
+ops counts it as owed to doctors, the hospital's `payment_summary` shows it
+as pending payout, and it never arrives. **Nobody is affected today:** no
+real provider is on `FULL` yet.
+
+**The choice:** (a) the provider keeps the remainder (what `payment_summary`
+and its test already assume): ledger `doctor_fee − doctor_loss` on a
+CANCELLED `FULL` booking, idempotently, under the existing lock, via
+`ledger_owner()`; or (b) TokenWalla keeps it: then fix `payment_summary` and
+daily ops to stop calling it owed, and say so in the provider terms. **Decide
+before the first `FULL` provider goes live.**
+
+### 36. Cut vc51 🟡 — app #49–#54 MERGED (app `main` now `b93e1fc`; #54 = item 42's devices card), in no build yet; **October is 2 of 2, so it needs Vishnu's go-ahead or waits for November**
+
+**⚠️ The release-cadence rule applies (set by Vishnu 2026-10-10; CLAUDE.md,
+app `RELEASING.md`): at most 2 production releases a calendar month.**
+**October is already 2 of 2, on repo evidence (2026-10-10, eighth session):**
+vc50 was uploaded 2026-10-09, and 1.5.1 / vc45 can't predate October, because
+its version bump `3001b8f` is dated 2026-10-02 and it was on Play by 2026-10-03
+(the 2026-10-03 entry above). 1.5.0 also went live 2026-10-02; if that upload
+was in October too, it's 3. **So vc51 in October is at least a third release:
+it needs Vishnu's explicit go-ahead in the session, or it waits for November
+1.** Confirm in Play Console → Release history and fix the vc45 row (and add
+the missing vc44 row) in the app's `RELEASING.md`. Waiting has a cost: #134 is
+live, so old installs keep the centre "couldn't load" state (item 33), and
+hospitals keep getting logged out on an ordinary token expiry (item 32). Test
+on `preview` / `development` only. October spent five production builds on one
+release. **`play-service-account.json` is not in the app checkout**, so
+`eas submit` can't run: upload by hand, or put the key in place first.
+
+App #49 (single-flight refresh), #50 (plurals), #51 (centre 404 state, which
+**gates web #134**) and #52 (dashboard: patient's name, Hold guard, delete
+message). All merged by the session on Vishnu's request; the merged `main`
+re-ran clean (363 jest, `tsc` 0, export OK). Run the full build checklist from item 26. **Check on the device:**
+the hospital dashboard the day after logging in stays logged in (#49), and a
+for-someone-else booking shows the patient's name (#52).
+
+### 37. Submit `centre_cancellation` to Meta 🟢 — SUBMITTED 2026-10-10 by the session in Vishnu's Chrome, at his request; **In review**
+
+Row confirmed in Manage Templates: Utility, English, the exact §18 body, 6
+samples. **Left: wait for approval.** No code change needed; #132 already
+sends it.
+
+*As planned:*
+
+Web #132 picks `centre_cancellation` for a cancelled scan. Until Meta approves
+it, a centre gets no cancellation WhatsApp, the same state as
+`centre_new_booking`, and the push still fires. The paste-ready body and
+samples are in `WHATSAPP_TEMPLATES.md` §18. The bare-`{{` typing method from
+item 9 applies. While there, check whether item 9's three (`centre_payout`,
+`centre_new_booking`, `appointment_prep`) ever left "In review".
+
+### 38. Small follow-ups found 2026-10-10 🟢
+
+- **A hospital can't hide a departed doctor who has history.** #135 rightly
+  refuses the delete, and Unavailable is the only off switch, so the doctor
+  stays listed as Unavailable. A "hide from listing" field would be a new
+  nullable/boolean column plus a list filter.
+- ~~**`src/componets/ScanCenterDetails.js` is entirely English.**~~ ✅
+  **2026-10-10 — LIVE (web #144, `48a8945`; site bundle `main.24992fc9.js`).**
+  The page and its `ProviderAboutPanel` are in hi / te / kn, under
+  `centreDetails.*` (whole sentences per kind) and `providerAbout.*`. Days and
+  date chips go through `Intl`, and the call link uses `<Trans>`. Four agent
+  reviewers (one per language, plus one for completeness) found no high
+  issues and confirmed the money lines. `ScanCenterDetails.i18n.test.js`
+  renders it in each language and checks text **and** aria/alt/title; it was
+  red-checked 6/6 against the old components. `setupTests.js` now
+  initialises i18n for every test. **Left:** a native speaker skimming the
+  Telugu.
+- **The CLAUDE.md test-count line conflicts on every parallel PR.** Seven did
+  today. Consider moving the number out of CLAUDE.md, or bumping it only in
+  the wrap PR.
+- **The website's MyBookings, Payment and DoctorsDetails pages are English
+  only too** (none imports `src/i18n`), found by item 24's sweep and never
+  carried here. Payment is where Telugu matters most. One page per slice;
+  **DoctorsDetails first**: since #144 its About panel is already translated,
+  so a Telugu patient sees a mixed page there today. Reuse #144's pattern:
+  whole sentences per kind, `<Trans>` for embedded links, and a render test
+  in each language that checks text and attributes.
+
+### ~~39. `NUM_PROXIES` defaulted to 1 in code while prod runs 2~~ ✅ 2026-10-10 — LIVE (web #143, `b8d7243`; `/health/` → `b8d72432`, `num_proxies: 2`; #111 closed)
+
+**2026-10-10 (eighth session), at Vishnu's go-ahead in the session.** #143
+is the code half of #111, re-cut onto `main` `7041ea4`. #111's docs half
+(the 2026-10-02 wrap) is superseded and was the only part that conflicted.
+**Close #111 once #143 merges.**
+
+The default only bites if the Railway variable is ever deleted, but then it
+would silently put every per-IP control (the OTP send burst, the 2000/day SMS
+ceiling, the anon rate, the `ADMIN_SETUP_KEY` guard) back on Railway's
+rotating edge, the item-16 breakage. `ThrottleIdentSpoofTests` also modelled
+the wrong topology (real client rightmost) and passed only because it ran
+against the default. **Proof:** at `NUM_PROXIES=1`, 5 of 7 spoof tests fail; at
+3, the new pin fails; at 2, 7/7 pass. 664 backend (2 skipped), 164 web, 0
+`graph.facebook.com`, no migration, no API change. **Live premise checked**
+(public `/health/`, read-only): prod on `7041ea4e`, `num_proxies: 2`, three
+reads give one ident, and a forged `X-Forwarded-For` doesn't move it. So the
+merge changes nothing for live traffic. **After merge:** `/health/` shows the
+merge SHA and still `num_proxies: 2`, and `/api/payment/pass/` still says
+`enabled: true`.
+
+### 40. `feat/booking-chat`: a whole feature on a branch with no PR 🟡 — Vishnu decides
+
+**Found 2026-10-10 by the pending-work inventory.** `origin/feat/booking-chat`
+is 9 commits from 2026-10-04: 35 files, +3,566/−50. It adds patient ↔ hospital
+messages on a booking (`/api/bookings/<pk>/messages/`, additive), a
+first-message thank-you, the backend half of a provider-account lockout, and
+a WhatsApp reply. It also has a website Footer fix ("a hospital account was
+still offered Patient Login, Register and My Bookings", `62c81ff`). That
+branch used ROADMAP numbers 29/30, which `main` later reused for other work,
+so **`main`'s ROADMAP had no trace of it.** No PR was ever opened.
+
+**Do not merge it as one piece.** Merging `main` into it conflicts in 6 files,
+including `payments/views.py`, and its `notifications` migration `0014`
+collides with `main`'s `0014_whatsapplog_centre_cancellation`. **Vishnu's
+call:** revive it (as sliced PRs, migrations renumbered, `/ship` on each), or
+drop it. If dropped, first check whether `main`'s hospital-nav work (web
+#129, item 29) already covers the Footer fix, and cherry-pick it if not.
+
+### 41. ROADMAP status drift found 2026-10-10 🟢 — docs only, ~1h
+
+The 2026-10-10 inventory checked every status line in this file against
+git, gh and the code. This wrap fixed the header, the Now banner, items 14b,
+32, 33 and 36, and placed items 31–41 back under **Now**. **Still wrong, as
+written** (each verified against the repo):
+
+- **"App awaiting a build" headers for items 25, 27 and 28 are stale:** app
+  #30, #35, #39 and #40 are all ancestors of `14d888a`, so they are in vc50.
+  Item 28 at ~3590 cites `fcedad1` (#39's branch head, not its merge), and at
+  ~4050 says #50 is "in vc51", which hasn't been built.
+- **Item 19** is 🟡 with every row ✅. The two never-audited dimensions
+  (Hdashboard, scans) were audited 2026-10-10, but the table doesn't say so.
+- **Item 14**: it says the `PASS_ENABLED` default "is still True" (settings.py
+  defaults to `False`). It says "nothing is on sale" in two places (it's ON).
+  It quotes a v1 web `passOffered` gate requiring `SERVICE_ONLY` (current
+  `Payment.js:142` has none). **14d** is headed ✅ but its body says "PR open"
+  (#60 and #61 merged 2026-09-07). **14c** says no phone has the app (vc50 is
+  live).
+- **Item 24**: "6 bugs … all in open PRs" (#86–#91 all merged), and "iOS
+  Simulator blocked: Xcode not installed" (it is installed and selected).
+- **Item 8** says FULL scan collection is refused with a 409, but slice 11 and
+  `_create_scan_order` say both modes are live. **Items 10 and 11** say
+  "unbuilt on the app" (shipped in 1.4.0).
+- **Item 4c** calls guard `dc865e9` "local, unpushed" (it's on `main`,
+  `razorpay_utils.py:65-76`). **Item 4b** says §8–10 reached a handset, but
+  `WHATSAPP_TEMPLATES.md` §8–10 still say "not yet sent to a handset".
+- **Item 1**'s table shows app #5 open (merged 2026-08-16), and
+  `chore/eslint-dead-dep` as unmerged (its diff vs `main` is empty).
+- **Done already, still reading as open** in the backlog under **Next**:
+  docs-wrap PRs (#83 and #85 closed, #103 merged); `gh` auth (works on both
+  repos); "Slice 10 has no app half" (the app calls `/bookings/<id>/reports/`,
+  in vc50); `/ship`'s secret scan (item 34); the signup-error bullet (web
+  #94 and app #27 merged 2026-09-16); "no screen tests in the app" (three
+  render tests, 363 jest); the guard's `origin/main` false positive (item 18).
+- **Stale code comments, not ROADMAP:** `settings.py:455-459` still calls
+  `centre_payout`, `centre_new_booking` and `appointment_prep` "In review" and
+  `centre_cancellation` "NOT submitted". The `users/auth_views.py:126-128`
+  docstring says "no shipped app build sends the token yet". The app's
+  `Huser.tsx:290-292` says ticked capabilities "go live with the account".
+- **Small code gaps found with it:** `send_test_whatsapp` has no sample
+  params for `pass_expiring` (use #141's approved shape) or
+  `doctor_running_late`. The `_handle_reschedule` 409 message still says the
+  fee "has not been used".
+
+### ~~42. Hospital signed-in devices~~ ✅ 2026-10-12 — LIVE (web #146, `f3dd333`; `/health/` → `f3dd3330`); app half #54 merged, rides vc51
+
+Vishnu's request: a hospital (one shared login) sees how many devices are
+signed in and can sign them out. Decided in session: **hospitals only; sign
+out one + sign out all others** (no device cap, no rename); **a password reset
+signs every device out**, including the one doing it (Change Password is the
+anonymous OTP reset, and both clients already land on login after it); **no
+new-login alert; existing hospital logins sign in again once** (a no-`sid`
+hospital refresh is refused, so nothing older can outlive a sign-out).
+
+- **Backend:** `users/sessions.py`; `LoginSession` (`users/0004`) and
+  `DeviceToken.session` (`notifications/0015`), both additive. `GET
+  /api/auth/sessions/`, `POST …/<id>/revoke/`, `POST …/revoke-others/`. The
+  `sid` claim is checked on every request and on refresh. Logout and both
+  resets end sessions; a signed-out device's push rows are deleted.
+- **Web:** `src/hospital/SignedInDevices.js` on `/Hprofile`; `getLoginPath()`
+  now sends a device kicked from `/Hprofile` to `/Hlogin`.
+- **App:** `components/SignedInDevices.tsx` on hospital Profile; the hospital
+  login sends `device_name` (native only).
+- **Rule for later sessions (also in CLAUDE.md):** mint hospital tokens only
+  via `issue_tokens()`. A plain `RefreshToken.for_user(hospital)` can't
+  refresh.
+- **Open:** (a) prove the migrations ran: one real hospital login (Now #1).
+  (b) Play Data safety question (Vishnu-only list). (c) A kicked **app**
+  device lands on the patient `/(auth)/login`. It works (that screen accepts
+  hospitals), but `/(hospital)/login` would be clearer: a tiny app change,
+  any release. (d) `LoginSession` rows are never pruned. Fine at this
+  volume; add a purge if it ever matters.
+
 ## Next
 
-- **CI does not always run on a PR, and a lone green check can be Vercel's
-  preview rather than the tests** — new 2026-09-17, and this is a **gating**
-  gap on a live product, which is why it sits at the top of Next. PR #96 was
-  opened and **no `CI / Backend tests` run was ever created for it**. What it
-  *did* show was a single green check — Vercel's preview deployment, dated the
-  **previous day**, from when the branch was first pushed. So the PR looked
-  gated and merging it would have been completely ungated.
-  `.github/workflows/deploy.yml` triggers on `pull_request` with **no path
-  filters**, so this was not a config exclusion; the run simply was never
-  created. A later push fired `synchronize` and produced a real run, which is
-  the only reason it was caught.
-  **Until this is understood, treat a green PR as unverified until you have
-  confirmed the check is named "Backend tests".** CLAUDE.md's "CI runs on
-  `pull_request`, so a PR is gated before it lands" is not a guarantee you can
-  lean on. Worth reproducing deliberately: open a PR from an already-pushed
-  branch that has sat for a while and see whether a run appears (#96's branch
-  had been pushed days before its PR was opened, which is the most likely
-  trigger for the miss).
+The older follow-up backlog (Aug–Sep). Several bullets are already done;
+item 41 lists which.
+
+- ~~**`NUM_PROXIES` is 2 on Railway; it should be 1**~~ ❌ **WITHDRAWN
+  2026-10-02 — the claim was wrong, and acting on it would have re-broken a
+  security control.** Kept rather than deleted because the reasoning error is
+  worth not repeating.
+  **What it claimed:** prod `/health/` reports `num_proxies: 2` while
+  `settings.py` documents 1 as correct, so `get_ident` reads a client-supplied
+  entry and every per-IP cap is bypassable with a header. It asked Vishnu to
+  set `NUM_PROXIES` back to `1`.
+  **Why it is wrong.** It reasoned from the **code comment**, not from the
+  probe the comment itself defers to. `NUM_PROXIES=1` is the state ROADMAP
+  item 16 recorded as **broken** on 2026-09-09: three reloads from one stable
+  caller returned three *different* idents in a Singapore hosting ASN —
+  Railway's own rotating edge — which is what keyed every per-IP throttle to
+  the wrong value. `2` is what fixed it, verified then and re-verified now:
+  three consecutive `/health/` reads return `resolved_ident` **identical** and
+  equal to the caller's real address, which is the success condition in
+  `_proxy_probe`'s docstring (`backend/tokenwalla/urls.py:41`).
+  **And the forgeability claim is directly testable, so it was tested:**
+  the same request with `X-Forwarded-For: 1.2.3.4` attached returned
+  `chain_length: 2` and the caller's own `resolved_ident`, unchanged. Railway
+  replaces a client-supplied XFF rather than appending to it, so the leftmost
+  entry is not attacker-controlled here and the caps are not bypassable.
+  Setting `NUM_PROXIES=1` would have restored the 2026-09-09 failure.
+  **The real defect is a stale comment, and that is the thing to fix:**
+  `settings.py` still says "1 is correct for Railway fronting the app
+  directly (the current deployment)" — written before the topology was
+  measured, and the only reason a later session read a healthy deployment as
+  a live vulnerability. Item 16 warned about exactly this ("`num_proxies: 2`
+  echoed back only proves the variable took… `resolved_ident` is the only
+  thing that settles it"). **Never conclude a proxy-depth bug from the
+  comment or from the echoed number — run the three-read probe, and add the
+  forged header.**
+- **Three docs-wrap PRs are unmerged and ROADMAP on `main` is ~2 weeks
+  stale.** New 2026-10-02. #83 and #85 (2026-09-10) and #103 (2026-09-18,
+  now also carrying the 2026-10-02 wrap) all edit the top of ROADMAP, so they
+  will conflict with each other — merge oldest first, or close the two 09-10
+  ones as superseded if their content is already reflected. Until they land,
+  a `/start` that reads `main` sees a 2026-09-17 picture and will re-derive
+  things already decided.
+- ~~**CI does not always run on a PR, and a lone green check can be Vercel's
+  preview rather than the tests**~~ ✅ **closed 2026-09-18 — `main` now has a
+  real gate; the missing run itself was never this repo's bug to fix.**
+  Confirmed against the GitHub API, not assumed: PR #96's first commit
+  (`60a5f6a8`, pushed 2026-09-16 14:10) has **zero** workflow runs against it,
+  ever — the `pull_request: opened` event simply never produced one. Ruled
+  out the two obvious causes: the PR was never a draft (no
+  `ready_for_review` in its timeline), and repo Actions were fully enabled
+  (`allowed_actions: all`). `deploy.yml`'s trigger is plain `on: pull_request:`
+  with no `types:` filter and no path filter — nothing in this repo's config
+  explains the miss, so it reads as a GitHub-side delivery gap, not a
+  misconfiguration. The only run on that PR fired off the second commit's
+  `synchronize` seven minutes before merge.
+  **The bigger finding: `main` had no branch protection at all** —
+  `GET .../branches/main/protection` returned `404 Branch not protected`.
+  Nothing on GitHub's side was ever gating a merge; a PR with zero runs and a
+  PR with two green runs were equally mergeable. That's the actual gap, and
+  it doesn't depend on explaining the webhook miss: **fixed by requiring
+  status checks on `main`**, exact context names `Backend tests` and
+  `Website tests & build` (matching `deploy.yml`'s job `name:` fields),
+  `strict: false` (doesn't force branches up to date — narrower than the bug
+  being closed), **`enforce_admins: true`** — Vishnu's explicit call, since
+  he's the one who merges everything and a rule that doesn't bind the admin
+  doesn't bind the person doing the merging. Applied via `gh api PUT
+  .../branches/main/protection`, verified by re-reading it back and by
+  PR #102 (already green) reporting `mergeable_state: clean` under the new
+  rule — existing good PRs aren't disrupted.
 - **`gh` had auth in a session for the first time, 2026-09-09 — confirm it
   still does before relying on it.** Every prior session recorded `gh auth
   status` as not logged in and had to hand off a `.../compare/...` link for
@@ -3116,6 +5030,67 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-12** (ninth session) — **hospital signed-in devices, live.** Item
+  **42** closed. Web **#146** merged and deployed: `/health/` → `f3dd3330`,
+  unauthenticated `/api/auth/sessions/` → 401, site bundle
+  `main.b6ef3195.js` (card in chunk `258.b070f826`), pass `enabled: true`,
+  `num_proxies: 2`. App **#54** merged, riding vc51. 682 backend / 177 web /
+  367 app jest. An adversarial review found a push leak to signed-out devices
+  (patient names), fixed before merge. Railway again went live before
+  `main`'s CI finished.
+
+- **2026-10-10** (seventh and eighth sessions) — **web #130–#144 merged and
+  live; the backlog re-inventoried.** Items closed: **29, 31, 34, 39**, and
+  item 38's ScanCenterDetails bullet; **35** decided and live.
+  - **Seventh session: all of it live, verified (`main` `ef570ae`).**
+    `/health/` → `ef570ae5`; Vercel and Railway (including the
+    `payouts.cron` service) deployed the same commit. Anonymous logout →
+    **400** (#131). **All 18 listed facilities serve detail + photos (36 of
+    36), and every one of the 10 unlisted ids 404s on both** (#134). The new
+    `centres.*` keys are in `main.2359bd67.js` (#133), "Booked by" and the
+    hold guard are in the dashboard chunk (#137), and the centre-404 copy is
+    in the scan-centre chunk (#134). Pass `enabled: true`; 22 doctors / 18
+    hospitals. #134 went live before vc51 (item 33). #140 (wrap) and #141
+    (`pass_expiring` params, 14c) landed after; `/health/` → `7041ea4e`
+    confirms #141 is deployed.
+  - **Eighth session.** Web **#143** (item 39): `NUM_PROXIES` defaults to 2
+    and the spoof tests model the real chain, red-checked both ways. Merged
+    and deployed (`/health/` → `b8d72432`, `num_proxies: 2`); #111 closed.
+    Web **#144** (item 38): the scan-centre page and its About panel in hi /
+    te / kn, four-agent reviewed, live (site bundle `main.24992fc9.js`). **A read-only inventory** (4 agents, every status
+    line in this file checked against git, gh and the code) found
+    `feat/booking-chat` orphaned (item 40), the 14b runbook dropping two cron
+    commands, the API service missing from 14b, and ~45 stale status lines,
+    of which the wrap fixed the ones `/start` reads (item 41 lists the rest).
+    It also settled the cadence question: **October is 2 of 2** (item 36).
+
+- **2026-10-09** (work done 2026-10-05, fifth session) — **vc50 shipped;
+  a hospital's nav is now Dashboard | Scanner on both platforms; item 30
+  fixed.** Items closed: **26, 30**; **29** reduced to its server gate.
+  - **Hospital Dashboard | Scanner nav (Vishnu's request).** App: a logged-in
+    hospital gets its own bottom bar in `app/(hospital)/(tabs)/` instead of
+    the patient Home | Profile tabs, and is redirected off patient Home (app
+    #46, merged via #44). Website: `/Hdashboard`'s "← Back to home" became
+    Dashboard | Scanner, the tab lives in `?tab=`, and the site navbar gives a
+    hospital the same two links (**web #129, live since 2026-10-05**).
+  - **Item 30** — logout loop fixed (app #47 + #48) after three review rounds
+    rewrote the design; see the closed item.
+  - **11 defects in my own first versions, all fixed**, found by adversarial
+    reviews (agent + skeptic per finding, then re-reviews of the fixes):
+    Android back ping-ponging Dashboard ↔ Scanner forever; "Scan QR" reopening
+    the previous patient's card with a live "Mark as In Consultation" that
+    posts THEIR token (and the same via an in-flight verify and via Cancel);
+    a second tab bar stacked from Profile; a dashboard ↔ login loop for a
+    hospital user without a hospital object (on both login screens); the web
+    navbar pushing Logout off-screen at 481–690px; the pill losing its
+    accessible name. Plus four in the logout fix.
+  - **Two auth defects found and NOT fixed** → items 31, 32.
+  - **Process:** Vishnu merged #46 into #44's branch and #47 at an earlier
+    head, both silently; caught by checking PR state before every merge and
+    carried via #44's squash and a cherry-picked #48. And a red-check of mine
+    overwrote two UNCOMMITTED fixes (`git show HEAD:` + `git checkout HEAD`);
+    redone — commit first, then red-check against `HEAD~1`.
 
 - **2026-09-17** — **Five PRs merged; two Railway variables verified; the
   session's only 🔴 closed.** `main` went `be52c21` → `2451b5b`.
