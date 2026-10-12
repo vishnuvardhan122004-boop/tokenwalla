@@ -9,9 +9,9 @@ Newest entry on top. Update the **Status** columns as things land.
   last build is still vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete**
   `develop`, which deploys to staging.
 - **Latest commit at last update:** website `main` **`f81d5ee`**. #105
-  (`1a5278c`), #154 and #102 (`f81d5ee`) merged and live. Still open: #150
-  and #153 (not yet reviewed), and #152, whose content already landed via
-  #154 (close it; merging it now only conflicts).
+  (`1a5278c`), #154 and #102 (`f81d5ee`) merged and live; #152 closed (its
+  content landed via #154). Still open: #150 and #153, not yet reviewed and
+  both conflicting with `main` (ROADMAP Now 4–5); and this wrap's #155.
 - **Last updated:** 2026-10-12 (**eleventh session**). #105 and #102
   brought up to date, reviewed, fixed, and through `/ship` (ROADMAP Now
   step 6, item 45).

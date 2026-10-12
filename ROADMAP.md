@@ -813,9 +813,14 @@ the things that can lose money or break a live booking come first.
 > ✅ **2026-10-12 (eleventh session): #105 and #102 are merged.** #105
 > (admins can delete a patient account) → `main` `1a5278c`, live. #102 (GST
 > receipt in My Bookings) → `f81d5ee`, live on both halves. Done entry
-> below; what the reviews left open is item 45. **Close #152**: its content
-> landed via #154, so merging it now only conflicts. The list below is the
-> order now.
+> below; what the reviews left open is item 45. #152 is closed: its content
+> landed via #154. The list below is the order now.
+>
+> **#153 and #150 now conflict with `main`** (checked after #102 merged). Both
+> branches are checked out in other sessions' worktrees
+> (`.claude/worktrees/distracted-bell-*`, `friendly-sutherland-*`), so `git
+> checkout` of them here fails. Work in that worktree, or have that session
+> merge `main` in, and don't push over it.
 
 > ✅ **2026-10-12 (tenth session): blocking a hospital signs its devices
 > out** (item 43, web #151 → `main` `51c7528`, live). #148 (item 38) is
@@ -836,11 +841,17 @@ the things that can lose money or break a live booking come first.
 >    recorded as done.
 > 4. **Item 44: review and merge #153** (a block from the Django admin
 >    signs the user out too). Same bug class as item 43, via the admin form.
+>    **Merge `main` in first:** it conflicts in `users/auth_views.py`, where
+>    #105 rewrote `BlockUserView`. The resolution must keep #105's
+>    `status == 'deleted'` refusal and `_revoke_all_tokens(user)`, plus
+>    #151's `revoke_sessions(user)`, whatever #153 moves into a helper. Then
+>    re-measure the count lines and `/ship`.
 > 5. **Review and merge #150.** `create_admin_user` called
 >    `create_superuser(mobile=…)` without `username`, so it raised whenever
 >    the `ADMIN_MOBILE` row was missing. It runs in Railway's pre-deploy
->    command, so that would hold every deploy. CI green. Found in #105's
->    review (item 45).
+>    command, so that would hold every deploy. Found in #105's review (item
+>    45). Conflicts with `main` too; the files say only in the CLAUDE.md /
+>    `/ship` count lines. Merge `main` in, re-measure, `/ship`.
 > 6. **Check one pre-split receipt (Vishnu, 2 min).** Sign in as a patient
 >    whose booking predates the fee split (2026-07-28), open My Bookings →
 >    Receipt. Expect "No itemised receipt is available for this booking.",
