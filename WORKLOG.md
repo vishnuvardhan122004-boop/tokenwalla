@@ -3,15 +3,29 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`f3dd333`** (#146), **live**: `/health/`
-  → `f3dd3330` and the site serves `main.b6ef3195.js`, both checked
-  2026-10-12. App `main` tip **`b93e1fc`** (#54); the last build is still
-  vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete** `develop`, which
-  deploys to staging.
-- **Latest commit at last update:** website `main` **`f3dd333`**. #146 and
-  app #54 merged. Still open: #105 and #102 (unchanged), **#148** (doctor
-  page i18n, `/ship` passed: 682 / 184), plus this wrap's PR #147.
-- **Last updated:** 2026-10-12 (**ninth session**). Hospital signed-in
+- **Branch:** website `main` tip **`51c7528`** (#151), **live**:
+  `/health/` → `51c75280` and the site serves `main.10043d2b.js` (#148
+  live), both checked 2026-10-12. App `main` tip **`b93e1fc`** (#54); the
+  last build is still vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete**
+  `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`51c7528`**. #148 and
+  #151 merged. Still open: #105 (now conflicts in `BlockUserView`, see
+  ROADMAP 43) and #102, plus this wrap's PR and item 44's when it opens.
+- **Last updated:** 2026-10-12 (**tenth session**). Blocking a hospital
+  signs its devices out (item 43); the Django-admin block path handed to a
+  separate session (item 44).
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#151** merged (item 43) | `BlockUserView` now calls `revoke_sessions()`: a blocked hospital's sessions end and its push rows go, so its tablets stop getting pushes with patient names. A blocked patient keeps their own pushes (deliberate) | 2 tests in `users/tests_sessions.py`, the hospital one red on the old view. 684 backend (2 skipped) / 184 web, 0 `graph.facebook.com`, no migration. Baselines bumped in CLAUDE.md and `/ship` |
+  | #151 review | Codex: "make the block atomic". Declined on the thread, since a transaction doesn't narrow the window (`push_to_hospital` ignores `status`; the delete is invisible until commit either way) | thread resolved |
+  | found: item 44 | Django admin's User form can set `status=blocked` and skip the blacklist + `revoke_sessions()` | handed to a separate session with a test spec |
+  | live check | — | `/health/` → `51c75280` by 09:58 UTC, **while `main`'s CI was still running** (third time); bundle `main.b6ef3195.js` → `main.10043d2b.js` (#148 live); pass on; `num_proxies: 2` |
+
+  **Not done:** Railway's "Wait for CI" (Vishnu); item 42's migration
+  proof (Vishnu); `/Adashboard/payouts` (item 35).
+
+- **Previously:** 2026-10-12 (**ninth session**). Hospital signed-in
   devices (item 42) live on web; app half merged.
 
   | Change | What it fixed | Proof |
