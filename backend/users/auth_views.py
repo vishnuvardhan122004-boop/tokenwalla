@@ -792,6 +792,11 @@ class BlockUserView(APIView):
             )
             for token in OutstandingToken.objects.filter(user=user):
                 BlacklistedToken.objects.get_or_create(token=token)
+            # And a hospital's devices: push_to_hospital doesn't look at status,
+            # so without this a blocked account's tablets keep getting pushes
+            # with patient names. A no-op for patients — it only touches
+            # role='hospital' rows, and their own-booking pushes can stay.
+            revoke_sessions(user)
 
         logger.info('User %s → %s (by admin %s)', pk, new_status, request.user.id)
         return Response(UserSerializer(user).data)
