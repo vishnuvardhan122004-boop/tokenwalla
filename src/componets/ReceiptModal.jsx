@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import API from '../services/api';
 
 // GST-compliant receipt viewer for GET /api/payment/receipt/<bookingId>/ —
 // the backend already computes and marks up every line (SAC codes, the
 // doctor-fee GST exemption, the combined GST on platform+gateway); this only
 // renders it and offers a print/Save-as-PDF path via the browser's own print
-// dialog, so no PDF library is needed.
+// dialog, so no PDF library is needed. Portalled to <body> so print can drop
+// the whole page with display:none: visibility:hidden kept the page's height
+// and printed blank sheets before the receipt.
 export default function ReceiptModal({ booking, onClose }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -23,7 +26,7 @@ export default function ReceiptModal({ booking, onClose }) {
     return () => { alive = false; };
   }, [booking.id]);
 
-  return (
+  return createPortal(
     <div className="rc-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="rc-modal">
         <div className="rc-modal-inner">
@@ -148,13 +151,14 @@ export default function ReceiptModal({ booking, onClose }) {
         .rc-btn-primary:disabled { opacity: .5; cursor: not-allowed; }
 
         @media print {
-          body * { visibility: hidden; }
-          .rc-modal, .rc-modal * { visibility: visible; }
-          .rc-overlay { position: absolute; inset: auto; background: none; backdrop-filter: none; padding: 0; }
-          .rc-modal { position: absolute; top: 0; left: 0; box-shadow: none; border: none; max-width: 100%; max-height: none; }
+          body > *:not(.rc-overlay) { display: none !important; }
+          .rc-overlay { position: static; display: block; background: none; backdrop-filter: none; padding: 0; }
+          .rc-modal { box-shadow: none; border: none; max-width: 100%; max-height: none; }
+          .rc-modal-inner, .rc-table-wrap { overflow: visible; }
           .rc-actions { display: none; }
         }
       `}</style>
-    </div>
+    </div>,
+    document.body,
   );
 }
