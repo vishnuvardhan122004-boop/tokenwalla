@@ -833,9 +833,9 @@ the things that can lose money or break a live booking come first.
 >    backend (2 skipped) / 184 web, 0 `graph.facebook.com`, no migration.
 >    Checked after the merge: `StatusAwareJWTAuthentication.get_user` still
 >    calls `check_session`, and the three `sessions/` routes survive.
->    **Then #102** (GST receipt in My Bookings, ~24 days old): the same
->    routine. Merge `origin/main` in (never rebase), run both suites, set
->    CLAUDE.md's count line to what they print, push, `/ship`.
+>    **#102** (GST receipt in My Bookings) has `main` incl. #151 merged in
+>    too (`2af6c00`, 686 / 188). **Both branches are owned by a separate
+>    session (2026-10-12); don't push to them from another one.**
 > 6. **vc51 needs a decision** (item 36). October is 2 of 2.
 > 7. **Config-as-Code before 2026-12-01** (item 14b).
 > 8. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
@@ -933,8 +933,8 @@ the things that can lose money or break a live booking come first.
 >   a pass sold in advance (14c) and a FULL scan price (item 8).
 >
 > **Open web PRs:** #105 (patient delete; up to date with `main` as of
-> `b125815`, see Now #5) and #102 (GST receipt view, ~3 weeks old, needs
-> `main` merged in), plus this wrap's own PR and item 44's when it opens.
+> `b125815`, see Now #5) and #102 (GST receipt view, up to date as of
+> `2af6c00`), plus this wrap's own PR and item 44's when it opens.
 > #148 and #151 merged 2026-10-12; #147 merged; #149 (the ninth session's
 > closing wrap) closed, its content folded into this wrap. This banner does
 > not update itself, so re-check them before trusting it.
