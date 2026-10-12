@@ -7,7 +7,21 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-12 (**ninth session**). **Live is `main`
+- **Last updated:** 2026-10-12 (**tenth session**). **Live is `main`
+  `51c7528`** (web #151, merged 09:56 UTC; `/health/` → `51c75280` by
+  09:58): **blocking a hospital account now signs its devices out and stops
+  their pushes** (item 43). **Railway went live while `main`'s CI was still
+  running, the third time** after #143 and #146 (Now #1).
+  - **#148 is live** (item 38, doctor page in hi / te / kn): the site bundle
+    went `main.b6ef3195.js` → `main.10043d2b.js`. Pass `enabled: true`,
+    `num_proxies: 2`.
+  - **Found and handed off:** the Django admin's User form can set `status`
+    to blocked and skips both the token blacklist and the device sign-out
+    (item 44). A separate session is fixing it; its PR isn't recorded here.
+  - **#105 now conflicts with `main`** in `BlockUserView.patch`. The
+    resolution is in item 43.
+
+- **Previously:** 2026-10-12 (**ninth session**). **Live was `main`
   `f3dd333`** (web #146): **hospitals can see and sign out their signed-in
   devices** (item 42), on web now and in the app from vc51 (app #54, merged).
   - Verified live: `/health/` → `f3dd3330`; unauthenticated
@@ -796,11 +810,65 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> ✅ **2026-10-12 (eleventh session): #105 and #102 are ready to merge.**
+> Both have `main` (incl. #151) merged in, were reviewed with adversarial
+> verification, got their fixes, and passed `/ship`. What's open from the
+> reviews is in item 45. The list below is still the order; #105 / #102 are
+> step 6.
+
+> ✅ **2026-10-12 (tenth session): blocking a hospital signs its devices
+> out** (item 43, web #151 → `main` `51c7528`, live). #148 (item 38) is
+> live too.
+>
+> **What's left, in order:**
+> 1. **Railway doesn't wait for CI (Vishnu, dashboard).** #151 was live by
+>    09:58 UTC while `main`'s CI run was still `in_progress`, the third time
+>    after #143 and #146. CLAUDE.md says "Wait for CI" holds a red deploy;
+>    on this evidence it doesn't. Check what that Railway setting is
+>    attached to. Until then, a `main` that fails CI still ships.
+> 2. **Prove the item-42 migrations ran on prod (Vishnu, 2 min):** sign in
+>    as a hospital at www.tokenwalla.com/Hlogin → Profile → "Signed-in
+>    devices" shows one row badged "This device". Still not done.
+> 3. **`/Adashboard/payouts` before paying anyone** (item 35). Still not
+>    recorded as done.
+> 4. **Item 44: review and merge #153** (a block from the Django admin
+>    signs the user out too). Same bug class as item 43, via the admin form.
+> 5. **Review and merge #150.** `create_admin_user` called
+>    `create_superuser(mobile=…)` without `username`, so it raised whenever
+>    the `ADMIN_MOBILE` row was missing. It runs in Railway's pre-deploy
+>    command, so that would hold every deploy. CI green. Found in #105's
+>    review (item 45).
+> 6. **Merge #105 and #102; `/ship` passed on both 2026-10-12** (item 45).
+>    - **#105** (admin deletes a patient account) at `16331ce`: `main` incl.
+>      #151 merged in; `BlockUserView` keeps `_revoke_all_tokens(user)` then
+>      `revoke_sessions(user)`. 693 backend (2 skipped) / 184 web, 0
+>      `graph.facebook.com`, no migration. The review added one fix: a
+>      deleted patient's push tokens are deleted. `16331ce` is an empty
+>      commit to re-run a Vercel `git_info_fail` (no build ran).
+>    - **#102** (GST receipt in My Bookings) at `2af6c00`: 686 / 188. The
+>      review added three fixes: Print / Save PDF printed a blank page then
+>      a 0px sliver; pre-split payments (₹0 GST on a taxable total under our
+>      GSTIN) now get a 404 instead of a receipt; `issued_at` is IST, not
+>      UTC. Touches `/api/payment/receipt/` (one new 404, shape unchanged).
+>      The app doesn't call it.
+>    - **Whichever merges second conflicts on the CLAUDE.md / `/ship` count
+>      line.** Merge `main` into it (no rebase), run both suites, and set
+>      the line to what they print. Expect about 695 / 188, but measure it.
+>    - After #102 is live: open the Receipt on a pre-split booking as its
+>      patient. Expect "No itemised receipt is available for this booking.",
+>      not a ₹0.00-GST receipt.
+> 7. **vc51 needs a decision** (item 36). October is 2 of 2.
+> 8. **Config-as-Code before 2026-12-01** (item 14b).
+> 9. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
+>    the rest of item 38's i18n (MyBookings, Payment, and now #102's
+>    `ReceiptModal`), item 45's leftovers, then demand (item 7).
+
 > ✅ **2026-10-12 (ninth session): hospital signed-in devices are LIVE** (item
 > 42). Web #146 → `main` `f3dd333`; app #54 merged (app `main` `b93e1fc`) and
 > rides vc51.
 >
-> **What's left, in order:**
+> **What was left, in order** (superseded by the tenth-session list above;
+> #3, merging #148, is done):
 > 1. **Prove the item-42 migrations ran on prod (Vishnu, 2 min):** sign in
 >    as a hospital at www.tokenwalla.com/Hlogin → Profile → "Signed-in
 >    devices" shows one row badged "This device". Nothing public can prove
@@ -886,12 +954,12 @@ the things that can lose money or break a live booking come first.
 >   redeemed pass, still unanswered while it's ON); the CA's GST answers on
 >   a pass sold in advance (14c) and a FULL scan price (item 8).
 >
-> **Open web PRs:** #105 (patient delete; its CI predates #131's
-> `auth_views.py` change, so merge `main` in and re-run first) and #102 (GST
-> receipt view, ~3 weeks old, same), **#148** (doctor page i18n, gate
-> passed), plus this wrap's own PR #147. #146 merged 2026-10-11 (item 42);
-> #111 is closed. This banner does not update itself, so
-> re-check them before trusting it.
+> **Open web PRs:** #105 (patient delete; up to date with `main` as of
+> `b125815`, see Now #5) and #102 (GST receipt view, up to date as of
+> `2af6c00`), plus this wrap's own PR and item 44's when it opens.
+> #148 and #151 merged 2026-10-12; #147 merged; #149 (the ninth session's
+> closing wrap) closed, its content folded into this wrap. This banner does
+> not update itself, so re-check them before trusting it.
 
 ### ~~0. RAILWAY IS NOT DEPLOYING — UNPAID BILL~~ ✅ 2026-08-16 — RESOLVED
 
@@ -4586,11 +4654,12 @@ item 9 applies. While there, check whether item 9's three (`centre_payout`,
 - **The CLAUDE.md test-count line conflicts on every parallel PR.** Seven did
   today. Consider moving the number out of CLAUDE.md, or bumping it only in
   the wrap PR.
-- **The website's MyBookings, Payment and DoctorsDetails pages are English
-  only too** (none imports `src/i18n`), found by item 24's sweep and never
-  carried here. Payment is where Telugu matters most. One page per slice;
-  **DoctorsDetails first**: since #144 its About panel is already translated,
-  so a Telugu patient sees a mixed page there today. Reuse #144's pattern:
+- **The website's MyBookings and Payment pages are English only too**
+  (neither imports `src/i18n`), found by item 24's sweep and never carried
+  here. Payment is where Telugu matters most. One page per slice.
+  ~~DoctorsDetails~~ ✅ 2026-10-12, web #148, live (`4a17398`): 60
+  `doctorDetails.*` keys in all four languages, 7 tests, and the "Too soon"
+  badge now reads "booking closed". Reuse #144's pattern:
   whole sentences per kind, `<Trans>` for embedded links, and a render test
   in each language that checks text and attributes.
 
@@ -4706,6 +4775,75 @@ hospital refresh is refused, so nothing older can outlive a sign-out).
   hospitals), but `/(hospital)/login` would be clearer: a tiny app change,
   any release. (d) `LoginSession` rows are never pruned. Fine at this
   volume; add a purge if it ever matters.
+
+### ~~43. Blocking a hospital didn't sign its devices out~~ ✅ 2026-10-12 — LIVE (web #151, `51c7528`; `/health/` → `51c75280`)
+
+Found 2026-10-12 reviewing #105. `BlockUserView` blacklisted refresh tokens
+but never called `revoke_sessions()`, so a blocked hospital's `LoginSession`s
+stayed live and its `DeviceToken`s stayed registered. `push_to_hospital`
+doesn't filter on `status`, so the blocked account's tablets kept getting
+pushes with patient names.
+
+- **Fix:** one `revoke_sessions(user)` call on block. It only deletes
+  `role='hospital'` push rows, so **a blocked patient keeps pushes about
+  their own bookings** (a refund, a cancellation). That's deliberate, and a
+  test pins it. Unblocking doesn't restore sessions: the hospital signs in
+  again.
+- **Proof:** 2 tests in `users/tests_sessions.py`; the hospital one is red
+  on the old view. 684 backend (2 skipped) / 184 web, 0
+  `graph.facebook.com`, no migration.
+- **Review:** Codex asked to wrap the block in a transaction. Declined on
+  the thread: `push_to_hospital` never reads `status`, and a concurrent
+  push sees the token rows until the delete commits either way. A push
+  already in flight at the moment of the block is the one unavoidable send.
+- **#105 conflict resolution:** in `BlockUserView.patch`, keep both lines:
+  `_revoke_all_tokens(user)` then `revoke_sessions(user)`. #105's
+  `DeleteUserView` is patient-only, so it doesn't need the second.
+
+### 44. The Django admin can block a user and skip all of item 43 🟡 — handed to a separate session 2026-10-12
+
+`users/admin.py` exposes `status` on the User change form, with no
+`save_model` override and no signal. Blocking from `/admin/` skips the
+refresh-token blacklist **and** `revoke_sessions()`, so a hospital blocked
+there keeps refreshing tokens and getting pushes with patient names. It
+predates #151. A separate session (started from this one's task card) is
+routing the admin save through the same cleanup, with a test. **That's PR
+#153, opened 2026-10-12, not yet reviewed.**
+
+### 45. What the #105 / #102 reviews left open 🟢 — decided 2026-10-12
+
+A 3-lens review of #105 and a 2-lens review of #102, each with an
+adversarial verifier, ran on the merged diffs. The fixes that went in are in
+item list 6 above. These were found, confirmed, and **deliberately left out**:
+
+- **Deleting a *blocked* patient lifts the block** (#105, medium). The scrub
+  frees the mobile, and `/register/` only checks that no row holds it, so the
+  same person can sign up again straight away as an active user. A reviewer
+  reproduced it (register → 201, `status: active`). The confirm prompt says
+  "they can never sign in again". **Vishnu chose not to fix it in #105.**
+  Until then: block an abuser, don't delete them. Fix if wanted: refuse
+  delete while `status == 'blocked'` (`DeleteUserView`, ~5 lines + a test).
+- **A delete during an in-flight checkout** (#105, low). The open-booking
+  guard counts `Booking` rows, which exist only once `/verify/` runs. Delete
+  in those seconds and the payment is captured with no booking. Recovery is
+  a manual refund from the Razorpay dashboard. A real fix touches `/verify/`.
+- **The admin toast doesn't wrap** (#105, low). The 409 reason runs off both
+  edges at phone width. CSS only.
+- **Receipt cosmetics** (pre-existing in `BookingReceiptView`, now visible
+  because #102 shows the receipt):
+  - A `SERVICE_ONLY` receipt says "Doctor Consultation Fee ₹0.00" and never
+    mentions the clinic-payable fee. `Payment.offline_doctor_fee` exists for
+    exactly this.
+  - Scan and blood-centre bookings are labelled "Doctor Consultation Fee".
+  - The booking card shows the rounded `Booking.amount` (₹25) beside a
+    receipt that says ₹25.37.
+- **Pre-split payments now get no receipt at all** (#102's 404). If one of
+  those patients asks, a receipt has to be issued by hand.
+- **No refund line or credit note** on a cancelled booking's receipt. The
+  receipt is correct as a record of what was captured; a credit note would
+  be a new feature.
+- **`ReceiptModal` is English-only.** Translate it along with MyBookings
+  (item 38).
 
 ## Next
 

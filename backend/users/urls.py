@@ -7,7 +7,7 @@ from .sessions import (
 from .auth_views import (
     CreateAdminView, RegisterView, LoginView, LogoutView,
     MeView, RequestOTPView, VerifyOTPView,
-    AllUsersView, BlockUserView, ResetPasswordView,
+    AllUsersView, BlockUserView, DeleteUserView, ResetPasswordView,
     CheckMobileView,
     WhatsAppOptInView,
 )
@@ -22,6 +22,7 @@ urlpatterns = [
     path('me/',                   MeView.as_view()),
     path('users/',                AllUsersView.as_view()),
     path('users/<int:pk>/block/', BlockUserView.as_view()),
+    path('users/<int:pk>/',       DeleteUserView.as_view()),
     path('reset-password/',       ResetPasswordView.as_view()),
     path('create-admin/',         CreateAdminView.as_view()),
     path('check-mobile/',         CheckMobileView.as_view()),   # ← NEW

@@ -51,6 +51,40 @@ const UserManagement = () => {
     }
   };
 
+  // Deletion is a scrub, not a row delete: the backend erases the person's name
+  // and mobile and keeps their bookings/payment rows, because Payment cascades
+  // off Booking and that money trail has to survive. Irreversible either way,
+  // so the mobile has to be typed out.
+  const deleteUser = async (user) => {
+    const typed = window.prompt(
+      `Delete ${user.name || 'this patient'}?\n\n` +
+      'Their name and mobile are erased and they can never sign in again. ' +
+      'Past bookings and payment records are kept. This cannot be undone.\n\n' +
+      `Type their mobile number (${user.mobile}) to confirm:`
+    );
+    if (typed === null) return;
+    if (typed.trim() !== user.mobile) {
+      showToast('Mobile number did not match — nothing was deleted.', 'error');
+      return;
+    }
+    try {
+      await API.delete(`/auth/users/${user.id}/`);
+      setUsers(prev => prev.map(u => u.id === user.id
+        ? { ...u, status: 'deleted', name: '—', mobile: '—' } : u));
+      showToast('Patient account deleted.');
+    } catch (err) {
+      // The 409 ("cancel their open bookings first") is the whole reason this
+      // surfaces the server's message rather than a generic failure.
+      showToast(err?.response?.data?.message || 'Delete failed. Try again.', 'error');
+    }
+  };
+
+  const STATUS_STYLES = {
+    blocked: { bg: 'var(--color-error-bg)',   text: 'var(--color-error-text)',   border: 'var(--color-error-border)',   label: 'Blocked' },
+    deleted: { bg: 'var(--gray-100)',         text: 'var(--gray-600)',           border: 'var(--gray-200)',             label: 'Deleted' },
+    active:  { bg: 'var(--color-success-bg)', text: 'var(--color-success-text)', border: 'var(--color-success-border)', label: 'Active'  },
+  };
+
   const ROLE_COLORS = {
     admin:    { bg: 'var(--color-error-bg)',    text: 'var(--color-error-text)',    border: 'var(--color-error-border)'    },
     hospital: { bg: 'var(--blue-50)',           text: 'var(--blue-700)',            border: 'var(--blue-200)'              },
@@ -84,6 +118,8 @@ const UserManagement = () => {
         .um-action-btn.block:hover { background: #f7c1c1; }
         .um-action-btn.unblock { background: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success-border); }
         .um-action-btn.unblock:hover { background: #d4edaa; }
+        .um-action-btn.delete { background: #fff; color: var(--color-error-text); border-color: var(--color-error-border); margin-left: 6px; }
+        .um-action-btn.delete:hover { background: var(--color-error-bg); }
         .um-empty { text-align: center; padding: 60px 20px; color: var(--gray-400); font-size: 14px; }
         .um-toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; z-index: 9999; white-space: nowrap; box-shadow: var(--shadow-lg); animation: toastIn 0.3s ease both; }
         @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
@@ -152,8 +188,10 @@ const UserManagement = () => {
                   <tr><td colSpan={6} className="um-empty">No users found</td></tr>
                 )}
                 {filtered.map((user, i) => {
-                  const roleStyle = ROLE_COLORS[user.role] || ROLE_COLORS.patient;
-                  const isBlocked = user.status === 'blocked';
+                  const roleStyle   = ROLE_COLORS[user.role] || ROLE_COLORS.patient;
+                  const statusStyle = STATUS_STYLES[user.status] || STATUS_STYLES.active;
+                  const isBlocked   = user.status === 'blocked';
+                  const isDeleted   = user.status === 'deleted';
                   return (
                     <tr key={user.id}>
                       <td style={{ color: 'var(--gray-400)', fontFamily: 'DM Mono, monospace', fontSize: 13 }}>
@@ -172,20 +210,37 @@ const UserManagement = () => {
                       </td>
                       <td>
                         <span className="um-badge" style={{
-                          background:  isBlocked ? 'var(--color-error-bg)'      : 'var(--color-success-bg)',
-                          color:       isBlocked ? 'var(--color-error-text)'    : 'var(--color-success-text)',
-                          borderColor: isBlocked ? 'var(--color-error-border)'  : 'var(--color-success-border)',
+                          background:  statusStyle.bg,
+                          color:       statusStyle.text,
+                          borderColor: statusStyle.border,
                         }}>
-                          {isBlocked ? 'Blocked' : 'Active'}
+                          {statusStyle.label}
                         </span>
                       </td>
-                      <td>
-                        <button
-                          className={`um-action-btn ${isBlocked ? 'unblock' : 'block'}`}
-                          onClick={() => toggleStatus(user.id, user.status)}
-                        >
-                          {isBlocked ? 'Activate' : 'Block'}
-                        </button>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {isDeleted ? (
+                          <span style={{ color: 'var(--gray-400)', fontSize: 13 }}>—</span>
+                        ) : (
+                          <>
+                            <button
+                              className={`um-action-btn ${isBlocked ? 'unblock' : 'block'}`}
+                              onClick={() => toggleStatus(user.id, user.status)}
+                            >
+                              {isBlocked ? 'Activate' : 'Block'}
+                            </button>
+                            {/* Patients only — a hospital account is tied to its
+                                hospital, doctors and payouts, so the server
+                                refuses it too. */}
+                            {user.role === 'patient' && (
+                              <button
+                                className="um-action-btn delete"
+                                onClick={() => deleteUser(user)}
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </>
+                        )}
                       </td>
                     </tr>
                   );
