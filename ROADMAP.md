@@ -4845,7 +4845,7 @@ item list 6 above. These were found, confirmed, and **deliberately left out**:
 - **`ReceiptModal` is English-only.** Translate it along with MyBookings
   (item 38).
 
-### 46. Priority booking — pay to be called first in your slot 🟡 — backend + web on `feat/priority-booking` 2026-10-13; app is the next slice
+### 46. Priority booking — pay to be called first in your slot 🟡 — backend + web + app all on `feat/priority-booking` (both repos) 2026-10-13; no PRs yet
 
 Vishnu's idea, scoped in session 2026-10-13. A hospital sets a **priority fee
 per doctor** (₹20–₹200, 0 = off) and **priority seats per slot** (default 2).
@@ -4871,11 +4871,27 @@ their slot. Decisions taken in the session:
   switch. A `PRIORITY_ENABLED` flag would need its own row in CLAUDE.md's
   table, as its own commit.
 
-**The app slice (next):** the checkout toggle, hospital doctor form fields,
-the queue badge. The app's hospital queue renders the server's `waiting`
-order, so it already shows the new order. Old installs never send
-`priority`, so nothing breaks. **October's app releases are 2 of 2 (item 36),
-so this rides November's first build unless Vishnu says otherwise.**
+**The app (app repo `feat/priority-booking`, `fa6e6ae` + `923fa8e`):**
+checkout toggle (en / hi / te / kn), hospital Edit Doctor fields, ★ queue
+badge, My Bookings badge. Every new field is absent on an older backend and
+then nothing shows, so app and web can merge in either order. Old installs
+never send `priority`, so nothing breaks; their hospital queue already shows
+the new order because it renders the server's `waiting` list as-is.
+**October's app releases are 2 of 2 (item 36), so the app half rides
+November's first build unless Vishnu says otherwise.**
+
+**Verified 2026-10-13** against a local throwaway-key API (no request left
+localhost): web + app checkout show ₹525.37 → ₹584.37 with priority; the app
+in Telugu; both hospital queues order 10:30 → 11:00 priority (booked last) →
+11:00 normal, with the badge; both Edit Doctor forms load the setting, and
+the web form's save round-trips. A 3-lens review + adversarial verifier
+(4 agents) confirmed 3 defects, all fixed with red-checked tests in `12eac25`
+/ `923fa8e`: a paid priority booking couldn't be rescheduled once the
+hospital switched priority off; removing payout details later locked every
+doctor edit; some checkout labels omitted the seat. **Left open:** the
+payment-details endpoint still lets a hospital remove the payout rail while
+priority is on — the ledger holds that money (same as an unguarded `FULL`
+doctor today) rather than losing it.
 
 **Demand caveat (item 7):** priority only sells where there's a queue to
 skip. Turn it on for a busy pilot doctor first, not everywhere.
