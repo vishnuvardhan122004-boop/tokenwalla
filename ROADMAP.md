@@ -7,7 +7,16 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-12 (**tenth session**). **Live is `main`
+- **Last updated:** 2026-10-13 (**twelfth session**). **Live is `main`
+  `7ab67b6`** (web #156, merged 2026-10-12 19:55 UTC; `/health/` →
+  `7ab67b61`; site `main.2815dfcf.js`): **priority booking** (item 46). A
+  hospital can sell a few "called first in your slot" seats per doctor; it's
+  off everywhere until one switches it on. **The queue now orders by slot
+  time → priority → booking time for every patient.** App #55 merged
+  (`de0edd0`), rides vc51. Railway went live before `main`'s CI finished
+  for the **fifth** time (Now #1).
+
+- **Previously:** 2026-10-12 (**tenth session**). **Live was `main`
   `51c7528`** (web #151, merged 09:56 UTC; `/health/` → `51c75280` by
   09:58): **blocking a hospital account now signs its devices out and stops
   their pushes** (item 43). **Railway went live while `main`'s CI was still
@@ -809,6 +818,44 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> ✅ **2026-10-13 (twelfth session): priority booking is live** (item 46).
+> Web **#156** → `main` `7ab67b6` (API + website); app **#55** → app `main`
+> `de0edd0`, in no build yet. Scoped with Vishnu, built, reviewed (3 lenses +
+> adversarial verifier; 3 defects fixed before merge), `/ship`ped, merged by
+> Vishnu. Done entry below. 716 backend (2 skipped) / 191 web / 370 app.
+>
+> **What's left, in order:**
+> 1. **Railway doesn't wait for CI (Vishnu, dashboard). Fifth time:** #156
+>    merged 19:55:23 UTC, `/health/` read `7ab67b61` while `main`'s CI run
+>    was still `in_progress` (it went green at 19:57:53). Same as the four
+>    before (#143, #146, #151, #102). Check what Railway's "Wait for CI" is
+>    attached to; until then a red `main` still ships.
+> 2. **Prove two sets of migrations ran on prod (Vishnu, 2 min, one login):**
+>    sign in as a hospital at www.tokenwalla.com/Hlogin. (a) Profile →
+>    "Signed-in devices" shows one row badged "This device" (item 42's
+>    `users/0004`). (b) The Queue tab loads at all — it serialises the new
+>    `Booking.is_priority`, so a missing `bookings/0015` would 500 it.
+>    `doctors/0017` is proven already: the public `/api/doctors/` serves
+>    `priority_fee`. `payments/0016` shows on the first priority booking.
+> 3. **`/Adashboard/payouts` before paying anyone** (item 35). Still not
+>    recorded as done.
+> 4. **Item 44: review and merge #153** — unchanged from the list below:
+>    merge `main` in first (conflicts in `BlockUserView`), keep #105's
+>    `deleted` refusal + `_revoke_all_tokens` and #151's `revoke_sessions`.
+> 5. **Review and merge #150** — merge `main` in, re-measure, `/ship`.
+>    Both #153 and #150 live in other sessions' worktrees (see below).
+> 6. **Check one pre-split receipt (Vishnu, 2 min)** — unchanged (below).
+> 7. **vc51 needs a decision** (item 36). It now also carries app #55
+>    (priority booking). October is 2 of 2.
+> 8. **Priority booking, the business half (Vishnu):** switch it on for one
+>    busy pilot doctor (Edit Doctor → Priority Fee; needs payout details),
+>    and ask the CA about TokenWalla charging GST on a fee that goes to the
+>    hospital (item 46). Nothing sells until a hospital turns it on.
+> 9. **Config-as-Code before 2026-12-01** (item 14b).
+> 10. **`feat/booking-chat`: revive or drop** (item 40), item 41's drift, the
+>     rest of item 38's i18n, item 45's and item 46's leftovers, then demand
+>     (item 7).
 
 > ✅ **2026-10-12 (eleventh session): #105 and #102 are merged.** #105
 > (admins can delete a patient account) → `main` `1a5278c`, live. #102 (GST
@@ -4594,7 +4641,7 @@ CANCELLED `FULL` booking, idempotently, under the existing lock, via
 daily ops to stop calling it owed, and say so in the provider terms. **Decide
 before the first `FULL` provider goes live.**
 
-### 36. Cut vc51 🟡 — app #49–#54 MERGED (app `main` now `b93e1fc`; #54 = item 42's devices card), in no build yet; **October is 2 of 2, so it needs Vishnu's go-ahead or waits for November**
+### 36. Cut vc51 🟡 — app #49–#55 MERGED (app `main` now `de0edd0`; #54 = item 42's devices card, #55 = item 46's priority booking), in no build yet; **October is 2 of 2, so it needs Vishnu's go-ahead or waits for November**
 
 **⚠️ The release-cadence rule applies (set by Vishnu 2026-10-10; CLAUDE.md,
 app `RELEASING.md`): at most 2 production releases a calendar month.**
@@ -4845,7 +4892,7 @@ item list 6 above. These were found, confirmed, and **deliberately left out**:
 - **`ReceiptModal` is English-only.** Translate it along with MyBookings
   (item 38).
 
-### 46. Priority booking — pay to be called first in your slot 🟡 — backend + web + app all on `feat/priority-booking` (both repos) 2026-10-13; no PRs yet
+### 46. Priority booking — pay to be called first in your slot 🟢 — LIVE 2026-10-13 (web #156 → `7ab67b6`); app #55 merged (`de0edd0`), rides vc51; **off everywhere until a hospital switches it on**
 
 Vishnu's idea, scoped in session 2026-10-13. A hospital sets a **priority fee
 per doctor** (₹20–₹200, 0 = off) and **priority seats per slot** (default 2).
@@ -4895,6 +4942,15 @@ doctor today) rather than losing it.
 
 **Demand caveat (item 7):** priority only sells where there's a queue to
 skip. Turn it on for a busy pilot doctor first, not everywhere.
+
+**Live, verified 2026-10-12 ~20:10 UTC:** `/health/` → `7ab67b61`; the
+public `/api/doctors/` serves `priority_fee` / `priority_per_slot` /
+`priority_fee_breakdown` (so `doctors/0017` ran) and **no doctor sells
+priority yet**. Vercel built `7ab67b6` for production; the site serves
+`main.2815dfcf.js`, with the checkout in chunk `241.a8bf77da`, My Bookings
+`631.05a4df9e`, hospital dashboard `701.848e36b5`. The other two migrations
+are Now #2. **Still open:** a pilot doctor + the CA question (Now #8); the
+payment-details guard above; vc51 (item 36).
 
 ## Next
 
@@ -5219,6 +5275,24 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-13** (twelfth session) — **priority booking, live.** Item **46**.
+  Vishnu's idea, scoped in-session (priority within the slot; the hospital
+  keeps the fee; the hospital sets it per doctor, ₹20–₹200; 18% GST on it).
+  Web **#156** → `7ab67b6`: the fee folds into `Payment.doctor_fee` so
+  payouts / refunds / late-cancel retention pay it out unchanged; checkout
+  refuses before payment when seats are gone and verify refunds a lost race;
+  the queue sorts slot time → priority → booking time everywhere;
+  migrations add columns with `db_default`. App **#55** → `de0edd0` (en /
+  hi / te / kn), rides vc51. A 4-agent review confirmed 3 defects, fixed
+  with red-checked tests before merge: a paid priority booking couldn't be
+  rescheduled once the hospital switched priority off; removing payout
+  details later locked every doctor edit; checkout labels omitted the seat.
+  Verified locally on web + Expo web against a throwaway-key API (₹525.37 →
+  ₹584.37; queue order; Telugu; Edit Doctor round-trip). 716 backend (2
+  skipped) / 191 web / 370 app, measured. Live: `/health/` → `7ab67b61`,
+  site `main.2815dfcf.js`. CLAUDE.md money rules record the decision.
+  Railway again went live before `main`'s CI finished (fifth time, Now #1).
 
 - **2026-10-12** (eleventh session) — **#105 and #102 merged and live.**
   Web **#105** (admins can delete a patient account; the identity is

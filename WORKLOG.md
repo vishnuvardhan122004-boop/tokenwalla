@@ -3,16 +3,28 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`f81d5ee`** (#102), **live**:
-  `/health/` → `f81d5ee8` and the site serves `main.81eb692b.js`, both
-  checked 2026-10-12 10:45 UTC. App `main` tip **`b93e1fc`** (#54); the
+- **Branch:** website `main` tip **`7ab67b6`** (#156), **live**:
+  `/health/` → `7ab67b61` and the site serves `main.2815dfcf.js`, both
+  checked 2026-10-12 ~20:10 UTC. App `main` tip **`de0edd0`** (#55); the
   last build is still vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete**
   `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`f81d5ee`**. #105
-  (`1a5278c`), #154 and #102 (`f81d5ee`) merged and live; #152 closed (its
-  content landed via #154). Still open: #150 and #153, not yet reviewed and
-  both conflicting with `main` (ROADMAP Now 4–5); and this wrap's #155.
-- **Last updated:** 2026-10-12 (**eleventh session**). #105 and #102
+- **Latest commit at last update:** website `main` **`7ab67b6`** (#156,
+  priority booking). Still open: #150 and #153 (ROADMAP Now 4–5, both
+  conflicting with `main`), and this wrap's docs PR.
+- **Last updated:** 2026-10-13 (**twelfth session**). Priority booking,
+  scoped → built → reviewed → shipped → live (ROADMAP item 46).
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #156 `4dbb597` (API) | priority seats: `Doctor.priority_fee` / `priority_per_slot`, `Booking.is_priority`, `Payment.priority_fee`; fee folded into `doctor_fee`, +18% GST; create-order / verify / receipt / slot-availability | `payments/tests_priority.py` (fee math, checkout, refund-on-race, ledger, queue, form) |
+  | web #156 (queue) | the queue ordered by booking time across the whole day; now slot time → priority → booking time everywhere (`bookings.utils.queue_sort_key`) | `test_queue_is_slot_time_then_priority_then_booking_time` |
+  | web #156 `029cce6` (website) | checkout option, Edit Doctor fields, ⭐ queue badge, My Bookings badge | `Payment.priority.test.js`; local preview ₹525.37 → ₹584.37 |
+  | web #156 `12eac25` (review fixes) | a paid priority booking couldn't move once priority was switched off; removing payout details locked every doctor edit; labels omitted the seat | 5 regression checks, red on the pre-fix code |
+  | web #156 `f3b6c98` | CLAUDE.md money rules said GST applies only to platform + gateway | — |
+  | app #55 `fa6e6ae` + `923fa8e` | the same in the app, en / hi / te / kn | 370 jest, `tsc` clean, `expo export` all platforms, Expo web check incl. Telugu |
+  | merged + live | — | 716 backend (2 skipped) / 191 web, measured; `/health/` → `7ab67b61`; `/api/doctors/` serves `priority_fee`; Railway live before `main`'s CI finished (fifth time) |
+
+- **Previously:** 2026-10-12 (**eleventh session**). #105 and #102
   brought up to date, reviewed, fixed, and through `/ship` (ROADMAP Now
   step 6, item 45).
 
