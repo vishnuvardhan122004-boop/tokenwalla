@@ -7,6 +7,7 @@ from urllib.parse import quote
 from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -452,7 +453,10 @@ class LoginView(APIView):
         except User.DoesNotExist:
             return Response({'message': 'No account found with this mobile.'}, status=401)
 
-        if getattr(user, 'status', 'active') == 'blocked':
+        # Not == 'blocked': a deleted account is also refused here. Its mobile is
+        # scrubbed so the lookup above should never find one, but this is the gate
+        # that must not be the only thing standing if that ever changes.
+        if getattr(user, 'status', 'active') != 'active':
             return Response({'message': 'Account blocked. Contact support.'}, status=403)
 
         # Locked accounts skip the password comparison entirely — but the OTP
@@ -764,6 +768,21 @@ class AllUsersView(APIView):
         )
 
 
+def _revoke_all_tokens(user):
+    """Blacklist every outstanding refresh token this user holds.
+
+    Flipping `status` is not enough on its own: StatusAwareJWTAuthentication
+    refuses the access token they already hold, but an un-blacklisted refresh
+    token would keep minting new ones — and with ROTATE_REFRESH_TOKENS it renews
+    its own 14-day life each time, so the block/deletion would never land.
+    """
+    from rest_framework_simplejwt.token_blacklist.models import (
+        BlacklistedToken, OutstandingToken,
+    )
+    for token in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token)
+
+
 class BlockUserView(APIView):
     """Admin only — block or unblock a user."""
     permission_classes = [IsAuthenticated, IsAdmin]
@@ -778,20 +797,15 @@ class BlockUserView(APIView):
         if new_status not in ('active', 'blocked'):
             return Response({'message': 'Status must be "active" or "blocked".'}, status=400)
 
+        if user.status == 'deleted':
+            return Response({'message': 'This account was deleted and cannot be changed.'},
+                            status=400)
+
         user.status = new_status
         user.save(update_fields=['status'])
 
         if new_status == 'blocked':
-            # Setting the flag is not enough on its own: StatusAwareJWTAuthentication
-            # refuses the access token they already hold, but an un-blacklisted
-            # refresh token would keep minting new ones — and with
-            # ROTATE_REFRESH_TOKENS it renews its own 14-day life each time, so
-            # the block would never actually land.
-            from rest_framework_simplejwt.token_blacklist.models import (
-                BlacklistedToken, OutstandingToken,
-            )
-            for token in OutstandingToken.objects.filter(user=user):
-                BlacklistedToken.objects.get_or_create(token=token)
+            _revoke_all_tokens(user)
             # And a hospital's devices: push_to_hospital doesn't look at status,
             # so without this a blocked account's tablets keep getting pushes
             # with patient names. A no-op for patients — it only touches
@@ -800,6 +814,84 @@ class BlockUserView(APIView):
 
         logger.info('User %s → %s (by admin %s)', pk, new_status, request.user.id)
         return Response(UserSerializer(user).data)
+
+
+class DeleteUserView(APIView):
+    """Admin only — delete a PATIENT account.
+
+    DELETE /api/auth/users/<pk>/
+
+    This is a scrub, not a row delete, and that is deliberate. `Booking.user` and
+    `Payment.booking` both CASCADE, so `user.delete()` would take the patient's
+    bookings and their Payment rows with them — captured money, the fee split,
+    the GST line, the Razorpay ids we reconcile against. DoctorLedger.booking is
+    SET_NULL, so a payout still owed would survive as an unattributable row.
+    Destroying a settled money trail to close one account is not a trade we make.
+
+    So: the person's identifying data goes, the ledger stays. The account is left
+    unusable (status='deleted', unusable password) and the mobile is freed, so
+    they can register again from scratch.
+    """
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def delete(self, request, pk):
+        try:
+            user = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            return Response({'message': 'User not found.'}, status=404)
+
+        if user.status == 'deleted':
+            return Response({'message': 'This account is already deleted.'}, status=400)
+
+        # Hospital staff accounts are tied to a Hospital row (and its doctors,
+        # queue and payouts); admins are each other's only off switch. Neither
+        # belongs in a one-click scrub — block those instead.
+        if user.role != 'patient':
+            return Response(
+                {'message': f'Only patient accounts can be deleted. Block this '
+                            f'{user.role} account instead.'},
+                status=400,
+            )
+
+        # An open booking is a live token in a hospital's queue, possibly with
+        # money still refundable against it. Scrubbing the patient now would
+        # leave the front desk a nameless row it can't call, so make the admin
+        # resolve those first — cancelling is what refunds them.
+        from bookings.models import Booking
+        open_bookings = Booking.objects.filter(
+            user=user, status__in=Booking.REFUNDABLE_STATUSES,
+        ).count()
+        if open_bookings:
+            return Response(
+                {'message': f'This patient has {open_bookings} open booking(s). '
+                            f'Cancel them first — that is what issues any refund due.'},
+                status=409,
+            )
+
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=pk)
+            if user.status == 'deleted':          # lost a race to another admin
+                return Response({'message': 'This account is already deleted.'}, status=400)
+            # Freeing the mobile lets them sign up again later; both it and
+            # username are unique, so the placeholder has to carry the pk.
+            user.mobile          = f'deleted-{pk}'
+            user.username        = f'deleted-{pk}'
+            user.first_name      = ''
+            user.last_name       = ''
+            user.email           = ''
+            user.status          = 'deleted'
+            user.is_active       = False
+            user.whatsapp_opt_in = False
+            user.set_unusable_password()
+            user.save()
+            _revoke_all_tokens(user)
+            # Their phone would otherwise keep getting pushes (pass expiry, scan
+            # reports) for an account that no longer exists, and the app can't
+            # unregister: its token is dead. Same reason revoke_sessions does it.
+            user.device_tokens.all().delete()
+
+        logger.info('User %s deleted/anonymised (by admin %s)', pk, request.user.id)
+        return Response({'message': 'Patient account deleted.'})
 
 
 class CreateAdminView(APIView):
