@@ -4845,6 +4845,41 @@ item list 6 above. These were found, confirmed, and **deliberately left out**:
 - **`ReceiptModal` is English-only.** Translate it along with MyBookings
   (item 38).
 
+### 46. Priority booking — pay to be called first in your slot 🟡 — backend + web on `feat/priority-booking` 2026-10-13; app is the next slice
+
+Vishnu's idea, scoped in session 2026-10-13. A hospital sets a **priority fee
+per doctor** (₹20–₹200, 0 = off) and **priority seats per slot** (default 2).
+A patient ticks "Priority booking" at checkout and is called first within
+their slot. Decisions taken in the session:
+
+- **The hospital keeps the fee.** It's folded into the provider's online
+  `Payment.doctor_fee`, so the ledger, refund tiers, late-cancel retention and
+  mark-paid pay it out unchanged. A `SERVICE_ONLY` doctor with priority on
+  therefore *is* owed a payout, so switching it on needs payout details.
+- **GST: 18% on the priority fee, charged to the patient, filed by
+  TokenWalla** (Vishnu's call over "exempt like the consultation fee"). Worth
+  a word with the CA alongside the scan-price question: it's TokenWalla
+  charging GST on money that goes to the hospital.
+- **The queue now sorts by slot time → priority → booking time,
+  everywhere** (`bookings.utils.queue_sort_key`). Before this it was booking
+  time across the whole day, so a 5 PM booking made yesterday showed as #1
+  ahead of today's 9 AM patients. That changes the position *every* patient
+  sees, not only priority ones.
+- **Not on the ₹0 pass redemption** (`RedeemPassView`): no checkout to carry
+  the fee. Pass purchase + priority and FULL-doctor redemption + priority work.
+- **No global kill switch.** Each doctor's `priority_fee = 0` is the off
+  switch. A `PRIORITY_ENABLED` flag would need its own row in CLAUDE.md's
+  table, as its own commit.
+
+**The app slice (next):** the checkout toggle, hospital doctor form fields,
+the queue badge. The app's hospital queue renders the server's `waiting`
+order, so it already shows the new order. Old installs never send
+`priority`, so nothing breaks. **October's app releases are 2 of 2 (item 36),
+so this rides November's first build unless Vishnu says otherwise.**
+
+**Demand caveat (item 7):** priority only sells where there's a queue to
+skip. Turn it on for a busy pilot doctor first, not everywhere.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

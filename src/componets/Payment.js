@@ -15,6 +15,7 @@ export default function Payment() {
     scanId, scanName,
     date, slot,
     queue_access = true,
+    priorityLeft = 0,
   } = location.state || {};
 
   // One screen, either provider. The server prices whichever id it is sent and
@@ -36,6 +37,11 @@ export default function Payment() {
   // not online). Until it loads, the pay button stays disabled.
   const [breakdown, setBreakdown] = useState(null);
   const [feeError,  setFeeError]  = useState('');
+  // Priority seat: what it adds to the bill, GST included — the difference
+  // between the server's two breakdowns, so this page still does no tax math.
+  // 0 = the doctor sells none.
+  const [priorityExtra, setPriorityExtra] = useState(0);
+  const [priority,      setPriority]      = useState(false);
   const total = breakdown ? breakdown.final_amount : null;
 
   const [user,    setUser]    = useState(null);
@@ -112,6 +118,9 @@ export default function Payment() {
         // either way — the amount charged is the server's order amount.
         setBreakdown(data.fee_breakdown
           || computeFeeBreakdown(isScan ? data.price : data.fee, data.payment_collection_mode));
+        setPriorityExtra(data.priority_fee_breakdown && data.fee_breakdown
+          ? Number(data.priority_fee_breakdown.final_amount) - Number(data.fee_breakdown.final_amount)
+          : 0);
       })
       .catch(() => { if (!cancelled) setFeeError('Could not load the fee details. Check your connection and try again.'); });
     return () => { cancelled = true; };
@@ -162,10 +171,15 @@ export default function Payment() {
   // (FULL-doctor) redemption is just the consultation fee; a pass purchase
   // adds the ₹35 price to whatever consultation fee is charged online;
   // everything else is the usual bill.
-  const payable = redeemIsFree ? 0
+  // A ₹0 pass redemption has no checkout to carry a priority fee, so it is
+  // not offered there.
+  const priorityOffered  = !isScan && priorityExtra > 0 && priorityLeft > 0 && !redeemIsFree;
+  const prioritySelected = priorityOffered && priority;
+  const base = redeemIsFree ? 0
     : redeemNeedsPay ? doctorFeeOnline
     : passSelected ? doctorFeeOnline + Number(passData.price)
     : total;
+  const payable = base === null ? null : Number(base) + (prioritySelected ? priorityExtra : 0);
 
   const goToToken = (verifyData, extra = {}) => navigate('/booking-token', {
     state: {
@@ -264,6 +278,7 @@ export default function Payment() {
         // flags only say which pass action this is, never what it costs.
         ...(passSelected ? { buyPass: true } : {}),
         ...(redeemNeedsPay ? { redeemPass: true } : {}),
+        ...(prioritySelected ? { priority: true } : {}),
       });
 
       const verify = async () => {
@@ -674,6 +689,15 @@ export default function Payment() {
                     </div>
                   </>
                 )}
+                {prioritySelected && (
+                  <div className="pay-row">
+                    <span className="pay-row-label">
+                      Priority Booking
+                      <span className="pay-for-tag">incl. GST</span>
+                    </span>
+                    <span className="pay-row-value">₹{inr(priorityExtra)}</span>
+                  </div>
+                )}
               </div>
             )}
             <div className="pay-total-row">
@@ -742,6 +766,29 @@ export default function Payment() {
                       : 'consultation fees are still paid at the clinic.'}
                   </div>
                 </div>
+              </label>
+            </div>
+          )}
+
+          {priorityOffered && (
+            <div className="pay-card pay-other-card">
+              <label className="pay-other-toggle">
+                <div>
+                  <div className="pay-other-title">
+                    <i className="bi bi-star-fill me-1" />Priority booking — +₹{inr(priorityExtra)}
+                  </div>
+                  <div className="pay-other-desc">
+                    Be called first in the {slot} slot · {priorityLeft} priority
+                    {priorityLeft === 1 ? ' seat' : ' seats'} left · incl. GST
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  className="pay-other-switch"
+                  aria-label="Priority booking"
+                  checked={priority}
+                  onChange={(e) => setPriority(e.target.checked)}
+                />
               </label>
             </div>
           )}

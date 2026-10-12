@@ -685,6 +685,9 @@ export default function MyBookings() {
                         {booking.is_for_other && (
                           <div className="mb-for-other"><i className="bi bi-people me-1" />For {booking.patient_name}</div>
                         )}
+                        {booking.is_priority && (
+                          <div className="mb-for-other"><i className="bi bi-star-fill me-1" />Priority — called first in your slot</div>
+                        )}
                         <div className="mb-meta">
                           <div className="mb-meta-chip"><div className="mb-meta-icon"><i className="bi bi-calendar-event me-1" /></div>{booking.date || '—'}</div>
                           <div className="mb-meta-chip"><div className="mb-meta-icon"><i className="bi bi-clock me-1" /></div>{booking.slot || '—'}</div>
