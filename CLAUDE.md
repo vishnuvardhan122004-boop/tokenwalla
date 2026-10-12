@@ -242,10 +242,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (693 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (184) — both measured 2026-10-12 on
-`feat/admin-delete-patient` merged with `main` `51c7528` (+9 backend: the
-admin patient delete; +2 from #151, blocking a hospital signs its devices out).
+`cd backend && python manage.py test` (695 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (188) — both measured 2026-10-12 on
+`feat/patient-receipt-view` merged with `main` `e7e4625` (+2 backend, +4 web:
+the GST receipt in My Bookings).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,

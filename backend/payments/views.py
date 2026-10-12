@@ -1391,6 +1391,15 @@ class BookingReceiptView(APIView):
         if payment is None:
             return Response({'message': 'No payment on this booking.'}, status=404)
 
+        # Payments from before the fee split carry only a total (migration 0005
+        # left every component at 0). Itemised, that reads as ₹0 GST on a
+        # taxable amount under our GSTIN — a wrong tax document — so issue none.
+        if payment.final_amount > 0 and not any((
+                payment.doctor_fee, payment.platform_fee,
+                payment.gateway_fee, payment.gst_amount)):
+            return Response({'message': 'No itemised receipt is available for this booking.'},
+                            status=404)
+
         # An Appointment Pass shows up on two receipts: the one that BOUGHT it
         # (where ₹35 replaces the service fee) and each free visit redeemed
         # against it (where the service fee is ₹0 and was paid for earlier).
@@ -1433,7 +1442,7 @@ class BookingReceiptView(APIView):
                 'gstin': settings.TOKENWALLA_GSTIN or None,
             },
             'receipt_no':  f'TW-{payment.id:06d}',
-            'issued_at':   payment.created.strftime('%d %b %Y, %I:%M %p'),
+            'issued_at':   timezone.localtime(payment.created).strftime('%d %b %Y, %I:%M %p'),
             'payment_id':  payment.payment_id,
             'order_id':    payment.order_id,
             'status':      payment.status,

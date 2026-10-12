@@ -4,7 +4,7 @@ Tests for the fee-split / refund / payout / invoice / receipt feature.
 Run:  python manage.py test payments
 """
 import os
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
@@ -400,6 +400,29 @@ class ReceiptEndpointTests(BaseDataMixin, TestCase):
         doc_line = data['line_items'][0]
         self.assertEqual(doc_line['gst_amount'], '0.00')
         self.assertIn('exempt', doc_line['note'].lower())
+
+    def test_pre_split_payment_gets_no_itemised_receipt(self):
+        # Migration 0005's shape: the whole amount in final_amount, components 0.
+        self.make_world(status=Booking.COMPLETED, token='TW-R3')
+        Payment.objects.filter(pk=self.payment.pk).update(
+            doctor_fee=0, platform_fee=0, gateway_fee=0, gst_amount=0,
+            final_amount=Decimal('15.00'))
+        client = APIClient()
+        client.force_authenticate(self.user)
+        r = client.get(f'/api/payment/receipt/{self.booking.id}/')
+        self.assertEqual(r.status_code, 404)
+        self.assertIn('itemised', r.json()['message'])
+
+    def test_issued_at_is_ist_not_utc(self):
+        # 01:30 IST is 20:00 UTC the previous day: a UTC strftime gets the
+        # date wrong, not just the hour.
+        self.make_world(status=Booking.CONFIRMED, token='TW-R4')
+        ist = timezone.make_aware(datetime.combine(timezone.localdate(), time(1, 30)))
+        Payment.objects.filter(pk=self.payment.pk).update(created=ist)
+        client = APIClient()
+        client.force_authenticate(self.user)
+        r = client.get(f'/api/payment/receipt/{self.booking.id}/')
+        self.assertEqual(r.json()['issued_at'], f'{ist:%d %b %Y}, 01:30 AM')
 
     def test_other_user_denied(self):
         self.make_world(status=Booking.CONFIRMED, token='TW-R2')
