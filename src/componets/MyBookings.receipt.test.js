@@ -83,6 +83,8 @@ test('clicking Receipt fetches and renders the GST breakdown', async () => {
   await waitFor(() => expect(screen.getByText('TW-000123')).toBeTruthy());
   expect(screen.getByText('₹523.60')).toBeTruthy();
   expect(screen.getByText(/GST exempt/i)).toBeTruthy();
+  // The print CSS hides every other child of <body>, so the modal must be one.
+  expect(document.querySelector('body > .rc-overlay')).toBeTruthy();
 });
 
 test('a receipt the backend refuses shows the error, not a crash', async () => {
