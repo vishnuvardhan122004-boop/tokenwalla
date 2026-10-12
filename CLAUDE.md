@@ -242,9 +242,9 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (690 tests, 2 skipped) and `CI=true npx
+`cd backend && python manage.py test` (691 tests, 2 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (184) — both measured 2026-10-12 on
-`feat/admin-delete-patient` merged with `main` `5535d2e` (+8 backend: the
+`feat/admin-delete-patient` merged with `main` `5535d2e` (+9 backend: the
 admin patient delete).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
