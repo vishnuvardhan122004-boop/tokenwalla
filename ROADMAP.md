@@ -810,6 +810,12 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> ✅ **2026-10-12 (eleventh session): #105 and #102 are ready to merge.**
+> Both have `main` (incl. #151) merged in, were reviewed with adversarial
+> verification, got their fixes, and passed `/ship`. What's open from the
+> reviews is in item 45. The list below is still the order; #105 / #102 are
+> step 6.
+
 > ✅ **2026-10-12 (tenth session): blocking a hospital signs its devices
 > out** (item 43, web #151 → `main` `51c7528`, live). #148 (item 38) is
 > live too.
@@ -825,21 +831,37 @@ the things that can lose money or break a live booking come first.
 >    devices" shows one row badged "This device". Still not done.
 > 3. **`/Adashboard/payouts` before paying anyone** (item 35). Still not
 >    recorded as done.
-> 4. **Item 44: review the Django-admin block PR** once the separate session
->    opens it. Same bug class as item 43, via the admin form.
-> 5. **#105 (patient delete): brought up to date 2026-10-12, merge once CI
->    is green.** `main` merged in (`b125815`); the `BlockUserView` conflict
->    keeps both `_revoke_all_tokens(user)` and `revoke_sessions(user)`. 693
->    backend (2 skipped) / 184 web, 0 `graph.facebook.com`, no migration.
->    Checked after the merge: `StatusAwareJWTAuthentication.get_user` still
->    calls `check_session`, and the three `sessions/` routes survive.
->    **#102** (GST receipt in My Bookings) has `main` incl. #151 merged in
->    too (`2af6c00`, 686 / 188). **Both branches are owned by a separate
->    session (2026-10-12); don't push to them from another one.**
-> 6. **vc51 needs a decision** (item 36). October is 2 of 2.
-> 7. **Config-as-Code before 2026-12-01** (item 14b).
-> 8. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
->    the rest of item 38's i18n (MyBookings, Payment), then demand (item 7).
+> 4. **Item 44: review and merge #153** (a block from the Django admin
+>    signs the user out too). Same bug class as item 43, via the admin form.
+> 5. **Review and merge #150.** `create_admin_user` called
+>    `create_superuser(mobile=…)` without `username`, so it raised whenever
+>    the `ADMIN_MOBILE` row was missing. It runs in Railway's pre-deploy
+>    command, so that would hold every deploy. CI green. Found in #105's
+>    review (item 45).
+> 6. **Merge #105 and #102; `/ship` passed on both 2026-10-12** (item 45).
+>    - **#105** (admin deletes a patient account) at `16331ce`: `main` incl.
+>      #151 merged in; `BlockUserView` keeps `_revoke_all_tokens(user)` then
+>      `revoke_sessions(user)`. 693 backend (2 skipped) / 184 web, 0
+>      `graph.facebook.com`, no migration. The review added one fix: a
+>      deleted patient's push tokens are deleted. `16331ce` is an empty
+>      commit to re-run a Vercel `git_info_fail` (no build ran).
+>    - **#102** (GST receipt in My Bookings) at `2af6c00`: 686 / 188. The
+>      review added three fixes: Print / Save PDF printed a blank page then
+>      a 0px sliver; pre-split payments (₹0 GST on a taxable total under our
+>      GSTIN) now get a 404 instead of a receipt; `issued_at` is IST, not
+>      UTC. Touches `/api/payment/receipt/` (one new 404, shape unchanged).
+>      The app doesn't call it.
+>    - **Whichever merges second conflicts on the CLAUDE.md / `/ship` count
+>      line.** Merge `main` into it (no rebase), run both suites, and set
+>      the line to what they print. Expect about 695 / 188, but measure it.
+>    - After #102 is live: open the Receipt on a pre-split booking as its
+>      patient. Expect "No itemised receipt is available for this booking.",
+>      not a ₹0.00-GST receipt.
+> 7. **vc51 needs a decision** (item 36). October is 2 of 2.
+> 8. **Config-as-Code before 2026-12-01** (item 14b).
+> 9. **`feat/booking-chat`: revive or drop** (item 40), **item 41's drift**,
+>    the rest of item 38's i18n (MyBookings, Payment, and now #102's
+>    `ReceiptModal`), item 45's leftovers, then demand (item 7).
 
 > ✅ **2026-10-12 (ninth session): hospital signed-in devices are LIVE** (item
 > 42). Web #146 → `main` `f3dd333`; app #54 merged (app `main` `b93e1fc`) and
@@ -4785,9 +4807,43 @@ pushes with patient names.
 refresh-token blacklist **and** `revoke_sessions()`, so a hospital blocked
 there keeps refreshing tokens and getting pushes with patient names. It
 predates #151. A separate session (started from this one's task card) is
-routing the admin save through the same cleanup, with a test. **Its PR
-number isn't recorded here; find it with `gh pr list` before assuming
-anything.**
+routing the admin save through the same cleanup, with a test. **That's PR
+#153, opened 2026-10-12, not yet reviewed.**
+
+### 45. What the #105 / #102 reviews left open 🟢 — decided 2026-10-12
+
+A 3-lens review of #105 and a 2-lens review of #102, each with an
+adversarial verifier, ran on the merged diffs. The fixes that went in are in
+item list 6 above. These were found, confirmed, and **deliberately left out**:
+
+- **Deleting a *blocked* patient lifts the block** (#105, medium). The scrub
+  frees the mobile, and `/register/` only checks that no row holds it, so the
+  same person can sign up again straight away as an active user. A reviewer
+  reproduced it (register → 201, `status: active`). The confirm prompt says
+  "they can never sign in again". **Vishnu chose not to fix it in #105.**
+  Until then: block an abuser, don't delete them. Fix if wanted: refuse
+  delete while `status == 'blocked'` (`DeleteUserView`, ~5 lines + a test).
+- **A delete during an in-flight checkout** (#105, low). The open-booking
+  guard counts `Booking` rows, which exist only once `/verify/` runs. Delete
+  in those seconds and the payment is captured with no booking. Recovery is
+  a manual refund from the Razorpay dashboard. A real fix touches `/verify/`.
+- **The admin toast doesn't wrap** (#105, low). The 409 reason runs off both
+  edges at phone width. CSS only.
+- **Receipt cosmetics** (pre-existing in `BookingReceiptView`, now visible
+  because #102 shows the receipt):
+  - A `SERVICE_ONLY` receipt says "Doctor Consultation Fee ₹0.00" and never
+    mentions the clinic-payable fee. `Payment.offline_doctor_fee` exists for
+    exactly this.
+  - Scan and blood-centre bookings are labelled "Doctor Consultation Fee".
+  - The booking card shows the rounded `Booking.amount` (₹25) beside a
+    receipt that says ₹25.37.
+- **Pre-split payments now get no receipt at all** (#102's 404). If one of
+  those patients asks, a receipt has to be issued by hand.
+- **No refund line or credit note** on a cancelled booking's receipt. The
+  receipt is correct as a record of what was captured; a credit note would
+  be a new feature.
+- **`ReceiptModal` is English-only.** Translate it along with MyBookings
+  (item 38).
 
 ## Next
 

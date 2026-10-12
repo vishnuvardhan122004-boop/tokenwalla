@@ -8,10 +8,27 @@ Newest entry on top. Update the **Status** columns as things land.
   live), both checked 2026-10-12. App `main` tip **`b93e1fc`** (#54); the
   last build is still vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete**
   `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`51c7528`**. #148 and
-  #151 merged. Still open: #105 (now conflicts in `BlockUserView`, see
-  ROADMAP 43) and #102, plus this wrap's PR and item 44's when it opens.
-- **Last updated:** 2026-10-12 (**tenth session**). Blocking a hospital
+- **Latest commit at last update:** website `main` **`51c7528`**. Open and
+  ready: #105 (`16331ce`) and #102 (`2af6c00`), both through `/ship`; #150
+  and #153 (not yet reviewed); the wrap PRs #152 and this one.
+- **Last updated:** 2026-10-12 (**eleventh session**). #105 and #102
+  brought up to date, reviewed, fixed, and through `/ship` (ROADMAP Now
+  step 6, item 45).
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | #105: `main` merged in twice (`5f71fc0`, then `b125815` by the tenth session for #151) | 43 commits behind; the `BlockUserView` conflict keeps `_revoke_all_tokens` + `revoke_sessions` | 693 backend (2 skipped) / 184 web, 0 `graph.facebook.com`; `get_user` still runs `check_session`; `sessions/` routes intact |
+  | #105 fix `16ae679` | a deleted patient's phone kept getting pushes (pass expiry, scan reports) | `test_deleted_patients_device_stops_getting_pushes`, red on the old view |
+  | #102: `main` merged in (`8c8be3e`, `2af6c00`) | 24 days behind; only the count lines conflicted | 686 backend (2 skipped) / 188 web, 0 `graph.facebook.com`; payments modules 160 OK |
+  | #102 fix `c825417` | Print / Save PDF printed a blank page then a 0px-wide sliver; the receipt is now portalled to `<body>` | before/after PDF from headless Chrome (blank + sliver → one full page); jest pins the modal under `<body>`, red without the portal |
+  | #102 fix `3284971` | pre-split payments rendered ₹0 GST on a taxable ₹15 under our GSTIN (now 404); `issued_at` was UTC (now IST) | 2 tests in `ReceiptEndpointTests`, both red on the old view |
+  | reviews (3 + 2 lenses, adversarial verify) | the rest is recorded, decided, in ROADMAP item 45; refusing to delete a blocked patient was declined by Vishnu | — |
+  | filed from #105's review | `create_admin_user` crash → **#150**; hospital block not signing out → **#151** (live) | — |
+
+  **Not done:** merging #105 / #102 (Vishnu; the second needs `main` merged
+  in for the count line). Everything in the tenth session's "Not done".
+
+- **Previously:** 2026-10-12 (**tenth session**). Blocking a hospital
   signs its devices out (item 43); the Django-admin block path handed to a
   separate session (item 44).
 
