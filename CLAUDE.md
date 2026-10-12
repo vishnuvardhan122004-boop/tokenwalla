@@ -242,10 +242,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (684 tests, 2 skipped) and `CI=true npx
+`cd backend && python manage.py test` (685 tests, 2 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (184) — both measured 2026-10-12 on
-`fix/block-revokes-hospital-sessions` on top of `main` `5535d2e` (+2 backend:
-blocking a hospital signs its devices out; a blocked patient keeps their pushes).
+`fix/admin-block-revokes-sessions` on top of `main` `51c7528` (+1 backend:
+blocking from the Django admin signs a hospital's devices out too).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
