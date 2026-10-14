@@ -7,11 +7,14 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db import connection, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
+from .capacity import priority_full
+from .utils import queue_sort_key
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
 from payments.refunds import (
@@ -184,8 +187,10 @@ class HospitalQueueView(APIView):
         }
 
         return Response({
+            # Call order, not booking order: slot time, priority first — the
+            # same rule that numbers each patient's queue position.
             'waiting':    BookingSerializer(
-                base.filter(status='CONFIRMED').order_by('created'),
+                sorted(base.filter(status='CONFIRMED'), key=queue_sort_key),
                 many=True, context=ctx
             ).data,
             'onHold':     BookingSerializer(
@@ -558,6 +563,16 @@ class RescheduleBookingView(APIView):
                     {'message': f'Slot "{new_slot}" on {new_date} is full. Please pick another slot.'},
                     status=400
                 )
+            # A priority booking keeps its priority, so it needs a free
+            # priority seat in the new slot too.
+            if booking.is_priority and priority_full(
+                    booking.provider, new_date, new_slot, exclude_pk=booking.pk,
+                    moving=True):
+                return Response(
+                    {'message': f'Priority seats for "{new_slot}" on {new_date} are taken. '
+                                f'Please pick another slot.'},
+                    status=400
+                )
 
             booking.date = new_date
             booking.slot = new_slot
@@ -604,16 +619,22 @@ class ScanQRView(APIView):
         # Queue position: how many patients are ahead (incl. this one) for the
         # same doctor + date + slot who are still waiting. Helps hospital staff
         # understand where the patient stands. None once no longer waiting.
+        # Priority seats go first (bookings.utils.queue_sort_key): a priority
+        # booking counts only earlier priority ones; a normal booking counts
+        # every priority one plus earlier normal ones.
         queue_position = None
         if booking.status == 'CONFIRMED':
+            ahead = Q(is_priority=True, created__lte=booking.created)
+            if not booking.is_priority:
+                ahead = Q(is_priority=True) | Q(created__lte=booking.created)
             queue_position = (
                 Booking.objects
                 .filter(
+                    ahead,
                     **booking.provider_filter,
                     date=booking.date,
                     slot=booking.slot,
                     status='CONFIRMED',
-                    created__lte=booking.created,
                 )
                 .count()
             )

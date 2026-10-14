@@ -114,13 +114,14 @@ def revoke_sessions(user, *, only=None, keep=None):
 
 
 def sign_out_everywhere(user):
-    """What blocking a user has to do beyond setting the flag — every path that blocks calls it.
+    """What blocking or deleting a user has to do beyond setting the flag — every
+    path that blocks or deletes calls it.
 
     StatusAwareJWTAuthentication refuses the access token they already hold, but
     an un-blacklisted refresh token would keep minting new ones — and with
-    ROTATE_REFRESH_TOKENS it renews its own 14-day life each time, so the block
-    would never actually land. And push_to_hospital doesn't look at status, so a
-    hospital's tablets would keep getting pushes with patient names.
+    ROTATE_REFRESH_TOKENS it renews its own 14-day life each time, so the
+    block/deletion would never actually land. And push_to_hospital doesn't look
+    at status, so a hospital's tablets would keep getting pushes with patient names.
     revoke_sessions only touches role='hospital' rows, so a patient keeps the
     pushes about their own bookings.
     """

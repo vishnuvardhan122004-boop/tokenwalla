@@ -35,6 +35,15 @@ class Doctor(models.Model):
     # Available days of the week, e.g. ["Mon", "Tue", "Wed"]
     days           = models.JSONField(default=list, blank=True)
     max_per_slot   = models.IntegerField(default=10)
+    # Priority booking: ₹ a patient pays on top to be called first in their
+    # slot. 0 = off (the default). Owed to the provider like the consultation
+    # fee, so it needs payout details on file — see DoctorSerializer.validate.
+    # `priority_per_slot` caps how many of a slot's `max_per_slot` seats can be
+    # priority, or "called first" would mean nothing once everyone buys it.
+    # db_default as well: Railway migrates BEFORE the new code deploys, and the
+    # old code's INSERTs do not name these columns.
+    priority_fee      = models.PositiveIntegerField(default=0, db_default=0)
+    priority_per_slot = models.PositiveSmallIntegerField(default=2, db_default=2)
 
     # ── Booking lead time ─────────────────────────────────────────────────────
     # How much notice this doctor needs before a slot starts. NULL means "use

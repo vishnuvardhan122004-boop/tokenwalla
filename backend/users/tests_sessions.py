@@ -225,8 +225,9 @@ class HospitalSessionTests(TestCase):
         self.assertEqual(self.as_(access).get(ME).status_code, 200)
         self.assertTrue(DeviceToken.objects.exists())
 
-        # ... and blocking ends the session, its pushes and the refresh token.
-        self.assertEqual(c.post(url, {**form, 'status': 'blocked'}).status_code, 302)
+        # ... and blocking ends the session, its pushes and the refresh token —
+        # even spelled "Blocked": auth refuses anything but 'active'.
+        self.assertEqual(c.post(url, {**form, 'status': 'Blocked'}).status_code, 302)
         self.assertFalse(LoginSession.objects.filter(revoked_at__isnull=True).exists())
         self.assertFalse(DeviceToken.objects.exists())
         self.assertTrue(BlacklistedToken.objects.filter(token__jti=jti).exists())

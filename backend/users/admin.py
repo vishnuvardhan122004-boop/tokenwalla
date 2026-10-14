@@ -68,9 +68,11 @@ class CustomUserAdmin(UserAdmin):
         BlockUserView's does — otherwise the refresh token keeps minting access
         tokens and a hospital's tablets keep getting pushes with patient names.
         changed_data is against the stored value, so an unchanged save does nothing.
+        `status` is a free-text box here, and StatusAwareJWTAuthentication refuses
+        anything but 'active', so a typed "Blocked" must sign out just the same.
         """
         super().save_model(request, obj, form, change)
-        if change and 'status' in form.changed_data and obj.status == 'blocked':
+        if change and 'status' in form.changed_data and obj.status != 'active':
             sign_out_everywhere(obj)
 
     def has_delete_permission(self, request, obj=None):
