@@ -9,9 +9,19 @@ Newest entry on top. Update the **Status** columns as things land.
   last build is still vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete**
   `develop`, which deploys to staging.
 - **Latest commit at last update:** website `main` **`7ab67b6`** (#156,
-  priority booking). Still open: #150 and #153 (ROADMAP Now 4–5, both
-  conflicting with `main`), and this wrap's docs PR.
-- **Last updated:** 2026-10-13 (**twelfth session**). Priority booking,
+  priority booking), unchanged. #153's branch is at **`5c8718e`** (`main`
+  merged in, through `/ship`, waiting on merge). Still open: #150
+  (conflicts with `main`) and the wrap PR #157.
+- **Last updated:** 2026-10-14 (**thirteenth session**). PR #153 (ROADMAP
+  item 44) brought up to date and through `/ship`. Nothing merged.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | #153: `main` merged in (`5c8718e`) | conflicted with #105 in `BlockUserView`; resolved onto one helper, `sessions.sign_out_everywhere`, which replaces `_revoke_all_tokens` in block, delete and the Django admin | 717 backend (2 skipped) / 191 web, 0 `graph.facebook.com`; `makemigrations --check` clean |
+  | #153 review fix | the admin hook fired only on `status == 'blocked'`; the field is free text and auth refuses every non-`active` value, so a typed `Blocked` skipped the sign-out | the admin test now posts `Blocked`; red on `== 'blocked'` |
+  | found | the admin form can type `status = deleted`: signs out now, but skips the anonymisation | ROADMAP item 44, low, not fixed |
+
+- **Previously:** 2026-10-13 (**twelfth session**). Priority booking,
   scoped → built → reviewed → shipped → live (ROADMAP item 46).
 
   | Change | What it fixed / added | Proof |

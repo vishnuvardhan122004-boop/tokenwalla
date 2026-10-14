@@ -7,7 +7,13 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-13 (**twelfth session**). **Live is `main`
+- **Last updated:** 2026-10-14 (**thirteenth session**). **Live is still
+  `main` `7ab67b6`; nothing merged today.** PR **#153** (item 44: a block
+  from the Django admin signs the user out) has `main` merged in, its
+  conflict with #105 resolved onto one helper, and is through `/ship`:
+  717 backend (2 skipped) / 191 web. **It waits on Vishnu's merge.**
+
+- **Previously:** 2026-10-13 (**twelfth session**). **Live is `main`
   `7ab67b6`** (web #156, merged 2026-10-12 19:55 UTC; `/health/` →
   `7ab67b61`; site `main.2815dfcf.js`): **priority booking** (item 46). A
   hospital can sell a few "called first in your slot" seats per doctor; it's
@@ -818,6 +824,29 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟡 **2026-10-14 (thirteenth session): #153 is ready to merge** (item 44).
+> `main` merged in (`5c8718e`), `/ship` green. On CI, backend passed and
+> the website job was still running at wrap time (no web code changed):
+> check it's green before merging. Nothing is live
+> from today. Yesterday's wrap (#157) carries today's wrap too.
+>
+> **What's left, in order** (the twelfth-session list below, renumbered):
+> 1. **Railway doesn't wait for CI (Vishnu, dashboard).** Unchanged: five
+>    deploys went live before `main`'s CI finished.
+> 2. **Prove the migrations ran on prod (Vishnu, one hospital login).**
+>    Unchanged, see the list below.
+> 3. **`/Adashboard/payouts` before paying anyone** (item 35).
+> 4. **Merge #153 (Vishnu).** Then check `/health/` shows the merge SHA.
+>    No migration, no API change. Merging it lands both PRs' count lines.
+> 5. **#150: merge `main` in, re-measure, `/ship`** (session, ~30 min). It
+>    lives in `.claude/worktrees/friendly-sutherland-1b4f0c`. It conflicts
+>    with `main` in the CLAUDE.md / `ship.md` count lines only. **If #153
+>    merged first, merge `main` again** so the counts include its +1 test.
+> 6. **Check one pre-split receipt (Vishnu)**, **vc51 decision** (item 36),
+>    **priority booking's business half** (item 46), **Config-as-Code
+>    before 2026-12-01** (item 14b), then item 40 / 41 / 38 / 45 / 46
+>    leftovers and demand (item 7). Unchanged from the list below.
 
 > ✅ **2026-10-13 (twelfth session): priority booking is live** (item 46).
 > Web **#156** → `main` `7ab67b6` (API + website); app **#55** → app `main`
@@ -4847,7 +4876,7 @@ pushes with patient names.
   `_revoke_all_tokens(user)` then `revoke_sessions(user)`. #105's
   `DeleteUserView` is patient-only, so it doesn't need the second.
 
-### 44. The Django admin can block a user and skip all of item 43 🟡 — handed to a separate session 2026-10-12
+### 44. The Django admin can block a user and skip all of item 43 🟢 — PR #153 through `/ship` 2026-10-14, waiting on merge
 
 `users/admin.py` exposes `status` on the User change form, with no
 `save_model` override and no signal. Blocking from `/admin/` skips the
@@ -4856,6 +4885,24 @@ there keeps refreshing tokens and getting pushes with patient names. It
 predates #151. A separate session (started from this one's task card) is
 routing the admin save through the same cleanup, with a test. **That's PR
 #153, opened 2026-10-12, not yet reviewed.**
+
+**2026-10-14:** `main` merged in (`5c8718e`). The `BlockUserView` conflict
+with #105 is resolved onto **one helper**: `sessions.sign_out_everywhere`
+replaces #105's `auth_views._revoke_all_tokens`. `BlockUserView`,
+`DeleteUserView` and the admin's `save_model` all call it. #105's
+`deleted` refusal and `DeleteUserView`'s `device_tokens` delete are kept.
+Review change: the admin hook fires on any non-`active` status, not just
+`blocked`. `status` is a free-text box there, and the auth layer refuses
+everything but `active`, so a typed `Blocked` used to skip the sign-out.
+Test red-checked against `== 'blocked'`. 717 / 191, 0 `graph.facebook.com`.
+
+**Still open, low:** typing `status = deleted` on that form now signs the
+user out, but skips `DeleteUserView`'s anonymisation (name, mobile,
+`is_active`). The fix, if wanted: make `status` read-only in the admin
+(block/unblock through `/Adashboard`), or give `User.status` choices
+(`active` / `blocked` / `deleted`, the only values the code writes; a
+choices-only migration, no SQL, but prod rows typed by hand may hold
+other values, so Vishnu checks first). Until then, delete through `/Adashboard`, not the Django admin form.
 
 ### 45. What the #105 / #102 reviews left open 🟢 — decided 2026-10-12
 
