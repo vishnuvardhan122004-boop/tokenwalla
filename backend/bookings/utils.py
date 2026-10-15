@@ -29,3 +29,22 @@ def parse_slot_datetime(date_val, slot_str):
         return None
     naive = datetime.combine(date_val, time_part)
     return timezone.make_aware(naive, timezone.get_current_timezone())
+
+
+def _slot_minutes(slot_str):
+    try:
+        t = datetime.strptime(str(slot_str).strip(), SLOT_FORMAT)
+    except (ValueError, TypeError):
+        return 24 * 60          # unparseable slot: after every real one, never a crash
+    return t.hour * 60 + t.minute
+
+
+def queue_sort_key(b):
+    """The order patients are called in: day, slot time, priority first, then
+    whoever booked first. The one rule every queue view sorts by.
+
+    `b` is a Booking or a `.values()` dict carrying date / slot / is_priority /
+    created. Slot TIME, not the string — "12:30 PM" sorts before "01:00 PM".
+    """
+    get = b.get if isinstance(b, dict) else (lambda k: getattr(b, k))
+    return (get('date'), _slot_minutes(get('slot')), not get('is_priority'), get('created'))

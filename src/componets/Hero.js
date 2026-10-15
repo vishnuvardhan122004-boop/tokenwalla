@@ -498,6 +498,8 @@ API.get('/doctors/').then(({ data }) => {
           .hero-sub { margin-bottom: 28px; }
           .hero-search { max-width: 100%; }
           .hero-specs { margin-bottom: 36px; }
+          .hero-browse-link { padding: 9px 0; }
+          .hero-spec-chip { min-height: 40px; }
           .steps-grid { grid-template-columns: 1fr; }
           .stats-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding-top: 24px; }
           .stat-item { border-left: none; border-top: 1px solid var(--blue-100); padding: 14px 0 0; }

@@ -47,6 +47,7 @@ const EMPTY_DOCTOR = {
   mobile: "", landline: "", whatsapp_number: "",
   available: true, fee: "", slots: [], days: [], max_per_slot: 10,
   booking_cutoff_hours: "",   // "" = use the platform default (2h)
+  priority_fee: "", priority_per_slot: 2,   // "" / 0 = no priority booking
 };
 
 const EMPTY_ERRORS = {
@@ -509,6 +510,8 @@ const Hdashboard = () => {
       days:           doctor.days           || [],
       max_per_slot:   doctor.max_per_slot   || 10,
       booking_cutoff_hours: doctor.booking_cutoff_hours == null ? "" : String(doctor.booking_cutoff_hours),
+      priority_fee:      doctor.priority_fee || "",
+      priority_per_slot: doctor.priority_per_slot ?? 2,
     });
     setErrors(EMPTY_ERRORS);
     setDoctorImagePreview(doctor.image          || null);
@@ -574,6 +577,12 @@ const Hdashboard = () => {
       fd.append("booking_cutoff_hours", String(formData.booking_cutoff_hours ?? "").trim());
       fd.append("slots",          JSON.stringify(formData.slots));
       fd.append("days",           JSON.stringify(formData.days));
+      // Edit only: switching priority on needs payout details, which a doctor
+      // being created cannot have yet — the server refuses it either way.
+      if (editDoctor) {
+        fd.append("priority_fee",      Number(formData.priority_fee) || 0);
+        fd.append("priority_per_slot", Number(formData.priority_per_slot) || 1);
+      }
 
       if (!editDoctor) {
         fd.append("hospital", hospital.id);
@@ -667,6 +676,22 @@ const Hdashboard = () => {
     ? <small style={{ color: '#dc3545', display: 'block', marginTop: 3 }}><i className="bi bi-exclamation-triangle me-1" />{msg}</small>
     : null;
 
+  // Name and token share the top row of every queue card. The token sat on a
+  // line of its own, and at a phone's 44px tap height it cost a whole row per
+  // patient. It opens the detail popup (read it aloud, mark no-show).
+  const queueHead = (p) => (
+    <div className="tw-qhead">
+      <div className="tw-qhead__who"><PatientName b={p} /></div>
+      <button
+        className="btn btn-sm btn-outline-primary py-0 px-2 tw-tokenchip"
+        onClick={() => { setTokenDetail(p); setTokenDocs([]); loadDocs(p.id); }}
+        title="Tap for details"
+      >
+        <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
+      </button>
+    </div>
+  );
+
   return (
     <div className="min-vh-100 bg-light tw-dash">
 
@@ -726,8 +751,21 @@ const Hdashboard = () => {
         .tw-tab--active{background:#fff;color:#185FA5;box-shadow:0 1px 3px rgba(16,24,40,.12)}
 
         /* Slot picker. Its own class rather than Bootstrap's .d-flex, so the
-           mobile grid below can override it without an !important fight. */
+           mobile grid below can override it without an !important fight.
+           Same for the day filter, delay presets and day picker: .d-flex is
+           display:flex !important, which is why their phone grids never
+           applied and the pills came out ragged. */
         .tw-slotgrid{display:flex;flex-wrap:wrap;gap:.5rem}
+        .tw-dayfilter{display:flex;flex-wrap:wrap;gap:.5rem}
+        .tw-daypick{display:flex;flex-wrap:wrap;gap:.5rem}
+        .tw-delaygrid{display:flex;flex-wrap:wrap;gap:.25rem}
+        .tw-nav-icon-sm{display:none}
+
+        /* Queue card: name + token on one row; Call over Hold | Scan. */
+        .tw-qhead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 8px}
+        .tw-qhead__who{min-width:0}
+        .tw-qactions{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;margin-top:.5rem}
+        .tw-qactions__main{grid-column:1/-1}
 
         /* ══ MOBILE ══════════════════════════════════════════════════════════
            This screen is run one-handed at a reception desk, so the phone
@@ -748,25 +786,34 @@ const Hdashboard = () => {
           .tw-dash .btn-sm { min-height: 44px; padding-inline: 14px; }
           .tw-dash .input-group > .form-control { min-height: 44px; }
 
-          /* 2. Tabs as a 2x2 grid rather than a ragged wrap — same height as
-                before, nothing pushed off-screen, and each is a full target. */
-          .tw-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 6px; }
-          .tw-tab { padding: 10px 8px; font-size: 13px; white-space: normal; }
+          /* 2. Tabs: one row of four, icon over label. The 2x2 grid cost
+                ~130px above the queue; this is ~56px. */
+          .tw-tabs { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; gap: 4px; margin-bottom: 1rem !important; }
+          .tw-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+                    padding: 6px 2px; font-size: 11.5px; line-height: 1.15; white-space: normal; text-align: center; }
+          .tw-tab i { margin: 0 !important; font-size: 16px; }
 
-          /* 3. Header: the hospital name is which ACCOUNT you are logged into,
-                which matters more on a shared phone than the wordmark does.
-                It was hidden below 576px; show it, truncated. */
-          .tw-navbar { padding-inline: 1rem !important; }
-          .tw-hosp { display: inline-flex !important; max-width: 42vw; padding: 5px 10px; font-size: 12px; }
+          /* 3. Header: ONE row. It wrapped to two (~110px of a sticky bar):
+                Dashboard | Scanner duplicated the tabs right below, so they
+                go; Profile and Logout become icon buttons (aria-label keeps
+                their names). The hospital name — which ACCOUNT this shared
+                phone is logged into — gets the room, truncated. */
+          .tw-navbar { padding: .5rem 1rem !important; flex-wrap: nowrap; gap: .5rem; background: rgba(255,255,255,.97); }
+          .tw-nav-switch, .tw-brand, .tw-nav-label { display: none; }
+          .tw-nav-icon-sm { display: inline-block; }
+          .tw-nav-right { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+          .tw-hosp { display: inline-flex !important; flex: 0 1 auto; min-width: 0; max-width: none; padding: 6px 11px; font-size: 12.5px; }
           .tw-hosp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-          .tw-brand { display: none; }          /* logo already says it */
-          .tw-nav-btn { padding: 7px 11px; font-size: 12px; }
+          .tw-nav-btn { flex: none; justify-content: center; min-width: 44px; padding: 0 10px; font-size: 17px; }
+          .tw-nav-btn i { margin: 0 !important; }
 
-          /* 4. Stat cards: 2x2 already, just less air so the queue starts
-                above the fold instead of below it. */
-          .tw-stat { padding: 13px 13px 12px 17px; border-radius: 13px; }
-          .tw-stat__val { font-size: 26px; }
-          .tw-stat__label { font-size: 11px; }
+          /* 4. Stat cards: four across in one short row (they were 2x2 at
+                ~330px — the first patient sat below the fold). */
+          .tw-statrow { --bs-gutter-x: .5rem; --bs-gutter-y: .5rem; margin-bottom: .75rem !important; }
+          .tw-stat { padding: 9px 6px 8px 11px; border-radius: 12px; }
+          .tw-stat__accent { width: 3px; }
+          .tw-stat__label { font-size: 10px; letter-spacing: 0; text-transform: none; line-height: 1.2; min-height: 2.4em; margin-bottom: 3px; }
+          .tw-stat__val { font-size: 22px; }
 
           /* 5. Slot picker: 48 chips at 79x31 was the worst offender on the
                 page. A fixed grid gives even, thumb-sized targets. */
@@ -775,13 +822,41 @@ const Hdashboard = () => {
 
           /* 5b. Day filter: three equal columns so it stays one row once the
                  pills are finger-sized. */
-          .tw-dayfilter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-          .tw-dayfilter .btn { padding-inline: 6px; font-size: 13px; }
+          .tw-dayfilter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+          .tw-dayfilter .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding-inline: 4px; font-size: 13px; white-space: nowrap; }
+          /* At 320px "Tomorrow" + icon + count overflowed its third and
+             pushed "All" off-screen; the words alone are enough. */
+          .tw-dayfilter .bi { display: none; }
+          .tw-dayfilter .badge { margin: 0 !important; }
+
+          /* 5c. Queue cards: Call | Hold | Scan on one row, the token chip
+                 beside the name, and On Hold above Completed — held patients
+                 still need calling; finished ones don't. */
+          .tw-qactions { grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
+          .tw-qactions__main { grid-column: auto; }
+          .tw-qactions .btn { padding-inline: 6px; }
+          .tw-dash .tw-tokenchip { min-height: 40px; display: inline-flex; align-items: center; padding: 4px 10px !important; font-size: 12.5px; }
+          .tw-dash .tw-sharebtn { display: flex; align-items: center; justify-content: center; width: 100%; }
+          .tw-q-hold { order: 2; }
+          .tw-q-done { order: 3; }
+
+          /* 5d. Running-late presets and the form's day picker: even grids
+                 instead of a ragged wrap. */
+          .tw-delaygrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+          .tw-delaygrid .btn { padding-inline: 4px; }
+          .tw-daypick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
           /* 6. Save without scrolling 2,000px back down. */
+          /* Bleed edge to edge of the card. The bar is a .col-12 inside a
+             gutter row, so it must undo the card padding AND the row's
+             negative margin, and widen itself past .row>*'s width/max-width
+             of 100% — a negative margin alone left it 32px short. */
+          .tw-formcard { padding: 1rem !important; }
           .tw-formactions {
             position: sticky; bottom: 0; z-index: 5;
-            margin: 0 -1rem -1rem; padding: 12px 1rem;
+            --tw-bleed: calc(1rem - var(--bs-gutter-x) * .5);
+            width: calc(100% + 2 * var(--tw-bleed)); max-width: none;
+            margin: 0 calc(-1 * var(--tw-bleed)) -1rem; padding: 12px 1rem;
             background: rgba(255,255,255,.96);
             backdrop-filter: saturate(180%) blur(8px);
             -webkit-backdrop-filter: saturate(180%) blur(8px);
@@ -861,7 +936,7 @@ const Hdashboard = () => {
             <button
               key={key}
               type="button"
-              className={`tw-nav-btn ${on ? "tw-nav-btn--active" : ""}`}
+              className={`tw-nav-btn tw-nav-switch ${on ? "tw-nav-btn--active" : ""}`}
               aria-current={on ? "page" : undefined}
               onClick={() => setActiveTab(key)}
             >
@@ -869,24 +944,24 @@ const Hdashboard = () => {
             </button>
           ))}
         </div>
-        <div className="d-flex align-items-center gap-2 gap-md-3">
+        <div className="tw-nav-right d-flex align-items-center gap-2 gap-md-3">
           <span className="tw-hosp" title={hospital?.name}><i className="bi bi-hospital" /> <span>{hospital?.name}</span></span>
-          <button className="tw-nav-btn" onClick={() => navigate("/Hprofile")}><i className="bi bi-person-circle me-1" />Profile</button>
-          <button className="tw-nav-btn tw-nav-btn--danger" onClick={logout}>Logout</button>
+          <button className="tw-nav-btn" onClick={() => navigate("/Hprofile")} aria-label="Profile"><i className="bi bi-person-circle me-1" /><span className="tw-nav-label">Profile</span></button>
+          <button className="tw-nav-btn tw-nav-btn--danger" onClick={logout} aria-label="Logout"><i className="bi bi-box-arrow-right tw-nav-icon-sm" /><span className="tw-nav-label">Logout</span></button>
         </div>
       </nav>
 
       <div className="container py-4">
 
         {/* Stats */}
-        <div className="row g-3 mb-4">
+        <div className="row g-3 mb-4 tw-statrow">
           {[
             { label: `${dayWord} Total`, val: filteredTotal,  hex: "#185FA5" },
             { label: "Waiting",      val: fWaiting.length,    hex: "#d97706" },
             { label: "In Progress",  val: fInProgress.length, hex: "#0ea5e9" },
             { label: "Completed",    val: fCompleted.length,  hex: "#16a34a" },
           ].map(({ label, val, hex }) => (
-            <div key={label} className="col-6 col-md-3">
+            <div key={label} className="col-3">
               <div className="tw-stat">
                 <span className="tw-stat__accent" style={{ background: hex }} />
                 <p className="tw-stat__label">{label}</p>
@@ -923,7 +998,7 @@ const Hdashboard = () => {
           <>
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
-            <div className="d-flex flex-wrap gap-2 mb-3 tw-dayfilter">
+            <div className="mb-3 tw-dayfilter">
               {[
                 { key: "today",    label: <><i className="bi bi-calendar-day me-1" />Today</>,    cls: "primary" },
                 { key: "tomorrow", label: <><i className="bi bi-calendar-plus me-1" />Tomorrow</>, cls: "info"    },
@@ -947,9 +1022,9 @@ const Hdashboard = () => {
 
             <div className="row g-3">
               {/* ── Waiting ── */}
-              <div className="col-md-4">
+              <div className="col-md-4 tw-q-wait">
                 <div className="card border-0 shadow-sm h-100">
-                  <div className="card-header bg-warning text-white fw-bold">
+                  <div className="card-header bg-warning text-dark fw-bold">
                     <i className="bi bi-hourglass-split me-2" />Waiting ({fWaiting.length})
                   </div>
                   <div className="card-body p-2">
@@ -958,25 +1033,25 @@ const Hdashboard = () => {
                     )}
                     {fWaiting.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <PatientName b={p} />
+                        {p.is_priority && (
+                          <span className="badge bg-warning text-dark mb-1">
+                            <i className="bi bi-star-fill me-1" />Priority — call first in slot
+                          </span>
+                        )}
+                        {queueHead(p)}
                         <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        <button
-                          className="btn btn-sm btn-outline-primary py-0 px-2 mt-1"
-                          onClick={() => { setTokenDetail(p); setTokenDocs([]); loadDocs(p.id); }}
-                          title="Tap for details"
-                        >
-                          <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
-                        </button>
-                        <button className="btn btn-primary btn-sm w-100 mt-2" onClick={() => handleCall(p.id)}>
-                          Call Patient
-                        </button>
-                        <div className="d-flex gap-1 mt-1">
-                          <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
+                        {/* One grid, two layouts: Call full-width over Hold | Scan in
+                            a desktop column; all three on one row on a phone. */}
+                        <div className="tw-qactions">
+                          <button className="btn btn-primary btn-sm tw-qactions__main" onClick={() => handleCall(p.id)}>
+                            Call Patient
+                          </button>
+                          <button className="btn btn-outline-secondary btn-sm" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
                             <i className="bi bi-pause me-1" />Hold
                           </button>
-                          <button className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
+                          <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
                             <i className="bi bi-qr-code-scan me-1" />Scan
                           </button>
                         </div>
@@ -987,9 +1062,9 @@ const Hdashboard = () => {
               </div>
 
               {/* ── In Progress ── */}
-              <div className="col-md-4">
+              <div className="col-md-4 tw-q-prog">
                 <div className="card border-0 shadow-sm h-100">
-                  <div className="card-header bg-info text-white fw-bold">
+                  <div className="card-header bg-info text-dark fw-bold">
                     <i className="bi bi-arrow-repeat me-2" />In Progress ({fInProgress.length})
                   </div>
                   <div className="card-body p-2">
@@ -998,16 +1073,9 @@ const Hdashboard = () => {
                     )}
                     {fInProgress.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <PatientName b={p} />
+                        {queueHead(p)}
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        <button
-                          className="btn btn-sm btn-outline-primary py-0 px-2 mt-1"
-                          onClick={() => { setTokenDetail(p); setTokenDocs([]); loadDocs(p.id); }}
-                          title="Tap for details"
-                        >
-                          <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
-                        </button>
                         <button className="btn btn-success btn-sm w-100 mt-2" onClick={() => handleComplete(p.id)}>
                           Mark Complete
                         </button>
@@ -1018,7 +1086,7 @@ const Hdashboard = () => {
               </div>
 
               {/* ── Completed ── */}
-              <div className="col-md-4">
+              <div className="col-md-4 tw-q-done">
                 <div className="card border-0 shadow-sm h-100">
                   <div className="card-header bg-success text-white fw-bold">
                     <i className="bi bi-check-circle me-2" />Completed ({fCompleted.length})
@@ -1029,24 +1097,16 @@ const Hdashboard = () => {
                     )}
                     {fCompleted.map(p => (
                       <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        <PatientName b={p} />
+                        {queueHead(p)}
                         <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                         <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        <button
-                          className="btn btn-sm btn-outline-primary py-0 px-2 mt-1"
-                          onClick={() => { setTokenDetail(p); setTokenDocs([]); loadDocs(p.id); }}
-                          title="Tap for details"
-                        >
-                          <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
-                        </button>
-
                         {/* A visit doesn't end when the patient walks out: the
                             scan report, the lab result, the discharge summary
                             all come back later. Offered on every booking — a
                             hospital's discharge summary is the same object as a
                             centre's scan PDF. */}
                         <div className="mt-2">
-                          <label className="btn btn-sm btn-outline-success py-0 px-2 mb-0">
+                          <label className="btn btn-sm btn-outline-success py-0 px-2 mb-0 tw-sharebtn">
                             {uploadingFor === p.id
                               ? 'Uploading…'
                               : <><i className="bi bi-upload me-1" />Share document</>}
@@ -1070,7 +1130,7 @@ const Hdashboard = () => {
 
               {/* ── On Hold (only when someone is held) ── */}
               {fOnHold.length > 0 && (
-                <div className="col-12">
+                <div className="col-12 tw-q-hold">
                   <div className="card border-0 shadow-sm">
                     <div className="card-header bg-secondary text-white fw-bold">
                       <i className="bi bi-pause-circle me-2" />On Hold ({fOnHold.length})
@@ -1080,16 +1140,9 @@ const Hdashboard = () => {
                         {fOnHold.map(p => (
                           <div key={p.id} className="col-md-4">
                             <div className="border rounded p-2 bg-light h-100">
-                              <PatientName b={p} />
+                              {queueHead(p)}
                               <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                               <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                              <button
-                                className="btn btn-sm btn-outline-primary py-0 px-2 mt-1"
-                                onClick={() => { setTokenDetail(p); setTokenDocs([]); loadDocs(p.id); }}
-                                title="Tap for details"
-                              >
-                                <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
-                              </button>
                               <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id, 'resume')} disabled={holding.has(p.id)}>
                                 ▶ Resume
                               </button>
@@ -1323,7 +1376,7 @@ const Hdashboard = () => {
 
             {/* Add/Edit Form */}
             {showForm && (
-              <div className="card shadow-sm border-0 p-4 mb-4">
+              <div className="card shadow-sm border-0 p-4 mb-4 tw-formcard">
                 <div className="d-flex justify-content-between align-items-center mb-4">
                   <h6 className="fw-bold mb-0">
                     {editDoctor ? <><i className="bi bi-pencil-square me-1" />Edit Doctor</> : <><i className="bi bi-plus-lg me-1" />Add New Doctor</>}
@@ -1507,6 +1560,31 @@ const Hdashboard = () => {
                       <FieldError msg={errors.max_per_slot} />
                     </div>
 
+                    {editDoctor && (
+                      <>
+                        <div className="col-md-4">
+                          <label htmlFor="hd-priority-fee" className="form-label fw-semibold">Priority Fee (₹)</label>
+                          <input id="hd-priority-fee" className="form-control"
+                            type="number" min="0" max="200" placeholder="0 = off"
+                            value={formData.priority_fee}
+                            onChange={e => handleChange("priority_fee", e.target.value)}
+                          />
+                          <div className="form-text">
+                            ₹20–₹200 extra for a patient to be called first in their slot.
+                            Paid out to you in full; needs payout details in Payments. 0 = off.
+                          </div>
+                        </div>
+                        <div className="col-md-4">
+                          <label htmlFor="hd-priority-per-slot" className="form-label fw-semibold">Priority Seats Per Slot</label>
+                          <input id="hd-priority-per-slot" className="form-control"
+                            type="number" min="1" max="100"
+                            value={formData.priority_per_slot}
+                            onChange={e => handleChange("priority_per_slot", e.target.value)}
+                          />
+                        </div>
+                      </>
+                    )}
+
                     <div className="col-md-4">
                       <BookingNoticePicker
                         value={formData.booking_cutoff_hours}
@@ -1536,7 +1614,7 @@ const Hdashboard = () => {
                           ({formData.days.length} of {DAYS_OF_WEEK.length} selected)
                         </small>
                       </label>
-                      <div className="d-flex flex-wrap gap-2">
+                      <div className="tw-daypick">
                         {DAYS_OF_WEEK.map(day => (
                           <button
                             key={day} type="button"
@@ -1711,7 +1789,7 @@ const Hdashboard = () => {
                                 <span className="text-warning-emphasis"> · {delayLabel(doc.running_delay_minutes)}</span>
                               )}
                             </small>
-                            <div className="d-flex flex-wrap gap-1">
+                            <div className="tw-delaygrid">
                               {DELAY_PRESETS.map(m => (
                                 <button
                                   key={m}

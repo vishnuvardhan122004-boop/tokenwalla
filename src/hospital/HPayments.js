@@ -244,7 +244,7 @@ const HPayments = ({ hospital, showToast }) => {
       </div>
 
       {/* ── Summary cards ── */}
-      <div className="row g-3 mb-4">
+      <div className="row g-3 mb-4 hp-cards">
         {cards.map((c) => (
           <div key={c.label} className="col-6 col-lg">
             <div className={`tw-stat hp-card ${c.primary ? "hp-card--primary" : ""}`}>
@@ -270,7 +270,7 @@ const HPayments = ({ hospital, showToast }) => {
             )}
           </span>
         </div>
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2 hp-searchrow">
           <input
             className="form-control form-control-sm hp-search"
             placeholder="🔍 Search doctor…"
@@ -316,8 +316,8 @@ const HPayments = ({ hospital, showToast }) => {
               </td></tr>
             )}
             {!loading && pageRows.map((d) => (
-              <tr key={d.id}>
-                <td>
+              <tr key={d.id} className="hp-row">
+                <td className="hp-td-doctor">
                   <div className="fw-semibold">{d.name}</div>
                   <div className="text-muted hp-sub mb-1">
                     {d.specialization || "—"} • {inr(d.fee)} consultation
@@ -340,15 +340,17 @@ const HPayments = ({ hospital, showToast }) => {
                     )}
                   </div>
                 </td>
-                <td className="text-end">{d.appointments}</td>
-                <td className="text-end fw-semibold">{inr(d.total_collected)}</td>
-                <td className="text-end">
-                  {inr(d.doctor_fees_collected)}
-                  {Number(d.offline_doctor_fee) > 0 && (
-                    <span className="hp-sub d-block text-muted">{inr(d.offline_doctor_fee)} at clinic</span>
-                  )}
+                <td className="text-end" data-label="Visits">{d.appointments}</td>
+                <td className="text-end fw-semibold" data-label="Patients Paid">{inr(d.total_collected)}</td>
+                <td className="text-end" data-label="Doctor Fees">
+                  <span className="hp-val">
+                    {inr(d.doctor_fees_collected)}
+                    {Number(d.offline_doctor_fee) > 0 && (
+                      <span className="hp-sub d-block text-muted">{inr(d.offline_doctor_fee)} at clinic</span>
+                    )}
+                  </span>
                 </td>
-                <td className="text-end">
+                <td className="text-end" data-label="Refunded">
                   {Number(d.refunded_to_patient) > 0
                     ? <span className="hp-refunded"
                             title={`Returned to patients on cancellation: `
@@ -359,21 +361,23 @@ const HPayments = ({ hospital, showToast }) => {
                       </span>
                     : <span className="text-muted">—</span>}
                 </td>
-                <td className="text-end hp-muted-num"
+                <td className="text-end hp-muted-num" data-label="TokenWalla"
                     title={`Service fee ${inr(d.service_revenue)} + gateway ${inr(d.gateway_fee)} `
                          + `+ GST ${inr(d.gst_collected)}`}>
                   {inr(d.service_total)}
                 </td>
-                <td className="text-end">
+                <td className="text-end" data-label="Pending">
                   {Number(d.pending_payout) > 0
                     ? <span className="hp-pending">{inr(d.pending_payout)}</span>
                     : <span className="text-muted">—</span>}
                 </td>
-                <td className="text-end">
-                  {inr(d.paid_amount)}
-                  <span className="hp-sub d-block text-muted">{fmtDate(d.last_payout_date)}</span>
+                <td className="text-end" data-label="Paid Out">
+                  <span className="hp-val">
+                    {inr(d.paid_amount)}
+                    <span className="hp-sub d-block text-muted">{fmtDate(d.last_payout_date)}</span>
+                  </span>
                 </td>
-                <td className="text-end">
+                <td className="text-end hp-td-action">
                   <button className="btn btn-sm btn-primary hp-update" onClick={() => openModal(d)}>
                     Manage
                   </button>
@@ -620,6 +624,28 @@ const HPayments = ({ hospital, showToast }) => {
         .hp-modal{background:#fff;border-radius:18px;width:100%;max-width:520px;padding:22px 22px 20px;
           box-shadow:0 20px 60px rgba(16,24,40,.25);margin:auto}
 
+        /* ── Phone: one card per doctor, the column name from data-label ── */
+        @media (max-width:767.98px){
+          .hp-cards{--bs-gutter-x:.5rem;--bs-gutter-y:.5rem}
+          .hp-cards>:last-child:nth-child(odd){flex:0 0 100%;width:100%;max-width:100%}
+          .hp-searchrow{width:100%}
+          .hp-search{flex:1 1 auto;width:auto;max-width:none;min-height:44px}
+          .hp-refresh{width:44px;min-height:44px}
+          .hp-tablewrap{overflow:visible;background:transparent;border:0;border-radius:0}
+          .hp-table{min-width:0}
+          .hp-table thead{display:none}
+          .hp-table,.hp-table tbody,.hp-table tbody tr,.hp-table tbody td{display:block;width:100%}
+          .hp-table tbody tr{background:#fff;border:1px solid #edf0f2;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+          /* tr.hp-row>td outranks the desktop "tr:last-child td{border-bottom:0}" */
+          .hp-table tbody tr.hp-row>td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+            padding:6px 0;border-bottom:1px dashed #f0f2f4;text-align:right}
+          .hp-table tbody tr.hp-row>td[data-label]::before{content:attr(data-label);font-size:11px;font-weight:600;
+            letter-spacing:.04em;text-transform:uppercase;color:#8a94a1;text-align:left;flex:none}
+          .hp-table tbody tr.hp-row>td.hp-td-doctor{display:block;text-align:left;padding:0 0 10px}
+          .hp-table tbody tr.hp-row>td.hp-td-action{border-bottom:0;padding:10px 0 0}
+          .hp-td-action .hp-update{width:100%;min-height:44px}
+          .hp-val{display:block;text-align:right}
+        }
         @media (max-width:575px){
           .hp-card__val{font-size:21px}
           .hp-explain{font-size:12.5px;padding:11px 13px}

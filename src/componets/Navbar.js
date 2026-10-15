@@ -223,6 +223,8 @@ export default function Navbar() {
           .nav-links.hosp-links { display: flex; }
           .hosp-link-label, .hosp-profile-trigger .hosp-name { display: none; }
           .hosp-links .nav-link { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 18px; }
+          .hamburger { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; align-items: center; }
+          .lang-trigger { min-height: 40px; }
         }
         /* Below 480px brand + lang + login + hamburger overflowed the row and the
            hamburger got clipped off-screen. Drop the (drawer-duplicated) language
@@ -234,6 +236,14 @@ export default function Navbar() {
           .nav-logo { flex-shrink: 0; }
           .nav-right .lang-switch { display: none; }
           .user-name, .hosp-name { max-width: 80px; }
+        }
+        /* At phone width the 44px menu button left the wordmark 134px and it
+           clipped to "Tokenwal…". The avatar initial identifies the account;
+           the name stays in the accessibility tree (visually hidden, not
+           display:none) so the button keeps its accessible name. */
+        @media (max-width: 400px) {
+          .user-trigger { padding-right: 10px; gap: 6px; }
+          .user-trigger .user-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         }
         .nav-spacer { height: 64px; }
       `}</style>

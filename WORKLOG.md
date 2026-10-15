@@ -3,15 +3,86 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`f3dd333`** (#146), **live**: `/health/`
-  → `f3dd3330` and the site serves `main.b6ef3195.js`, both checked
-  2026-10-12. App `main` tip **`b93e1fc`** (#54); the last build is still
-  vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete** `develop`, which
-  deploys to staging.
-- **Latest commit at last update:** website `main` **`f3dd333`**. #146 and
-  app #54 merged. Still open: #105 and #102 (unchanged), **#148** (doctor
-  page i18n, `/ship` passed: 682 / 184), plus this wrap's PR #147.
-- **Last updated:** 2026-10-12 (**ninth session**). Hospital signed-in
+- **Branch:** website `main` tip **`c9751da`** (#159), **website live**:
+  the site serves `main.0a84b22a.js` (was `main.2815dfcf.js`), checked
+  2026-10-15 14:24 UTC. The API did not redeploy (website-only merges):
+  `/health/` → `7ab67b61`, pass `enabled: true`, `num_proxies: 2`. App
+  `main` tip **`1ece14f`** (#58); the last build is vc51 = `a415290` (1.6.0,
+  released 2026-10-15 by another session). **Do NOT delete** `develop`,
+  which deploys to staging.
+- **Latest commit at last update:** website `main` **`c9751da`** (#158 +
+  #159). Still open: #153 (through `/ship`, waiting on merge), #150
+  (conflicts with `main`) and the wrap PR #157, which carries this wrap too.
+- **Last updated:** 2026-10-15 (**fourteenth session**). The website on a
+  phone (ROADMAP item 47) and the app's hospital list (item 48), all three
+  PRs merged by Vishnu.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | app #58 `a775261` + `a279f36` → `1ece14f` | Home's "Hospitals" stat opens a hospital list → hospital page with its doctors; long doctor names wrapped, not clipped | 372 jest (+2 role-guard checks), `tsc` + eslint clean, `expo export` android; clicked through on Expo web against a local API |
+  | web #158 → `eb4cd94` | hospital dashboard on a phone: one-row header, compact stats/tabs, Call \| Hold \| Scan in one row, On Hold above Completed; `.d-flex !important` had disabled the mobile grids; sticky Save bar 32px short (`.row>*` max-width); Payments table → cards | 191 web; measured at 320 / 375 / 1280 on local data; 3-lens review, one finding (logo/name gap) fixed |
+  | web #159 `485e710` | admin panel scrolled 143–573px sideways (`.adb-main` no `min-width:0`); doctor page cut off its booking section on the left (`1fr` + `direction:rtl`) | before/after `getBoundingClientRect` audit |
+  | web #159 → `c9751da` | **invisible phone menu on every page** (`--gray-700` undefined); admin had no phone nav; admin tables → cards; My Bookings card; tap targets 40–44px | audit: 27 routes × 320/768 × 4 roles = 54 loads, 0 overflow; 191 web; eslint clean on 18 files |
+  | merged + live | — | site `main.0a84b22a.js`; `/health/` unchanged `7ab67b61`; CI green on `eb4cd94` / `c9751da` (14:24 UTC) |
+
+- **Previously:** 2026-10-14 (**thirteenth session**). PR #153 (ROADMAP
+  item 44) brought up to date and through `/ship`. Nothing merged.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | #153: `main` merged in (`5c8718e`) | conflicted with #105 in `BlockUserView`; resolved onto one helper, `sessions.sign_out_everywhere`, which replaces `_revoke_all_tokens` in block, delete and the Django admin | 717 backend (2 skipped) / 191 web, 0 `graph.facebook.com`; `makemigrations --check` clean |
+  | #153 review fix | the admin hook fired only on `status == 'blocked'`; the field is free text and auth refuses every non-`active` value, so a typed `Blocked` skipped the sign-out | the admin test now posts `Blocked`; red on `== 'blocked'` |
+  | found | the admin form can type `status = deleted`: signs out now, but skips the anonymisation | ROADMAP item 44, low, not fixed |
+
+- **Previously:** 2026-10-13 (**twelfth session**). Priority booking,
+  scoped → built → reviewed → shipped → live (ROADMAP item 46).
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #156 `4dbb597` (API) | priority seats: `Doctor.priority_fee` / `priority_per_slot`, `Booking.is_priority`, `Payment.priority_fee`; fee folded into `doctor_fee`, +18% GST; create-order / verify / receipt / slot-availability | `payments/tests_priority.py` (fee math, checkout, refund-on-race, ledger, queue, form) |
+  | web #156 (queue) | the queue ordered by booking time across the whole day; now slot time → priority → booking time everywhere (`bookings.utils.queue_sort_key`) | `test_queue_is_slot_time_then_priority_then_booking_time` |
+  | web #156 `029cce6` (website) | checkout option, Edit Doctor fields, ⭐ queue badge, My Bookings badge | `Payment.priority.test.js`; local preview ₹525.37 → ₹584.37 |
+  | web #156 `12eac25` (review fixes) | a paid priority booking couldn't move once priority was switched off; removing payout details locked every doctor edit; labels omitted the seat | 5 regression checks, red on the pre-fix code |
+  | web #156 `f3b6c98` | CLAUDE.md money rules said GST applies only to platform + gateway | — |
+  | app #55 `fa6e6ae` + `923fa8e` | the same in the app, en / hi / te / kn | 370 jest, `tsc` clean, `expo export` all platforms, Expo web check incl. Telugu |
+  | merged + live | — | 716 backend (2 skipped) / 191 web, measured; `/health/` → `7ab67b61`; `/api/doctors/` serves `priority_fee`; Railway live before `main`'s CI finished (fifth time) |
+
+- **Previously:** 2026-10-12 (**eleventh session**). #105 and #102
+  brought up to date, reviewed, fixed, and through `/ship` (ROADMAP Now
+  step 6, item 45).
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | #105: `main` merged in twice (`5f71fc0`, then `b125815` by the tenth session for #151) | 43 commits behind; the `BlockUserView` conflict keeps `_revoke_all_tokens` + `revoke_sessions` | 693 backend (2 skipped) / 184 web, 0 `graph.facebook.com`; `get_user` still runs `check_session`; `sessions/` routes intact |
+  | #105 fix `16ae679` | a deleted patient's phone kept getting pushes (pass expiry, scan reports) | `test_deleted_patients_device_stops_getting_pushes`, red on the old view |
+  | #102: `main` merged in (`8c8be3e`, `2af6c00`) | 24 days behind; only the count lines conflicted | 686 backend (2 skipped) / 188 web, 0 `graph.facebook.com`; payments modules 160 OK |
+  | #102 fix `c825417` | Print / Save PDF printed a blank page then a 0px-wide sliver; the receipt is now portalled to `<body>` | before/after PDF from headless Chrome (blank + sliver → one full page); jest pins the modal under `<body>`, red without the portal |
+  | #102 fix `3284971` | pre-split payments rendered ₹0 GST on a taxable ₹15 under our GSTIN (now 404); `issued_at` was UTC (now IST) | 2 tests in `ReceiptEndpointTests`, both red on the old view |
+  | reviews (3 + 2 lenses, adversarial verify) | the rest is recorded, decided, in ROADMAP item 45; refusing to delete a blocked patient was declined by Vishnu | — |
+  | filed from #105's review | `create_admin_user` crash → **#150**; hospital block not signing out → **#151** (live) | — |
+
+  | **#105** merged → `1a5278c`, live | — | `/health/` → `e7e46252` (#154 on top); anonymous `DELETE /api/auth/users/1/` → 401, not 404 |
+  | #102: `main` merged in again (`a2e8f8e`) after #105 | the count-line conflict, as predicted | 695 backend (2 skipped) / 188 web, measured; count lines set to match |
+  | **#102** merged → `f81d5ee`, live | — | `/health/` → `f81d5ee8` at 10:45:33 UTC **with `main`'s CI still running** (fourth time); receipt route 401 unauth; bundle `main.81eb692b.js`, receipt code in chunk `631.213fbf62`; pass on; `num_proxies: 2` |
+
+  **Not done:** one pre-split booking's Receipt checked as its patient
+  (Vishnu, ROADMAP Now step 6). Everything in the tenth session's "Not done".
+
+- **Previously:** 2026-10-12 (**tenth session**). Blocking a hospital
+  signs its devices out (item 43); the Django-admin block path handed to a
+  separate session (item 44).
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web **#151** merged (item 43) | `BlockUserView` now calls `revoke_sessions()`: a blocked hospital's sessions end and its push rows go, so its tablets stop getting pushes with patient names. A blocked patient keeps their own pushes (deliberate) | 2 tests in `users/tests_sessions.py`, the hospital one red on the old view. 684 backend (2 skipped) / 184 web, 0 `graph.facebook.com`, no migration. Baselines bumped in CLAUDE.md and `/ship` |
+  | #151 review | Codex: "make the block atomic". Declined on the thread, since a transaction doesn't narrow the window (`push_to_hospital` ignores `status`; the delete is invisible until commit either way) | thread resolved |
+  | found: item 44 | Django admin's User form can set `status=blocked` and skip the blacklist + `revoke_sessions()` | handed to a separate session with a test spec |
+  | live check | — | `/health/` → `51c75280` by 09:58 UTC, **while `main`'s CI was still running** (third time); bundle `main.b6ef3195.js` → `main.10043d2b.js` (#148 live); pass on; `num_proxies: 2` |
+
+  **Not done:** Railway's "Wait for CI" (Vishnu); item 42's migration
+  proof (Vishnu); `/Adashboard/payouts` (item 35).
+
+- **Previously:** 2026-10-12 (**ninth session**). Hospital signed-in
   devices (item 42) live on web; app half merged.
 
   | Change | What it fixed | Proof |

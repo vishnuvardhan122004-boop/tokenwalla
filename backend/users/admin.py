@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import RateCounter, User
+from .sessions import sign_out_everywhere
 
 
 @admin.register(RateCounter)
@@ -61,6 +62,18 @@ class CustomUserAdmin(UserAdmin):
                                    'last_name')}),
     )
     readonly_fields = ('last_name',)
+
+    def save_model(self, request, obj, form, change):
+        """`status` is editable above, and blocking here must land like
+        BlockUserView's does — otherwise the refresh token keeps minting access
+        tokens and a hospital's tablets keep getting pushes with patient names.
+        changed_data is against the stored value, so an unchanged save does nothing.
+        `status` is a free-text box here, and StatusAwareJWTAuthentication refuses
+        anything but 'active', so a typed "Blocked" must sign out just the same.
+        """
+        super().save_model(request, obj, form, change)
+        if change and 'status' in form.changed_data and obj.status != 'active':
+            sign_out_everywhere(obj)
 
     def has_delete_permission(self, request, obj=None):
         """Refuse to delete a patient who has payment history.

@@ -13,9 +13,10 @@ from unittest import mock
 
 from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
-from django.test import RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from hospitals.models import Hospital
@@ -189,6 +190,48 @@ class HospitalSessionTests(TestCase):
         self.as_(a_access).post(OTHERS)
         self.assertEqual(self.push_targets(), ['ExponentPushToken[a]'])
 
+    def test_blocking_the_account_signs_every_device_out(self):
+        access, _ = self.login()
+        self.register_push(access, 'ExponentPushToken[a]')
+        user = User.objects.get(mobile='9222200101')
+        admin = User.objects.create_user(username='9000000299', mobile='9000000299',
+                                         password='pw123456', role='admin')
+        res = self.as_(RefreshToken.for_user(admin).access_token).patch(
+            f'/api/auth/users/{user.id}/block/', {'status': 'blocked'}, format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertFalse(LoginSession.objects.filter(revoked_at__isnull=True).exists())
+        self.assertFalse(DeviceToken.objects.exists())
+
+    def test_blocking_from_the_django_admin_signs_every_device_out_too(self):
+        # `status` is editable on the admin's User form, and that path used to
+        # skip everything BlockUserView does on block.
+        access, refresh = self.login()
+        jti = RefreshToken(refresh)['jti']
+        self.register_push(access, 'ExponentPushToken[a]')
+        user = User.objects.get(mobile='9222200101')
+        staff = User.objects.create_superuser(username='9000000298', mobile='9000000298',
+                                              password='pw123456')
+        c = Client()
+        c.force_login(staff)
+        url = f'/secure-admin-tw/users/user/{user.id}/change/'
+        joined = timezone.localtime(user.date_joined)
+        form = {'username': user.username, 'mobile': user.mobile, 'role': 'hospital',
+                'status': 'active', 'whatsapp_opt_in': 'on', 'is_active': 'on',
+                'date_joined_0': joined.strftime('%Y-%m-%d'),
+                'date_joined_1': joined.strftime('%H:%M:%S')}
+
+        # A save that leaves status alone leaves the devices alone ...
+        self.assertEqual(c.post(url, form).status_code, 302)
+        self.assertEqual(self.as_(access).get(ME).status_code, 200)
+        self.assertTrue(DeviceToken.objects.exists())
+
+        # ... and blocking ends the session, its pushes and the refresh token —
+        # even spelled "Blocked": auth refuses anything but 'active'.
+        self.assertEqual(c.post(url, {**form, 'status': 'Blocked'}).status_code, 302)
+        self.assertFalse(LoginSession.objects.filter(revoked_at__isnull=True).exists())
+        self.assertFalse(DeviceToken.objects.exists())
+        self.assertTrue(BlacklistedToken.objects.filter(token__jti=jti).exists())
+
     def test_password_reset_signs_every_device_out(self):
         tokens = [self.login() for _ in range(2)]
         self.register_push(tokens[0][0], 'ExponentPushToken[a]')
@@ -219,6 +262,19 @@ class PatientsAreUntouchedTests(TestCase):
         self.assertFalse(LoginSession.objects.exists())
         self.assertEqual(APIClient().post(REFRESH, {'refresh': res.data['refresh']},
                                           format='json').status_code, 200)
+
+    def test_blocking_a_patient_keeps_their_own_push_registration(self):
+        # Their pushes are about their own bookings (a refund, a cancellation),
+        # not anyone else's — so block ends their tokens, not their pushes.
+        DeviceToken.objects.create(user=self.patient, expo_token='ExponentPushToken[p]')
+        admin = User.objects.create_user(username='9000000299', mobile='9000000299',
+                                         password='pw123456', role='admin')
+        c = APIClient()
+        c.credentials(HTTP_AUTHORIZATION=f'Bearer {RefreshToken.for_user(admin).access_token}')
+        res = c.patch(f'/api/auth/users/{self.patient.id}/block/', {'status': 'blocked'},
+                      format='json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertTrue(DeviceToken.objects.filter(user=self.patient).exists())
 
     def test_a_patient_cannot_use_the_devices_endpoints(self):
         c = APIClient()
