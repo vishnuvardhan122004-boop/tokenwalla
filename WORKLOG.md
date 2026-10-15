@@ -3,16 +3,29 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`7ab67b6`** (#156), **live**:
-  `/health/` → `7ab67b61` and the site serves `main.2815dfcf.js`, both
-  checked 2026-10-12 ~20:10 UTC. App `main` tip **`de0edd0`** (#55); the
-  last build is still vc50 = `14d888a` (1.5.2, on Play). **Do NOT delete**
-  `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`7ab67b6`** (#156,
-  priority booking), unchanged. #153's branch is at **`5c8718e`** (`main`
-  merged in, through `/ship`, waiting on merge). Still open: #150
-  (conflicts with `main`) and the wrap PR #157.
-- **Last updated:** 2026-10-14 (**thirteenth session**). PR #153 (ROADMAP
+- **Branch:** website `main` tip **`c9751da`** (#159), **website live**:
+  the site serves `main.0a84b22a.js` (was `main.2815dfcf.js`), checked
+  2026-10-15 14:24 UTC. The API did not redeploy (website-only merges):
+  `/health/` → `7ab67b61`, pass `enabled: true`, `num_proxies: 2`. App
+  `main` tip **`1ece14f`** (#58); the last build is vc51 = `a415290` (1.6.0,
+  released 2026-10-15 by another session). **Do NOT delete** `develop`,
+  which deploys to staging.
+- **Latest commit at last update:** website `main` **`c9751da`** (#158 +
+  #159). Still open: #153 (through `/ship`, waiting on merge), #150
+  (conflicts with `main`) and the wrap PR #157, which carries this wrap too.
+- **Last updated:** 2026-10-15 (**fourteenth session**). The website on a
+  phone (ROADMAP item 47) and the app's hospital list (item 48), all three
+  PRs merged by Vishnu.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | app #58 `a775261` + `a279f36` → `1ece14f` | Home's "Hospitals" stat opens a hospital list → hospital page with its doctors; long doctor names wrapped, not clipped | 372 jest (+2 role-guard checks), `tsc` + eslint clean, `expo export` android; clicked through on Expo web against a local API |
+  | web #158 → `eb4cd94` | hospital dashboard on a phone: one-row header, compact stats/tabs, Call \| Hold \| Scan in one row, On Hold above Completed; `.d-flex !important` had disabled the mobile grids; sticky Save bar 32px short (`.row>*` max-width); Payments table → cards | 191 web; measured at 320 / 375 / 1280 on local data; 3-lens review, one finding (logo/name gap) fixed |
+  | web #159 `485e710` | admin panel scrolled 143–573px sideways (`.adb-main` no `min-width:0`); doctor page cut off its booking section on the left (`1fr` + `direction:rtl`) | before/after `getBoundingClientRect` audit |
+  | web #159 → `c9751da` | **invisible phone menu on every page** (`--gray-700` undefined); admin had no phone nav; admin tables → cards; My Bookings card; tap targets 40–44px | audit: 27 routes × 320/768 × 4 roles = 54 loads, 0 overflow; 191 web; eslint clean on 18 files |
+  | merged + live | — | site `main.0a84b22a.js`; `/health/` unchanged `7ab67b61`; CI green on `eb4cd94` / `c9751da` (14:24 UTC) |
+
+- **Previously:** 2026-10-14 (**thirteenth session**). PR #153 (ROADMAP
   item 44) brought up to date and through `/ship`. Nothing merged.
 
   | Change | What it fixed | Proof |

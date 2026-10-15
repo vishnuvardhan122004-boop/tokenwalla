@@ -7,8 +7,17 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-14 (**thirteenth session**). **Live is still
-  `main` `7ab67b6`; nothing merged today.** PR **#153** (item 44: a block
+- **Last updated:** 2026-10-15 (**fourteenth session**). **Website live
+  at `main` `c9751da`** (site `main.2815dfcf.js` → `main.0a84b22a.js`); the
+  API didn't redeploy (both merges website-only; `/health/` still
+  `7ab67b61`). Merged today: web **#158** (hospital dashboard on phones),
+  web **#159** (every other page on phones; fixes an invisible menu button,
+  a phone-unusable admin panel and a cut-off doctor booking section) and
+  app **#58** (Home "Hospitals" stat → hospital list → hospital page with
+  its doctors; rides the build after vc51). Items **47** and **48**.
+
+- **Previously:** 2026-10-14 (**thirteenth session**). **Live was still
+  `main` `7ab67b6`; nothing merged that day.** PR **#153** (item 44: a block
   from the Django admin signs the user out) has `main` merged in, its
   conflict with #105 resolved onto one helper, and is through `/ship`:
   717 backend (2 skipped) / 191 web. **It waits on Vishnu's merge.**
@@ -824,6 +833,23 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> ✅ **2026-10-15 (fourteenth session): phone layout fixed across the
+> website** (item 47, web #158 + #159, live) **and the app's hospital list
+> is merged** (item 48, app #58, rides the next build). All three were
+> Vishnu's in-session asks, not items on this list. CI green on both
+> merge commits (`eb4cd94`, `c9751da`, 14:24 UTC).
+>
+> **What's left:** the thirteenth-session list below is unchanged (#153 and
+> #150 are still open). Two additions:
+> - **Item 35 now has a phone view.** `/Adashboard/payouts` shows each payee
+>   as a card on a phone. It was only seen with sample rows intercepted in
+>   the browser (no real unpaid rows locally), so look at it on the phone
+>   the first time there's something to pay.
+> - **App #58 is in no build.** vc51 (1.6.0) was released 2026-10-15 by
+>   another session from app `a415290`, before #58 merged (`1ece14f`).
+>   October is now 4 releases (app `RELEASING.md`), so #58 waits for
+>   November's first build.
 
 > 🟡 **2026-10-14 (thirteenth session): #153 is ready to merge** (item 44).
 > `main` merged in (`5c8718e`), `/ship` green. On CI, backend passed and
@@ -4999,6 +5025,48 @@ priority yet**. Vercel built `7ab67b6` for production; the site serves
 are Now #2. **Still open:** a pilot doctor + the CA question (Now #8); the
 payment-details guard above; vc51 (item 36).
 
+### ~~47. The website on a phone~~ ✅ 2026-10-15 — LIVE (web #158 → `eb4cd94`, #159 → `c9751da`)
+
+Vishnu: "mobile responders are not feels good… check every page". Every route
+was measured in a real browser at 320 / 375 / 768px as each role (logged
+out, patient, hospital, admin), fixed, and re-measured: **54 page loads, none
+scrolls sideways or has anything past either edge.** Desktop unchanged.
+
+- **Live bugs it fixed:** `--gray-700` was used in 20 places and never
+  defined, so the **phone menu button's bars were transparent (an invisible
+  menu) on every page**. Below 800px the **admin sidebar was hidden with no
+  replacement** and every admin page scrolled sideways (`.adb-main` had no
+  `min-width: 0`). The **doctor page cut off its date picker, slots and
+  booking summary on the left** below 960px (`1fr` couldn't shrink below the
+  date strip; `direction: rtl` spilled it left).
+- **Hospital dashboard (#158):** one-row header, stats and tabs in single
+  rows, Call | Hold | Scan on one row, On Hold above Completed, even pill
+  grids (Bootstrap's `.d-flex !important` had been beating the mobile grid
+  rules), the sticky Save bar spans the form, the Payments tab's table
+  becomes cards. Token chip beside the name and dark text on the yellow/cyan
+  headers apply at every width.
+- **Everything else (#159):** admin phone nav strip + Users / Reports /
+  Payouts / Support as cards; My Bookings card restacked; tap targets 40–44px
+  (menu, password eye, footer links, back/share, checkboxes, chips).
+- **Left, low:** the hospital dashboard's doctor cards are still about a
+  screen tall each on a phone (the banner). A few of #159's tap-target fixes
+  sit in each page's own phone block (600 / 720px), so 601–767px tablets keep
+  the desktop sizes there.
+
+### 48. App: Home "Hospitals" stat → hospital list → hospital page 🟢 — app #58 merged (`1ece14f`), **in no build yet**
+
+Vishnu's ask. Tapping the "18 Hospitals" stat on the app's Home opens a list
+of live hospitals; a hospital opens its page (banner, hours, call / map, its
+doctors, About panel); a doctor opens the normal booking page. Reads existing
+public endpoints only (`/hospitals/`, `/hospitals/<id>/`,
+`/doctors/?hospital=<id>`), no API change. New routes sit under the
+patient-only guard (pinned in `roleGating.scan.test.ts`). 372 app jest.
+
+- **Rides November's first build:** vc51 shipped before it merged (Now banner).
+- **Left, low:** the "18" is hard-coded in both repos (`HomeScreen.tsx`,
+  `Hero.js`) while the list shows however many hospitals are live. The
+  website's stat isn't clickable (app only, as Vishnu chose).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
@@ -5322,6 +5390,21 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-15** (fourteenth session) — **the website works on a phone; the
+  app gets a hospital list.** Items **47**, **48**. Web **#158** (hospital
+  dashboard) → `eb4cd94` and **#159** (every other page) → `c9751da`, both
+  live on Vercel (`main.0a84b22a.js`); API unchanged (`7ab67b61`). Fixed on
+  the way: an invisible phone menu (undefined `--gray-700`), an admin panel
+  with no phone navigation, a doctor page cutting its booking section off
+  the left edge. Measured before/after in a real browser at 320 / 375 /
+  768px as every role (54 loads, zero overflow after); 3-lens review on
+  #158. App **#58** → `1ece14f`: Home's "Hospitals" stat opens a hospital
+  list and hospital pages with their doctors; rides the next build. 191 web
+  (unchanged) / 372 app. Local test data seeded through the ORM and deleted;
+  e2e logins on a throwaway signing key, passwords restored, sessions
+  revoked; no Call / Hold / No-show / Pay / Mark Paid pressed (WhatsApp log
+  count unchanged).
 
 - **2026-10-13** (twelfth session) — **priority booking, live.** Item **46**.
   Vishnu's idea, scoped in-session (priority within the slot; the hospital
