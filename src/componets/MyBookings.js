@@ -569,7 +569,20 @@ export default function MyBookings() {
         .mb-toast.success { background: var(--color-success-text); color: #fff; }
         .mb-toast.error   { background: var(--color-error-text);   color: #fff; }
         @keyframes twPulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-        @media (max-width: 600px) { .mb-token-col { width: 84px; padding: 16px 10px; } .mb-info-col { padding: 14px; } }
+        @media (max-width: 600px) {
+          .mb-token-col { width: 84px; padding: 16px 10px; } .mb-info-col { padding: 14px; }
+          .mb-meta { align-items: center; }
+          .mb-receipt-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; }
+          .mb-wa, .mb-refresh { min-height: 44px; }
+          .mb-wa input { width: 20px; height: 20px; }
+        }
+        /* Token becomes a full-width strip: in an 84px column a token like #001705-8951A4 wraps to 4 lines */
+        @media (max-width: 480px) {
+          .mb-card-top { flex-direction: column; }
+          .mb-token-col { width: auto; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 10px 14px; }
+          .mb-token-label { margin-bottom: 0; }
+          .mb-queue-note { flex-basis: 100%; }
+        }
       `}</style>
 
       <div className="mb-root">
@@ -726,7 +739,7 @@ export default function MyBookings() {
                             {booking.status === 'IN_PROGRESS' ? 'Your turn — please go in now!' : queueMsg(qPos)}
                           </div>
                         </div>
-                        <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>Auto-refreshes every 15s</div>
+                        <div className="mb-queue-note" style={{ fontSize: 11, color: 'var(--gray-400)' }}>Auto-refreshes every 15s</div>
                       </div>
                     )}
 

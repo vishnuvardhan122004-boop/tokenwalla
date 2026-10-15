@@ -483,9 +483,14 @@ export default function DoctorDetails() {
         .dd-stat-lbl { font-size: 11px; color: var(--gray-600); }
 
         /* ── MAIN LAYOUT ── */
+        /* minmax(0, …), not a bare 1fr: 1fr can't shrink below its widest
+           content, and the 7-day date strip is wider than a phone. The
+           column grew to 388px in a 351px box, and with direction:rtl below
+           960px the overflow spilled off the LEFT edge, cutting off the
+           date picker, slots and booking summary. */
         .dd-layout {
           display: grid;
-          grid-template-columns: 1fr 340px;
+          grid-template-columns: minmax(0, 1fr) 340px;
           gap: 20px;
           align-items: start;
           margin-top: 18px;
@@ -824,10 +829,10 @@ export default function DoctorDetails() {
         @media (max-width: 960px) {
           .dd-banner { height: 220px; }
           .dd-layout {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             direction: rtl;
           }
-          .dd-layout > * { direction: ltr; }
+          .dd-layout > * { direction: ltr; min-width: 0; }
           .dd-booking-card {
             position: static;
             margin-bottom: 14px;
@@ -837,9 +842,9 @@ export default function DoctorDetails() {
         /* ── MOBILE (≤ 640px) ── */
         @media (max-width: 640px) {
           .dd-banner { height: 180px; }
-          .dd-back { top: 10px; left: 10px; padding: 7px 12px; font-size: 12px; }
+          .dd-back { top: 10px; left: 10px; padding: 7px 12px; font-size: 12px; min-height: 44px; }
           .dd-share-wrap { top: 10px; right: 10px; }
-          .dd-share { padding: 7px 12px; font-size: 12px; }
+          .dd-share { padding: 7px 12px; font-size: 12px; min-height: 44px; }
 
           .dd-wrap { padding: 0 12px; }
 

@@ -91,6 +91,18 @@ const Reports = () => {
         .rp-loc-value { width: 92px; flex-shrink: 0; text-align: right; font-size: 13px; color: var(--gray-500); }
         .rp-loc-value strong { color: var(--gray-900); font-weight: 700; }
         @media (max-width: 900px) { .rp-stats { grid-template-columns: 1fr 1fr; } .rp-loc-city { width: 90px; } }
+        @media (max-width: 767.98px) {
+          .rp-card { background: none; border: none; border-radius: 0; overflow: visible; }
+          .rp-table thead { display: none; }
+          .rp-table, .rp-table tbody, .rp-table tr, .rp-table td { display: block; }
+          .rp-table tr { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+          .rp-table td { padding: 5px 0; border: none; text-align: right; }
+          .rp-table tr:hover td { background: none; }
+          .rp-table td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+          .rp-table td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); text-align: left; }
+          .rp-table td.rp-main { text-align: left; padding-bottom: 8px; }
+          .rp-table td.rp-empty { padding: 48px 0; text-align: center; }
+        }
       `}</style>
 
       <div className="rp-header">
@@ -193,14 +205,14 @@ const Reports = () => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
                   return (
                     <tr key={b.id}>
-                      <td><span className="rp-token">{b.token}</span></td>
-                      <td style={{ fontWeight: 500 }}>{b.patient_name || '—'}</td>
-                      <td>{b.doctor_name || '—'}</td>
-                      <td style={{ color: 'var(--gray-500)' }}>{b.hospital_name || '—'}</td>
-                      <td style={{ color: 'var(--gray-500)' }}>{b.date || '—'}</td>
-                      <td style={{ color: 'var(--gray-500)' }}>{b.slot || '—'}</td>
-                      <td style={{ fontWeight: 600 }}>₹{b.amount || 0}</td>
-                      <td>
+                      <td className="rp-main"><span className="rp-token">{b.token}</span></td>
+                      <td data-label="Patient" style={{ fontWeight: 500 }}>{b.patient_name || '—'}</td>
+                      <td data-label="Doctor">{b.doctor_name || '—'}</td>
+                      <td data-label="Hospital" style={{ color: 'var(--gray-500)' }}>{b.hospital_name || '—'}</td>
+                      <td data-label="Date" style={{ color: 'var(--gray-500)' }}>{b.date || '—'}</td>
+                      <td data-label="Slot" style={{ color: 'var(--gray-500)' }}>{b.slot || '—'}</td>
+                      <td data-label="₹" style={{ fontWeight: 600 }}>₹{b.amount || 0}</td>
+                      <td data-label="Status">
                         <span className="rp-badge" style={{ background: st.bg, color: st.text, borderColor: st.border }}>
                           {st.label}
                         </span>

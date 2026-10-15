@@ -125,7 +125,22 @@ const UserManagement = () => {
         @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
         .um-toast.success { background: var(--color-success-text); color: #fff; }
         .um-toast.error   { background: var(--color-error-text); color: #fff; }
-        @media (max-width: 700px) { .um-table th:nth-child(4), .um-table td:nth-child(4) { display: none; } }
+        @media (max-width: 767.98px) {
+          .um-card { background: none; border: none; border-radius: 0; overflow: visible; }
+          .um-table thead { display: none; }
+          .um-table, .um-table tbody, .um-table tr, .um-table td { display: block; }
+          .um-table tr { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+          .um-table td { padding: 5px 0; border: none; text-align: right; }
+          .um-table tr:hover td { background: none; }
+          .um-table td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+          .um-table td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); text-align: left; }
+          .um-table td.um-idx { display: none; }
+          .um-table td.um-name { text-align: left; font-size: 15px; padding-bottom: 8px; }
+          .um-table td.um-actions { display: flex; gap: 8px; padding-top: 10px; }
+          .um-table td.um-empty { padding: 48px 0; text-align: center; }
+          .um-action-btn { flex: 1; min-height: 44px; }
+          .um-action-btn.delete { margin-left: 0; }
+        }
       `}</style>
 
       <div className="um-header">
@@ -194,21 +209,21 @@ const UserManagement = () => {
                   const isDeleted   = user.status === 'deleted';
                   return (
                     <tr key={user.id}>
-                      <td style={{ color: 'var(--gray-400)', fontFamily: 'DM Mono, monospace', fontSize: 13 }}>
+                      <td className="um-idx" style={{ color: 'var(--gray-400)', fontFamily: 'DM Mono, monospace', fontSize: 13 }}>
                         {i + 1}
                       </td>
-                      <td style={{ fontWeight: 600, color: 'var(--gray-900)' }}>
+                      <td className="um-name" style={{ fontWeight: 600, color: 'var(--gray-900)' }}>
                         {user.name || '—'}
                       </td>
-                      <td style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: 'var(--gray-600)' }}>
+                      <td data-label="Mobile" style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: 'var(--gray-600)' }}>
                         {user.mobile}
                       </td>
-                      <td>
+                      <td data-label="Role">
                         <span className="um-badge" style={{ background: roleStyle.bg, color: roleStyle.text, borderColor: roleStyle.border }}>
                           {user.role}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <span className="um-badge" style={{
                           background:  statusStyle.bg,
                           color:       statusStyle.text,
@@ -217,7 +232,7 @@ const UserManagement = () => {
                           {statusStyle.label}
                         </span>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
+                      <td className="um-actions" style={{ whiteSpace: 'nowrap' }}>
                         {isDeleted ? (
                           <span style={{ color: 'var(--gray-400)', fontSize: 13 }}>—</span>
                         ) : (

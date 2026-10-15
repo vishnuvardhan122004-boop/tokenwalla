@@ -257,6 +257,7 @@ const Privacy = () => {
         @media (max-width: 600px) {
           .pp-hero { padding: 52px 0 36px; }
           .pp-toc-grid { grid-template-columns: 1fr; }
+          .pp-toc-link { min-height: 40px; }
           .pp-section-title { font-size: 1rem; }
           .pp-contact { padding: 20px; }
         }

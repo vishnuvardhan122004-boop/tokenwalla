@@ -43,6 +43,11 @@
   --gray-500: #7C8CA2;
   /* Same value on both sides already — aliased so it can only ever be one. */
   --gray-600: var(--tw-muted, #64748B);
+  /* Used in 20 places but never defined, so it resolved to nothing: the
+     phone menu's three bars (background) were transparent — an invisible
+     menu button — and every text use silently inherited instead. #334155 is
+     the fallback the two files that guarded it already chose. */
+  --gray-700: #334155;
   --gray-800: #1E293B;
   --gray-900: #0F172A;
 
