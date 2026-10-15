@@ -39,7 +39,11 @@ class Command(BaseCommand):
                     'cannot create one. Set ADMIN_PASSWORD in the environment and redeploy.'
                 ))
                 return
-            User.objects.create_superuser(mobile=ADMIN_MOBILE, password=ADMIN_PASSWORD)
+            # Default UserManager requires `username`; IsAdmin requires role='admin'.
+            User.objects.create_superuser(
+                username=ADMIN_MOBILE, mobile=ADMIN_MOBILE,
+                password=ADMIN_PASSWORD, role='admin',
+            )
             self.stdout.write(self.style.SUCCESS(f'Admin user {ADMIN_MOBILE} created.'))
             return
 
