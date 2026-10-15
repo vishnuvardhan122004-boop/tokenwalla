@@ -15,6 +15,10 @@ the things that can lose money or break a live booking come first.
   a phone-unusable admin panel and a cut-off doctor booking section) and
   app **#58** (Home "Hospitals" stat → hospital list → hospital page with
   its doctors; rides the build after vc51). Items **47** and **48**.
+  **Later the same day:** web **#153** (item 44) → `c585666` and **#150**
+  (`create_admin_user`) → `fc33fbd` merged; **`/health/` → `fc33fbd0`
+  while #150's CI run was still `in_progress`, the sixth time** Railway
+  went live ahead of CI (Now #1). No PRs open on either repo at wrap.
 
 - **Previously:** 2026-10-14 (**thirteenth session**). **Live was still
   `main` `7ab67b6`; nothing merged that day.** PR **#153** (item 44: a block
@@ -840,8 +844,32 @@ the things that can lose money or break a live booking come first.
 > Vishnu's in-session asks, not items on this list. CI green on both
 > merge commits (`eb4cd94`, `c9751da`, 14:24 UTC).
 >
-> **What's left:** the thirteenth-session list below is unchanged (#153 and
-> #150 are still open). Two additions:
+> **Later the same day #153 → `c585666` and #150 → `fc33fbd` merged** (items
+> 44 and 45's `create_admin_user`), so nothing is open on either repo.
+> **#150 went live (`/health/` → `fc33fbd0`) with its CI run still
+> `in_progress`: the sixth time.**
+>
+> **What's left, in order:**
+> 1. **Railway doesn't wait for CI (Vishnu, dashboard).** Six deploys now
+>    went live before `main`'s CI finished (#143, #146, #151, #102, #156,
+>    #150). Until "Wait for CI" is attached to the right check, a red `main`
+>    still ships.
+> 2. **Prove the migrations ran on prod (Vishnu, one hospital login):**
+>    Profile → "Signed-in devices" shows "This device" (`users/0004`); the
+>    Queue tab loads (`bookings/0015`). Unchanged.
+> 3. **`/Adashboard/payouts` before paying anyone** (item 35), now readable
+>    on a phone (below).
+> 4. **Check one pre-split receipt (Vishnu, 2 min)** — unchanged.
+> 5. **Priority booking, the business half** (item 46): a pilot doctor + the
+>    CA question.
+> 6. **Config-as-Code before 2026-12-01** (item 14b; dashboard steps are
+>    Vishnu's).
+> 7. **Item 41's drift fixes** (session, docs only, ~1h) — the first item a
+>    session can do alone. Then item 40 (Vishnu decides), item 38's
+>    remaining i18n (MyBookings, Payment, `ReceiptModal`), item 45 / 46 / 47 /
+>    48 leftovers, then demand (item 7).
+>
+> Notes from today:
 > - **Item 35 now has a phone view.** `/Adashboard/payouts` shows each payee
 >   as a card on a phone. It was only seen with sample rows intercepted in
 >   the browser (no real unpaid rows locally), so look at it on the phone
@@ -4902,7 +4930,7 @@ pushes with patient names.
   `_revoke_all_tokens(user)` then `revoke_sessions(user)`. #105's
   `DeleteUserView` is patient-only, so it doesn't need the second.
 
-### 44. The Django admin can block a user and skip all of item 43 🟢 — PR #153 through `/ship` 2026-10-14, waiting on merge
+### ~~44. The Django admin can block a user and skip all of item 43~~ ✅ 2026-10-15 — LIVE (web #153 → `c585666`)
 
 `users/admin.py` exposes `status` on the User change form, with no
 `save_model` override and no signal. Blocking from `/admin/` skips the
@@ -5404,7 +5432,11 @@ Resolved and deliberately removed, so they don't get re-added:
   (unchanged) / 372 app. Local test data seeded through the ORM and deleted;
   e2e logins on a throwaway signing key, passwords restored, sessions
   revoked; no Call / Hold / No-show / Pay / Mark Paid pressed (WhatsApp log
-  count unchanged).
+  count unchanged). **Also merged that day:** web **#153** (item 44, a block
+  from the Django admin signs the user out) → `c585666`, CI green, and
+  **#150** (`create_admin_user` no longer crashes when the admin row is
+  missing) → `fc33fbd`, live at `/health/` → `fc33fbd0` before its CI
+  finished (sixth time).
 
 - **2026-10-13** (twelfth session) — **priority booking, live.** Item **46**.
   Vishnu's idea, scoped in-session (priority within the slot; the hospital
