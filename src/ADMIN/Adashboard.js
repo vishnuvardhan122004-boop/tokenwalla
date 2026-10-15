@@ -284,7 +284,10 @@ const Adashboard = () => {
         .adb-user-role { font-size:10px; color:rgba(255,255,255,0.3); margin:0; }
         .adb-logout { display:flex; align-items:center; gap:8px; width:100%; padding:9px 12px; border-radius:9px; background:rgba(163,45,45,0.15); border:1px solid rgba(240,149,149,0.2); color:#F09595; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.15s; font-family:'DM Sans',sans-serif; }
         .adb-logout:hover { background:rgba(163,45,45,0.25); border-color:rgba(240,149,149,0.4); }
-        .adb-main { flex:1; display:flex; flex-direction:column; background:#F4F9FF; min-height:100vh; }
+        /* min-width:0 — a flex child defaults to min-width:auto, so the widest
+           table or grid inside set the page width and the whole admin panel
+           scrolled sideways on a phone (296-573px past a 320px screen). */
+        .adb-main { flex:1; min-width:0; display:flex; flex-direction:column; background:#F4F9FF; min-height:100vh; }
         .adb-topbar { background:#fff; border-bottom:1px solid #B5D4F4; padding:0 28px; height:60px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; flex-shrink:0; }
         .adb-page-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:1rem; font-weight:700; color:#0F172A; margin:0; display:flex; align-items:center; gap:10px; }
         .adb-topbar-pending { background: #FAEEDA; border: 1px solid #EF9F27; border-radius: 100px; padding: 3px 12px; font-size: 12px; font-weight: 700; color: #854F0B; }
