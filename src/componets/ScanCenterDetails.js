@@ -494,6 +494,7 @@ const css = `
 .sc-walkin-note { font-size: 11.5px; color: var(--gray-400,#94A3B8); margin: 10px 0 0; text-align: center; }
 
 @media (max-width: 600px) {
+  .sc-back { min-height: 44px; padding: 0 12px 0 0; margin-bottom: 4px; }
   .sc-header { padding: 16px; }
   .sc-name { font-size: 21px; }
   .sc-slots { grid-template-columns: repeat(3, 1fr); }

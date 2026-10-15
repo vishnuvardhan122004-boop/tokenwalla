@@ -842,9 +842,9 @@ export default function DoctorDetails() {
         /* ── MOBILE (≤ 640px) ── */
         @media (max-width: 640px) {
           .dd-banner { height: 180px; }
-          .dd-back { top: 10px; left: 10px; padding: 7px 12px; font-size: 12px; }
+          .dd-back { top: 10px; left: 10px; padding: 7px 12px; font-size: 12px; min-height: 44px; }
           .dd-share-wrap { top: 10px; right: 10px; }
-          .dd-share { padding: 7px 12px; font-size: 12px; }
+          .dd-share { padding: 7px 12px; font-size: 12px; min-height: 44px; }
 
           .dd-wrap { padding: 0 12px; }
 

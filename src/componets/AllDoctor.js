@@ -468,7 +468,7 @@ export default function AllDoctor() {
         .centre-empty-title { margin-top: 12px; font-size: 17px; font-weight: 700; color: var(--gray-800, #1E293B); }
         .centre-empty-sub { margin-top: 4px; font-size: 13.5px; }
 
-        @media (max-width: 600px) { .doc-grid { grid-template-columns: 1fr; } .filter-row { flex-wrap: wrap; } }
+        @media (max-width: 600px) { .doc-grid { grid-template-columns: 1fr; } .filter-row { flex-wrap: wrap; } .spec-pill { min-height: 40px; } }
       `}</style>
 
       <div className="ad-root">

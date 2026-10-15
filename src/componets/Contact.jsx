@@ -144,6 +144,7 @@ const Contact = () => {
         @media (max-width: 720px) {
           .ct-grid { grid-template-columns: 1fr; }
           .ct-row  { grid-template-columns: 1fr; }
+          .ct-hero { padding: 0 16px; }
         }
       `}</style>
 

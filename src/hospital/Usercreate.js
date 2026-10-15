@@ -182,6 +182,10 @@ const Husercreate = () => {
         .kind-card-label { font-size: 13.5px; font-weight: 700; color: var(--gray-800, #1E293B); }
         .kind-card-sub   { font-size: 11.5px; color: var(--gray-400, #94A3B8); line-height: 1.35; }
         @media (max-width: 420px) { .kind-choice { grid-template-columns: 1fr; } }
+        @media (max-width: 767.98px) {
+          .also-offer-row { min-height: 44px; }
+          .also-offer-row input { width: 20px; height: 20px; flex-shrink: 0; }
+        }
       `}</style>
       <div className="auth-page">
 
