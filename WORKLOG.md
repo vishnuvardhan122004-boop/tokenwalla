@@ -3,17 +3,24 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`c9751da`** (#159), **website live**:
-  the site serves `main.0a84b22a.js` (was `main.2815dfcf.js`), checked
-  2026-10-15 14:24 UTC. The API did not redeploy (website-only merges):
-  `/health/` → `7ab67b61`, pass `enabled: true`, `num_proxies: 2`. App
-  `main` tip **`1ece14f`** (#58); the last build is vc51 = `a415290` (1.6.0,
-  released 2026-10-15 by another session). **Do NOT delete** `develop`,
-  which deploys to staging.
-- **Latest commit at last update:** website `main` **`c9751da`** (#158 +
-  #159). Still open: #153 (through `/ship`, waiting on merge), #150
-  (conflicts with `main`) and the wrap PR #157, which carries this wrap too.
-- **Last updated:** 2026-10-15 (**fourteenth session**). The website on a
+- **Branch:** website `main` tip **`fc33fbd`** (#150), **live**: `/health/`
+  → `fc33fbd0` at 2026-10-15 15:07:30 UTC, pass `enabled: true`,
+  `num_proxies: 2`. App `main` tip
+  **`1ece14f`** (#58); the last build is vc51 = `a415290` (1.6.0, built
+  2026-10-15; app #57 says the store upload is still pending). **Do NOT
+  delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`fc33fbd`** (#153 +
+  #150). No web PRs open except this wrap's. App #57 open (docs).
+- **Last updated:** 2026-10-15 (**fifteenth session**). The two open web
+  PRs merged by Vishnu; the session brought #150 up to date with `main`.
+
+  | Change | What it fixed | Proof |
+  |---|---|---|
+  | web #153 → `c585666` | item 44: a block from the Django admin signs the user out | `/ship` 2026-10-14; CI green 14:58:41 UTC |
+  | web #150 `a811cbb` | merged `main` in (count-line conflicts only) | 719 backend (2 skipped), 0 `graph.facebook.com`, `makemigrations --check` clean; web = `main`'s 191 (no `src/` change) |
+  | web #150 → `fc33fbd` | `create_admin_user` passes `username` + `role='admin'`, so pre-deploy no longer crashes if the admin row is missing | CI green (backend 15:07:27, website 15:08:44 UTC); `/health/` → `fc33fbd0` at 15:07:30, 3 s after the **backend** job passed, before the website job finished (sixth early deploy; likely waits on the backend job only) |
+
+- **Previously:** 2026-10-15 (**fourteenth session**). The website on a
   phone (ROADMAP item 47) and the app's hospital list (item 48), all three
   PRs merged by Vishnu.
 
