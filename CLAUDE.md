@@ -254,10 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (716 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (191) — both measured 2026-10-13 on
-`feat/priority-booking` off `main` `44bbc01` (+21 backend, +3 web: priority
-booking).
+`cd backend && python manage.py test` (717 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (191). Backend measured 2026-10-14 on
+`fix/admin-block-revokes-sessions` after merging `main` `7ab67b6` (+1:
+blocking from the Django admin signs a user out too); web is `main`'s count,
+since the branch touches no `src/` and CI re-runs it.
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,

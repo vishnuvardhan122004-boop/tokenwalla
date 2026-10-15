@@ -17,7 +17,7 @@ from rest_framework_simplejwt.tokens import RefreshToken, UntypedToken
 from rest_framework_simplejwt.exceptions import TokenError
 
 from .models import RateCounter
-from .sessions import SID, issue_tokens, revoke_sessions
+from .sessions import SID, issue_tokens, revoke_sessions, sign_out_everywhere
 from .serializers import RegisterSerializer, UserSerializer
 from tokenwalla.permissions import IsAdmin
 from tokenwalla.utils import check_password_strength
@@ -768,21 +768,6 @@ class AllUsersView(APIView):
         )
 
 
-def _revoke_all_tokens(user):
-    """Blacklist every outstanding refresh token this user holds.
-
-    Flipping `status` is not enough on its own: StatusAwareJWTAuthentication
-    refuses the access token they already hold, but an un-blacklisted refresh
-    token would keep minting new ones — and with ROTATE_REFRESH_TOKENS it renews
-    its own 14-day life each time, so the block/deletion would never land.
-    """
-    from rest_framework_simplejwt.token_blacklist.models import (
-        BlacklistedToken, OutstandingToken,
-    )
-    for token in OutstandingToken.objects.filter(user=user):
-        BlacklistedToken.objects.get_or_create(token=token)
-
-
 class BlockUserView(APIView):
     """Admin only — block or unblock a user."""
     permission_classes = [IsAuthenticated, IsAdmin]
@@ -805,12 +790,8 @@ class BlockUserView(APIView):
         user.save(update_fields=['status'])
 
         if new_status == 'blocked':
-            _revoke_all_tokens(user)
-            # And a hospital's devices: push_to_hospital doesn't look at status,
-            # so without this a blocked account's tablets keep getting pushes
-            # with patient names. A no-op for patients — it only touches
-            # role='hospital' rows, and their own-booking pushes can stay.
-            revoke_sessions(user)
+            # Setting the flag is not enough on its own — see sign_out_everywhere.
+            sign_out_everywhere(user)
 
         logger.info('User %s → %s (by admin %s)', pk, new_status, request.user.id)
         return Response(UserSerializer(user).data)
@@ -884,7 +865,7 @@ class DeleteUserView(APIView):
             user.whatsapp_opt_in = False
             user.set_unusable_password()
             user.save()
-            _revoke_all_tokens(user)
+            sign_out_everywhere(user)
             # Their phone would otherwise keep getting pushes (pass expiry, scan
             # reports) for an account that no longer exists, and the app can't
             # unregister: its token is dead. Same reason revoke_sessions does it.

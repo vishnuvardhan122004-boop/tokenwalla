@@ -27,6 +27,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from notifications.models import DeviceToken
@@ -110,6 +111,23 @@ def revoke_sessions(user, *, only=None, keep=None):
         qs, pushes = qs.exclude(pk=keep), pushes.exclude(session_id=keep)
     pushes.delete()
     return qs.update(revoked_at=timezone.now())
+
+
+def sign_out_everywhere(user):
+    """What blocking or deleting a user has to do beyond setting the flag — every
+    path that blocks or deletes calls it.
+
+    StatusAwareJWTAuthentication refuses the access token they already hold, but
+    an un-blacklisted refresh token would keep minting new ones — and with
+    ROTATE_REFRESH_TOKENS it renews its own 14-day life each time, so the
+    block/deletion would never actually land. And push_to_hospital doesn't look
+    at status, so a hospital's tablets would keep getting pushes with patient names.
+    revoke_sessions only touches role='hospital' rows, so a patient keeps the
+    pushes about their own bookings.
+    """
+    for token in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token)
+    revoke_sessions(user)
 
 
 def check_session(user, token):
