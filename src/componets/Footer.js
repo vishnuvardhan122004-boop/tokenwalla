@@ -57,6 +57,8 @@ export default function Footer() {
         }
         @media (max-width: 600px) {
           .footer-cols { flex-direction: column; gap: 32px; }
+          .footer-col h6 { margin-bottom: 6px; }
+          .footer-col a { padding: 10px 0; margin-bottom: 0; }
           .footer-bottom { flex-direction: column; text-align: center; gap: 6px; }
         }
         @keyframes twPulse { 0%,100%{opacity:1} 50%{opacity:0.4} }

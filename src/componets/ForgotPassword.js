@@ -225,6 +225,11 @@ export default function ForgotPassword({ type = 'patient' }) {
           .fp-root { align-items: flex-start; padding: 32px 16px 30vh; }
         }
         @media (max-width: 480px) { .fp-card { padding: 28px 20px; } }
+        @media (max-width: 767.98px) {
+          .fp-back-link { min-height: 40px; margin-top: 8px; }
+          .fp-input.has-eye { padding-right: 46px; }
+          .fp-eye { right: 0; width: 44px; height: 44px; padding: 0; }
+        }
       `}</style>
 
       <div className="fp-root">

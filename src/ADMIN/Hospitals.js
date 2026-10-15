@@ -526,6 +526,7 @@ const Hospitals = () => {
         .hp-toast.error   { background: var(--color-error-text);   color: #fff; }
 
         @media (max-width: 700px) { .hp-modal-row { grid-template-columns: 1fr; } .hp-hosp-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 767.98px) { .hp-filter-tab { min-height: 44px; } }
       `}</style>
 
       {/* ── Delete confirmation modal ── */}

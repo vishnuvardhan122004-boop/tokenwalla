@@ -121,6 +121,25 @@ const Payouts = () => {
         .po-toolbar-note { font-size: 12px; color: var(--gray-400); }
         .po-empty { text-align: center; padding: 60px 20px; color: var(--gray-400); font-size: 14px; }
         @media (max-width: 700px) { .po-stats { grid-template-columns: 1fr; } }
+        @media (max-width: 767.98px) {
+          .po-card { background: none; border: none; border-radius: 0; overflow: visible; }
+          .po-toolbar { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+          .po-btn { min-height: 44px; }
+          .po-table thead { display: none; }
+          .po-table, .po-table tbody, .po-table tr, .po-table td { display: block; }
+          .po-table tr { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+          .po-table td { padding: 5px 0; border: none; text-align: right; }
+          .po-table tr:hover td { background: none; }
+          /* wrap + auto margin: Pay To / Pay Into hold several pieces, which pack
+             right of the label, and the account block drops to its own line */
+          .po-table td[data-label] { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px; }
+          .po-table td[data-label]::before { content: attr(data-label); margin-right: auto; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); text-align: left; }
+          .po-table td[data-label] .po-acct { flex-basis: 100%; margin-top: 2px; }
+          .po-table td.po-main { text-align: left; font-size: 15px; padding-bottom: 8px; }
+          .po-table td.po-action { padding-top: 10px; }
+          .po-table td.po-action .po-btn { width: 100%; }
+          .po-table td.po-empty { padding: 48px 0; text-align: center; }
+        }
       `}</style>
 
       <div className="po-header">
@@ -190,9 +209,9 @@ const Payouts = () => {
                 )}
                 {rows.map(r => (
                   <tr key={r.payee_key}>
-                    <td style={{ fontWeight: 500 }}>{r.doctor_name}</td>
-                    <td style={{ color: 'var(--gray-500)' }}>{r.hospital_name || '—'}</td>
-                    <td>
+                    <td className="po-main" style={{ fontWeight: 500 }}>{r.doctor_name}</td>
+                    <td data-label="Hospital" style={{ color: 'var(--gray-500)' }}>{r.hospital_name || '—'}</td>
+                    <td data-label="Pay To">
                       {r.recipient_name}
                       {r.pay_to === 'hospital' && (
                         <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--gray-400)' }}>
@@ -205,7 +224,7 @@ const Payouts = () => {
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Pay Into">
                       {r.mode
                         ? <span className="po-badge">{r.mode}</span>
                         : <span className="po-badge none">No details on file</span>}
@@ -222,8 +241,8 @@ const Payouts = () => {
                         </div>
                       )}
                     </td>
-                    <td className="po-amount">₹{Number(r.pending_amount).toFixed(2)}</td>
-                    <td style={{ textAlign: 'right' }}>
+                    <td className="po-amount" data-label="Amount Due">₹{Number(r.pending_amount).toFixed(2)}</td>
+                    <td className="po-action" style={{ textAlign: 'right' }}>
                       <button
                         className="po-btn"
                         onClick={() => markPaid(r)}
