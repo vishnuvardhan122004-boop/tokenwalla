@@ -7,16 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-15 (**fifteenth session**). **Live is `main`
-  `fc33fbd`** (`/health/` → `fc33fbd0` at 15:07:30 UTC). Vishnu merged the
-  two PRs left open: web **#153** (item 44: blocking a user from the Django
-  admin signs them out too) → `c585666`, and web **#150** (`create_admin_user`
-  no longer crashes in pre-deploy when the admin row is missing) →
-  `fc33fbd`. No open web PRs. CI green on both. Railway went live before
-  `main`'s CI finished for the **sixth** time, but this time 3 s after the
-  backend job passed (Now #1).
-
-- **Previously:** 2026-10-15 (**fourteenth session**). **Website live
+- **Last updated:** 2026-10-15 (**fourteenth session**). **Website live
   at `main` `c9751da`** (site `main.2815dfcf.js` → `main.0a84b22a.js`); the
   API didn't redeploy (both merges website-only; `/health/` still
   `7ab67b61`). Merged today: web **#158** (hospital dashboard on phones),
@@ -24,6 +15,11 @@ the things that can lose money or break a live booking come first.
   a phone-unusable admin panel and a cut-off doctor booking section) and
   app **#58** (Home "Hospitals" stat → hospital list → hospital page with
   its doctors; rides the build after vc51). Items **47** and **48**.
+  **Later the same day:** web **#153** (item 44) → `c585666` and **#150**
+  (`create_admin_user`) → `fc33fbd` merged; **`/health/` → `fc33fbd0`
+  while #150's CI run was still `in_progress`, the sixth time** Railway
+  went live ahead of CI (Now #1). That CI run went green at 15:08:44 UTC.
+  No web PRs open; app **#57** (docs: the vc51 record) is.
 
 - **Previously:** 2026-10-14 (**thirteenth session**). **Live was still
   `main` `7ab67b6`; nothing merged that day.** PR **#153** (item 44: a block
@@ -843,46 +839,51 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> ✅ **2026-10-15 (fifteenth session): #153 and #150 are merged and live.**
-> #153 (item 44) → `c585666`; CI green 14:58:41 UTC. #150 → `fc33fbd`: `main`
-> merged into the branch (count lines only), 719 backend (2 skipped) / 191
-> web, zero `graph.facebook.com`, `makemigrations --check` clean. Live at
-> 15:07:30, before `main`'s CI finished (green 15:08:44). Its fix runs in the
-> pre-deploy step, so a live `fc33fbd0` also shows that step passed. **No web
-> PRs are open.**
->
-> **What's left, in order** (the thirteenth-session list, minus 4 and 5):
-> 1. **Railway doesn't wait for all of CI (Vishnu, dashboard). Sixth time,
->    with a lead:** #150's **Backend tests** job passed 15:07:27 UTC,
->    `/health/` read `fc33fbd0` at 15:07:30, and **Website tests & build**
->    finished 15:08:44. #143 looked the same (backend passed, website
->    running). So "Wait for CI" probably waits on the backend job only, and a
->    red website job still ships the API. Check which checks it requires.
-> 2. **Prove the migrations ran on prod (Vishnu, one hospital login):**
->    Profile → "Signed-in devices" shows a row; the Queue tab loads.
-> 3. **`/Adashboard/payouts` before paying anyone** (item 35), on a phone too.
-> 4. **App #57 (Vishnu):** merge it, and say whether vc51 is actually
->    uploaded. #57 says the manual upload is still pending; the
->    fourteenth-session notes say "released". Item 36 has the detail.
-> 5. **Check one pre-split receipt (Vishnu)**, **priority booking's business
->    half** (item 46), **Config-as-Code before 2026-12-01** (item 14b), then
->    item 44's low leftover (`status` read-only in the Django admin), item
->    40 / 41 / 38 / 45 / 46 leftovers and demand (item 7).
-
 > ✅ **2026-10-15 (fourteenth session): phone layout fixed across the
 > website** (item 47, web #158 + #159, live) **and the app's hospital list
 > is merged** (item 48, app #58, rides the next build). All three were
 > Vishnu's in-session asks, not items on this list. CI green on both
 > merge commits (`eb4cd94`, `c9751da`, 14:24 UTC).
 >
-> **What's left:** the thirteenth-session list below is unchanged (#153 and
-> #150 are still open). Two additions:
+> **Later the same day #153 → `c585666` and #150 → `fc33fbd` merged** (items
+> 44 and 45's `create_admin_user`), so no web PR is open. App #57 is (below).
+> **#150 went live (`/health/` → `fc33fbd0`) with its CI run still
+> `in_progress`: the sixth time.** That run went green at 15:08:44 UTC.
+>
+> **What's left, in order:**
+> 1. **Railway doesn't wait for CI (Vishnu, dashboard).** Six deploys now
+>    went live before `main`'s CI finished (#143, #146, #151, #102, #156,
+>    #150). Until "Wait for CI" is attached to the right check, a red `main`
+>    still ships. **A lead from #150:** its **Backend tests** job passed at
+>    15:07:27 UTC, `/health/` read `fc33fbd0` at 15:07:30, and **Website
+>    tests & build** finished at 15:08:44. #143 looked the same (backend
+>    passed, website still running). So it probably requires the backend
+>    job only: check which checks it lists, and add the website job.
+> 2. **Prove the migrations ran on prod (Vishnu, one hospital login):**
+>    Profile → "Signed-in devices" shows "This device" (`users/0004`); the
+>    Queue tab loads (`bookings/0015`). Unchanged.
+> 3. **`/Adashboard/payouts` before paying anyone** (item 35), now readable
+>    on a phone (below).
+> 4. **Check one pre-split receipt (Vishnu, 2 min)** — unchanged.
+> 5. **Priority booking, the business half** (item 46): a pilot doctor + the
+>    CA question.
+> 6. **Config-as-Code before 2026-12-01** (item 14b; dashboard steps are
+>    Vishnu's).
+> 7. **Item 41's drift fixes** (session, docs only, ~1h) — the first item a
+>    session can do alone. Then item 40 (Vishnu decides), item 38's
+>    remaining i18n (MyBookings, Payment, `ReceiptModal`), item 45 / 46 / 47 /
+>    48 leftovers, then demand (item 7).
+>
+> Notes from today:
 > - **Item 35 now has a phone view.** `/Adashboard/payouts` shows each payee
 >   as a card on a phone. It was only seen with sample rows intercepted in
 >   the browser (no real unpaid rows locally), so look at it on the phone
 >   the first time there's something to pay.
-> - **App #58 is in no build.** vc51 (1.6.0) was released 2026-10-15 by
+> - **App #58 is in no build.** vc51 (1.6.0) was built 2026-10-15 by
 >   another session from app `a415290`, before #58 merged (`1ece14f`).
+>   **The store upload is unconfirmed:** app #57 (open) records the build
+>   and says the manual upload is still pending. Vishnu: say which, then
+>   merge #57 (docs + `.easignore`, no code).
 >   October is now 4 releases (app `RELEASING.md`), so #58 waits for
 >   November's first build.
 
@@ -4733,12 +4734,10 @@ before the first `FULL` provider goes live.**
 
 ### 36. Cut vc51 🟡 — **BUILT 2026-10-15** (1.6.0, from app `a415290`, on Vishnu's go-ahead; October's 4th release); **the store upload is unconfirmed**
 
-**2026-10-15 (fifteenth session):** app #57 records vc51 (EAS `1936f137`,
-FINISHED) and says the manual upload is **still pending**. The
-fourteenth-session notes say "released". Vishnu: say which, and merge #57.
-App #58 (hospital list) is in no build and waits for November.
+**2026-10-15:** app #57 (open) records vc51 (EAS `1936f137`, FINISHED) and
+says the manual upload is **still pending**. Vishnu: say which, and merge
+#57. App #58 (hospital list) is in no build and waits for November.
 **The text below is history from before the build.**
-
 
 **⚠️ The release-cadence rule applies (set by Vishnu 2026-10-10; CLAUDE.md,
 app `RELEASING.md`): at most 2 production releases a calendar month.**
@@ -4944,7 +4943,7 @@ pushes with patient names.
   `_revoke_all_tokens(user)` then `revoke_sessions(user)`. #105's
   `DeleteUserView` is patient-only, so it doesn't need the second.
 
-### ~~44. The Django admin can block a user and skip all of item 43~~ ✅ 2026-10-15 — #153 merged → `c585666`, live (one low leftover below)
+### ~~44. The Django admin can block a user and skip all of item 43~~ ✅ 2026-10-15 — LIVE (web #153 → `c585666`)
 
 `users/admin.py` exposes `status` on the User change form, with no
 `save_model` override and no signal. Blocking from `/admin/` skips the
@@ -5433,16 +5432,6 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-15** (fifteenth session) — **the two open web PRs are merged.**
-  Item **44**: web **#153** → `c585666` (a block from the Django admin now
-  signs the user out). Web **#150** → `fc33fbd` (`create_admin_user` passes
-  `username` + `role='admin'`, so pre-deploy no longer crashes if the admin
-  row is missing). For #150 the session merged `main` into the branch
-  (count-line conflicts only) and re-measured: 719 backend (2 skipped) / 191
-  web, zero `graph.facebook.com`, migrations clean. Live: `/health/` →
-  `fc33fbd0` at 15:07:30, 3 s after the backend job passed and before the
-  website job finished (sixth early deploy; Now #1 has the lead).
-
 - **2026-10-15** (fourteenth session) — **the website works on a phone; the
   app gets a hospital list.** Items **47**, **48**. Web **#158** (hospital
   dashboard) → `eb4cd94` and **#159** (every other page) → `c9751da`, both
@@ -5456,7 +5445,11 @@ Resolved and deliberately removed, so they don't get re-added:
   (unchanged) / 372 app. Local test data seeded through the ORM and deleted;
   e2e logins on a throwaway signing key, passwords restored, sessions
   revoked; no Call / Hold / No-show / Pay / Mark Paid pressed (WhatsApp log
-  count unchanged).
+  count unchanged). **Also merged that day:** web **#153** (item 44, a block
+  from the Django admin signs the user out) → `c585666`, CI green, and
+  **#150** (`create_admin_user` no longer crashes when the admin row is
+  missing) → `fc33fbd`, live at `/health/` → `fc33fbd0` before its CI
+  finished (sixth time).
 
 - **2026-10-13** (twelfth session) — **priority booking, live.** Item **46**.
   Vishnu's idea, scoped in-session (priority within the slot; the hospital
