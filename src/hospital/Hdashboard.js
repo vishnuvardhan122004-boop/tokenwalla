@@ -7,6 +7,7 @@ import HPayments from './HPayments';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
+import WalkInForm from './WalkInForm';
 import { providerLabel } from '../services/providerLabel';
 import { tenDigitMobile } from '../services/phone';
 
@@ -996,6 +997,8 @@ const Hdashboard = () => {
         {/* ── Queue Tab ── */}
         {activeTab === "queue" && (
           <>
+            {sellsConsults && <WalkInForm doctors={doctors} onAdded={loadQueue} />}
+
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
             <div className="mb-3 tw-dayfilter">
