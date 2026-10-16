@@ -8,7 +8,8 @@ Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
 - **Last updated:** 2026-10-16 (**release session**). **App vc52 / 1.6.1
-  built** (EAS `78433737`, FINISHED) from app `main` `6a932e6` (#59): it
+  LIVE on Play** (later the same day; `APP_LATEST_VERSION=1.6.1` verified,
+  app #57 merged). Built (EAS `78433737`, FINISHED) from app `main` `6a932e6` (#59): it
   carries #58, the hospital list. October's **5th** production release, on
   Vishnu's go-ahead in session. **Store upload is his, pending.** vc51 was
   uploaded 2026-10-15 (his word), so item 36 is closed. Website untouched:
@@ -846,6 +847,11 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> ✅ **2026-10-16, later: vc52 / 1.6.1 is LIVE on Play** (Vishnu), and
+> items 1–3 below are done: `/api/app-version/` → `latest_version: "1.6.1"`
+> (checked), and app #57 merged (`e24bd63`: `.easignore` now keeps local
+> notes out of EAS uploads; vc52's row reads uploaded). **Next is item 4.**
+>
 > 🟡 **2026-10-16 (release session): vc52 / 1.6.1 is built, not yet on
 > Play.** App #59 (`6a932e6`) bumped 1.6.0 → 1.6.1 and logged vc51 + vc52 in
 > `RELEASING.md`; EAS gave it **vc52** (`78433737`, FINISHED). It adds #58

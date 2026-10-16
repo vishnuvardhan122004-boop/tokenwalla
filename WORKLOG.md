@@ -9,8 +9,7 @@ Newest entry on top. Update the **Status** columns as things land.
   pending**). vc51 / 1.6.0 was uploaded 2026-10-15. **Do NOT delete**
   `develop`, which deploys to staging.
 - **Latest commit at last update:** website `main` **`1d80007`**; app
-  `main` **`6a932e6`**. Open: app **#57** (`.easignore` + vc51 docs, `main`
-  merged in today) and this wrap.
+  `main` **`e24bd63`** (#57). Nothing open on the app repo.
 - **Last updated:** 2026-10-16 (**release session**). vc52 cut on Vishnu's
   go-ahead: October's 5th production release.
 
@@ -21,6 +20,8 @@ Newest entry on top. Update the **Status** columns as things land.
   | app #57: `main` merged in | conflicted with #59 on the vc51 row; kept #59's ("uploaded 2026-10-15"), filled vc52's commit + EAS id, upload pending | diff vs `main` is `.easignore` + one tally row |
   | found | without #57, `.easignore` (which replaces `.gitignore` for EAS) let vc52's archive include local `CLAUDE.md` / `TASKS.md` / `memory/` / `dashboard.html` | secret-pattern scan: no credentials, notes only |
   | Play R8 nag, again | left parked on the next Expo SDK upgrade (Vishnu's call) | ROADMAP item 26 "Parked" note |
+  | vc52 live (Vishnu) + `APP_LATEST_VERSION=1.6.1` | update prompt now points 1.6.0 and older at 1.6.1 | `GET /api/app-version/` → `latest_version: "1.6.1"` |
+  | app #57 → `e24bd63` | `.easignore` keeps `CLAUDE.md` / `TASKS.md` / `memory/` / `dashboard.html` out of EAS archives; vc52 row → uploaded 2026-10-16 | merged MERGEABLE/CLEAN |
 
 - **Previously:** 2026-10-15 (**fourteenth session**). The website on a
   phone (ROADMAP item 47) and the app's hospital list (item 48), all three
