@@ -43,7 +43,8 @@ def one_line(text: str, limit: int = 220) -> str:
     return flat
 
 
-def send_template(to_mobile: str, template_name: str, params: list, force: bool = False) -> dict:
+def send_template(to_mobile: str, template_name: str, params: list, force: bool = False,
+                  button_url_suffix: str = '') -> dict:
     """
     Sends an approved WhatsApp template message.
 
@@ -60,6 +61,9 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
                    separate WhatsApp sandbox account, so an un-gated send here
                    means every local "Call Patient" or "Cancel" during a QA
                    pass texts a real phone.
+    button_url_suffix: fills the {{1}} ending the first button's dynamic URL.
+                   Only for a template approved WITH such a button — Meta
+                   rejects the send on a component mismatch either way.
 
     Returns: {'success': bool, 'message_id': str|None, 'error': str|None}
     """
@@ -83,6 +87,18 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
 
     lang = getattr(settings, 'WHATSAPP_TEMPLATE_LANG', 'en')
 
+    components = [
+        {
+            'type': 'body',
+            'parameters': [{'type': 'text', 'text': str(p)} for p in params],
+        }
+    ]
+    if button_url_suffix:
+        components.append({
+            'type': 'button', 'sub_type': 'url', 'index': '0',
+            'parameters': [{'type': 'text', 'text': button_url_suffix}],
+        })
+
     payload = {
         'messaging_product': 'whatsapp',
         'to': to,
@@ -90,12 +106,7 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
         'template': {
             'name': template_name,
             'language': {'code': lang},
-            'components': [
-                {
-                    'type': 'body',
-                    'parameters': [{'type': 'text', 'text': str(p)} for p in params],
-                }
-            ],
+            'components': components,
         },
     }
 
@@ -134,9 +145,20 @@ def send_booking_confirmation(booking):
         return
 
     patient_name = user.first_name or user.username
+    # The "Book again" templates (§19, priority twin §20) take the same six
+    # params plus the provider's public page as the button's URL suffix. Each
+    # setting stays blank until Meta approves it, and blank keeps sending the
+    # approved button-less one — so the approval order doesn't matter.
+    template, suffix = settings.WHATSAPP_TEMPLATE_BOOKING_CONFIRM, ''
+    link_template = ((booking.is_priority and settings.WHATSAPP_TEMPLATE_PRIORITY_CONFIRM)
+                     or settings.WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK)
+    if link_template:
+        template = link_template
+        suffix = (f'scan-center/{booking.hospital_id}' if booking.is_scan
+                  else f'doctor/{booking.doctor_id}')
     result = send_template(
         to_mobile=user.mobile,
-        template_name=settings.WHATSAPP_TEMPLATE_BOOKING_CONFIRM,
+        template_name=template,
         params=[
             patient_name,
             booking.provider_name,
@@ -145,6 +167,7 @@ def send_booking_confirmation(booking):
             booking.slot,
             booking.token,
         ],
+        button_url_suffix=suffix,
     )
     WhatsAppLog.objects.create(
         booking=booking,

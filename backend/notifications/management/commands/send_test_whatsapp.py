@@ -22,6 +22,11 @@ SAMPLE_PARAMS = {
                              '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
     'booking_confirmation': ['Rahul', 'Anita Rao', 'City Care Clinic',
                              '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
+    # §19 / §20 — booking_confirmation's six, plus the button suffix below
+    'booking_confirmation_link':     ['Rahul', 'Anita Rao', 'City Care Clinic',
+                                      '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
+    'priority_booking_confirmation': ['Rahul', 'Anita Rao', 'City Care Clinic',
+                                      '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
     'appointment_reminder': ['Rahul', 'Anita Rao', 'City Care Clinic',
                              '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
     # {{1}} hospital {{2}} patient {{3}} mobile {{4}} doctor {{5}} date {{6}} slot {{7}} ref
@@ -57,6 +62,12 @@ SAMPLE_PARAMS = {
                              '2026-09-02', 'Fast for 8 hours. Water is fine.', 'TW-TEST-0001'],
 }
 
+# The {{1}} ending a template's "Book again" button URL (§19, §20).
+SAMPLE_BUTTON = {
+    'booking_confirmation_link':     'alldoctor',
+    'priority_booking_confirmation': 'alldoctor',
+}
+
 
 class Command(BaseCommand):
     help = 'Send one WhatsApp template to a number to verify credentials/templates.'
@@ -67,11 +78,14 @@ class Command(BaseCommand):
                             help='Approved template name (default: doctor_unavailable).')
         parser.add_argument('--params', nargs='*', default=None,
                             help='Override the body params (space-separated, in order).')
+        parser.add_argument('--button', default=None,
+                            help="URL-button suffix, e.g. doctor/12 (templates with a URL button only).")
 
     def handle(self, *args, **opts):
         mobile   = opts['mobile'].strip()
         template = opts['template'].strip()
         params   = opts['params'] if opts['params'] is not None else SAMPLE_PARAMS.get(template)
+        button   = opts['button'] if opts['button'] is not None else SAMPLE_BUTTON.get(template, '')
 
         if params is None:
             raise CommandError(
@@ -89,7 +103,8 @@ class Command(BaseCommand):
             f'Sending "{template}" (lang={getattr(settings, "WHATSAPP_TEMPLATE_LANG", "en")}) '
             f'to ...{mobile[-4:]} with {len(params)} param(s)…'
         )
-        result = send_template(to_mobile=mobile, template_name=template, params=params, force=True)
+        result = send_template(to_mobile=mobile, template_name=template, params=params,
+                               force=True, button_url_suffix=button)
 
         if result['success']:
             self.stdout.write(self.style.SUCCESS(f'✅ Sent. message_id={result["message_id"]}'))
