@@ -25,6 +25,13 @@ function localToday() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Per-device switch: the door device keeps it on, a reception device turns it
+// off (there a scan means "arrived", not "going in"). Default on.
+const AUTO_KEY = 'tw_scan_auto_confirm';
+function readAuto() {
+  try { return localStorage.getItem(AUTO_KEY) !== '0'; } catch { return true; }
+}
+
 // ── Status badge styles ───────────────────────────────────────────────────────
 const STATUS_STYLE = {
   CONFIRMED:   { bg: 'var(--color-warning-bg)',  text: 'var(--color-warning-text)',  border: 'var(--color-warning-border)',  label: 'Confirmed'       },
@@ -51,6 +58,7 @@ export default function QRScanner() {
   const [scanState,   setScanState]   = useState('idle');
   const [errorMsg,    setErrorMsg]    = useState('');
   const [confirming,  setConfirming]  = useState(false);
+  const [autoConfirm, setAutoConfirm] = useState(readAuto);
 
   // ── handleTokenFound ref (defined early so scan loop can reference it) ────
   const handleTokenFoundRef = useRef(null);
@@ -233,7 +241,7 @@ export default function QRScanner() {
       // Right patient, today's booking, still waiting → mark them in straight
       // away. Any other date keeps the manual button so staff decide.
       const b = data.booking;
-      if (!data.already_done && b?.date === localToday() &&
+      if (autoConfirm && !data.already_done && b?.date === localToday() &&
           ['CONFIRMED', 'ON_HOLD'].includes(b.status)) {
         await markAttended(b.token);
       }
@@ -261,10 +269,27 @@ export default function QRScanner() {
         setScanState('error');
       }
     }
-  }, [markAttended]);
+  }, [markAttended, autoConfirm]);
 
   // Keep ref in sync so scan loop always calls latest version
   useEffect(() => { handleTokenFoundRef.current = handleTokenFound; }, [handleTokenFound]);
+
+  // Confirmed → clear the card after 3s so the next patient can be scanned.
+  useEffect(() => {
+    if (scanState !== 'confirmed') return;
+    const t = setTimeout(() => {
+      setScanResult(null);
+      setScanState('idle');
+      setManualToken('');
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [scanState]);
+
+  const toggleAuto = (e) => {
+    const on = e.target.checked;
+    setAutoConfirm(on);
+    try { localStorage.setItem(AUTO_KEY, on ? '1' : '0'); } catch {}
+  };
 
   const handleManualSubmit = (e) => {
     e.preventDefault();
@@ -312,6 +337,7 @@ export default function QRScanner() {
         .qs-start-btn { flex:1; padding:13px; border-radius:12px; border:none; background:var(--blue-600); color:#fff; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:8px; }
         .qs-start-btn:hover { background: var(--blue-800); }
         .qs-stop-btn { flex:1; padding:13px; border-radius:12px; border:1px solid var(--color-error-border); background:var(--color-error-bg); color:var(--color-error-text); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+        .qs-auto { display:flex; align-items:center; gap:8px; margin:-8px 0 20px; font-size:13px; color:var(--gray-600); cursor:pointer; }
         .qs-manual { margin-bottom: 20px; }
         .qs-manual-label { font-size:12px; font-weight:600; color:var(--gray-600); margin-bottom:8px; display:block; letter-spacing:0.3px; }
         .qs-manual-row { display: flex; gap: 8px; }
@@ -400,6 +426,11 @@ export default function QRScanner() {
             : <button className="qs-stop-btn"  onClick={stopCamera}>⏹ Stop Camera</button>
           }
         </div>
+
+        <label className="qs-auto">
+          <input type="checkbox" checked={autoConfirm} onChange={toggleAuto} />
+          Auto-mark In Consultation when the booking is for today
+        </label>
 
         <div className="qs-divider">or enter token manually</div>
 
