@@ -18,6 +18,7 @@ from .views import (
     AbsenceRefundView,
     RescheduleBookingView,
     ScanQRView,
+    WalkInBookingView,
 )
 from scans.views import (
     MyReportsView, ScanReportDetailView, ScanReportDownloadView,
@@ -29,6 +30,7 @@ urlpatterns = [
     path('my/',                      MyBookingsView.as_view()),
     path('queue/<int:hospital_id>/', HospitalQueueView.as_view()),
     path('call/<int:pk>/',           CallNextView.as_view()),
+    path('walk-in/',                 WalkInBookingView.as_view()),
     path('complete/<int:pk>/',       CompleteBookingView.as_view()),
     path('no-show/<int:pk>/',        NoShowView.as_view()),
     path('hold/<int:pk>/',           HoldBookingView.as_view()),
