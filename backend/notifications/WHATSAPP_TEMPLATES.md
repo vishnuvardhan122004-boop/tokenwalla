@@ -795,7 +795,7 @@ provider's operational alert, exactly like §2.
 
 ---
 
-## 18. `centre_cancellation`  ⏳ submitted 2026-10-10 — In review (row confirmed in Manage Templates, body exact)
+## 18. `centre_cancellation`  ✅ Active (seen in WhatsApp Manager 2026-10-16)
 
 The centre-worded half of §10, the same way §13 is the centre-worded half of
 §2. `send_hospital_cancellation` picks it on `booking.is_scan` and sends the
@@ -833,7 +833,7 @@ a cancellation of a booking it was never WhatsApped about. Test send:
 
 ---
 
-## 19. `booking_confirmation_link`  ⏳ not submitted (written 2026-10-16, ROADMAP 49)
+## 19. `booking_confirmation_link`  ⏳ submitted 2026-10-16 — In review (row confirmed, body exact; ROADMAP 49)
 
 §3 plus a **Book again** button that opens the provider's public page, so the
 message a patient already has is also the link they can forward to family.
@@ -849,7 +849,7 @@ order** as §3; the button's URL suffix is the only addition:
 | **Language** | English (`en`) |
 | **Header** | None |
 | **Footer** | `TokenWalla` |
-| **Button** | Call to action → **Visit website** · text `Book again` · URL type **Dynamic** · `https://www.tokenwalla.com/{{1}}` · sample `https://www.tokenwalla.com/doctor/1` |
+| **Button** | Call to action → **Visit website** · text `Book again` · URL type **Dynamic** · `https://www.tokenwalla.com/{{1}}` · sample `https://www.tokenwalla.com/alldoctor` (a page that always exists) |
 
 **Body** (type it by hand, per the checklist):
 
@@ -862,7 +862,7 @@ Booking reference {{6}}. Track your live queue position in the TokenWalla app. T
 Samples: the same as §3 (`Rahul`, `Anita Rao`, `City Care Clinic`,
 `2026-07-26`, `10:30 AM`, `TW-TEST-0001`).
 
-## 20. `priority_booking_confirmation`  ⏳ not submitted (written 2026-10-16, ROADMAP 49)
+## 20. `priority_booking_confirmation`  ⏳ submitted 2026-10-16 — In review (row confirmed, body exact; ROADMAP 49)
 
 What a patient who paid the priority fee (ROADMAP 46) receives instead of §19.
 It's something they can **show at reception** as proof that they're called

@@ -1100,8 +1100,9 @@ the things that can lose money or break a live booking come first.
 >    MyBookings and Payment), then demand (item 7), which is still the real
 >    bottleneck.
 >
-> **Waiting on Meta:** `centre_cancellation`, submitted 2026-10-10 and in
-> review (item 37). No code needed.
+> **Waiting on Meta:** `booking_confirmation_link` and
+> `priority_booking_confirmation`, submitted 2026-10-16 and in review (item
+> 49). `centre_cancellation` (item 37) is Active as of 2026-10-16.
 >
 > **After each web merge:** `/health/` shows the merge SHA, and `GET
 > /api/payment/pass/` still says `enabled: true`, and `num_proxies` still
@@ -4804,11 +4805,15 @@ re-ran clean (363 jest, `tsc` 0, export OK). Run the full build checklist from i
 the hospital dashboard the day after logging in stays logged in (#49), and a
 for-someone-else booking shows the patient's name (#52).
 
-### 37. Submit `centre_cancellation` to Meta 🟢 — SUBMITTED 2026-10-10 by the session in Vishnu's Chrome, at his request; **In review**
+### 37. Submit `centre_cancellation` to Meta ✅ — **Active** (seen in WhatsApp Manager 2026-10-16)
 
 Row confirmed in Manage Templates: Utility, English, the exact §18 body, 6
-samples. **Left: wait for approval.** No code change needed; #132 already
-sends it.
+samples. No code change needed; #132 already sends it. Seen **Active** on
+2026-10-16, along with item 9's three (`centre_payout`, `centre_new_booking`,
+`appointment_prep`). Every one of the 18 templates on the **Tokenwalla**
+account (WABA `973395062366160`) was Active that day. The account picker
+defaults to "Test WhatsApp Business Account", which holds only the old
+August set, so switch accounts before reading any status.
 
 *As planned:*
 
@@ -5150,7 +5155,7 @@ patient-only guard (pinned in `roleGating.scan.test.ts`). 372 app jest.
   `Hero.js`) while the list shows however many hospitals are live. The
   website's stat isn't clickable (app only, as Vishnu chose).
 
-### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — code on `feat/whatsapp-book-again`, **both templates not submitted**
+### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — code on `feat/whatsapp-book-again` (#164); **both templates submitted 2026-10-16, In review**
 
 Vishnu's ask, scoped 2026-10-16. He chose:
 - **Priority:** the patient only gets a PRIORITY confirmation to show at
@@ -5163,10 +5168,16 @@ Vishnu's ask, scoped 2026-10-16. He chose:
 URL-button suffix (`doctor/<id>`, `scan-center/<id>`). No API change, so
 nothing to mirror in the app.
 
+- **Submitted 2026-10-16** from Vishnu's Chrome at his request, on the
+  Tokenwalla account. Both rows are in the list as Utility, **In review**,
+  with the body read back exactly, footer `TokenWalla`, and a `Book again`
+  dynamic URL button `https://www.tokenwalla.com/{{1}}` (sample
+  `…/alldoctor`).
 - **Inert until Vishnu acts:** both settings default blank, and blank keeps
-  sending §3 unchanged. To finish: submit §19 + §20, test-send each, then set
+  sending §3 unchanged. **Left:** once each is Active, test-send it, then set
   `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK` / `WHATSAPP_TEMPLATE_PRIORITY_CONFIRM`
-  on Railway (steps in §19–20).
+  on Railway (steps in §19–20). If review moves either to Marketing, edit out
+  the family sentence and resubmit; don't accept Marketing.
 - **Reach:** §20 fires only once a hospital sells priority (item 46: none
   does yet). §19 reaches every patient who books.
 
