@@ -3,14 +3,24 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`fae1f18`** (#165), live on Railway
-  (`/health/` → `fae1f188`) and Vercel. App `main` tip **`b321558`** (#60, walk-in
-  form, rides November's first build). vc52 / 1.6.1 is live on Play.
-  **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`fae1f18`**; app
-  `main` **`b321558`** (#60). Open: this wrap (it contains #163; close #163 or
-  merge it first, either way is conflict-free).
-- **Last updated:** 2026-10-16 (**sixteenth session**). Walk-in token live
+- **Branch:** website `main` tip **`785101e`** (#168), live on Railway
+  (`/health/` → `785101e4`) and Vercel. App `main` tip **`71da461`** (#61,
+  scanner auto-confirm, rides November's first build). vc52 / 1.6.1 is live
+  on Play. **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`785101e`**; app
+  `main` **`71da461`** (#61). Open: this wrap.
+- **Last updated:** 2026-10-16 (**seventeenth session**). A correct QR scan
+  marks the patient In Consultation with no tap, live on the website.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #167 → `c1039b6` (item 51) | a scanned, today's `CONFIRMED` / `ON_HOLD` booking is POSTed with no tap; other dates keep the button + "not today" hint | +2 web (198); both red against the old `QRScanner.js` |
+  | web #168 → `785101e` | per-device "Auto-mark" switch (localStorage, default ON) + card clears after 3 s; carries `e8a391b`, pushed to #167's branch 4 min after it merged | +1 web (199); live chunk `655` has `tw_scan_auto_confirm`; switch seen at 1280 + 375 px |
+  | app #61 → `71da461` | same on the app scanner (AsyncStorage switch; the camera reopens after the clear) | +3 jest rendering the real screen (380); 2 red against old; `tsc` / lint clean, `expo export` android; switch seen on Expo web |
+  | live | — | `/health/` → `785101e4`; CI green 14:48:43 UTC; Railway went live 10 s before #168's Backend tests passed (ROADMAP Now #4) |
+  | found | from 14:33:52 to 14:47:34 UTC the website auto-confirmed with no off switch (merged mid-push) | memory `merging-web-vs-app-repo` updated |
+
+- **Previously:** 2026-10-16 (**sixteenth session**). Walk-in token live
   on the website; Book-again / priority WhatsApp live but inert until Meta
   approves.
 

@@ -7,7 +7,14 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-16 (**sixteenth session**). **Website + API live
+- **Last updated:** 2026-10-16 (**seventeenth session**). **Website + API
+  live at `main` `785101e`** (`/health/` → `785101e4`; CI green 14:48:43 UTC;
+  the switch's `tw_scan_auto_confirm` is in live chunk `655`). Merged today:
+  web **#167** → `c1039b6` and **#168** → `785101e` (item 51: a correct QR
+  scan marks the patient In Consultation by itself; per-device switch,
+  default ON); app **#61** → `71da461`, rides November's first build. #168
+  carries a commit stranded on #167's branch by a merge mid-push.
+- **Previously:** 2026-10-16 (**sixteenth session**). **Website + API live
   at `main` `fae1f18`** (`/health/` → `fae1f188`; CI green 10:52 UTC; walk-in
   form in live chunk `655.bd8d1d45.chunk.js`). Merged today: web **#164**
   (item 49: priority WhatsApp confirmation + "Book again" link, **inert**
@@ -854,6 +861,40 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟢 **2026-10-16 (seventeenth session): a correct QR scan now marks the
+> patient In Consultation by itself** (item 51, web #167 + #168 →
+> `785101e`, live). Today's CONFIRMED / ON_HOLD booking at this hospital →
+> no tap, green card, clears after 3 s. A per-device switch on the scanner
+> screen turns it off; it starts **ON**. App #61 merged, rides November's
+> first build.
+>
+> **What's left, in order:**
+> 1. **Reception-scanning hospitals untick the switch (Vishnu).** Vishnu
+>    said scanning is at the doctor's door at some hospitals and at
+>    reception at others. At a reception desk every scan now marks an
+>    arriving patient In Consultation and sends them the "you're next"
+>    WhatsApp. Ask each active hospital where it scans. Reception ones
+>    untick **"Auto-mark In Consultation when the booking is for today"**
+>    once on every device that scans (website now; the app after November's
+>    build).
+> 2. **Item 49 switch-on (Vishnu).** Unchanged, see the sixteenth-session
+>    list below.
+> 3. **Walk-in token in front of one Hindupur pilot.** Unchanged. A
+>    door-scan hospital now gets a one-step scan too.
+> 4. **Railway "Wait for CI": two more today, and the lead looks wrong.**
+>    #167 went live 14:34:55 UTC: Backend tests passed 14:34:46, the
+>    website job 14:35:25 (fits "backend job only"). **#168 went live
+>    14:48:23, 10 s *before* Backend tests passed (14:48:33).** So Railway
+>    isn't waiting for even the backend job. Check whether "Wait for CI" is
+>    on at all.
+>
+> Session note: #168 exists because #167 merged at 20:03 IST and the
+> switch commit was pushed to its branch at 20:07, so the website ran
+> auto-confirm with **no off switch for ~14 min** (Vercel 14:33:52 →
+> 14:47:34 UTC). Caught by grepping the live chunk for the LAST commit's
+> string. Gate every push to a PR branch on
+> `[ "$(gh pr view N --json state -q .state)" = OPEN ]`.
 
 > 🟢 **2026-10-16 (sixteenth session): front-desk walk-in token is LIVE on
 > the website** (item 50, web #165 → `fae1f18`). A hospital taps **Add
@@ -5257,6 +5298,45 @@ new-booking alert, because the desk made it.
 - **Left:** a walk-in badge in the queue (it reads as a ₹0 booking) and
   scans. Add either only when a pilot asks.
 
+### 51. QR scan auto-confirms a correct booking 🟢 — LIVE on the website 2026-10-16 (web #167 + #168 → `785101e`); app #61 merged, rides **November's first build**
+
+Vishnu's ask: when the hospital scans a patient's QR and everything is
+right, mark them in without the confirm tap. Scoped by questions in
+session. He chose:
+
+- **"Correct" = this hospital, dated today, still waiting.** The server
+  already refuses another hospital (403). The client checks the date
+  (device-local) and `CONFIRMED` / `ON_HOLD`. Early arrivals for a later
+  slot still go straight in. Any other date keeps the manual button, with
+  "Booking is for <date>, not today".
+- **Some hospitals scan at the doctor's door, some at reception.** At
+  reception a scan means "arrived", and an automatic In Consultation sends a
+  "you're next" WhatsApp and shows the patient as with the doctor. So there
+  is a **per-device switch** on the scanner screen (`tw_scan_auto_confirm`:
+  localStorage on web, AsyncStorage on the app). **Default ON is Vishnu's
+  call**, knowing every reception device must untick it.
+- **After a confirm the green card clears itself in 3 s.** On the app the
+  camera reopens if the scan came from it. The last token stays remembered,
+  so the same QR still in view isn't re-read as "Already Attended".
+
+**No backend or API change:** the client calls the existing `GET` then
+`POST /api/bookings/scan/<token>/`. The server's 409 still stops a double
+scan from sending a second queue-advance WhatsApp.
+
+- **Shipped:** web #167 → `c1039b6` (auto-confirm + hint), then #168 →
+  `785101e` (switch + 3 s clear). #167 merged four minutes before the switch
+  commit was pushed to its branch, so for ~14 min production auto-confirmed
+  with no off switch. `/health/` → `785101e4`; the switch is in live chunk
+  `655`. App #61 → `71da461` rides **November's first build** (October is
+  at 5 releases). Until then the app scanner still needs the button.
+- **Tests:** web +3 (199): today → POST with no tap, card clears in 3 s;
+  switch off → no POST; tomorrow → no POST + hint. App +3 (380), rendering
+  the real screen. Red-checked against the old scanner on both. The switch
+  was seen on the website (1280 and 375 px) and on Expo web. **Not run
+  against an API:** a local scan POST sends a real WhatsApp.
+- **Left:** reception devices untick the switch (Now #1). A slot-time
+  window or a beep only if a hospital asks.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
@@ -5580,6 +5660,17 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-16** (seventeenth session) — **a correct QR scan marks the
+  patient In Consultation by itself.** Item **51**. Web **#167** →
+  `c1039b6`: after the scan lookup, today's `CONFIRMED` / `ON_HOLD` booking
+  is POSTed straight away; other dates keep the button with a "not today"
+  hint. Web **#168** → `785101e`: a per-device switch (default ON, Vishnu's
+  call) and the confirmed card clears after 3 s. It exists because #167
+  merged four minutes before that commit was pushed. App **#61** →
+  `71da461`: the same, and the camera reopens after the clear. No API
+  change. 738 backend / 199 web / 380 app. Both clients red-checked against
+  the old scanner.
 
 - **2026-10-16** (sixteenth session) — **front-desk walk-in token, live; a
   "Book again" link and priority confirmation, built and waiting on Meta.**
