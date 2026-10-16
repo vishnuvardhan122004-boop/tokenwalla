@@ -7,8 +7,17 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-16 (**release session**). **App vc52 / 1.6.1
-  built** (EAS `78433737`, FINISHED) from app `main` `6a932e6` (#59): it
+- **Last updated:** 2026-10-16 (**sixteenth session**). **Website + API live
+  at `main` `fae1f18`** (`/health/` → `fae1f188`; CI green 10:52 UTC; walk-in
+  form in live chunk `655.bd8d1d45.chunk.js`). Merged today: web **#164**
+  (item 49: priority WhatsApp confirmation + "Book again" link, **inert**
+  until Meta approves) → `d8e4505`; web **#165** (item 50: front-desk walk-in
+  token) → `fae1f18`; app **#60** (the walk-in form) → rides November's
+  first build. Two templates submitted to Meta from Vishnu's Chrome, **In
+  review**.
+- **Previously:** 2026-10-16 (**release session**). **App vc52 / 1.6.1
+  LIVE on Play** (later the same day; `APP_LATEST_VERSION=1.6.1` verified,
+  app #57 merged). Built (EAS `78433737`, FINISHED) from app `main` `6a932e6` (#59): it
   carries #58, the hospital list. October's **5th** production release, on
   Vishnu's go-ahead in session. **Store upload is his, pending.** vc51 was
   uploaded 2026-10-15 (his word), so item 36 is closed. Website untouched:
@@ -846,6 +855,35 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-10-16 (sixteenth session): front-desk walk-in token is LIVE on
+> the website** (item 50, web #165 → `fae1f18`). A hospital taps **Add
+> walk-in** above its queue, picks a doctor and slot, types name + mobile,
+> and the patient joins today's queue (₹0, no checkout) with the WhatsApp
+> confirmation if they agreed. App #60 merged too, but it reaches desks
+> with **November's first build** (October is at 5 releases). Also live:
+> #164 (item 49), which is **inert** until the step below.
+>
+> **What's left, in order:**
+> 1. **Item 49 switch-on (Vishnu).** Both templates were submitted 2026-10-16
+>    and are In review on the **Tokenwalla** WABA, *not* the default "Test
+>    WhatsApp Business Account". Once each is Active:
+>    `send_test_whatsapp <mobile> --template booking_confirmation_link` (and
+>    `priority_booking_confirmation`) in the Railway shell. Then set
+>    `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK` /
+>    `WHATSAPP_TEMPLATE_PRIORITY_CONFIRM` on Railway to those names. If Meta
+>    files either as Marketing, drop the family sentence and resubmit.
+> 2. **Put the walk-in token in front of one Hindupur pilot** (Vishnu, in
+>    person). Item 7: demand is the constraint, and this is the feature the
+>    pitch promises. Sri Sarwodhaya is the TV-display angle; any of the five
+>    can use the token today on the website, on a phone too.
+> 3. Then the vc52 block below (done) and the 2026-10-15 list from its
+>    item 1 (Railway "Wait for CI").
+>
+> ✅ **2026-10-16, later: vc52 / 1.6.1 is LIVE on Play** (Vishnu), and
+> items 1–3 below are done: `/api/app-version/` → `latest_version: "1.6.1"`
+> (checked), and app #57 merged (`e24bd63`: `.easignore` now keeps local
+> notes out of EAS uploads; vc52's row reads uploaded). **Next is item 4.**
+>
 > 🟡 **2026-10-16 (release session): vc52 / 1.6.1 is built, not yet on
 > Play.** App #59 (`6a932e6`) bumped 1.6.0 → 1.6.1 and logged vc51 + vc52 in
 > `RELEASING.md`; EAS gave it **vc52** (`78433737`, FINISHED). It adds #58
@@ -5155,7 +5193,7 @@ patient-only guard (pinned in `roleGating.scan.test.ts`). 372 app jest.
   `Hero.js`) while the list shows however many hospitals are live. The
   website's stat isn't clickable (app only, as Vishnu chose).
 
-### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — code on `feat/whatsapp-book-again` (#164); **both templates submitted 2026-10-16, In review**
+### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — LIVE but **inert** (web #164 → `d8e4505`); **both templates In review at Meta since 2026-10-16**
 
 Vishnu's ask, scoped 2026-10-16. He chose:
 - **Priority:** the patient only gets a PRIORITY confirmation to show at
@@ -5181,7 +5219,7 @@ nothing to mirror in the app.
 - **Reach:** §20 fires only once a hospital sells priority (item 46: none
   does yet). §19 reaches every patient who books.
 
-### 50. Front-desk walk-in token 🟡 — web `feat/walk-in-token`, app `feat/walk-in-token`; **not merged**
+### 50. Front-desk walk-in token 🟢 — LIVE on the website 2026-10-16 (web #165 → `fae1f18`); app #60 merged, rides **November's first build**
 
 The "5-second front-desk token generator" pitched to the Hindupur pilots
 (memory: hindupur-pilot-targets). Until now a walk-in doctor only showed "no
@@ -5211,9 +5249,11 @@ new-booking alert, because the desk made it.
   against a throwaway-key API. Each issued a token, the row appeared in
   Waiting on both, and `WhatsAppLog` stayed flat with consent unticked. The
   test rows were removed afterwards.
-- **Ships:** the website when web merges. The app half rides **November's
-  first build**, since October is at 5 releases. Until then, app desks use
-  the website.
+- **Shipped:** web #165 → `fae1f18`. `/health/` → `fae1f188`, CI green.
+  An unauthenticated POST to the route gets 401, while a made-up route gets
+  404. The form is in the live chunk. App #60 is merged and rides
+  **November's first build**, since October is at 5 releases. Until then,
+  app desks use the website.
 - **Left:** a walk-in badge in the queue (it reads as a ₹0 booking) and
   scans. Add either only when a pilot asks.
 
@@ -5540,6 +5580,23 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-16** (sixteenth session) — **front-desk walk-in token, live; a
+  "Book again" link and priority confirmation, built and waiting on Meta.**
+  Items **49**, **50**. Web **#164** → `d8e4505`: `send_booking_confirmation`
+  picks §19 (`booking_confirmation_link`) or, for `is_priority`, §20, each
+  with a dynamic URL button to `/doctor/<id>`. Both settings default blank,
+  and blank keeps the approved button-less template. Both templates were
+  submitted from Vishnu's Chrome and are In review. Found on the way: all 18
+  older templates Active, including §18 (item 37, closed). Web **#165** →
+  `fae1f18`: `POST /api/bookings/walk-in/`, password-less patient accounts
+  claimable by OTP, 409 `slot_full` with an override, ₹0 with no Payment
+  (payout cron settles it at ₹0, tested on a FULL doctor), plus the
+  website's Add walk-in form. App **#60**: the same form, and the
+  `maxLength` scan now covers `components/`. 738 backend / 196 web / 377
+  app. Each change was red-checked by breaking a guard. Driven end-to-end on
+  both clients against a throwaway-key API with the WhatsApp log flat; test
+  rows deleted.
 
 - **2026-10-15** (fourteenth session) — **the website works on a phone; the
   app gets a hospital list.** Items **47**, **48**. Web **#158** (hospital
