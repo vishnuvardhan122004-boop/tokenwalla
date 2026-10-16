@@ -5181,6 +5181,42 @@ nothing to mirror in the app.
 - **Reach:** §20 fires only once a hospital sells priority (item 46: none
   does yet). §19 reaches every patient who books.
 
+### 50. Front-desk walk-in token 🟡 — web `feat/walk-in-token`, app `feat/walk-in-token`; **not merged**
+
+The "5-second front-desk token generator" pitched to the Hindupur pilots
+(memory: hindupur-pilot-targets). Until now a walk-in doctor only showed "no
+online booking". Scoped 2026-10-16; Vishnu chose every recommended option:
+
+- **Account:** find or create the patient by mobile. A new one is
+  password-less and claimable by OTP login, which `LoginView` already
+  accepts, so no sign-up change was needed. Every existing queue message
+  reaches them with no walk-in special case.
+- **Slot:** the desk picks one, defaulting to the latest already started.
+  Walk-ins count toward `max_per_slot`. A full slot returns `409 slot_full`,
+  and the desk can **Add anyway** (`override_full`). A doctor with no slots
+  queues walk-ins as `Walk-in` with no cap.
+- **Doctors only** in v1. Scans come once one hospital uses it daily.
+- **WhatsApp consent:** a checkbox, ticked by default. A new account stores
+  it as `whatsapp_opt_in`. An existing account keeps its own setting.
+
+`POST /api/bookings/walk-in/` is hospital-only and **additive**. The booking
+is ₹0, CONFIRMED, today, with `reminder_sent=True` and no Payment, so
+`run_daily_payouts` settles it at ₹0. That's tested on a `FULL` doctor. It
+takes the same doctor-row lock as the paid paths, minus the 2h online cutoff.
+The confirmation goes out through `_whatsapp_async`, so it carries item 49's
+Book-again link once those templates are live. No hospital or doctor
+new-booking alert, because the desk made it.
+
+- **Verified locally on both clients** (website and the app on Expo web)
+  against a throwaway-key API. Each issued a token, the row appeared in
+  Waiting on both, and `WhatsAppLog` stayed flat with consent unticked. The
+  test rows were removed afterwards.
+- **Ships:** the website when web merges. The app half rides **November's
+  first build**, since October is at 5 releases. Until then, app desks use
+  the website.
+- **Left:** a walk-in badge in the queue (it reads as a ₹0 booking) and
+  scans. Add either only when a pilot asks.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

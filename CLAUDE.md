@@ -254,11 +254,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (727 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (191). Backend measured 2026-10-16 on
-`feat/whatsapp-book-again` off `main` `05c3621` (+8: the Book-again /
-priority confirmation templates); web is `main`'s count, since the branch
-touches no `src/` and CI re-runs it.
+`cd backend && python manage.py test` (738 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (196). Both measured 2026-10-16 on
+`feat/walk-in-token` off `main` `d8e4505` (+11 backend, +5 web: the
+front-desk walk-in token).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
@@ -279,9 +278,10 @@ collides with a LATER, UNRELATED test's first write and fails it with
 test each time, so a single green run proves nothing.
 
 There are six such threads. Any test that reaches one must patch it — and note
-the `_whatsapp_async` row grew on 2026-08-16: the **call** and **QR scan**
-endpoints now fire one too (queue-advance WhatsApp), so a test of either that
-previously needed no patch does now. The sender writes a `WhatsAppLog` row, so
+the `_whatsapp_async` row has grown twice. On 2026-08-16 the **call** and
+**QR scan** endpoints started firing one (queue-advance WhatsApp), and on
+2026-10-16 the front-desk **walk-in** endpoint did (its confirmation). A
+test of any of them that previously needed no patch does now. The sender writes a `WhatsAppLog` row, so
 the thread does a **DB write**, which is the flake, with or without a token:
 
 | Fires on | Patch |
@@ -289,7 +289,7 @@ the thread does a **DB write**, which is the flake, with or without a token:
 | booking through `/verify/` | `payments.views._dispatch_booking_notifications` |
 | `/api/payment/payouts/mark-paid/` | `payments.views._notify_doctor_payout_async` |
 | doctor toggled to unavailable | `doctors.views._notify_doctor_unavailable` |
-| booking cancel / hold / no-show / **call** / **QR scan** | `bookings.views._whatsapp_async` |
+| booking cancel / hold / no-show / **call** / **QR scan** / **walk-in** (added 2026-10-16) | `bookings.views._whatsapp_async` |
 | **scan report upload** (added 2026-08-18) | `scans.views._notify_report_ready_async` |
 | **doctor delay set** (added 2026-09-07, `set-delay`) | `doctors.views._dispatch_doctor_delay_notifications` |
 
