@@ -3,14 +3,27 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`1d80007`** (wrap #161, docs only; live
-  code is still `fc33fbd`, #150). App `main` tip **`6a932e6`** (#59), the
-  source of **vc52 / 1.6.1** (EAS `78433737`, FINISHED, **Play upload
-  pending**). vc51 / 1.6.0 was uploaded 2026-10-15. **Do NOT delete**
-  `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`1d80007`**; app
-  `main` **`e24bd63`** (#57). Nothing open on the app repo.
-- **Last updated:** 2026-10-16 (**release session**). vc52 cut on Vishnu's
+- **Branch:** website `main` tip **`fae1f18`** (#165), live on Railway
+  (`/health/` → `fae1f188`) and Vercel. App `main` tip **`b321558`** (#60, walk-in
+  form, rides November's first build). vc52 / 1.6.1 is live on Play.
+  **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`fae1f18`**; app
+  `main` **`b321558`** (#60). Open: this wrap (it contains #163; close #163 or
+  merge it first, either way is conflict-free).
+- **Last updated:** 2026-10-16 (**sixteenth session**). Walk-in token live
+  on the website; Book-again / priority WhatsApp live but inert until Meta
+  approves.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #164 → `d8e4505` (item 49) | confirmation picks `booking_confirmation_link` (Book-again URL button → `/doctor/<id>` or `/scan-center/<id>`) or, for priority, `priority_booking_confirmation`; both settings blank by default, so nothing changed live | +8 tests (727); red-check: two mutations of the template choice each fail 2 |
+  | Meta, from Vishnu's Chrome | §19 + §20 submitted on the **Tokenwalla** WABA: Utility, **In review**; all 18 older templates Active (§18 too → item 37 closed) | each body/footer/button read back via JS; rows confirmed in the list |
+  | web #165 → `fae1f18` (item 50) | `POST /api/bookings/walk-in/` + **Add walk-in** form: password-less patient by mobile, 409 `slot_full` + override, slot-less = `Walk-in`, ₹0 / no Payment, consent-gated WhatsApp | +11 backend (738), +5 web (196); payout cron settles ₹0 on a FULL doctor; red-check: hospital filter + capacity |
+  | app #60 | same form on the app queue; `maxLength` scan widened to `components/` | 377 jest, `tsc`/eslint clean, `expo export` android; scan red-checked |
+  | e2e, both clients | token issued, row in Waiting on web and Expo web | throwaway-key API; `WhatsAppLog` 21 → 21; test rows + session deleted |
+  | live | — | CI green 10:52 UTC; walk-in route 401 vs unknown 404; form in `655.bd8d1d45.chunk.js` |
+
+- **Previously:** 2026-10-16 (**release session**). vc52 cut on Vishnu's
   go-ahead: October's 5th production release.
 
   | Change | What it fixed / added | Proof |
