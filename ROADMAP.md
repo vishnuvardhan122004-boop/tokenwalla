@@ -5150,6 +5150,26 @@ patient-only guard (pinned in `roleGating.scan.test.ts`). 372 app jest.
   `Hero.js`) while the list shows however many hospitals are live. The
   website's stat isn't clickable (app only, as Vishnu chose).
 
+### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — code on `feat/whatsapp-book-again`, **both templates not submitted**
+
+Vishnu's ask, scoped 2026-10-16. He chose:
+- **Priority:** the patient only gets a PRIORITY confirmation to show at
+  reception. The hospital alert is unchanged.
+- **Link:** the provider's existing public page, on **every** confirmation.
+- **Wording:** neutral, so Meta should keep it Utility.
+
+`send_booking_confirmation` picks `WHATSAPP_TEMPLATES.md` §20 for an
+`is_priority` booking, and §19 for the rest. Both take §3's six params plus a
+URL-button suffix (`doctor/<id>`, `scan-center/<id>`). No API change, so
+nothing to mirror in the app.
+
+- **Inert until Vishnu acts:** both settings default blank, and blank keeps
+  sending §3 unchanged. To finish: submit §19 + §20, test-send each, then set
+  `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK` / `WHATSAPP_TEMPLATE_PRIORITY_CONFIRM`
+  on Railway (steps in §19–20).
+- **Reach:** §20 fires only once a hospital sells priority (item 46: none
+  does yet). §19 reaches every patient who books.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

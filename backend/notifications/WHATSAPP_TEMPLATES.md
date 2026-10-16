@@ -833,6 +833,79 @@ a cancellation of a booking it was never WhatsApped about. Test send:
 
 ---
 
+## 19. `booking_confirmation_link`  ⏳ not submitted (written 2026-10-16, ROADMAP 49)
+
+§3 plus a **Book again** button that opens the provider's public page, so the
+message a patient already has is also the link they can forward to family.
+Same sender (`send_booking_confirmation`), **same six params in the same
+order** as §3; the button's URL suffix is the only addition:
+`doctor/<id>` for a doctor, `scan-center/<centre id>` for a scan. Logged as
+`event_type='booking_confirmation'`, like §3.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `booking_confirmation_link` |
+| **Category** | **Utility.** If review moves it to Marketing, don't accept: drop the last sentence and resubmit |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Button** | Call to action → **Visit website** · text `Book again` · URL type **Dynamic** · `https://www.tokenwalla.com/{{1}}` · sample `https://www.tokenwalla.com/doctor/1` |
+
+**Body** (type it by hand, per the checklist):
+
+```
+Hi {{1}}, your appointment with {{2}} at {{3}} is confirmed for {{4}} at {{5}}.
+
+Booking reference {{6}}. Track your live queue position in the TokenWalla app. To book again, or for someone in your family, tap Book again below.
+```
+
+Samples: the same as §3 (`Rahul`, `Anita Rao`, `City Care Clinic`,
+`2026-07-26`, `10:30 AM`, `TW-TEST-0001`).
+
+## 20. `priority_booking_confirmation`  ⏳ not submitted (written 2026-10-16, ROADMAP 49)
+
+What a patient who paid the priority fee (ROADMAP 46) receives instead of §19.
+It's something they can **show at reception** as proof that they're called
+ahead of regular patients in their slot. Same six params and the same button
+as §19. A scan can't be booked with priority, so the suffix is always
+`doctor/<id>`.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `priority_booking_confirmation` |
+| **Category** | **Utility** |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Button** | Same as §19 |
+
+**Body:**
+
+```
+Hi {{1}}, your priority appointment with {{2}} at {{3}} is confirmed for {{4}} at {{5}}. You will be called ahead of regular patients in your slot.
+
+Booking reference {{6}}. Please show this message at the reception desk. To book again, or for someone in your family, tap Book again below.
+```
+
+### Switching §19 / §20 on
+
+Both settings **default blank**: `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK` and
+`WHATSAPP_TEMPLATE_PRIORITY_CONFIRM`. A blank setting keeps the approved §3
+going out with no button. A name set **before** Meta approves it fails every
+confirmation, so the order is:
+
+1. WhatsApp Manager shows the row **Active**.
+2. `send_test_whatsapp <mobile> --template booking_confirmation_link` (or
+   `priority_booking_confirmation`) arrives on a real phone, and the button
+   opens the site. `--button doctor/<id>` points it at a real doctor.
+3. Vishnu sets the variable to the template name on Railway. It isn't in
+   CLAUDE.md's flag table, so a session doesn't set it. Clearing it reverts.
+
+The two are independent. If only §20 is approved, regular bookings keep §3. If
+only §19 is approved, priority bookings get §19 until §20 is live.
+
+---
+
 ## Submission checklist
 
 1. WhatsApp Manager → **Message templates** → **Create template**.
