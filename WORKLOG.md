@@ -4,14 +4,15 @@ A running record of changes so we can cross-check what's done and what's pending
 Newest entry on top. Update the **Status** columns as things land.
 
 - **Branch:** website `main` tip **`fc33fbd`** (#150), **live**:
-  `/health/` → `fc33fbd0` (checked 2026-10-15 ~15:10 UTC, while its CI run
-  was still `in_progress`); the site serves `main.0a84b22a.js` (#159). App
-  `main` tip **`1ece14f`** (#58); the last build is vc51 = `a415290` (1.6.0,
-  released 2026-10-15 by another session). **Do NOT delete** `develop`,
+  `/health/` → `fc33fbd0` (live by 15:07:30 UTC, before its CI run
+  finished; CI green 15:08:44); the site serves `main.0a84b22a.js` (#159).
+  App `main` tip **`1ece14f`** (#58); the last build is vc51 = `a415290`
+  (1.6.0, built 2026-10-15 by another session; app #57 says the store
+  upload is still pending). **Do NOT delete** `develop`,
   which deploys to staging.
 - **Latest commit at last update:** website `main` **`fc33fbd`** (#150, on
-  top of #153 `c585666` and the wrap #157 `3295a99`). **No PRs open** on
-  either repo.
+  top of #153 `c585666` and the wrap #157 `3295a99`). **No web PRs open**;
+  app **#57** is (docs: the vc51 record).
 - **Last updated:** 2026-10-15 (**fourteenth session**). The website on a
   phone (ROADMAP item 47) and the app's hospital list (item 48), all three
   PRs merged by Vishnu.
@@ -24,7 +25,7 @@ Newest entry on top. Update the **Status** columns as things land.
   | web #159 → `c9751da` | **invisible phone menu on every page** (`--gray-700` undefined); admin had no phone nav; admin tables → cards; My Bookings card; tap targets 40–44px | audit: 27 routes × 320/768 × 4 roles = 54 loads, 0 overflow; 191 web; eslint clean on 18 files |
   | merged + live | — | site `main.0a84b22a.js`; `/health/` unchanged `7ab67b61`; CI green on `eb4cd94` / `c9751da` (14:24 UTC) |
   | web #153 → `c585666` (item 44) | a block from the Django admin form now signs the user out too | CI green; merged after this session's wrap |
-  | web #150 → `fc33fbd` | `create_admin_user` crashed in Railway's pre-deploy when the admin row was missing | `/health/` → `fc33fbd0` **while its CI was still running: sixth time** (ROADMAP Now #1) |
+  | web #150 → `fc33fbd` | `create_admin_user` crashed in Railway's pre-deploy when the admin row was missing | `/health/` → `fc33fbd0` **while its CI was still running: sixth time**. Backend job passed 15:07:27, live 15:07:30, website job green 15:08:44 UTC: "Wait for CI" likely requires the backend job only (ROADMAP Now #1) |
 
 - **Previously:** 2026-10-14 (**thirteenth session**). PR #153 (ROADMAP
   item 44) brought up to date and through `/ship`. Nothing merged.

@@ -18,7 +18,8 @@ the things that can lose money or break a live booking come first.
   **Later the same day:** web **#153** (item 44) → `c585666` and **#150**
   (`create_admin_user`) → `fc33fbd` merged; **`/health/` → `fc33fbd0`
   while #150's CI run was still `in_progress`, the sixth time** Railway
-  went live ahead of CI (Now #1). No PRs open on either repo at wrap.
+  went live ahead of CI (Now #1). That CI run went green at 15:08:44 UTC.
+  No web PRs open; app **#57** (docs: the vc51 record) is.
 
 - **Previously:** 2026-10-14 (**thirteenth session**). **Live was still
   `main` `7ab67b6`; nothing merged that day.** PR **#153** (item 44: a block
@@ -845,15 +846,19 @@ the things that can lose money or break a live booking come first.
 > merge commits (`eb4cd94`, `c9751da`, 14:24 UTC).
 >
 > **Later the same day #153 → `c585666` and #150 → `fc33fbd` merged** (items
-> 44 and 45's `create_admin_user`), so nothing is open on either repo.
+> 44 and 45's `create_admin_user`), so no web PR is open. App #57 is (below).
 > **#150 went live (`/health/` → `fc33fbd0`) with its CI run still
-> `in_progress`: the sixth time.**
+> `in_progress`: the sixth time.** That run went green at 15:08:44 UTC.
 >
 > **What's left, in order:**
 > 1. **Railway doesn't wait for CI (Vishnu, dashboard).** Six deploys now
 >    went live before `main`'s CI finished (#143, #146, #151, #102, #156,
 >    #150). Until "Wait for CI" is attached to the right check, a red `main`
->    still ships.
+>    still ships. **A lead from #150:** its **Backend tests** job passed at
+>    15:07:27 UTC, `/health/` read `fc33fbd0` at 15:07:30, and **Website
+>    tests & build** finished at 15:08:44. #143 looked the same (backend
+>    passed, website still running). So it probably requires the backend
+>    job only: check which checks it lists, and add the website job.
 > 2. **Prove the migrations ran on prod (Vishnu, one hospital login):**
 >    Profile → "Signed-in devices" shows "This device" (`users/0004`); the
 >    Queue tab loads (`bookings/0015`). Unchanged.
@@ -874,8 +879,11 @@ the things that can lose money or break a live booking come first.
 >   as a card on a phone. It was only seen with sample rows intercepted in
 >   the browser (no real unpaid rows locally), so look at it on the phone
 >   the first time there's something to pay.
-> - **App #58 is in no build.** vc51 (1.6.0) was released 2026-10-15 by
+> - **App #58 is in no build.** vc51 (1.6.0) was built 2026-10-15 by
 >   another session from app `a415290`, before #58 merged (`1ece14f`).
+>   **The store upload is unconfirmed:** app #57 (open) records the build
+>   and says the manual upload is still pending. Vishnu: say which, then
+>   merge #57 (docs + `.easignore`, no code).
 >   October is now 4 releases (app `RELEASING.md`), so #58 waits for
 >   November's first build.
 
@@ -4724,7 +4732,12 @@ CANCELLED `FULL` booking, idempotently, under the existing lock, via
 daily ops to stop calling it owed, and say so in the provider terms. **Decide
 before the first `FULL` provider goes live.**
 
-### 36. Cut vc51 🟡 — app #49–#55 MERGED (app `main` now `de0edd0`; #54 = item 42's devices card, #55 = item 46's priority booking), in no build yet; **October is 2 of 2, so it needs Vishnu's go-ahead or waits for November**
+### 36. Cut vc51 🟡 — **BUILT 2026-10-15** (1.6.0, from app `a415290`, on Vishnu's go-ahead; October's 4th release); **the store upload is unconfirmed**
+
+**2026-10-15:** app #57 (open) records vc51 (EAS `1936f137`, FINISHED) and
+says the manual upload is **still pending**. Vishnu: say which, and merge
+#57. App #58 (hospital list) is in no build and waits for November.
+**The text below is history from before the build.**
 
 **⚠️ The release-cadence rule applies (set by Vishnu 2026-10-10; CLAUDE.md,
 app `RELEASING.md`): at most 2 production releases a calendar month.**
