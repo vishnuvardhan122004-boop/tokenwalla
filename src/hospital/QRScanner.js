@@ -19,6 +19,12 @@ function extractToken(raw) {
   }
 }
 
+// Browser-local YYYY-MM-DD (toISOString is UTC: wrong day before 05:30 IST).
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 // ── Status badge styles ───────────────────────────────────────────────────────
 const STATUS_STYLE = {
   CONFIRMED:   { bg: 'var(--color-warning-bg)',  text: 'var(--color-warning-text)',  border: 'var(--color-warning-border)',  label: 'Confirmed'       },
@@ -180,6 +186,28 @@ export default function QRScanner() {
     }
   };
 
+  // ── Mark as In Consultation ───────────────────────────────────────────────
+  const markAttended = useCallback(async (token) => {
+    if (!token) return;
+    setConfirming(true);
+    try {
+      await API.post(`/bookings/scan/${token}/`);
+      setScanState('confirmed');
+      setScanResult(prev => ({
+        ...prev,
+        booking: { ...(prev.booking || prev), status: 'IN_PROGRESS' },
+      }));
+    } catch (err) {
+      if (err?.response?.status === 409) { setScanState('already_done'); }
+      else {
+        setErrorMsg(err?.response?.data?.message || 'Failed to mark attendance. Try again.');
+        setScanState('error');
+      }
+    } finally {
+      setConfirming(false);
+    }
+  }, []);
+
   // ── Handle found token ────────────────────────────────────────────────────
   const handleTokenFound = useCallback(async (rawToken) => {
     const token = extractToken(rawToken);
@@ -202,6 +230,13 @@ export default function QRScanner() {
       setScanState(
         data.already_done || data.booking?.status === 'COMPLETED' ? 'already_done' : 'found'
       );
+      // Right patient, today's booking, still waiting → mark them in straight
+      // away. Any other date keeps the manual button so staff decide.
+      const b = data.booking;
+      if (!data.already_done && b?.date === localToday() &&
+          ['CONFIRMED', 'ON_HOLD'].includes(b.status)) {
+        await markAttended(b.token);
+      }
     } catch (err) {
       const status = err?.response?.status;
       if (status === 409) {
@@ -226,7 +261,7 @@ export default function QRScanner() {
         setScanState('error');
       }
     }
-  }, []);
+  }, [markAttended]);
 
   // Keep ref in sync so scan loop always calls latest version
   useEffect(() => { handleTokenFoundRef.current = handleTokenFound; }, [handleTokenFound]);
@@ -236,29 +271,6 @@ export default function QRScanner() {
     const t = manualToken.trim();
     if (!t) return;
     handleTokenFound(t);
-  };
-
-  // ── Mark as In Consultation ───────────────────────────────────────────────
-  const markAttended = async () => {
-    const token = scanResult?.booking?.token;
-    if (!token) return;
-    setConfirming(true);
-    try {
-      await API.post(`/bookings/scan/${token}/`);
-      setScanState('confirmed');
-      setScanResult(prev => ({
-        ...prev,
-        booking: { ...(prev.booking || prev), status: 'IN_PROGRESS' },
-      }));
-    } catch (err) {
-      if (err?.response?.status === 409) { setScanState('already_done'); }
-      else {
-        setErrorMsg(err?.response?.data?.message || 'Failed to mark attendance. Try again.');
-        setScanState('error');
-      }
-    } finally {
-      setConfirming(false);
-    }
   };
 
   const resetScanner = () => {
@@ -451,6 +463,8 @@ export default function QRScanner() {
                   <div className="qs-result-sub">
                     {isConfirmed ? `${booking.patient_name} has been called in`
                       : isDone   ? `Status is already: ${st.label}`
+                      : booking.date !== localToday()
+                        ?          `Booking is for ${booking.date}, not today — confirm to mark attendance`
                       :            'Booking found — confirm to mark attendance'}
                   </div>
                 </div>
@@ -496,7 +510,7 @@ export default function QRScanner() {
 
               <div className="qs-result-actions">
                 {!isDone && !isConfirmed && (
-                  <button className="qs-confirm-btn" onClick={markAttended} disabled={confirming}>
+                  <button className="qs-confirm-btn" onClick={() => markAttended(booking.token)} disabled={confirming}>
                     {confirming
                       ? <><div className="qs-spinner" style={{ borderTopColor: '#fff', width: 16, height: 16 }} /> Marking...</>
                       : '✅ Mark as In Consultation'
