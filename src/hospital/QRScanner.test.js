@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitForElementToBeRemoved } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import API from '../services/api';
 import QRScanner from './QRScanner';
@@ -22,7 +22,7 @@ const scan = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => { jest.clearAllMocks(); localStorage.clear(); });
 
 it("marks today's booking In Consultation with no button press", async () => {
   API.get.mockResolvedValue({ data: booking(ymd(new Date())) });
@@ -31,6 +31,19 @@ it("marks today's booking In Consultation with no button press", async () => {
   await scan();
   expect(await screen.findByText('Marked as In Consultation!')).toBeInTheDocument();
   expect(API.post).toHaveBeenCalledWith('/bookings/scan/TW-1/');
+  // ...then clears itself so the next patient can be scanned.
+  await waitForElementToBeRemoved(() => screen.queryByText('Marked as In Consultation!'),
+                                  { timeout: 4000 });
+});
+
+it('asks staff to confirm when this device has the switch off', async () => {
+  API.get.mockResolvedValue({ data: booking(ymd(new Date())) });
+  render(<QRScanner />);
+  await userEvent.click(screen.getByLabelText(/auto-mark in consultation/i));
+  expect(localStorage.getItem('tw_scan_auto_confirm')).toBe('0');
+  await scan();
+  expect(await screen.findByRole('button', { name: /mark as in consultation/i })).toBeInTheDocument();
+  expect(API.post).not.toHaveBeenCalled();
 });
 
 it('leaves a booking for another day to staff', async () => {

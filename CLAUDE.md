@@ -255,9 +255,9 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (738 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (198). Both measured 2026-10-16 on
+react-scripts test --watchAll=false` (199). Both measured 2026-10-16 on
 `feat/walk-in-token` off `main` `d8e4505` (+11 backend, +5 web: the
-front-desk walk-in token; +2 web on `feat/scan-auto-confirm`: scan auto-marks today's booking).
+front-desk walk-in token; +3 web on `feat/scan-auto-confirm`: scan auto-marks today's booking).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
