@@ -481,6 +481,12 @@ WHATSAPP_TEMPLATE_DOCTOR_DELAY   = config('WHATSAPP_TEMPLATE_DOCTOR_DELAY', defa
 # params are identical, so that is this one line and nothing else.
 WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING = config(
     'WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING', default='hospital_new_booking')
+# Booking confirmation with a "Book again" URL button (WHATSAPP_TEMPLATES.md
+# §19) and its priority-booking twin (§20). BLANK until Meta approves each:
+# blank keeps sending the approved, button-less booking_confirmation, and a
+# name set before approval fails every confirmation. Set once Active.
+WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK = config('WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK', default='')
+WHATSAPP_TEMPLATE_PRIORITY_CONFIRM = config('WHATSAPP_TEMPLATE_PRIORITY_CONFIRM', default='')
 WHATSAPP_TEMPLATE_LANG           = config('WHATSAPP_TEMPLATE_LANG', default='en')
 ADMIN_SETUP_KEY = config('ADMIN_SETUP_KEY', default='')
 
