@@ -3,17 +3,26 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`fc33fbd`** (#150), **live**:
-  `/health/` → `fc33fbd0` (live by 15:07:30 UTC, before its CI run
-  finished; CI green 15:08:44); the site serves `main.0a84b22a.js` (#159).
-  App `main` tip **`1ece14f`** (#58); the last build is vc51 = `a415290`
-  (1.6.0, built 2026-10-15 by another session; app #57 says the store
-  upload is still pending). **Do NOT delete** `develop`,
-  which deploys to staging.
-- **Latest commit at last update:** website `main` **`fc33fbd`** (#150, on
-  top of #153 `c585666` and the wrap #157 `3295a99`). **No web PRs open**;
-  app **#57** is (docs: the vc51 record).
-- **Last updated:** 2026-10-15 (**fourteenth session**). The website on a
+- **Branch:** website `main` tip **`1d80007`** (wrap #161, docs only; live
+  code is still `fc33fbd`, #150). App `main` tip **`6a932e6`** (#59), the
+  source of **vc52 / 1.6.1** (EAS `78433737`, FINISHED, **Play upload
+  pending**). vc51 / 1.6.0 was uploaded 2026-10-15. **Do NOT delete**
+  `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`1d80007`**; app
+  `main` **`6a932e6`**. Open: app **#57** (`.easignore` + vc51 docs, `main`
+  merged in today) and this wrap.
+- **Last updated:** 2026-10-16 (**release session**). vc52 cut on Vishnu's
+  go-ahead: October's 5th production release.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | app #59 → `6a932e6` | 1.6.0 → 1.6.1; `RELEASING.md` gains the missing vc51 row, the vc52 row, and the reason for a 5th October release (#58) | 372 jest; `expo export --platform android` bundled before spending a versionCode |
+  | EAS production build `78433737` | **vc52 / 1.6.1**, Android `.aab`, carries #58 (hospital list from Home) | `build:view` → FINISHED, versionCode 52 |
+  | app #57: `main` merged in | conflicted with #59 on the vc51 row; kept #59's ("uploaded 2026-10-15"), filled vc52's commit + EAS id, upload pending | diff vs `main` is `.easignore` + one tally row |
+  | found | without #57, `.easignore` (which replaces `.gitignore` for EAS) let vc52's archive include local `CLAUDE.md` / `TASKS.md` / `memory/` / `dashboard.html` | secret-pattern scan: no credentials, notes only |
+  | Play R8 nag, again | left parked on the next Expo SDK upgrade (Vishnu's call) | ROADMAP item 26 "Parked" note |
+
+- **Previously:** 2026-10-15 (**fourteenth session**). The website on a
   phone (ROADMAP item 47) and the app's hospital list (item 48), all three
   PRs merged by Vishnu.
 
