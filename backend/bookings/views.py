@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
-from .capacity import priority_full
+from .capacity import _booked_count, priority_full
 from .utils import queue_sort_key
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -30,6 +30,7 @@ from notifications.push import (
 )
 from notifications.whatsapp import (
     send_booking_cancelled,
+    send_booking_confirmation,
     send_booking_no_show,
     send_booking_on_hold,
     send_hospital_cancellation,
@@ -822,3 +823,100 @@ class ScanQRView(APIView):
  
 
 
+# ── Hospital: front-desk walk-in token ───────────────────────────────────────
+# A doctor with no slots takes walk-ins only; their bookings carry this slot.
+# parse_slot_datetime reads it as None, so reminders and refund tiers skip it,
+# and queue_sort_key puts it after every timed slot (there are none).
+WALK_IN_SLOT = 'Walk-in'
+
+
+class WalkInBookingView(APIView):
+    """POST /api/bookings/walk-in/ — the reception desk gives a token to a
+    patient standing at the counter: today, a doctor of this hospital, ₹0.
+
+    The patient pays at the desk, so there is no Payment row and nothing for
+    TokenWalla to bill; run_daily_payouts settles such a booking at ₹0.
+
+    The patient's account is found by mobile or created password-less (they
+    sign in later with an OTP, which LoginView already accepts). That is what
+    makes every existing queue message — confirmation, you're next, called,
+    hold — reach their phone with no walk-in special case.
+
+    `whatsapp_consent` must be `true` to send the confirmation. A new account
+    stores it as its whatsapp_opt_in; an existing account keeps its own
+    setting (an opt-out made in the app still wins).
+    """
+    permission_classes = [IsAuthenticated, IsHospitalStaff]
+
+    def post(self, request):
+        import re
+        from doctors.models import Doctor
+        from payments.views import _generate_token
+        from users.models import User
+
+        d = request.data
+        name    = ' '.join(str(d.get('name', '')).split())[:100]
+        mobile  = str(d.get('mobile', '')).strip()
+        consent = d.get('whatsapp_consent') is True
+
+        if len(name) < 2:
+            return Response({'message': "Enter the patient's name."}, status=400)
+        if not re.match(r'^[6-9]\d{9}$', mobile):
+            return Response({'message': 'Enter a valid 10-digit mobile number.'}, status=400)
+        try:
+            doctor_id = int(d.get('doctor_id'))
+        except (TypeError, ValueError):
+            return Response({'message': 'Pick a doctor.'}, status=400)
+
+        hospital_id = _get_user_hospital_id(request.user)
+        today = timezone.localdate()
+        with transaction.atomic():
+            # The doctor-row lock the paid paths take (capacity.
+            # check_slot_available_locked), so two desks adding the last seat
+            # can't both see it free. Not that function itself: it also
+            # enforces the 2h online-booking cutoff, and a walk-in is now.
+            doctor = (Doctor.objects.select_for_update()
+                      .filter(pk=doctor_id, hospital_id=hospital_id).first())
+            if doctor is None:
+                return Response({'message': 'Doctor not found at this hospital.'}, status=404)
+            if not doctor.available:
+                return Response({'message': f'{doctor.name} is marked unavailable.'}, status=400)
+
+            slot = str(d.get('slot', '')).strip()
+            if not doctor.slots:
+                slot = WALK_IN_SLOT
+            elif slot not in doctor.slots:
+                return Response({'message': "Pick one of this doctor's slots."}, status=400)
+            elif d.get('override_full') is not True:
+                booked = _booked_count(doctor, today, slot)
+                if booked >= doctor.max_per_slot:
+                    return Response({
+                        'code': 'slot_full',
+                        'message': f'{slot} is full ({booked} of {doctor.max_per_slot}).',
+                    }, status=409)
+
+            user = User.objects.filter(mobile=mobile).first()
+            if user is not None and user.role != 'patient':
+                return Response({'message': 'This number belongs to a hospital or admin account.'},
+                                status=400)
+            if user is not None and user.status != 'active':
+                return Response({'message': "This patient's account is blocked."}, status=400)
+            if user is None:
+                user = User(username=mobile, mobile=mobile, first_name=name,
+                            whatsapp_opt_in=consent)
+                user.set_unusable_password()
+                user.save()
+
+            booking = Booking.objects.create(
+                user=user, doctor=doctor, hospital_id=doctor.hospital_id,
+                date=today, slot=slot, token=_generate_token(),
+                status=Booking.CONFIRMED, queue_access=True,
+                # They're at the counter; the 2h-before reminder would be noise.
+                reminder_sent=True,
+                # The phone's owner may be booking for a child or parent.
+                booked_for_name='' if name == user.first_name else name,
+            )
+
+        if consent:
+            _whatsapp_async(send_booking_confirmation, booking, 'walk-in')
+        return Response(BookingSerializer(booking, context={'request': request}).data, status=201)
