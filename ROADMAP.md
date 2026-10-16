@@ -7,7 +7,14 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-15 (**fourteenth session**). **Website live
+- **Last updated:** 2026-10-16 (**release session**). **App vc52 / 1.6.1
+  built** (EAS `78433737`, FINISHED) from app `main` `6a932e6` (#59): it
+  carries #58, the hospital list. October's **5th** production release, on
+  Vishnu's go-ahead in session. **Store upload is his, pending.** vc51 was
+  uploaded 2026-10-15 (his word), so item 36 is closed. Website untouched:
+  still `fc33fbd`.
+
+- **Previously:** 2026-10-15 (**fourteenth session**). **Website live
   at `main` `c9751da`** (site `main.2815dfcf.js` → `main.0a84b22a.js`); the
   API didn't redeploy (both merges website-only; `/health/` still
   `7ab67b61`). Merged today: web **#158** (hospital dashboard on phones),
@@ -838,6 +845,36 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟡 **2026-10-16 (release session): vc52 / 1.6.1 is built, not yet on
+> Play.** App #59 (`6a932e6`) bumped 1.6.0 → 1.6.1 and logged vc51 + vc52 in
+> `RELEASING.md`; EAS gave it **vc52** (`78433737`, FINISHED). It adds #58
+> (Home "Hospitals" stat → list → hospital page). Checked first: 372 jest,
+> `expo export` android. **October is now 5 production releases**: vc44,
+> vc45, vc50, vc51, vc52. **No more in October.**
+>
+> **What's left, in order:**
+> 1. **Upload vc52 to Play (Vishnu, by hand).** `.aab` from the EAS build
+>    page. Release notes were drafted in-session: hospital list (new in
+>    1.6.1) + 1.6.0's priority booking, signed-in devices and fixes, since
+>    most installs jump from 1.5.x.
+> 2. **Then set `APP_LATEST_VERSION=1.6.1` on Railway (Vishnu).** Not a
+>    session's variable (not in CLAUDE.md's flag table).
+> 3. **Merge app #57** (`.easignore` + docs, no code). `main` merged in today
+>    and its `RELEASING.md` conflict resolved. **Why it matters:**
+>    `.easignore` replaces `.gitignore` for EAS uploads, so until it lands
+>    every build archive includes Vishnu's local `CLAUDE.md`, `TASKS.md`,
+>    `memory/` and `dashboard.html`. vc52's did. Scanned: no credentials in
+>    them, only notes.
+> 4. Then the 2026-10-15 list below from its item 1 (Railway "Wait for CI").
+>
+> **Play's R8 nag came back** ("Optimisation isn't enabled" / optimised
+> resource shrinking / AGP 9). Vishnu chose to leave it. It stays parked on
+> the next Expo SDK upgrade (item 26's "Parked" note); none of it is fixable
+> on SDK 54, and it's not worth a release.
+>
+> *Superseded below:* "App #58 is in no build … waits for November". It
+> rides vc52.
 
 > ✅ **2026-10-15 (fourteenth session): phone layout fixed across the
 > website** (item 47, web #158 + #159, live) **and the app's hospital list
@@ -4732,7 +4769,12 @@ CANCELLED `FULL` booking, idempotently, under the existing lock, via
 daily ops to stop calling it owed, and say so in the provider terms. **Decide
 before the first `FULL` provider goes live.**
 
-### 36. Cut vc51 🟡 — **BUILT 2026-10-15** (1.6.0, from app `a415290`, on Vishnu's go-ahead; October's 4th release); **the store upload is unconfirmed**
+### ~~36. Cut vc51~~ ✅ 2026-10-15 — **UPLOADED** (1.6.0 / vc51, from app `a415290`; October's 4th release)
+
+**2026-10-16:** Vishnu confirmed in session that vc51 was uploaded 2026-10-15.
+Its row is in app `RELEASING.md` (#59). #58 shipped in the next build,
+**vc52 / 1.6.1** (Now, 2026-10-16), not in November as planned below.
+
 
 **2026-10-15:** app #57 (open) records vc51 (EAS `1936f137`, FINISHED) and
 says the manual upload is **still pending**. Vishnu: say which, and merge
