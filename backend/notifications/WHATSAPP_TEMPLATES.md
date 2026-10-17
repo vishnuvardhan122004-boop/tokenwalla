@@ -320,7 +320,7 @@ Env var: `WHATSAPP_TEMPLATE_NO_SHOW` (default `booking_no_show`).
 
 ---
 
-## 8. `queue_advance`  ✅ approved 2026-08-18 (not yet sent to a handset)
+## 8. `queue_advance`  ✅ approved & delivering (verified 2026-08-18)
 
 Sent when hospital staff call the patient in (`CONFIRMED/WAITING → IN_PROGRESS`),
 from both the dashboard Call button and the QR scanner. Push already covers this;
@@ -346,7 +346,7 @@ Env var: `WHATSAPP_TEMPLATE_QUEUE_ADVANCE` (default `queue_advance`).
 
 ---
 
-## 9. `booking_on_hold`  ✅ approved 2026-08-18 (not yet sent to a handset)
+## 9. `booking_on_hold`  ✅ approved & delivering (verified 2026-08-18)
 
 Sent when staff put a waiting patient on hold, so the queue visibly moves past
 them. Must say they are **still in the queue** — a patient who thinks they were
@@ -369,7 +369,7 @@ Env var: `WHATSAPP_TEMPLATE_ON_HOLD` (default `booking_on_hold`).
 
 ---
 
-## 10. `hospital_cancellation`  ✅ approved 2026-08-18 (not yet sent to a handset)
+## 10. `hospital_cancellation`  ✅ approved & delivering (verified 2026-08-18)
 
 Goes to the **hospital**, not the patient — the other half of
 `hospital_new_booking`. The hospital is told when a booking arrives, so it should
