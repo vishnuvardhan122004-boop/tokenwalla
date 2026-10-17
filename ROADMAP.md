@@ -4976,9 +4976,9 @@ call:** revive it (as sliced PRs, migrations renumbered, `/ship` on each), or
 drop it. If dropped, first check whether `main`'s hospital-nav work (web
 #129, item 29) already covers the Footer fix, and cherry-pick it if not.
 
-### 41. ROADMAP status drift found 2026-10-10 🟢 — ROADMAP half FIXED 2026-10-17; the code-comment half is left
+### ~~41. ROADMAP status drift found 2026-10-10~~ ✅ 2026-10-17 — CLOSED (web #170 + #171, app #62)
 
-**2026-10-17: every ROADMAP bullet below is fixed**, each re-checked against git, gh and the code first. So are items 32, 33, 42, 46 and 48, which had drifted since (vc51 and vc52 both reached Play), and `WHATSAPP_TEMPLATES.md` §8–10, which now carry 4b's 2026-08-18 handset verification. #50 "in vc51" became true when vc51 shipped. **Left:** the last two bullets (stale code comments, small code gaps). They touch code, so they get their own PR.
+**2026-10-17: every ROADMAP bullet below is fixed**, each re-checked against git, gh and the code first. So are items 32, 33, 42, 46 and 48, which had drifted since (vc51 and vc52 both reached Play), and `WHATSAPP_TEMPLATES.md` §8–10, which now carry 4b's 2026-08-18 handset verification. #50 "in vc51" became true when vc51 shipped. **The last two bullets (stale code comments, small code gaps) landed the same day:** web #171 (`9067cb4`, live) and app #62 (`bd3c050`; a comment only, so nothing waits on a build).
 
 The 2026-10-10 inventory checked every status line in this file against
 git, gh and the code. This wrap fixed the header, the Now banner, items 14b,
