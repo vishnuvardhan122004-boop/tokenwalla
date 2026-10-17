@@ -60,6 +60,10 @@ SAMPLE_PARAMS = {
     # {{1}} patient {{2}} test {{3}} centre {{4}} date {{5}} prep {{6}} ref
     'appointment_prep':     ['Rahul', 'Complete Blood Count', 'Vijaya Diagnostics',
                              '2026-09-02', 'Fast for 8 hours. Water is fine.', 'TW-TEST-0001'],
+    # §15, the APPROVED body (web #141): {{1}} patient {{2}} days left {{3}} visits left
+    'pass_expiring':        ['Rahul', '3', '1'],
+    # §16 — {{1}} patient {{2}} doctor {{3}} delay in minutes {{4}} updated slot time
+    'doctor_running_late':  ['Rahul', 'Anita Rao', '15', '09:15 AM'],
 }
 
 # The {{1}} ending a template's "Book again" button URL (§19, §20).
