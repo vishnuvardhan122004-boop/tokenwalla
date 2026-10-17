@@ -1181,14 +1181,17 @@ class VerifyPaymentView(APIView):
                         existing_booking.id, exc.reason, order_id)
             return Response({
                 'success': False,
-                # Deliberately does NOT promise a free retry. Reusing the order
-                # is something the CLIENT has to do (re-POST /verify/ with the
-                # same order_id and a different slot) and only the website does
-                # it today — the app mints a fresh ₹5 order on retry until its
-                # next release. Saying "still credited" here would be a promise
-                # the app cannot keep. `order_id` is echoed back so a client
-                # that knows how to reuse it has it to hand.
-                'message': f'{exc.message} Your reschedule fee has not been used.',
+                # Says what happened, and deliberately does NOT promise a free
+                # retry. Reusing the order is something the CLIENT has to do
+                # (re-POST /verify/ with the same order_id and a different
+                # slot). The website and the app from 1.5.0 (app #21) do, and
+                # each appends its own "you will not be charged again" to this
+                # text. An app install older than 1.5.0 shows this text alone
+                # and mints a fresh ₹5 order on retry, so "still credited" here
+                # would be a promise that install cannot keep. `order_id` is
+                # echoed back so a client that knows how to reuse it has it.
+                'message': (f'{exc.message} Your appointment was not moved, and the '
+                            f'₹{plan_info["fee"]} you paid has not been used.'),
                 'retryable': True,
                 'order_id': order_id,
             }, status=409)

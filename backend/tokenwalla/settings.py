@@ -456,12 +456,11 @@ WHATSAPP_TEMPLATE_SCAN_REPORT    = config('WHATSAPP_TEMPLATE_SCAN_REPORT', defau
 # notifications/WHATSAPP_TEMPLATES.md sections 12-14. Params are deliberately
 # identical to their doctor counterparts where one exists, so the sender picks
 # a NAME and nothing else changes.
-# Status as last recorded (ROADMAP item 9 is the source of truth, not this
-# comment): centre_payout, centre_new_booking and appointment_prep were
-# SUBMITTED 2026-09-09 and In review; centre_cancellation (§18) is NOT
-# submitted yet. Until a name is approved, Meta refuses it, send_template logs
-# a warning and returns failure, the sender writes a `failed` row and the
-# paired push still fires — inert, never an exception.
+# Status (ROADMAP items 9 and 37 are the source of truth, not this comment):
+# all four are Active in WhatsApp Manager. centre_payout, centre_new_booking
+# and appointment_prep were seen Active 2026-10-10, centre_cancellation (§18)
+# 2026-10-16. So these are live senders: a `failed` WhatsAppLog row for one is
+# a real failure, not the expected unapproved state.
 WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING = config('WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING', default='centre_new_booking')
 WHATSAPP_TEMPLATE_CENTRE_PAYOUT  = config('WHATSAPP_TEMPLATE_CENTRE_PAYOUT', default='centre_payout')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')

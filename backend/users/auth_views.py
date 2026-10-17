@@ -84,18 +84,16 @@ OTP_ATTEMPT_WINDOW = 300   # seconds a wrong-guess count stays alive
 # profilecreate.js, Usercreate.js, Hprofile.js) already sends it, closing the
 # race for every web-originated call today.
 #
-# Corrected 2026-09-17: the mobile app's SOURCE also already sends it, on all
-# 6 call sites (app/(auth)/register.tsx, app/(auth)/forgot-password.tsx,
-# app/(patient)/edit-profile.tsx, app/(hospital)/Huser.tsx,
-# Hforgotpassword.tsx, (hospital)/profile.tsx — read directly in that repo,
-# not assumed) — this comment previously said the app "can't send the token
-# until an app release adopts it," which was true when written and is no
-# longer true of the app's `main`. What's still true: the last build actually
-# shipped to the Play Store (v1.4.0 / versionCode 40, cut 2026-08-29) predates
-# this change, so no installed phone runs it yet — every live app call still
-# rides the bearer-flag fallback below until a new build ships. Nothing may
-# become mandatory until that rollout is confirmed; retiring the fallback
-# before then would lock out every un-updated install still on 1.4.0.
+# The mobile app sends it too, on all 6 call sites (app/(auth)/register.tsx,
+# app/(auth)/forgot-password.tsx, app/(patient)/edit-profile.tsx,
+# app/(hospital)/Huser.tsx, Hforgotpassword.tsx, (hospital)/profile.tsx; app
+# #22), and every build from 1.5.0 (versionCode 44, live on Play 2026-10-02)
+# ships it. An install older than that still rides the bearer-flag fallback
+# below, and the update prompt is dismissible, so a rollout proves nothing.
+# Nothing may become mandatory until check_otp_proof's otp_token_missing tally
+# reads zero across a real window (ROADMAP 17); retiring the fallback before
+# then locks every un-updated install out of register, reset and the mobile
+# change.
 OTP_VERIFIED_WINDOW = 180
 
 
@@ -125,12 +123,13 @@ def check_otp_proof(mobile, token=None):
 
     token given  → must match the nonce from /otp/verify/, closing the race.
     token absent → falls back to the legacy flag (every consumer is reachable
-                   from both the website and the app; no shipped app build
-                   sends the token yet, so this path still carries real
-                   traffic — see OTP_VERIFIED_WINDOW above). Also bumps a
-                   per-day adoption counter, item 17's actual next step: know
-                   when this fallback is safe to retire from a measured zero,
-                   not a guess from a store release.
+                   from both the website and the app; app builds from 1.5.0
+                   send the token, but an older install doesn't, so this path
+                   may still carry real traffic — see OTP_VERIFIED_WINDOW
+                   above). Also bumps a per-day adoption counter, item 17's
+                   actual next step: know when this fallback is safe to
+                   retire from a measured zero, not a guess from a store
+                   release.
     """
     if token:
         return cache.get(f'otp_token:{mobile}') == token

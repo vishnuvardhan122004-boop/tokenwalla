@@ -364,6 +364,9 @@ class VerifyRescheduleTests(WorldMixin, TestCase):
 
         self.assertEqual(r.status_code, 409)
         self.assertFalse(r.json()['success'])
+        # Says what happened, promises no free retry (see the view's comment).
+        self.assertIn('Your appointment was not moved, and the ₹5 you paid has not been used.',
+                      r.json()['message'])
         # The booking keeps its ORIGINAL slot — nothing was moved.
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.slot, '09:00 AM')
