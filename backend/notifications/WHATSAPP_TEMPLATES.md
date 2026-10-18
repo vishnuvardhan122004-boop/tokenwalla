@@ -642,8 +642,8 @@ the body sends. What is still missing is one `status='sent'` `WhatsAppLog` row
 from the real cron: that direct test call goes through `send_template`, which
 writes no row, and only the `send_pass_expiring` wrapper fired by
 `send_pass_expiry_reminders` against a pass inside its 3-day window does. Push
-alone reached nobody — the pass is sold on the web and no current buyer has the
-app, unbuilt since 1.1.3 (36).
+reaches only a buyer with the app installed and notifications on, so WhatsApp
+is the channel for everyone else.
 
 **Category is Utility, and the wording is load-bearing for that.** It reports
 the status of something the patient has already paid for, which is why it says
@@ -681,9 +681,11 @@ Hi {{1}}, your TokenWalla Appointment Pass expires in {{2}} days. You still have
 > visit(s) remaining."* **Check this file against WhatsApp Manager, not the
 > other way round.** Meta renders what it approved.
 
-> **{{2}} is pre-rendered, not a number.** A Meta template is fixed text and
-> cannot pluralise, so the sender passes `1 free visit` / `2 free visits` whole
-> — the same trick as the refund line in §6.
+> **{{2}} and {{3}} are bare numbers.** The approved body carries the words
+> ("{{2}} days", "{{3}} visit(s)"), so the sender passes digits only: whole days
+> left (rounded up, never 0) and visits remaining. Pre-rendering `1 free visit`
+> here, as the first draft did (the §6 refund-line trick), is exactly what
+> garbled it. See the correction above.
 
 > **This is the only `WhatsAppLog` row with no booking.** A pass outlives the
 > booking that bought it, so `event_type='pass_expiring'` rows have
