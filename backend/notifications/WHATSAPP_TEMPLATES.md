@@ -642,8 +642,9 @@ the body sends. What is still missing is one `status='sent'` `WhatsAppLog` row
 from the real cron: that direct test call goes through `send_template`, which
 writes no row, and only the `send_pass_expiring` wrapper fired by
 `send_pass_expiry_reminders` against a pass inside its 3-day window does. Push
-reaches only a buyer with the app installed and notifications on, so WhatsApp
-is the channel for everyone else.
+reaches only a buyer with the app installed and notifications on, and WhatsApp
+only one who has opted in (`whatsapp_opt_in`). A buyer with neither hears
+nothing, and the cron still marks the pass reminded (`expiry_reminder_sent`).
 
 **Category is Utility, and the wording is load-bearing for that.** It reports
 the status of something the patient has already paid for, which is why it says
