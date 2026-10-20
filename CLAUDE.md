@@ -254,10 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (738 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (199). Both measured 2026-10-16 on
-`feat/walk-in-token` off `main` `d8e4505` (+11 backend, +5 web: the
-front-desk walk-in token; +3 web on `feat/scan-auto-confirm`: scan auto-marks today's booking).
+`cd backend && python manage.py test` (751 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (204). Both measured 2026-10-20 on
+`feat/doctor-delay-timer` off `main` `6fce1f2` (+13 backend, +5 web: the
+doctor-late timer, reason and Arrived; before that 738 / 199 on 2026-10-16, +11
+backend and +5 web for the front-desk walk-in token, +3 web for scan auto-confirm).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.
 Payment changes must keep `payments/tests_payments.py`,
@@ -291,7 +292,7 @@ the thread does a **DB write**, which is the flake, with or without a token:
 | doctor toggled to unavailable | `doctors.views._notify_doctor_unavailable` |
 | booking cancel / hold / no-show / **call** / **QR scan** / **walk-in** (added 2026-10-16) | `bookings.views._whatsapp_async` |
 | **scan report upload** (added 2026-08-18) | `scans.views._notify_report_ready_async` |
-| **doctor delay set** (added 2026-09-07, `set-delay`) | `doctors.views._dispatch_doctor_delay_notifications` |
+| **doctor delay set** (added 2026-09-07, `set-delay`) and **doctor arrived** (2026-10-20, `arrived`, same function) | `doctors.views._dispatch_doctor_delay_notifications` |
 
 ```python
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)

@@ -5344,6 +5344,49 @@ scan from sending a second queue-advance WhatsApp.
 - **Left:** reception devices untick the switch (Now #1). A slot-time
   window or a beep only if a hospital asks.
 
+### 52. Doctor late: a 3-hour timer, "arrived", and a reason 🟡 — backend + web on a branch (not merged); **app half not built**
+
+Vishnu's ask: when a doctor is late or not yet in, paid-token patients should
+be told, and the 10/15/30/45/1 h buttons should become a timer up to 3 hours.
+Scoped by questions in session. He chose: a **duration timer** (not a clock
+time, not a live countdown); an **"arrived" message**, a **reason** and a
+**still-late re-ping**; **push now, WhatsApp later**; **backend + web first,
+app after**.
+
+- **Backend (`doctors/views.py`):** `set-delay` takes 0 or any multiple of 5
+  up to 180, replacing the closed set. Every old preset is a multiple of 5, so
+  installed apps still work with no change; pinned by a test. New optional
+  `reason` (`surgery` / `emergency` / `on_the_way`): a **closed set**,
+  because the text lands on patients' phones, and an unknown value is a 400.
+  New `POST /api/doctors/<id>/arrived/`: clears the flag with a compare-and-set
+  `UPDATE ... WHERE running_delay_minutes > 0`, then pushes today's `CONFIRMED`
+  patients. A second tap, or a doctor who was never late, announces nothing.
+  **Push only**: no approved WhatsApp template, so the draft is §21 of
+  `WHATSAPP_TEMPLATES.md` (not submitted, no sender).
+- **No new thread and no migration:** arrived rides
+  `_dispatch_doctor_delay_notifications(..., arrived=True)`, so the existing
+  patch target and CLAUDE.md row cover it. The reason is not stored: it only
+  decorates the push. The WhatsApp template has no slot for it and stays at
+  raw minutes (180 reads "about 180 minutes late").
+- **Web:** the dashboard card's 6 buttons became a slider (5 to 180, step 5)
+  with − / + buttons, a reason select, and **Notify / Update patients ·
+  Arrived · Clear**. Clear stays silent (for a mistaken tap); Arrived is the
+  one that tells patients. The patient banner reads "~1h 30m late".
+- **"Still late" is the manual Update button:** sending again re-pings by
+  push; WhatsApp's 15-minute guard still absorbs a same-or-smaller repeat.
+  Nothing re-pings on a schedule: that needs a new Railway cron, and Vishnu
+  hasn't asked for one. Say so if he wants it.
+- **Not done, in order:**
+  1. **App half** (separate repo; rides **November's first build**,
+     October is already at 5 releases). Same timer + reason + Arrived on `app/(hospital)/(tabs)/dashboard.tsx`
+     (`DELAY_PRESETS`, `delayLabel`, `setDoctorDelay`), the patient banner on
+     `my-bookings.tsx`, and a `doctor_arrived` case in
+     `app/(patient)/notifications.tsx`'s `iconFor()` (an old install shows the
+     generic bell for it, harmless). Copy `formatDelay` from
+     `src/services/formatDelay.js`.
+  2. **Submit `doctor_arrived`** (§21) and wire the sender.
+  3. Show the reason on the patient banner (needs one nullable column).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

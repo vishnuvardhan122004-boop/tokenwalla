@@ -78,13 +78,24 @@ def _notify_doctor_unavailable(doctor_id):
     threading.Thread(target=_run, name=f'doc-unavail-{doctor_id}', daemon=True).start()
 
 
-# Whitelisted delay presets for set-delay — a closed set instead of a numeric
-# range so a fat-fingered value ("500") 400s instead of broadcasting nonsense
-# to every patient booked today.
-DELAY_MINUTES_CHOICES = (0, 10, 15, 20, 30, 45, 60)
+# set-delay is a timer: 0 (clear) or any multiple of 5 minutes up to 3 hours.
+# Bounded and stepped rather than free input so a fat-fingered value ("500")
+# 400s instead of broadcasting nonsense to every patient booked today. Every
+# older preset (10/15/20/30/45/60) is a multiple of 5, so installed apps that
+# still send them keep working.
+DELAY_MAX_MINUTES = 180
+DELAY_STEP_MINUTES = 5
+
+# Closed set for the same reason: this text lands on patients' phones.
+DELAY_REASONS = {
+    'surgery': 'in surgery',
+    'emergency': 'attending an emergency',
+    'on_the_way': 'on the way to the hospital',
+}
 
 
-def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=False):
+def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=False,
+                                         reason='', arrived=False):
     """Broadcast a running-late alert (push + WhatsApp) to today's CONFIRMED
     patients for this doctor. Off-thread for the same reason as
     _notify_doctor_unavailable above — see CLAUDE.md's background-thread table,
@@ -96,13 +107,19 @@ def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=Fal
     because the guard otherwise swallows the one case that matters most: staff
     clicking 30 and then 60 as the doctor keeps slipping would leave every
     patient believing 30. The guard still absorbs a same-or-smaller repeat.
+
+    `arrived=True` is the "doctor is in" announcement: push only, because no
+    WhatsApp template for it is approved yet (so it rides this same thread
+    rather than adding a seventh row to CLAUDE.md's table). `reason` is a key
+    of DELAY_REASONS and only decorates the push — the approved WhatsApp
+    template has no slot for it.
     """
     def _run():
         from django.db import connection
         from django.utils import timezone
         from bookings.models import Booking
         from bookings.utils import parse_slot_datetime, SLOT_FORMAT
-        from notifications.push import push_doctor_delay
+        from notifications.push import push_doctor_arrived, push_doctor_delay
         from notifications.whatsapp import send_doctor_delay_alert
         try:
             today = timezone.localdate()
@@ -112,13 +129,20 @@ def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=Fal
                 .select_related('user', 'doctor', 'hospital')
             )
             for b in affected:
+                if arrived:
+                    try:
+                        push_doctor_arrived(b)
+                    except Exception as exc:
+                        logger.warning('doctor_arrived push failed for booking %s: %s', b.id, exc)
+                    continue
                 start = parse_slot_datetime(b.date, b.slot)
                 updated_time = (
                     (start + timedelta(minutes=delay_minutes)).strftime(SLOT_FORMAT)
                     if start else b.slot
                 )
                 try:
-                    push_doctor_delay(b, delay_minutes, updated_time)
+                    push_doctor_delay(b, delay_minutes, updated_time,
+                                      DELAY_REASONS.get(reason, ''))
                 except Exception as exc:
                     logger.warning('doctor_delay push failed for booking %s: %s', b.id, exc)
                 try:
@@ -126,8 +150,9 @@ def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=Fal
                                             escalated=escalated)
                 except Exception as exc:
                     logger.warning('doctor_delay WhatsApp failed for booking %s: %s', b.id, exc)
-            logger.info('Doctor %s delay set to %s min — notified %d patient(s) for %s',
-                        doctor_id, delay_minutes, len(affected), today)
+            logger.info('Doctor %s %s — notified %d patient(s) for %s', doctor_id,
+                        'arrived' if arrived else f'delay set to {delay_minutes} min',
+                        len(affected), today)
         except Exception as exc:
             logger.exception('doctor_delay dispatch failed for doctor %s: %s', doctor_id, exc)
         finally:
@@ -655,12 +680,15 @@ class DoctorViewSet(viewsets.ModelViewSet):
     def set_delay(self, request, pk=None):
         """
         POST /api/doctors/<id>/set-delay/
-        Body: { "delay_minutes": 0|10|15|20|30|45|60, "reason": "<optional>" }
+        Body: { "delay_minutes": 0 or a multiple of 5 up to 180,
+                "reason": "" | "surgery" | "emergency" | "on_the_way" }
 
         Sets the doctor's running-late status and broadcasts it (push +
         WhatsApp, off-thread) to today's CONFIRMED patients. `delay_minutes=0`
         clears the flag without sending a broadcast — there's no "running 0
-        minutes late" message to send.
+        minutes late" message to send (use `arrived/` to announce the doctor
+        is in). Sending the current value again re-pings by push; WhatsApp's
+        15-minute guard still suppresses a same-or-smaller repeat.
 
         Returns `notified_count`: how many patients were queued for
         notification (best-effort — sends happen off-thread, so this counts
@@ -679,12 +707,19 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 {'message': 'delay_minutes is required and must be an integer.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if delay_minutes not in DELAY_MINUTES_CHOICES:
+        if not (0 <= delay_minutes <= DELAY_MAX_MINUTES
+                and delay_minutes % DELAY_STEP_MINUTES == 0):
             return Response(
-                {'message': f'delay_minutes must be one of {list(DELAY_MINUTES_CHOICES)}.'},
+                {'message': f'delay_minutes must be 0 (clear) or a multiple of '
+                            f'{DELAY_STEP_MINUTES} up to {DELAY_MAX_MINUTES}.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        reason = str(request.data.get('reason', '') or '').strip()[:200]
+        reason = str(request.data.get('reason', '') or '').strip()
+        if reason and reason not in DELAY_REASONS:
+            return Response(
+                {'message': f'reason must be one of {sorted(DELAY_REASONS)}.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         # Read before the write: a delay that GREW has to reach patients even
         # inside the WhatsApp sender's 15-minute re-send window, or 30 → 60 as
@@ -702,7 +737,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
             ).count()
             if notified_count:
                 _dispatch_doctor_delay_notifications(
-                    doctor.id, delay_minutes, escalated=escalated)
+                    doctor.id, delay_minutes, escalated=escalated, reason=reason)
 
         logger.info('Doctor %s delay set to %s min by user %s (reason=%r)',
                     doctor.id, delay_minutes, request.user.id, reason)
@@ -710,6 +745,46 @@ class DoctorViewSet(viewsets.ModelViewSet):
             'id': doctor.id,
             'running_delay_minutes': doctor.running_delay_minutes,
             'delay_updated_at': doctor.delay_updated_at,
+            'notified_count': notified_count,
+        })
+
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path='arrived',
+        permission_classes=[IsAuthenticated, IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin],
+    )
+    def arrived(self, request, pk=None):
+        """
+        POST /api/doctors/<id>/arrived/   (no body)
+
+        The doctor is in: clears the running-late flag and tells today's
+        CONFIRMED patients (push only — no approved WhatsApp template yet).
+        A no-op with `notified_count: 0` when no delay is active, so a double
+        tap, or a doctor who was never marked late, announces nothing. The
+        clear is a compare-and-set, so two simultaneous taps notify once.
+        """
+        from django.utils import timezone
+        from bookings.models import Booking
+
+        doctor = self.get_object()  # runs object-level owner/admin permission
+        cleared = Doctor.objects.filter(
+            pk=doctor.pk, running_delay_minutes__gt=0,
+        ).update(running_delay_minutes=0, delay_updated_at=timezone.now())
+
+        notified_count = 0
+        if cleared:
+            notified_count = Booking.objects.filter(
+                doctor=doctor, date=timezone.localdate(), status=Booking.CONFIRMED,
+            ).count()
+            if notified_count:
+                _dispatch_doctor_delay_notifications(doctor.id, 0, arrived=True)
+
+        logger.info('Doctor %s arrived (delay cleared=%s) by user %s — %d notified',
+                    doctor.id, bool(cleared), request.user.id, notified_count)
+        return Response({
+            'id': doctor.id,
+            'running_delay_minutes': 0,
             'notified_count': notified_count,
         })
 

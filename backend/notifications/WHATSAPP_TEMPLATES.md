@@ -909,6 +909,38 @@ only §19 is approved, priority bookings get §19 until §20 is live.
 
 ---
 
+## 21. `doctor_arrived`  📝 DRAFT — not submitted, no sender wired (ROADMAP 52)
+
+Paired with §16. `POST /api/doctors/<id>/arrived/` clears a running-late flag
+and today it announces that by **push only**. Submit this to give WhatsApp
+users the same message, then add a `send_doctor_arrived_alert` beside
+`send_doctor_delay_alert` and call it from the `arrived=True` branch of
+`doctors.views._dispatch_doctor_delay_notifications`. Until both exist this
+template is inert; do not set a `WHATSAPP_TEMPLATE_*` for it.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `doctor_arrived` |
+| **Category** | **Utility** (status of an existing booking) |
+| **Language** | English (`en`) |
+| **Footer** | `TokenWalla` |
+
+**Body** (paste exactly):
+
+```
+Hi {{1}}, {{2}} has arrived and is now seeing patients.
+
+Your token is {{3}}. Thank you for your patience.
+```
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Patient name | Rahul |
+| `{{2}}` | Doctor name | Anita Rao |
+| `{{3}}` | Token | TW-0421 |
+
+---
+
 ## Submission checklist
 
 1. WhatsApp Manager → **Message templates** → **Create template**.

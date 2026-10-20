@@ -92,13 +92,14 @@ class SetDelayValidationTests(TestCase):
 
     @mock.patch('doctors.views._dispatch_doctor_delay_notifications', lambda *a: None)
     def test_every_allowed_value_is_accepted(self):
-        for minutes in (0, 10, 15, 20, 30, 45, 60):
+        for minutes in (0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 175, 180):
             with self.subTest(minutes=minutes):
                 r = self.client.post(self.url(), {'delay_minutes': minutes}, format='json')
                 self.assertEqual(r.status_code, 200, r.content)
 
-    def test_value_outside_the_whitelist_is_rejected(self):
-        for minutes in (5, 25, 90, 120, -10):
+    def test_value_outside_the_range_is_rejected(self):
+        # Past the 3-hour ceiling, off the 5-minute step, or negative.
+        for minutes in (7, 12, 181, 185, 200, 500, -5, -10):
             with self.subTest(minutes=minutes):
                 r = self.client.post(self.url(), {'delay_minutes': minutes}, format='json')
                 self.assertEqual(r.status_code, 400, r.content)
@@ -171,7 +172,7 @@ class SetDelayRecipientFilteringTests(TestCase):
             r = self.client.post(self.url(), {'delay_minutes': 15}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.data['notified_count'], 2)
-        dispatch.assert_called_once_with(self.doctor.id, 15, escalated=True)
+        dispatch.assert_called_once_with(self.doctor.id, 15, escalated=True, reason='')
 
     def test_clearing_to_zero_never_dispatches(self):
         self._booking()
@@ -201,7 +202,7 @@ class SetDelayRecipientFilteringTests(TestCase):
         with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
             r = self.client.post(self.url(), {'delay_minutes': 60}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
-        dispatch.assert_called_once_with(self.doctor.id, 60, escalated=True)
+        dispatch.assert_called_once_with(self.doctor.id, 60, escalated=True, reason='')
 
     def test_the_same_delay_again_is_not_escalated(self):
         self._booking()
@@ -211,7 +212,7 @@ class SetDelayRecipientFilteringTests(TestCase):
         with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
             r = self.client.post(self.url(), {'delay_minutes': 30}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
-        dispatch.assert_called_once_with(self.doctor.id, 30, escalated=False)
+        dispatch.assert_called_once_with(self.doctor.id, 30, escalated=False, reason='')
 
     def test_a_shrinking_delay_is_not_escalated(self):
         self._booking()
@@ -221,18 +222,106 @@ class SetDelayRecipientFilteringTests(TestCase):
         with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
             r = self.client.post(self.url(), {'delay_minutes': 15}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
-        dispatch.assert_called_once_with(self.doctor.id, 15, escalated=False)
+        dispatch.assert_called_once_with(self.doctor.id, 15, escalated=False, reason='')
 
-    def test_an_hour_is_accepted_by_the_endpoint(self):
-        """The UI ceiling was 30 minutes; the endpoint has always allowed 45/60,
-        so the preset buttons need no backend change. Pin it so a future tidy-up
-        of DELAY_MINUTES_CHOICES cannot silently break the 1-hour button."""
+    def test_the_old_presets_still_work_for_installed_apps(self):
+        """Shipped app builds only ever send 10/15/20/30/45/60. The timer
+        widened the range; it must not have narrowed what they send."""
         with mock.patch('doctors.views._dispatch_doctor_delay_notifications'):
-            for minutes in (45, 60):
+            for minutes in (10, 15, 20, 30, 45, 60):
                 r = self.client.post(self.url(), {'delay_minutes': minutes}, format='json')
                 self.assertEqual(r.status_code, 200, r.content)
                 self.doctor.refresh_from_db()
                 self.assertEqual(self.doctor.running_delay_minutes, minutes)
+
+    def test_three_hours_is_accepted_and_broadcast(self):
+        self._booking()
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(self.url(), {'delay_minutes': 180}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data['running_delay_minutes'], 180)
+        dispatch.assert_called_once_with(self.doctor.id, 180, escalated=True, reason='')
+
+    # ── Reason ────────────────────────────────────────────────────────────────
+
+    def test_a_known_reason_is_passed_to_the_dispatch(self):
+        self._booking()
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(
+                self.url(), {'delay_minutes': 30, 'reason': 'surgery'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        dispatch.assert_called_once_with(
+            self.doctor.id, 30, escalated=True, reason='surgery')
+
+    def test_an_unknown_reason_is_rejected_and_changes_nothing(self):
+        """Free text would land verbatim on patients' phones."""
+        r = self.client.post(
+            self.url(), {'delay_minutes': 30, 'reason': 'stuck in traffic lol'},
+            format='json')
+        self.assertEqual(r.status_code, 400, r.content)
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.running_delay_minutes, 0)
+
+    # ── Arrived: clears the flag and announces it — once ──────────────────────
+    # Same fixtures as above (today / CONFIRMED / this doctor), so these live in
+    # this class rather than a subclass that would re-run every test twice.
+
+    def arrived_url(self, doc=None):
+        return f'/api/doctors/{(doc or self.doctor).id}/arrived/'
+
+    def _late(self, minutes=60):
+        self.doctor.running_delay_minutes = minutes
+        self.doctor.save(update_fields=['running_delay_minutes'])
+
+    def test_clears_the_delay_and_announces_to_todays_confirmed_only(self):
+        self._late()
+        self._booking()                                              # counted
+        self._booking(status=Booking.CANCELLED)                      # wrong status
+        self._booking(date=self.tomorrow)                            # wrong date
+        self._booking(doctor=self.other_doctor)                      # wrong doctor
+
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(self.arrived_url())
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data['notified_count'], 1)
+        self.assertEqual(r.data['running_delay_minutes'], 0)
+        dispatch.assert_called_once_with(self.doctor.id, 0, arrived=True)
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.running_delay_minutes, 0)
+
+    def test_a_second_tap_announces_nothing(self):
+        self._late()
+        self._booking()
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            self.client.post(self.arrived_url())
+            r = self.client.post(self.arrived_url())
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data['notified_count'], 0)
+        self.assertEqual(dispatch.call_count, 1)
+
+    def test_a_doctor_who_was_never_late_announces_nothing(self):
+        self._booking()
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(self.arrived_url())
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data['notified_count'], 0)
+        dispatch.assert_not_called()
+
+    def test_another_hospitals_staff_cannot_mark_arrival(self):
+        self._late()
+        self._booking()
+        other = Hospital.objects.create(
+            name='Rainbow', city='Hyd', mobile='9000000399', password='x')
+        intruder = User.objects.create(
+            username='9000000399', mobile='9000000399', role='hospital',
+            last_name=str(other.id))
+        self.client.force_authenticate(intruder)
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications') as dispatch:
+            r = self.client.post(self.arrived_url())
+        self.assertIn(r.status_code, (403, 404), r.content)
+        dispatch.assert_not_called()
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.running_delay_minutes, 60)
 
 
 class RunDailyPayoutsResetsDelayTests(TestCase):

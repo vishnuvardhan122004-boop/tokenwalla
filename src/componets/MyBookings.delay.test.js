@@ -41,9 +41,18 @@ test('a doctor running late shows the warning banner with adjusted time', async 
   render(<MemoryRouter><MyBookings /></MemoryRouter>);
 
   const banner = await screen.findByText((_, el) => el?.className === 'mb-unavail-banner');
-  expect(banner.textContent).toMatch(/Dr\. Rao is running ~15 mins late/i);
+  expect(banner.textContent).toMatch(/Dr\. Rao is running ~15m late/i);
   expect(banner.querySelector('del').textContent).toBe('10:30 AM');
   expect(banner.textContent).toContain('10:45 AM');
+});
+
+test('a long delay reads in hours, not 180 minutes', async () => {
+  mockApi({ bookings: [booking()], delay: 150 });
+  render(<MemoryRouter><MyBookings /></MemoryRouter>);
+
+  const banner = await screen.findByText((_, el) => el?.className === 'mb-unavail-banner');
+  expect(banner.textContent).toMatch(/Dr\. Rao is running ~2h 30m late/i);
+  expect(banner.textContent).toContain('01:00 PM');
 });
 
 test('no delay means no banner', async () => {

@@ -11,6 +11,7 @@ from bookings.models import Booking
 from doctors.models import Doctor
 from hospitals.models import Hospital
 from notifications.models import WhatsAppLog
+from notifications.push import _fmt_delay, push_doctor_arrived, push_doctor_delay
 from notifications.whatsapp import send_doctor_delay_alert
 from users.models import User
 
@@ -128,3 +129,91 @@ class SendDoctorDelayAlertTests(TestCase):
         send_doctor_delay_alert(other_booking, 15, '09:15 AM')
 
         self.assertEqual(send.call_count, 2)
+
+
+def _run_inline(target=None, name=None, daemon=None):
+    """Stand-in for threading.Thread: .start() runs the target synchronously."""
+    return mock.Mock(start=target)
+
+
+class _BookingFixture(TestCase):
+    def setUp(self):
+        self.hospital = Hospital.objects.create(
+            name='Apollo', city='Hyd', mobile='9000000411', password='x')
+        self.doctor = Doctor.objects.create(
+            hospital=self.hospital, name='Anita Rao', specialization='GP',
+            mobile='9000000412', fee=200, slots=['09:00 AM'])
+        self.patient = User.objects.create(
+            username='9000000413', mobile='9000000413', first_name='Rahul',
+            role='patient')
+        self.booking = Booking.objects.create(
+            user=self.patient, doctor=self.doctor, hospital=self.hospital,
+            date=timezone.localdate(), slot='09:00 AM', token='TW-TEST-2',
+            status=Booking.CONFIRMED,
+        )
+
+
+class PushDelayCopyTests(_BookingFixture):
+    """The timer goes to 3 hours, so '180 min' is the copy to get right. The
+    WhatsApp template is untouched and keeps raw minutes (see the tests above)."""
+
+    def test_fmt_delay_spells_out_hours(self):
+        for minutes, text in ((15, '15 min'), (60, '1 hr'), (90, '1 hr 30 min'),
+                              (180, '3 hr')):
+            with self.subTest(minutes=minutes):
+                self.assertEqual(_fmt_delay(minutes), text)
+
+    @mock.patch('notifications.push.push_to_user')
+    def test_delay_push_carries_duration_and_reason(self, push):
+        push_doctor_delay(self.booking, 90, '10:30 AM', 'in surgery')
+
+        body = push.call_args.kwargs['body']
+        self.assertIn('~1 hr 30 min late (in surgery).', body)
+        self.assertIn('around 10:30 AM', body)
+
+    @mock.patch('notifications.push.push_to_user')
+    def test_delay_push_without_a_reason_reads_as_before(self, push):
+        push_doctor_delay(self.booking, 15, '09:15 AM')
+
+        self.assertIn('~15 min late. Your token', push.call_args.kwargs['body'])
+
+    @mock.patch('notifications.push.push_to_user')
+    def test_arrived_push_goes_to_the_patient_with_its_own_type(self, push):
+        push_doctor_arrived(self.booking)
+
+        self.assertEqual(push.call_args.args[0], self.patient)
+        self.assertEqual(push.call_args.kwargs['data']['type'], 'doctor_arrived')
+        self.assertEqual(push.call_args.kwargs['role'], 'patient')
+        self.assertIn('has arrived', push.call_args.kwargs['body'])
+
+
+@mock.patch('django.db.connection')                       # never close the test connection
+@mock.patch('doctors.views.threading.Thread', side_effect=_run_inline)
+@mock.patch('notifications.whatsapp.send_doctor_delay_alert')
+@mock.patch('notifications.push.push_doctor_arrived')
+@mock.patch('notifications.push.push_doctor_delay')
+class DispatchRoutingTests(_BookingFixture):
+    """The broadcast thread runs inline here (CLAUDE.md trap 1)."""
+
+    def test_arrived_is_push_only(self, push_delay, push_arrived, wa, thread, conn):
+        from doctors.views import _dispatch_doctor_delay_notifications
+
+        _dispatch_doctor_delay_notifications(self.doctor.id, 0, arrived=True)
+
+        push_arrived.assert_called_once()
+        push_delay.assert_not_called()
+        wa.assert_not_called()      # no approved template for "arrived"
+
+    def test_a_delay_sends_push_with_reason_and_whatsapp_without(
+            self, push_delay, push_arrived, wa, thread, conn):
+        from doctors.views import _dispatch_doctor_delay_notifications
+
+        _dispatch_doctor_delay_notifications(
+            self.doctor.id, 90, escalated=True, reason='surgery')
+
+        args = push_delay.call_args.args
+        self.assertEqual(args[1], 90)
+        self.assertEqual(args[3], 'in surgery')        # key -> patient-facing text
+        self.assertEqual(wa.call_args.args[1], 90)     # raw minutes for the template
+        self.assertEqual(len(wa.call_args.args), 3)    # no reason slot in the template
+        push_arrived.assert_not_called()
