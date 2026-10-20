@@ -1,6 +1,14 @@
 from django.db import models
 from hospitals.models import Hospital
 
+# Closed set: this text lands on patients' phones and on their booking banner.
+# The column stores the key; the patient-facing text is looked up from here.
+DELAY_REASONS = {
+    'surgery': 'in surgery',
+    'emergency': 'attending an emergency',
+    'on_the_way': 'on the way to the hospital',
+}
+
 
 class Doctor(models.Model):
     hospital       = models.ForeignKey(
@@ -117,6 +125,10 @@ class Doctor(models.Model):
     # carries into the next day. delay_updated_at is null until first set.
     running_delay_minutes = models.IntegerField(default=0)
     delay_updated_at      = models.DateTimeField(null=True, blank=True)
+    # Why, as a DELAY_REASONS key. Set with the delay, cleared whenever the delay
+    # is (Clear, Arrived, nightly reset). db_default keeps an INSERT from code
+    # that predates this column working: Railway migrates before it deploys.
+    running_delay_reason  = models.CharField(max_length=20, blank=True, default='', db_default='')
 
     class Meta:
         ordering = ["name"]

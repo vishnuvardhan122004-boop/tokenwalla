@@ -7,10 +7,14 @@ from tokenwalla.utils import (
     MAX_BOOKING_CUTOFF_HOURS, is_valid_landline, is_valid_mobile,
 )
 
-from .models import Doctor
+from .models import DELAY_REASONS, Doctor
 
 
 class DoctorSerializer(serializers.ModelSerializer):
+    # Patient-facing text ('in surgery'), '' when no delay is active or none was
+    # given. Read-only; set through the set-delay action, never the edit form.
+    delay_reason = serializers.SerializerMethodField()
+
     hospital_name     = serializers.CharField(source="hospital.name",     read_only=True)
     hospital_location = serializers.CharField(source="hospital.location", read_only=True)
     hospital_address  = serializers.CharField(source="hospital.address",  read_only=True)
@@ -62,7 +66,7 @@ class DoctorSerializer(serializers.ModelSerializer):
             "image", "hospital_image",
             "image_url", "hospital_image_url",
             "hospital", "hospital_name", "hospital_location", "hospital_address", "city",
-            "running_delay_minutes", "delay_updated_at",
+            "running_delay_minutes", "delay_updated_at", "delay_reason",
         ]
         extra_kwargs = {
             "image":          {"required": False, "allow_null": True, "write_only": False},
@@ -160,6 +164,11 @@ class DoctorSerializer(serializers.ModelSerializer):
         if "whatsapp_number" in attrs:
             attrs["whatsapp_number"] = whatsapp
         return attrs
+
+    def get_delay_reason(self, obj):
+        if obj.running_delay_minutes <= 0:
+            return ''
+        return DELAY_REASONS.get(obj.running_delay_reason, '')
 
     def get_image_url(self, obj):
         if obj.image:
