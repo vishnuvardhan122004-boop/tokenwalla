@@ -7,6 +7,7 @@ import { downloadReport as fetchReportFile } from '../services/downloadReport';
 import BookingQR from './BookingQR';
 import ReceiptModal from './ReceiptModal';
 import { providerLabel } from '../services/providerLabel';
+import { formatDelay } from '../services/formatDelay';
 
 const STATUS_MAP = {
   CONFIRMED:   { label: 'Confirmed',       cls: 'badge-amber',  pulse: true  },
@@ -722,7 +723,7 @@ export default function MyBookings() {
                     {booking.status === 'CONFIRMED' && booking.date === today && doctorDelays[booking.doctor] > 0 && (
                       <div className="mb-unavail-banner">
                         <i className="bi bi-exclamation-triangle-fill me-1" />
-                        {providerLabel(booking.doctor_name, booking.provider_kind)} is running ~{doctorDelays[booking.doctor]} mins late.
+                        {providerLabel(booking.doctor_name, booking.provider_kind)} is running ~{formatDelay(doctorDelays[booking.doctor])} late.
                         {' '}Adjusted time: <del>{booking.slot}</del> → {addMinutesToSlot(booking.slot, doctorDelays[booking.doctor])}
                       </div>
                     )}

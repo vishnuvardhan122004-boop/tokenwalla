@@ -9,6 +9,7 @@ import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import WalkInForm from './WalkInForm';
 import { providerLabel } from '../services/providerLabel';
+import { formatDelay } from '../services/formatDelay';
 import { tenDigitMobile } from '../services/phone';
 
 // Icon stylesheet, pulled in dynamically so its ~14 kB gzip stays out of the
@@ -139,6 +140,7 @@ const Hdashboard = () => {
   const [submitting,           setSubmitting]           = useState(false);
   const [toggling,             setToggling]             = useState(new Set());
   const [delaySaving,          setDelaySaving]          = useState(new Set());
+  const [delayDraft,           setDelayDraft]           = useState({});
   const [toast,                setToast]                = useState(null);
 
   const showToast = (msg, type = "success") => {
@@ -446,31 +448,61 @@ const Hdashboard = () => {
   };
 
   // ── Doctor Running Late ──────────────────────────────────────────────────────
-  // The endpoint has always accepted 45 and 60 (doctors/views.py
-  // DELAY_MINUTES_CHOICES) — only this list capped the UI at 30.
-  const DELAY_PRESETS = [10, 15, 20, 30, 45, 60];
-  const delayLabel = (m) => (m === 60 ? "+1h" : `+${m}m`);
+  // A timer, not presets: any 5-minute step up to 3 hours (doctors/views.py
+  // DELAY_MAX_MINUTES / DELAY_STEP_MINUTES). The draft is what the staff member
+  // has dialled in but not yet sent; nothing reaches a patient until Notify.
+  const DELAY_MAX = 180, DELAY_STEP = 5, DELAY_DEFAULT = 15;
+  const DELAY_REASONS = [
+    ["surgery", "In surgery"],
+    ["emergency", "Attending an emergency"],
+    ["on_the_way", "On the way to the hospital"],
+  ];
+  const draftFor = (doc, drafts = delayDraft) =>
+    ({ minutes: doc.running_delay_minutes || DELAY_DEFAULT, reason: "", ...drafts[doc.id] });
+  const patchDraft = (doc, patch) =>
+    setDelayDraft(p => ({ ...p, [doc.id]: { ...draftFor(doc, p), ...patch } }));
+  const stepDraft = (doc, by) => patchDraft(doc, {
+    minutes: Math.min(DELAY_MAX, Math.max(DELAY_STEP, draftFor(doc).minutes + by)),
+  });
 
-  const setDoctorDelay = async (doctor, minutes) => {
-    const docId = doctor.id;
+  // Shared tail of set-delay / arrived: reflect the server's flag, drop the
+  // draft when the delay is gone so the next one starts from the default.
+  const applyDelayResult = (docId, minutes) => {
+    setDoctors(prev => prev.map(d => d.id === docId ? { ...d, running_delay_minutes: minutes } : d));
+    if (!minutes) setDelayDraft(({ [docId]: _drop, ...rest }) => rest);
+  };
+
+  const withDelaySaving = async (docId, fn) => {
     setDelaySaving(prev => new Set(prev).add(docId));
     try {
-      const { data } = await API.post(`/doctors/${docId}/set-delay/`, { delay_minutes: minutes });
-      setDoctors(prev => prev.map(d => d.id === docId
-        ? { ...d, running_delay_minutes: data.running_delay_minutes }
-        : d));
-      const label = providerLabel(doctor.name, 'DOCTOR');
-      showToast(
-        minutes > 0
-          ? `${label} marked ${minutes === 60 ? '1h' : `${minutes}m`} late. ${data.notified_count} patients notified.`
-          : `${label}'s delay cleared.`
-      );
+      await fn();
     } catch (err) {
       showToast(err?.response?.data?.message || "Failed to update delay.", "error");
     } finally {
       setDelaySaving(prev => { const s = new Set(prev); s.delete(docId); return s; });
     }
   };
+
+  const setDoctorDelay = (doctor, minutes, reason = "") => withDelaySaving(doctor.id, async () => {
+    const { data } = await API.post(`/doctors/${doctor.id}/set-delay/`,
+      { delay_minutes: minutes, ...(reason && { reason }) });
+    applyDelayResult(doctor.id, data.running_delay_minutes);
+    const label = providerLabel(doctor.name, 'DOCTOR');
+    showToast(
+      minutes > 0
+        ? `${label} marked ${formatDelay(minutes)} late. ${data.notified_count} patients notified.`
+        : `${label}'s delay cleared.`
+    );
+  });
+
+  // Unlike Clear (silent, for a mistaken tap), this tells today's patients the
+  // doctor is in. The server no-ops when no delay is active.
+  const markDoctorArrived = (doctor) => withDelaySaving(doctor.id, async () => {
+    const { data } = await API.post(`/doctors/${doctor.id}/arrived/`);
+    applyDelayResult(doctor.id, 0);
+    const label = providerLabel(doctor.name, 'DOCTOR');
+    showToast(`${label} marked arrived. ${data.notified_count} patients notified.`);
+  });
 
   // ── Image Change ────────────────────────────────────────────────────────────
   const handleImageChange = (e, type) => {
@@ -759,7 +791,7 @@ const Hdashboard = () => {
         .tw-slotgrid{display:flex;flex-wrap:wrap;gap:.5rem}
         .tw-dayfilter{display:flex;flex-wrap:wrap;gap:.5rem}
         .tw-daypick{display:flex;flex-wrap:wrap;gap:.5rem}
-        .tw-delaygrid{display:flex;flex-wrap:wrap;gap:.25rem}
+        .tw-delaygrid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:.25rem}
         .tw-nav-icon-sm{display:none}
 
         /* Queue card: name + token on one row; Call over Hold | Scan. */
@@ -841,9 +873,9 @@ const Hdashboard = () => {
           .tw-q-hold { order: 2; }
           .tw-q-done { order: 3; }
 
-          /* 5d. Running-late presets and the form's day picker: even grids
+          /* 5d. Running-late buttons and the form's day picker: even grids
                  instead of a ragged wrap. */
-          .tw-delaygrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+          .tw-delaygrid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
           .tw-delaygrid .btn { padding-inline: 4px; }
           .tw-daypick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
@@ -1716,6 +1748,7 @@ const Hdashboard = () => {
                 {doctors.map(doc => {
                   const isToggling = toggling.has(doc.id);
                   const isDelaySaving = delaySaving.has(doc.id);
+                  const draft = draftFor(doc);
                   return (
                     <div key={doc.id} className="col-md-6 col-lg-4">
                       <div className="card border-0 shadow-sm h-100">
@@ -1789,28 +1822,55 @@ const Hdashboard = () => {
                             <small className="fw-semibold text-muted d-block mb-1">
                               <i className="bi bi-alarm me-1" />Running Late
                               {doc.running_delay_minutes > 0 && (
-                                <span className="text-warning-emphasis"> · {delayLabel(doc.running_delay_minutes)}</span>
+                                <span className="text-warning-emphasis"> · {formatDelay(doc.running_delay_minutes)}</span>
                               )}
                             </small>
+                            <div className="d-flex align-items-center gap-1 mb-2">
+                              <button type="button" className="btn btn-sm btn-outline-secondary" aria-label="Less delay"
+                                onClick={() => stepDraft(doc, -DELAY_STEP)} disabled={isDelaySaving}>−</button>
+                              <input
+                                type="range" className="form-range flex-grow-1" aria-label="Delay"
+                                min={DELAY_STEP} max={DELAY_MAX} step={DELAY_STEP}
+                                value={draft.minutes} disabled={isDelaySaving}
+                                onChange={e => patchDraft(doc, { minutes: Number(e.target.value) })}
+                              />
+                              <button type="button" className="btn btn-sm btn-outline-secondary" aria-label="More delay"
+                                onClick={() => stepDraft(doc, DELAY_STEP)} disabled={isDelaySaving}>+</button>
+                              <span className="fw-semibold small text-nowrap text-end" style={{ minWidth: 52 }}>
+                                {formatDelay(draft.minutes)}
+                              </span>
+                            </div>
+                            <select
+                              className="form-select form-select-sm mb-2" aria-label="Reason"
+                              value={draft.reason} disabled={isDelaySaving}
+                              onChange={e => patchDraft(doc, { reason: e.target.value })}
+                            >
+                              <option value="">No reason</option>
+                              {DELAY_REASONS.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+                            </select>
                             <div className="tw-delaygrid">
-                              {DELAY_PRESETS.map(m => (
-                                <button
-                                  key={m}
-                                  type="button"
-                                  className={`btn btn-sm ${doc.running_delay_minutes === m ? "btn-warning" : "btn-outline-secondary"}`}
-                                  onClick={() => setDoctorDelay(doc, m)}
-                                  disabled={isDelaySaving}
-                                >
-                                  {delayLabel(m)}
-                                </button>
-                              ))}
                               <button
-                                type="button"
-                                className={`btn btn-sm ${!doc.running_delay_minutes ? "btn-outline-success" : "btn-outline-danger"}`}
+                                type="button" className="btn btn-sm btn-warning"
+                                onClick={() => setDoctorDelay(doc, draft.minutes, draft.reason)}
+                                disabled={isDelaySaving}
+                              >
+                                {isDelaySaving
+                                  ? <span className="spinner-border spinner-border-sm" style={{ width: 12, height: 12, borderWidth: 2 }} />
+                                  : doc.running_delay_minutes > 0 ? "Update patients" : "Notify patients"}
+                              </button>
+                              <button
+                                type="button" className="btn btn-sm btn-outline-success"
+                                onClick={() => markDoctorArrived(doc)}
+                                disabled={isDelaySaving || !doc.running_delay_minutes}
+                              >
+                                Arrived
+                              </button>
+                              <button
+                                type="button" className="btn btn-sm btn-outline-danger"
                                 onClick={() => setDoctorDelay(doc, 0)}
                                 disabled={isDelaySaving || !doc.running_delay_minutes}
                               >
-                                {isDelaySaving ? <span className="spinner-border spinner-border-sm" style={{ width: 12, height: 12, borderWidth: 2 }} /> : "Clear"}
+                                Clear
                               </button>
                             </div>
                           </div>

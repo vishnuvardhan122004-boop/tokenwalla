@@ -146,14 +146,22 @@ def push_doctor_unavailable(booking):
         logger.warning('[push] doctor_unavailable push failed for booking %s: %s', booking.id, exc)
 
 
-def push_doctor_delay(booking, delay_minutes, updated_time):
-    """Patient alert when the doctor is marked running late, with the new time."""
+def _fmt_delay(minutes):
+    """90 -> '1 hr 30 min'. Push only: the WhatsApp template keeps raw minutes."""
+    h, m = divmod(minutes, 60)
+    return ' '.join(p for p in (f'{h} hr' if h else '', f'{m} min' if m else '') if p)
+
+
+def push_doctor_delay(booking, delay_minutes, updated_time, reason=''):
+    """Patient alert when the doctor is marked running late, with the new time.
+    `reason` is already patient-facing text ('in surgery'), or empty."""
     try:
         push_to_user(
             booking.user,
             title='⏱ Doctor running late',
             body=(
-                f'{booking.provider_name} is running ~{delay_minutes} min late. '
+                f'{booking.provider_name} is running ~{_fmt_delay(delay_minutes)} late'
+                f'{f" ({reason})" if reason else ""}. '
                 f'Your token {booking.token} is now expected around {updated_time}.'
             ),
             data={
@@ -169,6 +177,30 @@ def push_doctor_delay(booking, delay_minutes, updated_time):
         )
     except Exception as exc:
         logger.warning('[push] doctor_delay push failed for booking %s: %s', booking.id, exc)
+
+
+def push_doctor_arrived(booking):
+    """Patient alert that a doctor who was marked running late has arrived."""
+    try:
+        push_to_user(
+            booking.user,
+            title='✅ Doctor has arrived',
+            body=(
+                f'{booking.provider_name} has arrived and is seeing patients. '
+                f'Your token is {booking.token}.'
+            ),
+            data={
+                'screen': 'my-bookings',
+                'type': 'doctor_arrived',
+                'bookingId': str(booking.id),
+                'appId': f'arrived-{booking.id}',
+                'audience': 'patient',
+                'token': booking.token,
+            },
+            role='patient',
+        )
+    except Exception as exc:
+        logger.warning('[push] doctor_arrived push failed for booking %s: %s', booking.id, exc)
 
 
 def push_booking_confirmed(booking):
