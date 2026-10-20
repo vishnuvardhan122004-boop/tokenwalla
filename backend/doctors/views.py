@@ -8,7 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from .models import Doctor
+from .models import DELAY_REASONS, Doctor
 from .serializers import DoctorSerializer
 from hospitals.models import (
     Hospital, in_segment, exclude_test_hospitals, show_test_hospitals_to,
@@ -85,13 +85,6 @@ def _notify_doctor_unavailable(doctor_id):
 # still send them keep working.
 DELAY_MAX_MINUTES = 180
 DELAY_STEP_MINUTES = 5
-
-# Closed set for the same reason: this text lands on patients' phones.
-DELAY_REASONS = {
-    'surgery': 'in surgery',
-    'emergency': 'attending an emergency',
-    'on_the_way': 'on the way to the hospital',
-}
 
 
 def _dispatch_doctor_delay_notifications(doctor_id, delay_minutes, escalated=False,
@@ -728,7 +721,9 @@ class DoctorViewSet(viewsets.ModelViewSet):
 
         doctor.running_delay_minutes = delay_minutes
         doctor.delay_updated_at = timezone.now()
-        doctor.save(update_fields=['running_delay_minutes', 'delay_updated_at'])
+        doctor.running_delay_reason = reason if delay_minutes > 0 else ''
+        doctor.save(update_fields=['running_delay_minutes', 'delay_updated_at',
+                                   'running_delay_reason'])
 
         notified_count = 0
         if delay_minutes > 0:
@@ -770,7 +765,8 @@ class DoctorViewSet(viewsets.ModelViewSet):
         doctor = self.get_object()  # runs object-level owner/admin permission
         cleared = Doctor.objects.filter(
             pk=doctor.pk, running_delay_minutes__gt=0,
-        ).update(running_delay_minutes=0, delay_updated_at=timezone.now())
+        ).update(running_delay_minutes=0, delay_updated_at=timezone.now(),
+                 running_delay_reason='')
 
         notified_count = 0
         if cleared:

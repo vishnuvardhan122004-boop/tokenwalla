@@ -262,6 +262,45 @@ class SetDelayRecipientFilteringTests(TestCase):
         self.doctor.refresh_from_db()
         self.assertEqual(self.doctor.running_delay_minutes, 0)
 
+    # ── The reason is stored, shown on the public doctor record, and cleared ──
+
+    def _public_reason(self):
+        return APIClient().get(f'/api/doctors/{self.doctor.id}/').data['delay_reason']
+
+    @mock.patch('doctors.views._dispatch_doctor_delay_notifications', lambda *a, **k: None)
+    def test_the_reason_rides_the_public_doctor_record_with_the_delay(self):
+        """The patient banner reads GET /doctors/<id>/, so the reason has to be
+        stored to be shown at all; the push alone forgot it."""
+        self.client.post(self.url(), {'delay_minutes': 30, 'reason': 'surgery'}, format='json')
+        self.assertEqual(self._public_reason(), 'in surgery')
+
+        # An update that names no reason (an installed app) replaces it, not keeps it.
+        self.client.post(self.url(), {'delay_minutes': 45}, format='json')
+        self.assertEqual(self._public_reason(), '')
+
+        self.client.post(self.url(), {'delay_minutes': 45, 'reason': 'emergency'}, format='json')
+        self.assertEqual(self._public_reason(), 'attending an emergency')
+
+        # Clear: even a reason sent along with 0 is not kept.
+        self.client.post(self.url(), {'delay_minutes': 0, 'reason': 'emergency'}, format='json')
+        self.assertEqual(self._public_reason(), '')
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.running_delay_reason, '')
+
+    def test_a_leftover_reason_is_never_shown_without_an_active_delay(self):
+        Doctor.objects.filter(pk=self.doctor.pk).update(running_delay_reason='surgery')
+        self.assertEqual(self._public_reason(), '')
+
+    def test_a_blank_edit_form_cannot_set_the_reason(self):
+        """Only set-delay writes it; the doctor edit form must not."""
+        r = self.client.patch(
+            f'/api/doctors/{self.doctor.id}/',
+            {'running_delay_minutes': 30, 'running_delay_reason': 'surgery',
+             'delay_reason': 'in surgery'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.doctor.refresh_from_db()
+        self.assertEqual((self.doctor.running_delay_minutes, self.doctor.running_delay_reason), (0, ''))
+
     # ── Arrived: clears the flag and announces it — once ──────────────────────
     # Same fixtures as above (today / CONFIRMED / this doctor), so these live in
     # this class rather than a subclass that would re-run every test twice.
@@ -288,6 +327,14 @@ class SetDelayRecipientFilteringTests(TestCase):
         dispatch.assert_called_once_with(self.doctor.id, 0, arrived=True)
         self.doctor.refresh_from_db()
         self.assertEqual(self.doctor.running_delay_minutes, 0)
+
+    def test_arrived_clears_the_reason_with_the_delay(self):
+        self._late()
+        Doctor.objects.filter(pk=self.doctor.pk).update(running_delay_reason='surgery')
+        with mock.patch('doctors.views._dispatch_doctor_delay_notifications'):
+            self.client.post(self.arrived_url())
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.running_delay_reason, '')
 
     def test_a_second_tap_announces_nothing(self):
         self._late()
@@ -357,3 +404,12 @@ class RunDailyPayoutsResetsDelayTests(TestCase):
             side_effect=RuntimeError('boom'),
         ):
             call_command('run_daily_payouts')   # must not raise
+
+    def test_the_reason_is_reset_with_the_delay(self):
+        doc = self._doctor(20)
+        Doctor.objects.filter(pk=doc.pk).update(running_delay_reason='surgery')
+
+        call_command('run_daily_payouts')
+
+        doc.refresh_from_db()
+        self.assertEqual(doc.running_delay_reason, '')
