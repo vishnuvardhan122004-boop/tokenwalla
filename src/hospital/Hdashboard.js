@@ -501,7 +501,13 @@ const Hdashboard = () => {
     const { data } = await API.post(`/doctors/${doctor.id}/arrived/`);
     applyDelayResult(doctor.id, 0);
     const label = providerLabel(doctor.name, 'DOCTOR');
-    showToast(`${label} marked arrived. ${data.notified_count} patients notified.`);
+    // Arrived is push-only (no approved WhatsApp template yet) and notified_count
+    // is every confirmed booking today, walk-ins and website-only patients
+    // included, so "N patients notified" would claim delivery that didn't happen.
+    const n = data.notified_count;
+    showToast(n > 0
+      ? `${label} marked arrived. Patients with the app were notified; WhatsApp-only patients were not (${n} booked today).`
+      : `${label} marked arrived.`);
   });
 
   // ── Image Change ────────────────────────────────────────────────────────────
