@@ -5344,7 +5344,7 @@ scan from sending a second queue-advance WhatsApp.
 - **Left:** reception devices untick the switch (Now #1). A slot-time
   window or a beep only if a hospital asks.
 
-### 52. Doctor late: a 3-hour timer, "arrived", and a reason 🟡 — backend + web on a branch (not merged); **app half not built**
+### 52. Doctor late: a 3-hour timer, "arrived", and a reason 🟢 — LIVE on the website + API 2026-10-20 (web #174 → `5f5487d`); app #63 open, rides **November's first build**
 
 Vishnu's ask: when a doctor is late or not yet in, paid-token patients should
 be told, and the 10/15/30/45/1 h buttons should become a timer up to 3 hours.
@@ -5368,7 +5368,7 @@ app after**.
   patch target and CLAUDE.md row cover it. The reason is not stored: it only
   decorates the push. The WhatsApp template has no slot for it and stays at
   raw minutes (180 reads "about 180 minutes late").
-- **Web:** the dashboard card's 6 buttons became a slider (5 to 180, step 5)
+- **Web (#174 → `5f5487d`, `/health/` → `5f5487d8` the same day):** the dashboard card's 6 buttons became a slider (5 to 180, step 5)
   with − / + buttons, a reason select, and **Notify / Update patients ·
   Arrived · Clear**. Clear stays silent (for a mistaken tap); Arrived is the
   one that tells patients. The patient banner reads "~1h 30m late".
@@ -5376,16 +5376,34 @@ app after**.
   push; WhatsApp's 15-minute guard still absorbs a same-or-smaller repeat.
   Nothing re-pings on a schedule: that needs a new Railway cron, and Vishnu
   hasn't asked for one. Say so if he wants it.
+- **App half: built, PR open (tokenwalla.app#63), not merged, no build made.**
+  `app/(hospital)/(tabs)/dashboard.tsx`: − / + and quick buttons 15m/30m/1h/2h/3h
+  (no slider: RN has none, and a native package would force a native rebuild),
+  reason chips, Notify/Update · Arrived · Clear; `utils/formatDelay.ts` is a
+  copy of `src/services/formatDelay.js` with the same cases tested. Rides
+  **November's first build** (October is at 5 releases); the backend it needs
+  is already live. Jest 399, red-checked.
+- **An adversarial review of the app branch found things in #174 too.** Three
+  reviewers and a skeptic per finding: 13 raised, 7 confirmed. Fixed: the
+  **Arrived toast claimed "N patients notified"** though Arrived is push-only
+  and N counts every confirmed booking (walk-ins and website-only patients
+  included): the copy now says app users were notified and WhatsApp-only
+  patients were not (this PR, and app#63). **Known, not fixed:**
+  1. **The in-app notification panel keeps only the first delay push per
+     booking.** `push_doctor_delay` sends `appId: delay-{booking.id}`, constant
+     per booking, and `insertNotification` drops a repeated id. A patient who
+     gets 30 min and then 2 h sees 30 in the Notifications panel (the OS banner
+     and the `my-bookings` banner are right). Same for a second `arrived-`.
+     Pre-existing and panel-only; fix is `delay-{id}-{minutes}` in
+     `notifications/push.py` (a backend deploy).
+  2. **A delay draft can outlive an external clear** (the 20:30 reset, or the
+     other platform): the card shows yesterday's minutes and reason until
+     someone changes them. Dropping drafts on refetch would erase a half-edited
+     timer every 10 s poll, so it needs a real design, not a one-liner.
 - **Not done, in order:**
-  1. **App half** (separate repo; rides **November's first build**,
-     October is already at 5 releases). Same timer + reason + Arrived on `app/(hospital)/(tabs)/dashboard.tsx`
-     (`DELAY_PRESETS`, `delayLabel`, `setDoctorDelay`), the patient banner on
-     `my-bookings.tsx`, and a `doctor_arrived` case in
-     `app/(patient)/notifications.tsx`'s `iconFor()` (an old install shows the
-     generic bell for it, harmless). Copy `formatDelay` from
-     `src/services/formatDelay.js`.
-  2. **Submit `doctor_arrived`** (§21) and wire the sender.
-  3. Show the reason on the patient banner (needs one nullable column).
+  1. **Submit `doctor_arrived`** (§21) and wire the sender. It also fixes the
+     "WhatsApp-only patients are not told the doctor arrived" gap above.
+  2. Show the reason on the patient banner (needs one nullable column).
 
 ## Next
 

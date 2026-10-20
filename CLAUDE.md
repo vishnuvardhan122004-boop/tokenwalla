@@ -255,9 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (751 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (204). Both measured 2026-10-20 on
-`feat/doctor-delay-timer` off `main` `6fce1f2` (+13 backend, +5 web: the
-doctor-late timer, reason and Arrived; before that 738 / 199 on 2026-10-16, +11
+react-scripts test --watchAll=false` (205). Both measured 2026-10-20 on
+`fix/arrived-toast-push-only` off `main` `5f5487d` (751 backend: unchanged from
+#174's +13; web 204 → 205, +1 for the Arrived-with-nobody-booked toast; #174 itself was +13 backend, +5 web:
+the doctor-late timer, reason and Arrived; before that 738 / 199 on 2026-10-16, +11
 backend and +5 web for the front-desk walk-in token, +3 web for scan auto-confirm).
 The web number went 74 → 132 across #114, #116 and #118, none of which updated
 this line; `/ship` says to bump it in the same PR precisely so it can't rot.

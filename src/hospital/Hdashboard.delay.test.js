@@ -101,7 +101,7 @@ test('an active delay seeds the timer, and a chosen reason rides along', async (
   expect(await screen.findByText(/marked 2h late\. 4 patients notified/i)).toBeTruthy();
 });
 
-test('Arrived posts to the arrived endpoint, clears the delay and says how many were told', async () => {
+test('Arrived posts to the arrived endpoint, clears the delay and does not claim everyone was told', async () => {
   setup(doctor({ running_delay_minutes: 60 }));
   API.post.mockResolvedValue({ data: { id: 7, running_delay_minutes: 0, notified_count: 5 } });
   render(<MemoryRouter><Hdashboard /></MemoryRouter>);
@@ -110,9 +110,22 @@ test('Arrived posts to the arrived endpoint, clears the delay and says how many 
   await userEvent.click(screen.getByRole('button', { name: 'Arrived' }));
 
   expect(API.post).toHaveBeenCalledWith('/doctors/7/arrived/');
-  expect(await screen.findByText(/Dr\. Kumar marked arrived\. 5 patients notified/i)).toBeTruthy();
+  expect(await screen.findByText(
+    'Dr. Kumar marked arrived. Patients with the app were notified; WhatsApp-only patients were not (5 booked today).',
+  )).toBeTruthy();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Arrived' })).toBeDisabled());
   expect(screen.getByRole('slider', { name: 'Delay' }).value).toBe('15');   // draft reset
+});
+
+test('Arrived with nobody booked today just says so, without a count', async () => {
+  setup(doctor({ running_delay_minutes: 60 }));
+  API.post.mockResolvedValue({ data: { id: 7, running_delay_minutes: 0, notified_count: 0 } });
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await openDoctorsTab();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Arrived' }));
+
+  expect(await screen.findByText('Dr. Kumar marked arrived.')).toBeTruthy();
 });
 
 test('Arrived is disabled when the doctor is not running late', async () => {
