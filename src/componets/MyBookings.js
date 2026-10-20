@@ -188,7 +188,7 @@ export default function MyBookings() {
   const hasActive = bookings.some(b => b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS');
   useVisiblePolling(() => fetchBookings(true), 15000, hasActive);
 
-  // Doctor Running Late: { [doctorId]: running_delay_minutes }. Bookings carry
+  // Doctor Running Late: { [doctorId]: { minutes, reason } }. Bookings carry
   // only the doctor's id, not their live delay, so it's fetched separately for
   // today's confirmed doctors — refetched on every bookings poll so a delay
   // set mid-wait shows up within 15s, same as the queue position does.
@@ -199,7 +199,7 @@ export default function MyBookings() {
     )].filter(Boolean);
     if (!ids.length) return;
     let alive = true;
-    Promise.all(ids.map(id => API.get(`/doctors/${id}/`).then(({ data }) => [id, data.running_delay_minutes]).catch(() => null)))
+    Promise.all(ids.map(id => API.get(`/doctors/${id}/`).then(({ data }) => [id, { minutes: data.running_delay_minutes, reason: data.delay_reason }]).catch(() => null)))
       .then(pairs => {
         if (!alive) return;
         setDoctorDelays(prev => {
@@ -720,11 +720,12 @@ export default function MyBookings() {
                     </div>
 
                     {/* ── DOCTOR RUNNING LATE BANNER ── */}
-                    {booking.status === 'CONFIRMED' && booking.date === today && doctorDelays[booking.doctor] > 0 && (
+                    {booking.status === 'CONFIRMED' && booking.date === today && doctorDelays[booking.doctor]?.minutes > 0 && (
                       <div className="mb-unavail-banner">
                         <i className="bi bi-exclamation-triangle-fill me-1" />
-                        {providerLabel(booking.doctor_name, booking.provider_kind)} is running ~{formatDelay(doctorDelays[booking.doctor])} late.
-                        {' '}Adjusted time: <del>{booking.slot}</del> → {addMinutesToSlot(booking.slot, doctorDelays[booking.doctor])}
+                        {providerLabel(booking.doctor_name, booking.provider_kind)} is running ~{formatDelay(doctorDelays[booking.doctor].minutes)} late
+                        {doctorDelays[booking.doctor].reason ? ` (${doctorDelays[booking.doctor].reason})` : ''}.
+                        {' '}Adjusted time: <del>{booking.slot}</del> → {addMinutesToSlot(booking.slot, doctorDelays[booking.doctor].minutes)}
                       </div>
                     )}
 
