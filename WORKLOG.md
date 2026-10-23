@@ -3,13 +3,24 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`785101e`** (#168), live on Railway
-  (`/health/` → `785101e4`) and Vercel. App `main` tip **`71da461`** (#61,
-  scanner auto-confirm, rides November's first build). vc52 / 1.6.1 is live
+- **Branch:** website `main` tip **`da2ef30`** (#175), live on Railway
+  (`/health/` → `da2ef304`) and Vercel. App `main` has #63 (doctor-late timer,
+  merged 2026-10-20, rides November's first build). vc52 / 1.6.1 is live
   on Play. **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`785101e`**; app
-  `main` **`71da461`** (#61). Open: this wrap.
-- **Last updated:** 2026-10-16 (**seventeenth session**). A correct QR scan
+- **Latest commit at last update:** website `main` **`da2ef30`**. Open: web #176,
+  #177 and this wrap; app #64, #65.
+- **Last updated:** 2026-10-20. Doctor-late follow-ups built and open; merged
+  branches and stale worktrees cleared. No production app build (October is at 5).
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #176 (ROADMAP 52) | each delay push gets its own panel id (`delay-{id}-{minutes}-{reason}`); the 2nd+ delay no longer vanishes from the panel | +1 backend (752); red against the old `push.py` (`1 != 3`); 0 `graph.facebook.com` lines |
+  | app #64 | a stale timer draft follows the server after an external clear | +2 jest (401); the stale-draft test red against old; `tsc` / eslint / `expo export` clean |
+  | web #177 + app #65 | running-late reason stored (migration 0018, additive, `db_default`) and shown on both patient banners | +5 backend (756), +1 web (206), +4 jest rendering the real my-bookings screen (403); 5 backend mutations each caught; web + app red against the old screens |
+  | housekeeping | removed 5 merged, clean stale worktrees (kept `clever-chebyshev`: its PR was closed unmerged); deleted 109 web + 21 app remote branches whose tip equals a merged PR's head and that had no open PR | any is restorable from its PR page ("Restore branch"); kept every branch with no PR, a closed-unmerged PR or a moved tip, incl. `feat/booking-chat` |
+  | found | the app repo's `TASKS.md` is local, untracked and stale since August (still says `latest_version` 1.4.0); ROADMAP is the plan | left alone |
+
+- **Previously:** 2026-10-16 (**seventeenth session**). A correct QR scan
   marks the patient In Consultation with no tap, live on the website.
 
   | Change | What it fixed / added | Proof |
