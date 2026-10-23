@@ -5,6 +5,7 @@ import { logoutUser } from "../services/api";
 import QRScanner from './QRScanner';
 import HPayments from './HPayments';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
+import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import WalkInForm from './WalkInForm';
@@ -241,6 +242,25 @@ const Hdashboard = () => {
         egPrep: 'e.g. Do not eat for 8 hours. Remove all metal objects.' };
   const Unit = unit.one[0].toUpperCase() + unit.one.slice(1);
 
+  // Quick picks follow what the account sells; a hybrid centre gets both lists.
+  const nameOptions = [...(sellsBlood ? BLOOD_NAMES : []), ...(sellsScans ? SCAN_NAMES : [])];
+  const typeOptions = [...(sellsBlood ? BLOOD_TYPES : []), ...(sellsScans ? SCAN_TYPES : [])];
+
+  // Slots/days toggle exactly like the doctor form's. Kept in grid order so the
+  // patient page lists them by time, not by the order they were tapped; a slot
+  // saved off the 30-minute grid (09:15 AM) sorts last and stays untouched.
+  const slotRank = (s) => { const i = DEFAULT_SLOTS.indexOf(s); return i < 0 ? DEFAULT_SLOTS.length : i; };
+  const toggleScanSlot = (slot) => setScanForm(f => ({
+    ...f,
+    slots: (f.slots.includes(slot) ? f.slots.filter(s => s !== slot) : [...f.slots, slot])
+      .sort((a, b) => slotRank(a) - slotRank(b)),
+  }));
+  const toggleScanDay = (day) => setScanForm(f => ({
+    ...f,
+    days: f.days.includes(day) ? f.days.filter(d => d !== day) : [...f.days, day],
+  }));
+  const offGridSlots = (scanForm?.slots || []).filter(s => !DEFAULT_SLOTS.includes(s));
+
   const fetchScans = async () => {
     if (!hospital?.id) return;
     try {
@@ -280,9 +300,8 @@ const Hdashboard = () => {
       available: scanForm.available !== false,
       payment_collection_mode:
         scanForm.payment_collection_mode === 'FULL' ? 'FULL' : 'SERVICE_ONLY',
-      // Comma-separated in the form, arrays on the wire — same shapes as Doctor.
-      slots: (scanForm.slotsText || '').split(',').map(v => v.trim()).filter(Boolean),
-      days:  (scanForm.daysText  || '').split(',').map(v => v.trim()).filter(Boolean),
+      slots: scanForm.slots || [],
+      days:  scanForm.days  || [],
     };
     try {
       // JSON unless a new photo was picked. Only then multipart: a JSON body
@@ -1232,7 +1251,7 @@ const Hdashboard = () => {
                 onClick={() => setScanForm({
                   name: '', modality: '', price: '', duration_minutes: 15,
                   max_per_slot: 1, booking_cutoff_hours: '', prep_instructions: '', available: true,
-                  slotsText: '', daysText: '',
+                  slots: [], days: [],
                   // Never default to FULL: that would have us holding a centre's
                   // money before anyone chose it, with no payout account on file.
                   payment_collection_mode: 'SERVICE_ONLY',
@@ -1248,14 +1267,22 @@ const Hdashboard = () => {
                   <div className="col-md-6">
                     <label htmlFor="hd-f1053" className="form-label small fw-semibold">{Unit} name</label>
                     <input id="hd-f1053" className="form-control" required placeholder={unit.eg}
+                      list="scan-name-options" autoComplete="off"
                       value={scanForm.name}
                       onChange={e => setScanForm(f => ({ ...f, name: e.target.value }))} />
+                    <datalist id="scan-name-options">
+                      {nameOptions.map(n => <option key={n} value={n} />)}
+                    </datalist>
                   </div>
                   <div className="col-md-3">
                     <label htmlFor="hd-type" className="form-label small fw-semibold">Type</label>
                     <input id="hd-type" className="form-control" placeholder={unit.egType}
+                      list="scan-type-options" autoComplete="off"
                       value={scanForm.modality}
                       onChange={e => setScanForm(f => ({ ...f, modality: e.target.value }))} />
+                    <datalist id="scan-type-options">
+                      {typeOptions.map(t => <option key={t} value={t} />)}
+                    </datalist>
                   </div>
                   <div className="col-md-3">
                     <label htmlFor="hd-price" className="form-label small fw-semibold">Price (₹)</label>
@@ -1302,18 +1329,92 @@ const Hdashboard = () => {
                       label="Booking notice"
                     />
                   </div>
-                  <div className="col-md-6">
-                    <label htmlFor="hd-mon-tue-wed" className="form-label small fw-semibold">Days</label>
-                    <input id="hd-mon-tue-wed" className="form-control" placeholder="Mon, Tue, Wed"
-                      value={scanForm.daysText}
-                      onChange={e => setScanForm(f => ({ ...f, daysText: e.target.value }))} />
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">
+                      Days
+                      <small className="text-muted ms-2">
+                        ({scanForm.days.length} of {DAYS_OF_WEEK.length} selected)
+                      </small>
+                    </label>
+                    <div className="tw-daypick">
+                      {DAYS_OF_WEEK.map(day => (
+                        <button
+                          key={day} type="button"
+                          className={`btn btn-sm ${scanForm.days.includes(day) ? "btn-primary" : "btn-outline-secondary"}`}
+                          onClick={() => toggleScanDay(day)}
+                        >
+                          {day}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="col-12">
-                    <label htmlFor="hd-09-00-am-09-30-am-10-00-am" className="form-label small fw-semibold">Time slots</label>
-                    <input id="hd-09-00-am-09-30-am-10-00-am" className="form-control" placeholder="09:00 AM, 09:30 AM, 10:00 AM"
-                      value={scanForm.slotsText}
-                      onChange={e => setScanForm(f => ({ ...f, slotsText: e.target.value }))} />
-                    <small className="text-muted">Comma separated. Leave empty if you take walk-ins only.</small>
+                    <label className="form-label small fw-semibold">
+                      <i className="bi bi-clock me-1" />Select Time Slots
+                      <small className="text-muted ms-2">
+                        ({scanForm.slots.length} of {DEFAULT_SLOTS.length} selected)
+                      </small>
+                    </label>
+
+                    {scanForm.slots.length === 0 && (
+                      <div className="alert alert-info py-2 px-3 small mb-3">
+                        <strong>Walk-in mode.</strong> With no slots selected, patients see this {unit.one} but
+                        there is no online token booking.
+                      </div>
+                    )}
+
+                    {SLOT_SECTIONS.map(section => (
+                      <div className="mb-3" key={section.label}>
+                        <small className="text-muted fw-semibold d-block mb-1">
+                          <i className={`bi ${section.icon} me-1`} />{section.label}
+                        </small>
+                        <div className="tw-slotgrid">
+                          {section.slots.map(slot => (
+                            <button
+                              key={slot} type="button"
+                              className={`btn btn-sm ${scanForm.slots.includes(slot) ? "btn-primary" : "btn-outline-secondary"}`}
+                              onClick={() => toggleScanSlot(slot)}
+                            >
+                              {slot}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+
+                    {offGridSlots.length > 0 && (
+                      <div className="mb-3">
+                        <small className="text-muted fw-semibold d-block mb-1">
+                          <i className="bi bi-clock-history me-1" />Other times already saved
+                        </small>
+                        <div className="tw-slotgrid">
+                          {offGridSlots.map(slot => (
+                            <button
+                              key={slot} type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() => toggleScanSlot(slot)}
+                            >
+                              {slot}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="d-flex gap-2 mt-2">
+                      <button
+                        type="button" className="btn btn-sm btn-outline-primary"
+                        onClick={() => setScanForm(f => ({ ...f, slots: [...new Set([...DEFAULT_SLOTS, ...f.slots])] }))}
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button" className="btn btn-sm btn-outline-danger"
+                        onClick={() => setScanForm(f => ({ ...f, slots: [] }))}
+                      >
+                        Clear All
+                      </button>
+                    </div>
                   </div>
                   <div className="col-12">
                     <label htmlFor="hd-how-the-patient-pays" className="form-label small fw-semibold">How the patient pays</label>
@@ -1387,11 +1488,7 @@ const Hdashboard = () => {
                     <div className="d-flex gap-2 mt-2">
                       <button
                         className="btn btn-outline-primary btn-sm"
-                        onClick={() => setScanForm({
-                          ...sc,
-                          slotsText: (sc.slots || []).join(', '),
-                          daysText:  (sc.days  || []).join(', '),
-                        })}
+                        onClick={() => setScanForm({ ...sc, slots: sc.slots || [], days: sc.days || [] })}
                       >
                         Edit
                       </button>
