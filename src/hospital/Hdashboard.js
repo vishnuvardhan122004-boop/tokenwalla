@@ -9,6 +9,7 @@ import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/te
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import WalkInForm from './WalkInForm';
+import ScanImport, { importSummary } from './ScanImport';
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { tenDigitMobile } from '../services/phone';
@@ -128,6 +129,7 @@ const Hdashboard = () => {
   const [scans,                setScans]                = useState([]);
   const [scanForm,             setScanForm]             = useState(null);   // null = closed
   const [scanSaving,           setScanSaving]           = useState(false);
+  const [scanImportOpen,       setScanImportOpen]       = useState(false);
   const [uploadingFor,         setUploadingFor]         = useState(null);
   const [loading,              setLoading]              = useState(false);
   const [showForm,             setShowForm]             = useState(false);
@@ -144,9 +146,9 @@ const Hdashboard = () => {
   const [delayDraft,           setDelayDraft]           = useState({});
   const [toast,                setToast]                = useState(null);
 
-  const showToast = (msg, type = "success") => {
+  const showToast = (msg, type = "success", ms = 3000) => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), ms);
   };
 
   // ── Auth check ──────────────────────────────────────────────────────────────
@@ -275,6 +277,17 @@ const Hdashboard = () => {
     if ((sellsScans || sellsBlood) && activeTab === 'doctors') fetchScans();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCentre, activeTab, hospital?.id]);
+
+  // Leaving the tab unmounts the card and would bring it back open but empty.
+  useEffect(() => { setScanImportOpen(false); }, [activeTab, seg]);
+
+  const onScanImported = async (result) => {
+    setScanImportOpen(false);
+    await fetchScans();
+    // Long enough to read: its last sentence is the only hint that the new
+    // tests cannot be booked online until slots are added.
+    showToast(importSummary(result, unit), "success", 10000);
+  };
 
   // The picked File, if the centre chose one this session. Null means "leave
   // whatever is already on the server" — clearing it is not offered, because a
@@ -1246,6 +1259,9 @@ const Hdashboard = () => {
                   Patients see these, with prices, on your centre page.
                 </small>
               </div>
+              <button className="btn btn-outline-primary btn-sm ms-auto" onClick={() => setScanImportOpen(true)}>
+                <i className="bi bi-upload me-1" />Import from file
+              </button>
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setScanForm({
@@ -1260,6 +1276,11 @@ const Hdashboard = () => {
                 <i className="bi bi-plus-lg me-1" />Add a {unit.one}
               </button>
             </div>
+
+            {scanImportOpen && (
+              <ScanImport centerId={hospital.id} unit={unit}
+                onDone={onScanImported} onClose={() => setScanImportOpen(false)} />
+            )}
 
             {scanForm && (
               <form className="card p-3 mb-3 shadow-sm" onSubmit={saveScan}>
@@ -1454,7 +1475,7 @@ const Hdashboard = () => {
               </form>
             )}
 
-            {scans.length === 0 && !scanForm && (
+            {scans.length === 0 && !scanForm && !scanImportOpen && (
               <div className="card p-4 text-center text-muted">
                 No scans listed yet. Patients can find your centre but cannot see
                 what you offer until you add one.
