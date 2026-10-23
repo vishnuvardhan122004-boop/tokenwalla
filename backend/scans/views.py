@@ -9,6 +9,7 @@ import logging
 import threading
 from datetime import datetime
 
+from django.db import transaction
 from django.db.models import Count, F, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
@@ -26,6 +27,7 @@ from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsScanOwnerCenterOrAdmin
 from tokenwalla.utils import cutoff_hours_for, is_slot_bookable
 
+from . import importer
 from .models import Scan, ScanReport
 from .serializers import ScanReportSerializer, ScanSerializer
 
@@ -177,6 +179,121 @@ class ScanViewSet(viewsets.ModelViewSet):
             )
         self.perform_create(serializer)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    # ── Bulk import from a CSV price list ─────────────────────────────────────
+    # Two additive endpoints: preview (saves nothing) then import (the rows the
+    # centre ticked). Parsing/validation lives in scans.importer.
+
+    def _import_centre(self, request):
+        """(centre, None) or (None, error Response). Same ownership rule as
+        create(): a centre account may use only its OWN centre, admins any."""
+        data, user = request.data, request.user
+        if not isinstance(data, dict):
+            return None, Response({'message': 'Invalid request.'}, status=400)
+        raw = data.get('center', '')
+        if not (getattr(user, 'role', None) == 'admin' or user.is_staff):
+            if str(raw) != str(getattr(user, 'last_name', '') or ''):
+                return None, Response(
+                    {'message': 'You can only import tests into your own centre.'},
+                    status=status.HTTP_403_FORBIDDEN)
+        try:
+            return Hospital.objects.get(pk=int(raw)), None
+        except (TypeError, ValueError, OverflowError, Hospital.DoesNotExist):
+            return None, Response({'message': 'Centre not found.'}, status=400)
+
+    @action(detail=False, methods=['post'], url_path='import-preview',
+            parser_classes=[MultiPartParser, FormParser],
+            permission_classes=[IsAuthenticated, IsHospitalStaff])
+    def import_preview(self, request):
+        """POST /api/scans/import-preview/  (multipart: center, file=<.csv>)
+
+        Reads the file and says what importing it WOULD do. Writes nothing.
+        """
+        centre, err = self._import_centre(request)
+        if err:
+            return err
+        if not centre.sells_scans:
+            return Response(
+                {'message': f'"{centre.name}" does not offer scans or tests yet.'},
+                status=status.HTTP_400_BAD_REQUEST)
+        upload = request.FILES.get('file')
+        if not upload:
+            return Response({'message': 'Choose a .csv file to upload.'}, status=400)
+        try:
+            importer.check_file(upload.name, upload.size)
+            return Response(importer.build_preview(
+                upload.read(importer.MAX_BYTES + 1),
+                Scan.objects.filter(center=centre).values_list('name', flat=True)))
+        except importer.ImportFileError as exc:
+            return Response({'message': str(exc)}, status=400)
+
+    @action(detail=False, methods=['post'], url_path='import', parser_classes=[JSONParser],
+            permission_classes=[IsAuthenticated, IsHospitalStaff])
+    def bulk_import(self, request):
+        """POST /api/scans/import/  { center, rows: [{name, modality, price,
+        duration_minutes, prep_instructions}] }
+
+        The client sends back the rows the centre ticked, possibly edited, so
+        NOTHING in them is trusted: every row is re-checked, then run through
+        ScanSerializer (sells_scans, price, name). One bad row => 400 and nothing
+        is created. Imported tests have no slots (walk-in until the centre adds
+        some) and ALWAYS the model-default SERVICE_ONLY — the mode is never read
+        from the request, so an import can never put a centre into FULL.
+        """
+        centre, err = self._import_centre(request)
+        if err:
+            return err
+        rows = request.data.get('rows')
+        if not isinstance(rows, list) or not rows:
+            return Response({'message': 'Choose at least one test to add.'}, status=400)
+        if len(rows) > importer.MAX_ROWS:
+            return Response(
+                {'message': f'Too many tests at once (maximum {importer.MAX_ROWS}).'}, status=400)
+
+        ready, problems = [], []
+        for i, row in enumerate(rows):
+            if not isinstance(row, dict):
+                problems.append({'index': i, 'name': '',
+                                 'errors': {'non_field_errors': ['Not a valid row.']}})
+                continue
+            clean, errs = importer.clean_fields(
+                row.get('name'), row.get('modality'), row.get('price'),
+                row.get('duration_minutes'), row.get('prep_instructions'))
+            serializer = None
+            if not errs:
+                serializer = ScanSerializer(data={
+                    **clean, 'center': centre.id, 'slots': [], 'days': []})
+                if not serializer.is_valid():
+                    errs = dict(serializer.errors)
+            if errs:
+                problems.append({'index': i, 'name': clean['name'], 'errors': errs})
+            else:
+                ready.append((clean['name'], serializer))
+        if problems:
+            return Response(
+                {'message': 'Some tests could not be added, so none were. Fix them and try again.',
+                 'errors': problems},
+                status=status.HTTP_400_BAD_REQUEST)
+
+        created, skipped = [], []
+        with transaction.atomic():
+            # Serialise concurrent imports for this centre so two clicks (or two
+            # tabs) cannot both pass the duplicate check and both insert.
+            Hospital.objects.select_for_update().get(pk=centre.pk)
+            listed = {importer.norm_name(n) for n in
+                      Scan.objects.filter(center=centre).values_list('name', flat=True)}
+            for name, serializer in ready:
+                key = importer.norm_name(name)
+                if key in listed:
+                    skipped.append({'name': name, 'reason': 'Already listed'})
+                    continue
+                listed.add(key)
+                serializer.save()
+                created.append(serializer.data)
+        logger.info('Scan import: centre %s created %s, skipped %s, by user %s',
+                    centre.id, len(created), len(skipped), request.user.id)
+        return Response({'created': len(created), 'skipped': skipped, 'scans': created},
+                        status=status.HTTP_201_CREATED)
 
 
 # ── Reports ───────────────────────────────────────────────────────────────────
