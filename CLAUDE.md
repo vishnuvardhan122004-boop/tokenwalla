@@ -254,8 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (823 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (264). Both measured 2026-10-24 on
+`cd backend && python manage.py test` (831 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (271). Both re-measured 2026-10-24 on
+`feat/doctor-instructions` off `main` `59c324c`: backend +8 and web +7 for the
+doctor's instructions and a test's prep on the patient's token. Before that, both
+measured on
 `fix/delay-push-appid-dedupe` after merging `main` `0d65012`: backend 822 → 823
 (+1 for the per-state delay panel id), web unchanged at 264. Before that, web
 re-measured 2026-10-24 on
