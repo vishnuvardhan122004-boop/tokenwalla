@@ -5418,6 +5418,57 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slice 1 in progress
+
+Vishnu pasted eight asks in informal English: blood-centre home sample
+collection and "location update", a test search box, per-test timing, a
+"book 1 or 2 days ahead" setting, token instructions, an "all days" button plus a
+common time button, a tighter hospital queue, and scan auto-accept. Scoped by
+questions in session, after a read-only map of the code by four agents.
+**Order chosen: quick wins first.**
+
+What the map found, so nobody re-derives it:
+
+- **Ask 8 is item 51 and is already live on the website.** Nothing to build;
+  he chose "nothing more". The app half rides November's first build.
+- **There is no doctor login.** "Doctor dashboard" and "all dashboards" are
+  the hospital dashboard, web and app: four schedule pickers (doctor form and
+  test form, in each repo). The app doctor form already has a days Select All;
+  the other three do not. None has a time-range button.
+- **`days` is not enforced at booking.** The server checks only that the slot
+  string is in `slots`, and both date strips are the next 7 days regardless.
+  There is no *maximum* advance window anywhere, only the minimum
+  `booking_cutoff_hours`.
+- **Nothing exists for home collection:** no address on User, Booking or
+  Payment, no centre flag. A centre can already edit its address and map pin on
+  Profile; the listing's "Near me" picks a city name and never sorts by distance.
+- **Prep text reaches a patient only by WhatsApp, and only for blood tests.**
+  The token page, `BookingSerializer` and the verify response carry none, and
+  `Doctor` has no instructions field.
+
+| # | Slice | Migration | State |
+|---|---|---|---|
+| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | in progress |
+| 2 | **Test search:** inside a centre's page, test-first results on the listing (test, centre, price), the centre's "Your tests", a synonyms (`keywords`) box | none | |
+| 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | |
+| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
+| 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
+| 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
+| 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |
+| 8 | **App mirror** of each slice: a separate app PR merged to app `main`, shipping in November's builds (2 a month; the first already carries #60, #61, #63) | n/a | |
+
+Defaults picked (he can veto): a preset **replaces** the slot list; "9 AM–9 PM"
+is start times 9:00 AM through 8:30 PM (24 slots, 9 PM is closing); "1 day
+ahead" means today plus tomorrow, blank keeps today's 7-day strip, cap 30,
+bookings already past a shortened window are left alone; test-day enforcement
+applies only to a test that has `days` set (CSV-imported tests have none);
+home collection stays an opt-in add-on to a test so an installed app still
+books an ordinary centre visit.
+
+Slices 3, 4 and 5 add a field or a refusal to `/api/payment/*` /
+`/api/bookings/*`: additive only, called out in each PR. Slice 7 is the one new
+product surface; with 4 lifetime bookings it can stay last or be dropped.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
