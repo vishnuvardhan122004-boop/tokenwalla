@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import API from '../services/api';
 import Hdashboard from './Hdashboard';
-import { bulkDeleteSummary, bulkEditSummary } from './ScanBulkEdit';
+import { bulkDeleteSummary, bulkEditSummary, postInBatches } from './ScanBulkEdit';
 
 jest.mock('../services/api', () => ({
   __esModule: true,
@@ -304,4 +304,77 @@ test('the toast wording', () => {
   expect(bulkDeleteSummary({ deleted: 2, hidden: 0 }, unit)).toBe('Deleted 2 tests.');
   expect(bulkDeleteSummary({ deleted: 0, hidden: 2 }, unit))
     .toBe('2 tests have booking history, so they were set to Hidden instead of deleted. Patients can still see them but cannot book.');
+});
+
+// ── more than the server takes in one request (300) ──────────────────────────
+const BIG = Array.from({ length: 301 }, (_, i) => mk(i + 1, `Test ${i + 1}`, 100));
+
+test('over 300 selected: an edit goes up in batches of 300 and the toast counts them all', async () => {
+  setup(BIG);
+  await startSelecting();
+  await tickAll();
+  await userEvent.click(within(bar()).getByRole('button', { name: /Edit/ }));
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Before you come' }));
+  await userEvent.type(screen.getByRole('textbox', { name: 'Before you come' }), 'x');
+  API.post.mockImplementation((url, body) => Promise.resolve({ data: { updated: body.rows.length } }));
+  await userEvent.click(screen.getByRole('button', { name: 'Update 301 tests' }));
+
+  await screen.findByText('Updated 301 tests.');
+  expect(API.post.mock.calls.map(c => c[1].rows.length)).toEqual([300, 1]);
+  expect(API.post.mock.calls[1][1].rows[0].id).toBe(301);
+});
+
+test('over 300 selected: a delete goes up in batches and the counts are added together', async () => {
+  setup(BIG);
+  await startSelecting();
+  await tickAll();
+  await userEvent.click(within(bar()).getByRole('button', { name: /Delete/ }));
+  API.post
+    .mockResolvedValueOnce({ data: { deleted: 300, hidden: 0 } })
+    .mockResolvedValueOnce({ data: { deleted: 0, hidden: 1 } });
+  await userEvent.click(within(bar()).getByRole('button', { name: 'Delete 301' }));
+
+  await screen.findByText(/Deleted 300 tests\. 1 test has booking history/);
+  expect(API.post.mock.calls.map(c => c[1].ids.length)).toEqual([300, 1]);
+});
+
+test('a later batch failing says how far a delete got and leaves select mode', async () => {
+  setup(BIG);
+  await startSelecting();
+  await tickAll();
+  await userEvent.click(within(bar()).getByRole('button', { name: /Delete/ }));
+  API.post
+    .mockResolvedValueOnce({ data: { deleted: 300, hidden: 0 } })
+    .mockRejectedValueOnce({ response: { data: { message: 'Some of these tests no longer exist.' } } });
+  await userEvent.click(within(bar()).getByRole('button', { name: 'Delete 301' }));
+
+  await screen.findByText('Some of these tests no longer exist. Only the first 300 of 301 were deleted or hidden.');
+  expect(screen.queryByRole('region', { name: 'Selection actions' })).toBeNull();
+});
+
+test('a later batch failing closes an edit, so a % change cannot be applied twice to the first 300', async () => {
+  setup(BIG);
+  await startSelecting();
+  await tickAll();
+  await userEvent.click(within(bar()).getByRole('button', { name: /Edit/ }));
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Before you come' }));
+  await userEvent.type(screen.getByRole('textbox', { name: 'Before you come' }), 'x');
+  API.post
+    .mockResolvedValueOnce({ data: { updated: 300 } })
+    .mockRejectedValueOnce({ response: { data: { message: 'Could not save.' } } });
+  await userEvent.click(screen.getByRole('button', { name: 'Update 301 tests' }));
+
+  await screen.findByText('Could not save. Only the first 300 of 301 were updated.');
+  expect(screen.queryByRole('region', { name: 'Selection actions' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Update/ })).toBeNull();
+});
+
+test('exactly 300 is one request, 600 is two', async () => {
+  API.post.mockImplementation((url, body) => Promise.resolve({ data: { deleted: body.ids.length } }));
+  const ids = n => Array.from({ length: n }, (_, i) => i + 1);
+
+  expect(await postInBatches('/x/', 'ids', ids(300))).toEqual({ deleted: 300 });
+  expect(API.post).toHaveBeenCalledTimes(1);
+  expect(await postInBatches('/x/', 'ids', ids(600))).toEqual({ deleted: 600 });
+  expect(API.post).toHaveBeenCalledTimes(3);
 });

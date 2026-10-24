@@ -11,7 +11,7 @@ import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import WalkInForm from './WalkInForm';
 import ScanImport, { importSummary } from './ScanImport';
-import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary } from './ScanBulkEdit';
+import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary, postInBatches } from './ScanBulkEdit';
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { tenDigitMobile } from '../services/phone';
@@ -339,23 +339,33 @@ const Hdashboard = () => {
 
   const startSelecting = () => { setScanForm(null); setScanImportOpen(false); setSelecting(true); };
 
-  const onBulkEdited = async (result) => {
+  const onBulkEdited = async (result, failure) => {
     await fetchScans();
     endSelecting();
-    showToast(bulkEditSummary(result, unit), 'success');
+    if (failure) showToast(failure, 'error', 10000);
+    else showToast(bulkEditSummary(result, unit), 'success');
   };
 
   const bulkDelete = async () => {
     setBulkBusy(true);
     try {
       // The ids the prompt named, not whatever is ticked by now.
-      const { data } = await API.post('/scans/bulk-delete/', { ids: confirmIds });
+      const data = await postInBatches('/scans/bulk-delete/', 'ids', confirmIds);
       await fetchScans();
       endSelecting();
       showToast(bulkDeleteSummary(data, unit), 'success', 8000);
     } catch (err) {
-      setConfirmIds(null);
-      showToast(err?.response?.data?.message || `Could not delete the ${unit.many.toLowerCase()}.`, 'error');
+      const msg = err?.response?.data?.message || `Could not delete the ${unit.many.toLowerCase()}.`;
+      if (err.doneCount) {
+        // Some are already gone: reload the list and leave select mode rather
+        // than offer the same ids again.
+        await fetchScans();
+        endSelecting();
+        showToast(`${msg} Only the first ${err.doneCount} of ${confirmIds.length} were deleted or hidden.`, 'error', 10000);
+      } else {
+        setConfirmIds(null);
+        showToast(msg, 'error');
+      }
     } finally {
       setBulkBusy(false);
     }

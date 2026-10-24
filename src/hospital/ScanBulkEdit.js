@@ -13,6 +13,25 @@ const NAME_CHIPS = 6;
 
 const noun = (n, unit) => (n === 1 ? unit.one : unit.many.toLowerCase());
 
+// The server takes at most this many per request (importer.MAX_ROWS), so a
+// bigger selection goes up in turns. Each batch is all-or-nothing on its own;
+// the whole run is not. If a later batch fails, the error carries how many
+// were already saved (`doneCount`) so the screen can say so.
+export const BATCH = 300;
+export async function postInBatches(url, key, items) {
+  const total = {};
+  for (let i = 0; i < items.length; i += BATCH) {
+    try {
+      const { data } = await API.post(url, { [key]: items.slice(i, i + BATCH) });
+      Object.entries(data).forEach(([k, v]) => { total[k] = (total[k] || 0) + v; });
+    } catch (err) {
+      err.doneCount = i;
+      throw err;
+    }
+  }
+  return total;
+}
+
 export function bulkEditSummary({ updated }, unit) {
   return `Updated ${updated} ${noun(updated, unit)}.`;
 }
@@ -103,14 +122,21 @@ export default function ScanBulkEdit({ scans, unit, schedule, onDone, onClose })
       ...(on.prep && { prep_instructions: prep.trim() }),
     }));
     try {
-      const { data } = await API.post("/scans/bulk-update/", { rows });
-      onDone(data);
+      onDone(await postInBatches("/scans/bulk-update/", "rows", rows));
     } catch (err) {
       const d = err?.response?.data;
       const lines = Array.isArray(d?.errors)
         ? d.errors.map((p) => `${p.name}: ${Object.values(p.errors || {}).flat().join(" ")}`)
         : [];
-      setError([d?.message || "Could not save the changes.", ...lines].join(" "));
+      const msg = [d?.message || "Could not save the changes.", ...lines].join(" ");
+      if (err.doneCount) {
+        // Part of it is saved, so a retry would apply a % change twice to those:
+        // close the panel (the parent reloads the list) and say how far it got.
+        onDone({ updated: err.doneCount },
+          `${msg} Only the first ${err.doneCount} of ${rows.length} were updated.`);
+        return;
+      }
+      setError(msg);
     } finally {
       setSaving(false);
     }
