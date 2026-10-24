@@ -272,6 +272,66 @@ class VerifyScanBookingTests(ScanWorldMixin, TestCase):
         mock_refund.assert_called_once()
         self.assertEqual(Booking.objects.filter(scan=self.scan).count(), 1)   # only the pre-existing one
 
+    @mock.patch('payments.views.refund_payment', return_value={'id': 'rfnd_gone'})
+    @mock.patch('payments.views.confirm_order_paid')
+    def test_a_scan_deleted_mid_checkout_is_refunded_not_just_404d(self, mock_confirm, mock_refund):
+        """A centre deletes a test (single delete or bulk-delete: a Scan with no
+        Booking yet is hard-deleted) while a patient is inside Razorpay Checkout.
+        The money is captured by the time /verify/ runs, so a bare 404 would keep
+        it and give the patient nothing. Same refund as a slot that filled."""
+        scan_id = self.scan.id
+        mock_confirm.return_value = self._confirm(ref='rzp_pay_scan_gone')
+        self.scan.delete()
+
+        r = self._verify(booking={'scanId': scan_id, 'date': FUTURE_DATE, 'slot': SLOT})
+
+        body = r.json()
+        self.assertEqual(r.status_code, 404)     # unchanged for installed clients
+        self.assertFalse(body['success'])
+        self.assertTrue(body['refunded'])
+        self.assertIn('refunded', body['message'])
+        mock_refund.assert_called_once()
+        self.assertEqual(mock_refund.call_args[0][0], 'rzp_pay_scan_gone')   # keyed by payment id
+        self.assertEqual(mock_refund.call_args[0][1], self.amount)           # the full capture
+        self.assertFalse(Booking.objects.exists())
+        self.assertFalse(Payment.objects.exists())
+
+    @mock.patch('payments.views.refund_payment', return_value={'id': 'rfnd_gone'})
+    @mock.patch('payments.views.confirm_order_paid')
+    def test_a_scan_deleted_between_the_read_and_the_slot_lock_is_refunded(self, mock_confirm, mock_refund):
+        """The same loss through the narrow window: the scan is still there for
+        the first read, gone by the time the capacity check locks its row. That
+        used to be an unhandled DoesNotExist (a 500 after capture)."""
+        mock_confirm.return_value = self._confirm(ref='rzp_pay_scan_gone2')
+
+        def vanish(scan_id, *a, **k):
+            from scans.models import Scan
+            Scan.objects.filter(pk=scan_id).delete()
+            raise Scan.DoesNotExist
+
+        with mock.patch('payments.views.check_scan_slot_available_locked', side_effect=vanish):
+            r = self._verify()
+
+        self.assertTrue(r.json()['refunded'])
+        mock_refund.assert_called_once()
+        self.assertFalse(Booking.objects.exists())
+
+    @mock.patch('payments.views.refund_payment')
+    @mock.patch('payments.views.confirm_order_paid')
+    def test_a_failed_refund_for_a_deleted_scan_is_loud_and_says_so(self, mock_confirm, mock_refund):
+        """Gateway down: no silent success. The patient is told a human will
+        refund them and the log carries the REFUND BY HAND line."""
+        scan_id = self.scan.id
+        mock_confirm.return_value = self._confirm(ref='rzp_pay_scan_gone3')
+        self.scan.delete()
+        mock_refund.side_effect = RuntimeError('gateway down')
+
+        with self.assertLogs('tokenwalla', level='ERROR') as logs:
+            r = self._verify(booking={'scanId': scan_id, 'date': FUTURE_DATE, 'slot': SLOT})
+
+        self.assertFalse(r.json()['refunded'])
+        self.assertTrue(any('REFUND THIS BY HAND' in line for line in logs.output))
+
     @mock.patch('payments.views.confirm_order_paid')
     def test_a_scan_booking_does_not_consume_a_doctors_capacity(self, mock_confirm):
         """Capacity is per provider. A full MRI must not close a doctor's slot."""

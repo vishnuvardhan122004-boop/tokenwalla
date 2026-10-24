@@ -204,6 +204,40 @@ class VerifyNewBookingTests(WorldMixin, TestCase):
         self.assertEqual(mock_refund.call_args[0][1], self.amount)
         self.assertFalse(Booking.objects.filter(payment_id='rzp_pay_1').exists())
 
+    @mock.patch('payments.views.refund_payment', return_value={'id': 'rfnd_gone'})
+    @mock.patch('payments.views.confirm_order_paid')
+    def test_doctor_deleted_mid_checkout_is_refunded_not_just_404d(self, mock_confirm, mock_refund):
+        # A doctor with no live bookings can be deleted while a patient is in
+        # Razorpay Checkout. The money is already captured when /verify/ runs,
+        # so a bare 404 kept it and booked nothing.
+        doctor_id = self.doctor.id
+        mock_confirm.return_value = self._confirm(ref='rzp_pay_gone')
+        self.doctor.delete()
+
+        r = self._verify(booking={'doctorId': doctor_id, 'date': FUTURE_DATE, 'slot': '09:00 AM'})
+
+        self.assertEqual(r.status_code, 404)     # unchanged for installed clients
+        self.assertFalse(r.json()['success'])
+        self.assertTrue(r.json()['refunded'])
+        mock_refund.assert_called_once()
+        self.assertEqual(mock_refund.call_args[0][0], 'rzp_pay_gone')
+        self.assertEqual(mock_refund.call_args[0][1], self.amount)
+        self.assertFalse(Booking.objects.filter(payment_id='rzp_pay_gone').exists())
+
+    @mock.patch('payments.views.refund_payment')
+    def test_missing_provider_on_a_free_redemption_still_404s_without_a_refund(self, mock_refund):
+        # No payment_id means nothing was captured (the ₹0 pass path), so there
+        # is nothing to give back — and calling the gateway would log a false
+        # "REFUND THIS BY HAND" alarm. Only reachable through the handler.
+        from payments.views import VerifyPaymentView
+        view = VerifyPaymentView()
+        request = mock.Mock(user=self.user)
+        r = view._handle_new_booking(
+            request, {'doctorId': 999999, 'date': FUTURE_DATE, 'slot': '09:00 AM'},
+            payment_id='', order_id='', amount_inr=0, queue_access=True, breakdown=None)
+        self.assertEqual(r.status_code, 404)
+        mock_refund.assert_not_called()
+
     @mock.patch('payments.views.confirm_order_paid')
     def test_duplicate_verify_is_idempotent(self, mock_confirm):
         # BUG B: two /verify/ calls for the same payment ref → exactly one booking.

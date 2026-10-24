@@ -111,9 +111,10 @@ def _refund_unfulfillable_booking(*, payment_id, amount_inr, breakdown, reason, 
     amount = breakdown['final_amount'] if breakdown else amount_inr
     # An unknown slot already returned 400 before this change (it just kept the
     # money, which was the bug). Keep that status so installed mobile clients
-    # see exactly what they saw before — only the refund is new. The genuinely
-    # new conditions, full and too-soon, get 409.
-    status_code = 400 if reason.reason == 'invalid_slot' else 409
+    # see exactly what they saw before — only the refund is new. The same goes
+    # for a provider deleted mid-checkout, which was a 404. The genuinely new
+    # conditions, full and too-soon, get 409.
+    status_code = {'invalid_slot': 400, 'provider_gone': 404}.get(reason.reason, 409)
     try:
         result = refund_payment(
             payment_id, amount, payment_id,
@@ -812,17 +813,6 @@ class VerifyPaymentView(APIView):
             return Response({'success': False, 'message': 'Date and slot are required.'}, status=400)
 
         is_scan = bool(scan_id)
-        try:
-            if is_scan:
-                provider = Scan.objects.select_related('center').get(pk=scan_id)
-                hospital = provider.center
-            else:
-                provider = Doctor.objects.select_related('hospital').get(pk=doctor_id)
-                hospital = provider.hospital
-        except (Doctor.DoesNotExist, Scan.DoesNotExist):
-            return Response({'success': False,
-                             'message': 'Scan not found.' if is_scan else 'Doctor not found.'},
-                            status=404)
 
         # "Book for someone else" — optional beneficiary details. Blank ⇒ self.
         booked_for_name   = str(booking_data.get('bookedForName', '')   or '').strip()[:100]
@@ -832,6 +822,16 @@ class VerifyPaymentView(APIView):
             booked_for_mobile = ''
 
         try:
+            # Inside the try so a provider deleted mid-checkout takes the same
+            # exit whether it is gone for this read or only by the row lock
+            # below: both raise DoesNotExist, handled once at the bottom.
+            if is_scan:
+                provider = Scan.objects.select_related('center').get(pk=scan_id)
+                hospital = provider.center
+            else:
+                provider = Doctor.objects.select_related('hospital').get(pk=doctor_id)
+                hospital = provider.hospital
+
             with transaction.atomic():
                 # Capacity backstop. The money is already captured by the time
                 # we get here, so this is the last line of defence against
@@ -1000,6 +1000,24 @@ class VerifyPaymentView(APIView):
                 'pass': serialize_pass(appointment_pass),
             })
 
+        except (Doctor.DoesNotExist, Scan.DoesNotExist):
+            # The hospital deleted the test or doctor between checkout opening
+            # and the payment clearing. A scan or doctor with no booking yet is
+            # hard-deletable, and nothing records an open checkout to stop it.
+            # (AppointmentPass.DoesNotExist is a different class — not caught.)
+            noun = 'test' if is_scan else 'doctor'
+            # A ₹0 pass redemption captured nothing: refuse, as before.
+            if not payment_id:
+                return Response({'success': False,
+                                 'message': 'Scan not found.' if is_scan else 'Doctor not found.'},
+                                status=404)
+            return _refund_unfulfillable_booking(
+                payment_id=payment_id, amount_inr=amount_inr, breakdown=breakdown,
+                reason=SlotUnavailable(
+                    f'This {noun} was removed by the hospital before your booking '
+                    f'could be completed.', reason='provider_gone'),
+                user_id=request.user.id,
+            )
         except PassUnavailable as exc:
             logger.info('Pass redemption refused for user %s: %s', request.user.id, exc.message)
             # RedeemPassView's ₹0 path (payment_id blank): nothing was
