@@ -7,7 +7,14 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-16 (**seventeenth session**). **Website + API
+- **Last updated:** 2026-10-24. **Web PR #181 is open, CI green (4 checks),
+  MERGEABLE, waiting on Vishnu's merge.** Item 53 slice 1: All days +
+  quick-hours buttons on the doctor and test forms, and a tighter hospital
+  queue. Website only, no API change, no migration; web 245 / backend 822.
+  Item 53 records Vishnu's whole batch of eight asks as eight slices, scoped by
+  questions in session; **slice 2 (test search) is next**. Nothing else went
+  out this session. `origin/main` was `a6d047d` at the start.
+- **Previously:** 2026-10-16 (**seventeenth session**). **Website + API
   live at `main` `785101e`** (`/health/` → `785101e4`; CI green 14:48:43 UTC;
   the switch's `tw_scan_auto_confirm` is in live chunk `655`). Merged today:
   web **#167** → `c1039b6` and **#168** → `785101e` (item 51: a correct QR
@@ -861,6 +868,22 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟡 **2026-10-24: PR #181 waits on Vishnu's merge** (item 53 slice 1: All
+> days + quick-hours buttons, tighter hospital queue). CI green, MERGEABLE.
+> 9 of its 10 new tests fail against the old `Hdashboard.js`; the tenth
+> guards the In Progress / On Hold actions and passes on both. Merging
+> deploys the website only: no Railway change, nothing for the app.
+>
+> **What's left, in order:**
+> 1. **Vishnu merges #181, then looks once at the queue on the reception PC
+>    and on a phone.** I removed the four count tiles from *every* tab, not
+>    only Queue (he asked for the repeats gone; the Doctors, Payments and
+>    Scanner tabs lost them too). Say if they should come back there.
+> 2. **Slice 2, test search** (item 53). Start in
+>    `src/componets/ScanCenterDetails.js`, the flat test menu around line
+>    246-398: a search box that filters by name, modality and `keywords`.
+> 3. **Item 53's slices 3 to 8**, in the table there.
 
 > 🟢 **2026-10-16 (seventeenth session): a correct QR scan now marks the
 > patient In Consultation by itself** (item 51, web #167 + #168 →
@@ -5468,6 +5491,26 @@ books an ordinary centre visit.
 Slices 3, 4 and 5 add a field or a refusal to `/api/payment/*` /
 `/api/bookings/*`: additive only, called out in each PR. Slice 7 is the one new
 product surface; with 4 lifetime bookings it can stay last or be dropped.
+
+**Slice 1 (web #181, open).** Built and CI-green, not merged, so it is **not
+in Done yet**: move it there once he has merged it. Checked: web 245/245, backend
+822 OK (2 skipped, 0 `graph.facebook.com` lines), `CI=true react-scripts build`
+clean, queue seen at desktop width and 375 px against a throwaway mock of the
+three dashboard GETs (not kept), doctor-form All days + 9 AM–9 PM clicked. The
+test form's buttons are covered by tests only, not seen in a browser. An
+independent review (3 lenses + a skeptic) raised 4, kept 3 nits, all fixed.
+**Gotchas learned:**
+- The `.tw-stat*` CSS lives in `Hdashboard.js`'s `<style>` and
+  `HPayments.js` uses it. Deleting the queue's tiles must not delete the CSS.
+- `CLAUDE.md` and `/ship` had stale baselines (756 / 206): `main` stood at 822
+  backend / 235 web because #179 and #180 never bumped them. Bumped to 822 / 245.
+- Phone order is unchanged: Waiting, In Progress, On Hold, Completed, so a
+  patient just called sits below the whole Waiting list. Not asked for.
+
+**Left on slice 1:** the app's queue and time presets (slice 8, November's
+builds; the app doctor form already has a days Select All). 768–991 px
+stacks to one column on purpose. One lint error that was already there:
+`Hdashboard.scanForm.test.js:36` (`testing-library/no-node-access`, from #179).
 
 ## Next
 

@@ -3,14 +3,28 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`da2ef30`** (#175), live on Railway
-  (`/health/` → `da2ef304`) and Vercel. App `main` has #63 (doctor-late timer,
-  merged 2026-10-20, rides November's first build). vc52 / 1.6.1 is live
-  on Play. **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`da2ef30`**. Open: web #176,
-  #177 and this wrap; app #64, #65.
-- **Last updated:** 2026-10-20. Doctor-late follow-ups built and open; merged
-  branches and stale worktrees cleared. No production app build (October is at 5).
+- **Branch:** website `main` was **`a6d047d`** at the start of 2026-10-24 (docs
+  #178 over the centre work in #179 / #180); `/health/` was not re-checked this
+  session. PR **#181** (`feat/dashboard-presets-queue-layout`) is open on top
+  of it. App `main` has #63 (rides November's first build). vc52 / 1.6.1 is
+  live on Play. **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** `feat/dashboard-presets-queue-layout`
+  **`d4fb4ef`** plus this wrap commit. Open: web #181 (CI 4/4 green, MERGEABLE,
+  waits on Vishnu's merge).
+- **Last updated:** 2026-10-24. Slice 1 of ROADMAP item 53 built and in review.
+  No production app build (October is at 5), no Railway change.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | ROADMAP 53 | Vishnu's eight asks (informal English) scoped by questions after a 4-agent read-only code map, recorded as eight slices in order "quick wins first" | the map found ask 8 (QR auto-accept) already live as item 51, and that there is no doctor login: "all dashboards" = the hospital dashboard |
+  | web #181 (item 53 slice 1) | **All days** + four quick-hours presets (9–9, 9–1, 9–6, 6–9 PM; replace the slots) on the doctor and test forms; queue: Waiting wide, side stack, empty section = header only, Completed closed by default, count tiles above the tabs removed | +10 web (245); **9 of 10 red against the old `Hdashboard.js`**, the 10th a regression guard; backend 822 OK / 2 skipped, 0 `graph.facebook.com`; `CI=true react-scripts build` clean; CI 4/4 green; queue seen at desktop + 375 px, doctor form clicked |
+  | docs | CLAUDE.md and `/ship` baselines were stale (756 / 206) | measured on `main`: 822 backend / 235 web (#179, #180 never bumped them); now 822 / 245 |
+  | review | 3 lenses + a skeptic on the diff | 4 raised, 3 kept (docs / test nits), all fixed (incl. a test that a preset drops an on-grid slot); 1 dropped |
+  | found | `.tw-stat*` CSS lives in `Hdashboard.js` and `HPayments.js` uses it; a lint error already at `Hdashboard.scanForm.test.js:36` | ROADMAP item 53 |
+
+- **Previously:** 2026-10-20. Doctor-late follow-ups built and open; merged
+  branches and stale worktrees cleared. Website `main` was `da2ef30`, live;
+  web #176 / #177 and app #64 / #65 open then.
 
   | Change | What it fixed / added | Proof |
   |---|---|---|
