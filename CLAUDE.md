@@ -254,8 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (831 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (271). Both re-measured 2026-10-24 on
+`cd backend && python manage.py test` (847 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (286). Both re-measured 2026-10-24 on
+`feat/bulk-select-tests` off `main` `e56ea25`: backend +16 and web +15 for Select
+mode on a centre's tests list (bulk edit, and bulk delete that hides what has
+bookings). Before that, both re-measured 2026-10-24 on
 `feat/doctor-instructions` off `main` `59c324c`: backend +8 and web +7 for the
 doctor's instructions and a test's prep on the patient's token. Before that, both
 measured on
