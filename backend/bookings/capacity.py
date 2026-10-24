@@ -38,7 +38,7 @@ class SlotUnavailable(Exception):
     def __init__(self, message, *, reason):
         super().__init__(message)
         self.message = message
-        self.reason = reason        # 'full' | 'too_soon' | 'invalid_slot' | 'priority_full'
+        self.reason = reason        # 'full' | 'too_soon' | 'invalid_slot' | 'priority_full' | 'provider_gone' (raised by payments.views)
 
 
 def provider_filter(provider):
