@@ -67,12 +67,15 @@ class DoctorSerializer(serializers.ModelSerializer):
             "image_url", "hospital_image_url",
             "hospital", "hospital_name", "hospital_location", "hospital_address", "city",
             "running_delay_minutes", "delay_updated_at", "delay_reason",
+            "instructions",
         ]
         extra_kwargs = {
             "image":          {"required": False, "allow_null": True, "write_only": False},
             "hospital_image": {"required": False, "allow_null": True, "write_only": False},
             "keywords":       {"required": False, "allow_blank": True},
-            "city":           {"required": False, "allow_blank": True},
+            # Shown to the patient on their token page; public like the rest.
+            "instructions":   {"required": False, "allow_blank": True, "max_length": 1000},
+            "city":          {"required": False, "allow_blank": True},
             # One of mobile / landline is required — see validate() below.
             "mobile":         {"required": False, "allow_blank": True},
             "landline":       {"required": False, "allow_blank": True},

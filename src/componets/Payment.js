@@ -191,6 +191,7 @@ export default function Payment() {
       doctorMobile: location.state?.doctorMobile,
       date, slot,
       paymentId:    verifyData.booking?.paymentId,
+      instructions: verifyData.booking?.instructions || '',
       userName:     bookedForName || user?.name || user?.username,
       queue_access,
       // >0 only for a SERVICE_ONLY doctor — the token page shows the

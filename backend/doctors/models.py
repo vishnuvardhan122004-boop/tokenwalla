@@ -130,6 +130,11 @@ class Doctor(models.Model):
     # that predates this column working: Railway migrates before it deploys.
     running_delay_reason  = models.CharField(max_length=20, blank=True, default='', db_default='')
 
+    # What the patient is told to bring or expect, shown on their token page
+    # (Scan.prep_instructions is the same thing for a test). db_default for the
+    # same reason as above: Railway migrates before the code that writes it.
+    instructions          = models.TextField(blank=True, default='', db_default='')
+
     class Meta:
         ordering = ["name"]
 

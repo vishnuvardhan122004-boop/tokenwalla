@@ -137,6 +137,20 @@ test('holding a pass turns checkout into a free confirmation', async () => {
     expect.objectContaining({ state: expect.objectContaining({ passRemaining: 0 }) }));
 });
 
+test("the provider's instructions ride along to the token page", async () => {
+  serve({ pass: HELD });
+  show();
+  API.post.mockResolvedValue({ data: {
+    success: true, token: 'TW-2',
+    booking: { paymentId: '', instructions: 'Bring your old reports.' },
+    pass: { remaining: 1 },
+  } });
+  await userEvent.click(await screen.findByRole('button', { name: /Use your pass/ }));
+
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/booking-token',
+    expect.objectContaining({ state: expect.objectContaining({ instructions: 'Bring your old reports.' }) })));
+});
+
 test('a backend without the endpoint just means no pass', async () => {
   API.get.mockImplementation((url) =>
     url.startsWith('/payment/pass')

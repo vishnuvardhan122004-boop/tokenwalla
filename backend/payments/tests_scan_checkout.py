@@ -203,6 +203,29 @@ class VerifyScanBookingTests(ScanWorldMixin, TestCase):
         self.assertEqual(body['providerKind'], 'SCAN')
 
     @mock.patch('payments.views.confirm_order_paid')
+    def test_the_response_carries_the_tests_prep_and_so_does_a_replay(self, mock_confirm):
+        self.scan.prep_instructions = 'Fast for 8 hours.'
+        self.scan.save(update_fields=['prep_instructions'])
+        mock_confirm.return_value = self._confirm()
+        first, replay = self._verify(), self._verify()
+        self.assertEqual(first.json()['booking']['instructions'], 'Fast for 8 hours.')
+        self.assertEqual(replay.json()['booking']['instructions'], 'Fast for 8 hours.')
+
+    @mock.patch('payments.views.confirm_order_paid')
+    def test_a_doctor_booking_carries_the_doctors_instructions(self, mock_confirm):
+        doctor = Doctor.objects.create(
+            hospital=self.hospital, name='Dr Rao', specialization='GP',
+            mobile='9000000706', fee=200, slots=[SLOT],
+            instructions='Bring your old reports.')
+        mock_confirm.return_value = (
+            True, 'rzp_pay_doc_1', compute_fee_breakdown(200, 'SERVICE_ONLY')['final_amount'], {
+                'plan': 'booking', 'doctor_id': str(doctor.id), 'doctor_fee': '200',
+                'collection_mode': 'SERVICE_ONLY', 'user_id': str(self.user.id)})
+        r = self._verify(booking={'doctorId': doctor.id, 'date': FUTURE_DATE, 'slot': SLOT})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['booking']['instructions'], 'Bring your old reports.')
+
+    @mock.patch('payments.views.confirm_order_paid')
     def test_redeeming_against_a_different_scan_is_rejected(self, mock_confirm):
         """The provider is whoever the ORDER was priced for, never whoever the
         client names at redemption."""

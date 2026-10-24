@@ -42,9 +42,9 @@ class BookingSerializer(serializers.ModelSerializer):
             'hospital', 'hospital_name', 'hospital_mobile',
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
             'booked_for_name', 'booked_for_mobile', 'is_for_other',
-            'uses_pass', 'pass_role', 'is_priority',
+            'uses_pass', 'pass_role', 'is_priority', 'instructions',
         ]
-        read_only_fields = ['is_priority']
+        read_only_fields = ['is_priority', 'instructions']
 
     def get_provider_kind(self, obj):
         return 'SCAN' if obj.is_scan else 'DOCTOR'

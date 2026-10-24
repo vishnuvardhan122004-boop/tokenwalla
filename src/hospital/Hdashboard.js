@@ -64,6 +64,7 @@ const EMPTY_DOCTOR = {
   available: true, fee: "", slots: [], days: [], max_per_slot: 10,
   booking_cutoff_hours: "",   // "" = use the platform default (2h)
   priority_fee: "", priority_per_slot: 2,   // "" / 0 = no priority booking
+  instructions: "",
 };
 
 const EMPTY_ERRORS = {
@@ -601,6 +602,7 @@ const Hdashboard = () => {
       booking_cutoff_hours: doctor.booking_cutoff_hours == null ? "" : String(doctor.booking_cutoff_hours),
       priority_fee:      doctor.priority_fee || "",
       priority_per_slot: doctor.priority_per_slot ?? 2,
+      instructions:   doctor.instructions   || "",
     });
     setErrors(EMPTY_ERRORS);
     setDoctorImagePreview(doctor.image          || null);
@@ -651,6 +653,8 @@ const Hdashboard = () => {
       fd.append("mobile",         formData.mobile.trim());
       fd.append("landline",       formData.landline.trim());
       fd.append("whatsapp_number", formData.whatsapp_number.trim());
+      // Always sent, blank included, so clearing the box clears it.
+      fd.append("instructions",   formData.instructions.trim());
       // Only when staff changed it here: the switch is snapshotted when the
       // form opens, so resending it let a stale form silently undo a newer
       // card toggle (audit HD-2) — making the doctor bookable again after
@@ -1812,6 +1816,19 @@ const Hdashboard = () => {
                         onChange={v => handleChange("booking_cutoff_hours", v)}
                         label="Booking Notice"
                       />
+                    </div>
+
+                    <div className="col-12">
+                      <label htmlFor="hd-doctor-instructions" className="form-label fw-semibold">
+                        Instructions for patients <span className="text-muted fw-normal">(optional)</span>
+                      </label>
+                      <textarea id="hd-doctor-instructions" className="form-control" rows={2} maxLength={1000}
+                        placeholder="e.g. Bring your previous reports and prescriptions"
+                        value={formData.instructions}
+                        onChange={e => handleChange("instructions", e.target.value)} />
+                      <small className="text-muted">
+                        Shown to the patient on their token after they book.
+                      </small>
                     </div>
 
                     <div className="col-12">
