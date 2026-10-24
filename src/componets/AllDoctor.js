@@ -5,6 +5,7 @@ import API from '../services/api';
 import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
 import { providerLabel } from '../services/providerLabel';
+import { matchesTest } from '../services/matchTest';
 
 // Maps a hero specialty chip (and any typed word) to the substrings that may
 // appear in the free-text `specialization` field hospitals enter, so e.g. the
@@ -212,6 +213,21 @@ export default function AllDoctor() {
     .sort((a, b) => (b.scans.length > 0) - (a.scans.length > 0) || b.scans.length - a.scans.length);
 
   const priceFrom = (list) => (list.length ? Math.min(...list.map(sc => sc.price || 0)) : 0);
+
+  // Test-first results (ROADMAP 53 slice 2b). Someone typing "brain" is
+  // shopping for a test, so the matching tests come first, cheapest first,
+  // above the centre cards. Taken from filteredCentres, so the city and type
+  // filters apply to the rows exactly as they do to the cards. A row matches on
+  // the test's OWN name, type and synonyms: a place name alone gives cards only.
+  const TEST_ROWS = 10;
+  const testHits = isCentreMode && search.trim()
+    ? filteredCentres
+        .flatMap(c => c.scans
+          .filter(sc => matchesTest(sc, search)
+            && (modality === 'All' || (sc.modality || '').toLowerCase() === modality.toLowerCase()))
+          .map(sc => ({ sc, c })))
+        .sort((a, b) => Number(a.sc.price) - Number(b.sc.price) || a.sc.name.localeCompare(b.sc.name))
+    : [];
 
   const actualSpecs = ['All', ...new Set(doctors.map(d => d.specialization).filter(Boolean))];
 
@@ -425,6 +441,17 @@ export default function AllDoctor() {
         .slot-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 16px; }
         .slot-chip { font-size: 11px; background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: 6px; padding: 3px 8px; color: var(--blue-700); }
         .slot-more { font-size: 11px; color: var(--blue-500); padding: 3px 4px; }
+        .test-hits-title { font-size: 15px; font-weight: 800; color: var(--gray-900, #0F172A); margin: 0 0 10px; }
+        .test-hits-centres { margin-top: 18px; }
+        .test-hits-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+        .test-hit { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 16px;
+          background: #fff; border: 1px solid var(--blue-100); border-radius: 12px; text-decoration: none; }
+        .test-hit:hover { border-color: var(--blue-300, #7DB2E5); }
+        .test-hit-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .test-hit-name { font-size: 14.5px; font-weight: 700; color: var(--gray-900, #0F172A); }
+        .test-hit-sub { font-size: 12.5px; color: var(--gray-500, #64748B); }
+        .test-hit-price { font-weight: 800; color: var(--blue-700); white-space: nowrap; }
+        .test-hits-more { font-size: 12.5px; color: var(--gray-500, #64748B); margin: 0 0 6px; }
         .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--blue-50); }
         .card-slots-count { font-size: 12px; color: var(--gray-400); margin-bottom: 10px; }
         .card-fee { display: flex; flex-direction: column; line-height: 1.1; }
@@ -663,6 +690,31 @@ export default function AllDoctor() {
                 <div className="centre-empty-title">{ct('empty')}</div>
                 <div className="centre-empty-sub">{t('centres.onboarding')}</div>
               </div>
+            )}
+
+            {!loading && testHits.length > 0 && (
+              <section className="test-hits" aria-label={ct('testsHeading')}>
+                <h2 className="test-hits-title">{ct('testsHeading')}</h2>
+                <ul className="test-hits-list">
+                  {testHits.slice(0, TEST_ROWS).map(({ sc, c }) => (
+                    <li key={sc.id}>
+                      {/* ?scan= opens this test on the centre page, so the
+                          patient is not left to find it in a long menu. */}
+                      <Link className="test-hit" to={`/scan-center/${c.id}?scan=${sc.id}`}>
+                        <span className="test-hit-main">
+                          <span className="test-hit-name">{sc.name}</span>
+                          <span className="test-hit-sub">{c.name}{c.city ? ` · ${c.city}` : ''}</span>
+                        </span>
+                        <span className="test-hit-price">₹{sc.price}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {testHits.length > TEST_ROWS && (
+                  <p className="test-hits-more">{t('centres.testsMore', { shown: TEST_ROWS, total: testHits.length })}</p>
+                )}
+                <h2 className="test-hits-title test-hits-centres">{t('centres.centresHeading')}</h2>
+              </section>
             )}
 
             {!loading && isCentreMode && filteredCentres.length > 0 && (

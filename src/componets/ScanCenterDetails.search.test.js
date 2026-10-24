@@ -5,7 +5,7 @@
  * scan" finds "MRI Brain" although those words are not in its name.
  */
 import '../i18n';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import API from '../services/api';
@@ -70,4 +70,40 @@ test('a short menu has no search box', async () => {
   show(SIX.slice(0, 5));
   await screen.findByText('MRI Brain');
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+});
+
+describe('arriving from a test result (?scan=ID)', () => {
+  const showAt = (scans, search) => {
+    API.post.mockImplementation(() => Promise.resolve({}));
+    API.get.mockImplementation((url) => {
+      if (url === '/hospitals/7/') return Promise.resolve({ data: CENTRE });
+      if (url === '/scans/') return Promise.resolve({ data: scans });
+      return Promise.resolve({ data: {} });
+    });
+    render(
+      <MemoryRouter initialEntries={[`/scan-center/7${search}`]}>
+        <Routes><Route path="/scan-center/:id" element={<ScanCenterDetails />} /></Routes>
+      </MemoryRouter>,
+    );
+  };
+
+  test('opens that test, scrolls it into view and counts the view', async () => {
+    const scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    showAt(SIX, '?scan=4');
+
+    const open = await screen.findByRole('button', { name: /CT Abdomen/, expanded: true });
+    expect(open).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1);
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(scrollIntoView.mock.instances[0].id).toBe('scan-4');
+    expect(API.post).toHaveBeenCalledWith('/scans/4/view/');
+  });
+
+  test('an unknown or missing id changes nothing', async () => {
+    showAt(SIX, '?scan=999');
+    await screen.findByText('MRI Brain');
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
+    expect(API.post).not.toHaveBeenCalled();
+  });
 });
