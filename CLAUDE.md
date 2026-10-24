@@ -255,8 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (822 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (245). Both re-measured 2026-10-24 on
-`feat/dashboard-presets-queue-layout` off `main` `a6d047d`: web +10 here (the
+react-scripts test --watchAll=false` (255). Web re-measured 2026-10-24 on
+`feat/test-search-centre-page` off `main` `98d3e75`: +10 (the test search box and
+synonyms field), backend unchanged (822, no Python touched). Before that, both
+re-measured 2026-10-24 on `feat/dashboard-presets-queue-layout` off `main` `a6d047d`: web +10 here (the
 All days / quick-hours buttons and the queue layout), backend unchanged (no Python
 touched). Both lines had gone stale: main stood at 822 backend / 235 web, because
 #179 and #180 (the CSV import is +66 backend) never bumped them. Before that they
