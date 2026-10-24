@@ -5,9 +5,12 @@ import { logoutUser } from "../services/api";
 import QRScanner from './QRScanner';
 import HPayments from './HPayments';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
+import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
+import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import WalkInForm from './WalkInForm';
+import ScanImport, { importSummary } from './ScanImport';
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { tenDigitMobile } from '../services/phone';
@@ -38,6 +41,17 @@ const SLOT_SECTIONS = [
 ];
 
 const DAYS_OF_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// One-tap hours for the slot picker. `to` is the LAST start time, so
+// "9 AM – 9 PM" ends at 08:30 PM: 9 PM is closing time, not a slot.
+const SLOT_PRESETS = [
+  { label: "9 AM – 9 PM", from: "09:00 AM", to: "08:30 PM" },
+  { label: "9 AM – 1 PM", from: "09:00 AM", to: "12:30 PM" },
+  { label: "9 AM – 6 PM", from: "09:00 AM", to: "05:30 PM" },
+  { label: "6 PM – 9 PM", from: "06:00 PM", to: "08:30 PM" },
+];
+const presetSlots = ({ from, to }) =>
+  DEFAULT_SLOTS.slice(DEFAULT_SLOTS.indexOf(from), DEFAULT_SLOTS.indexOf(to) + 1);
 
 // Mirrors backend/tokenwalla/utils.py — a mobile is the only thing WhatsApp can
 // reach; a landline is a call-us number for clinics that have nothing else.
@@ -127,6 +141,9 @@ const Hdashboard = () => {
   const [scans,                setScans]                = useState([]);
   const [scanForm,             setScanForm]             = useState(null);   // null = closed
   const [scanSaving,           setScanSaving]           = useState(false);
+  const [scanQuery,            setScanQuery]            = useState('');
+  const [scanImportOpen,       setScanImportOpen]       = useState(false);
+  const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
   const [uploadingFor,         setUploadingFor]         = useState(null);
   const [loading,              setLoading]              = useState(false);
   const [showForm,             setShowForm]             = useState(false);
@@ -143,9 +160,9 @@ const Hdashboard = () => {
   const [delayDraft,           setDelayDraft]           = useState({});
   const [toast,                setToast]                = useState(null);
 
-  const showToast = (msg, type = "success") => {
+  const showToast = (msg, type = "success", ms = 3000) => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), ms);
   };
 
   // ── Auth check ──────────────────────────────────────────────────────────────
@@ -235,11 +252,33 @@ const Hdashboard = () => {
   const unit = sellsBlood && !sellsScans
     ? { one: 'test', many: 'Tests', icon: 'bi-droplet',
         eg: 'e.g. Complete Blood Count', egType: 'Blood Test',
-        egPrep: 'e.g. 12 hours fasting. Water is fine.' }
+        egPrep: 'e.g. 12 hours fasting. Water is fine.',
+        egWords: 'e.g. sugar, diabetes, glucose' }
     : { one: 'scan', many: 'Scans', icon: 'bi-clipboard2-pulse',
         eg: 'e.g. MRI Brain', egType: 'MRI',
-        egPrep: 'e.g. Do not eat for 8 hours. Remove all metal objects.' };
+        egPrep: 'e.g. Do not eat for 8 hours. Remove all metal objects.',
+        egWords: 'e.g. brain scan, head, headache' };
   const Unit = unit.one[0].toUpperCase() + unit.one.slice(1);
+  const shownScans = scans.filter(sc => matchesTest(sc, scanQuery));
+
+  // Quick picks follow what the account sells; a hybrid centre gets both lists.
+  const nameOptions = [...(sellsBlood ? BLOOD_NAMES : []), ...(sellsScans ? SCAN_NAMES : [])];
+  const typeOptions = [...(sellsBlood ? BLOOD_TYPES : []), ...(sellsScans ? SCAN_TYPES : [])];
+
+  // Slots/days toggle exactly like the doctor form's. Kept in grid order so the
+  // patient page lists them by time, not by the order they were tapped; a slot
+  // saved off the 30-minute grid (09:15 AM) sorts last and stays untouched.
+  const slotRank = (s) => { const i = DEFAULT_SLOTS.indexOf(s); return i < 0 ? DEFAULT_SLOTS.length : i; };
+  const toggleScanSlot = (slot) => setScanForm(f => ({
+    ...f,
+    slots: (f.slots.includes(slot) ? f.slots.filter(s => s !== slot) : [...f.slots, slot])
+      .sort((a, b) => slotRank(a) - slotRank(b)),
+  }));
+  const toggleScanDay = (day) => setScanForm(f => ({
+    ...f,
+    days: f.days.includes(day) ? f.days.filter(d => d !== day) : [...f.days, day],
+  }));
+  const offGridSlots = (scanForm?.slots || []).filter(s => !DEFAULT_SLOTS.includes(s));
 
   const fetchScans = async () => {
     if (!hospital?.id) return;
@@ -256,6 +295,17 @@ const Hdashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCentre, activeTab, hospital?.id]);
 
+  // Leaving the tab unmounts the card and would bring it back open but empty.
+  useEffect(() => { setScanImportOpen(false); }, [activeTab, seg]);
+
+  const onScanImported = async (result) => {
+    setScanImportOpen(false);
+    await fetchScans();
+    // Long enough to read: its last sentence is the only hint that the new
+    // tests cannot be booked online until slots are added.
+    showToast(importSummary(result, unit), "success", 10000);
+  };
+
   // The picked File, if the centre chose one this session. Null means "leave
   // whatever is already on the server" — clearing it is not offered, because a
   // scan with no photo is the normal state and the row simply omits it.
@@ -269,6 +319,7 @@ const Hdashboard = () => {
       center: hospital.id,
       name: (scanForm.name || '').trim(),
       modality: (scanForm.modality || '').trim(),
+      keywords: (scanForm.keywords || '').trim(),
       price: Number(scanForm.price) || 0,
       duration_minutes: Number(scanForm.duration_minutes) || 15,
       max_per_slot: Number(scanForm.max_per_slot) || 1,
@@ -280,9 +331,8 @@ const Hdashboard = () => {
       available: scanForm.available !== false,
       payment_collection_mode:
         scanForm.payment_collection_mode === 'FULL' ? 'FULL' : 'SERVICE_ONLY',
-      // Comma-separated in the form, arrays on the wire — same shapes as Doctor.
-      slots: (scanForm.slotsText || '').split(',').map(v => v.trim()).filter(Boolean),
-      days:  (scanForm.daysText  || '').split(',').map(v => v.trim()).filter(Boolean),
+      slots: scanForm.slots || [],
+      days:  scanForm.days  || [],
     };
     try {
       // JSON unless a new photo was picked. Only then multipart: a JSON body
@@ -708,12 +758,29 @@ const Hdashboard = () => {
   const fOnHold     = queue.onHold.filter(matchesDay);
   const fInProgress = queue.inProgress.filter(matchesDay);
   const fCompleted  = queue.completed.filter(matchesDay);
-  const filteredTotal = fWaiting.length + fOnHold.length + fInProgress.length + fCompleted.length;
-  const dayWord     = dayFilter === "all" ? "All" : dayFilter === "today" ? "Today" : "Tomorrow";
 
   const FieldError  = ({ msg }) => msg
     ? <small style={{ color: '#dc3545', display: 'block', marginTop: 3 }}><i className="bi bi-exclamation-triangle me-1" />{msg}</small>
     : null;
+
+  // Preset hours above the slot grid. `apply` gets the preset's slots and
+  // decides what they replace; the two forms differ on off-grid times.
+  const quickHours = (apply) => (
+    <div className="mb-3">
+      <small className="text-muted fw-semibold d-block mb-1">
+        <i className="bi bi-lightning-charge me-1" />Quick hours
+        <span className="fw-normal ms-1">(replaces the slots below)</span>
+      </small>
+      <div className="d-flex flex-wrap gap-2">
+        {SLOT_PRESETS.map(p => (
+          <button key={p.label} type="button" className="btn btn-sm btn-outline-secondary"
+            onClick={() => apply(presetSlots(p))}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   // Name and token share the top row of every queue card. The token sat on a
   // line of its own, and at a phone's 44px tap height it cost a whole row per
@@ -800,6 +867,16 @@ const Hdashboard = () => {
         .tw-delaygrid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:.25rem}
         .tw-nav-icon-sm{display:none}
 
+        /* Queue: Waiting is the wide column and its cards flow into as many
+           columns as fit; In Progress / On Hold / Completed stack beside it.
+           A section with nobody in it is its header alone, so the header is
+           the card's last child and must round and close itself. */
+        .tw-qlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:.5rem}
+        .tw-q-side{display:flex;flex-direction:column;gap:1rem}
+        .tw-q-side .card-header:last-child{border-radius:inherit;border-bottom:0}
+        .tw-qfold{cursor:pointer}
+        .tw-qfold:disabled{cursor:default}
+
         /* Queue card: name + token on one row; Call over Hold | Scan. */
         .tw-qhead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 8px}
         .tw-qhead__who{min-width:0}
@@ -846,9 +923,7 @@ const Hdashboard = () => {
           .tw-nav-btn { flex: none; justify-content: center; min-width: 44px; padding: 0 10px; font-size: 17px; }
           .tw-nav-btn i { margin: 0 !important; }
 
-          /* 4. Stat cards: four across in one short row (they were 2x2 at
-                ~330px — the first patient sat below the fold). */
-          .tw-statrow { --bs-gutter-x: .5rem; --bs-gutter-y: .5rem; margin-bottom: .75rem !important; }
+          /* 4. Stat cards (the Payments tab's; the queue's own tiles are gone). */
           .tw-stat { padding: 9px 6px 8px 11px; border-radius: 12px; }
           .tw-stat__accent { width: 3px; }
           .tw-stat__label { font-size: 10px; letter-spacing: 0; text-transform: none; line-height: 1.2; min-height: 2.4em; margin-bottom: 3px; }
@@ -869,15 +944,15 @@ const Hdashboard = () => {
           .tw-dayfilter .badge { margin: 0 !important; }
 
           /* 5c. Queue cards: Call | Hold | Scan on one row, the token chip
-                 beside the name, and On Hold above Completed — held patients
-                 still need calling; finished ones don't. */
+                 beside the name. The sections already stack Waiting, In
+                 Progress, On Hold, Completed — held patients still need
+                 calling; finished ones don't. */
           .tw-qactions { grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
           .tw-qactions__main { grid-column: auto; }
           .tw-qactions .btn { padding-inline: 6px; }
           .tw-dash .tw-tokenchip { min-height: 40px; display: inline-flex; align-items: center; padding: 4px 10px !important; font-size: 12.5px; }
           .tw-dash .tw-sharebtn { display: flex; align-items: center; justify-content: center; width: 100%; }
-          .tw-q-hold { order: 2; }
-          .tw-q-done { order: 3; }
+          .tw-qfold { min-height: 44px; }
 
           /* 5d. Running-late buttons and the form's day picker: even grids
                  instead of a ragged wrap. */
@@ -992,25 +1067,9 @@ const Hdashboard = () => {
 
       <div className="container py-4">
 
-        {/* Stats */}
-        <div className="row g-3 mb-4 tw-statrow">
-          {[
-            { label: `${dayWord} Total`, val: filteredTotal,  hex: "#185FA5" },
-            { label: "Waiting",      val: fWaiting.length,    hex: "#d97706" },
-            { label: "In Progress",  val: fInProgress.length, hex: "#0ea5e9" },
-            { label: "Completed",    val: fCompleted.length,  hex: "#16a34a" },
-          ].map(({ label, val, hex }) => (
-            <div key={label} className="col-3">
-              <div className="tw-stat">
-                <span className="tw-stat__accent" style={{ background: hex }} />
-                <p className="tw-stat__label">{label}</p>
-                <p className="tw-stat__val" style={{ color: hex }}>{val}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Tabs ── */}
+        {/* ── Tabs ── (The Total/Waiting/In Progress/Completed tiles that sat
+            above these repeated the day pills and the queue headers below, and
+            pushed the first patient down a screen.) */}
         <div className="tw-tabs mb-4">
           {[
             { key: "queue",    label: <><i className="bi bi-people me-1" />Queue</> },
@@ -1062,139 +1121,143 @@ const Hdashboard = () => {
             </div>
 
             <div className="row g-3">
-              {/* ── Waiting ── */}
-              <div className="col-md-4 tw-q-wait">
-                <div className="card border-0 shadow-sm h-100">
+              {/* ── Waiting: the working column, so it gets the width. Cards
+                  flow into as many columns as fit (.tw-qlist). ── */}
+              <div className="col-lg-8 tw-q-wait">
+                <div className="card border-0 shadow-sm">
                   <div className="card-header bg-warning text-dark fw-bold">
                     <i className="bi bi-hourglass-split me-2" />Waiting ({fWaiting.length})
                   </div>
                   <div className="card-body p-2">
                     {fWaiting.length === 0 && (
-                      <p className="text-muted text-center small mt-3">No patients</p>
+                      <p className="text-muted text-center small my-3">No patients</p>
                     )}
-                    {fWaiting.map(p => (
-                      <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        {p.is_priority && (
-                          <span className="badge bg-warning text-dark mb-1">
-                            <i className="bi bi-star-fill me-1" />Priority — call first in slot
-                          </span>
-                        )}
-                        {queueHead(p)}
-                        <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
-                        <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                        <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        {/* One grid, two layouts: Call full-width over Hold | Scan in
-                            a desktop column; all three on one row on a phone. */}
-                        <div className="tw-qactions">
-                          <button className="btn btn-primary btn-sm tw-qactions__main" onClick={() => handleCall(p.id)}>
-                            Call Patient
-                          </button>
-                          <button className="btn btn-outline-secondary btn-sm" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
-                            <i className="bi bi-pause me-1" />Hold
-                          </button>
-                          <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
-                            <i className="bi bi-qr-code-scan me-1" />Scan
-                          </button>
+                    <div className="tw-qlist">
+                      {fWaiting.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {p.is_priority && (
+                            <span className="badge bg-warning text-dark mb-1">
+                              <i className="bi bi-star-fill me-1" />Priority — call first in slot
+                            </span>
+                          )}
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          {/* One grid, two layouts: Call full-width over Hold | Scan in
+                              a desktop column; all three on one row on a phone. */}
+                          <div className="tw-qactions">
+                            <button className="btn btn-primary btn-sm tw-qactions__main" onClick={() => handleCall(p.id)}>
+                              Call Patient
+                            </button>
+                            <button className="btn btn-outline-secondary btn-sm" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
+                              <i className="bi bi-pause me-1" />Hold
+                            </button>
+                            <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
+                              <i className="bi bi-qr-code-scan me-1" />Scan
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* ── In Progress ── */}
-              <div className="col-md-4 tw-q-prog">
-                <div className="card border-0 shadow-sm h-100">
+              {/* The rest stack beside it, and an empty section is its header
+                  and nothing else. Under 992px (a phone included) this is just
+                  the next rows down, in the same order. */}
+              <div className="col-lg-4 tw-q-side">
+                {/* ── In Progress ── */}
+                <div className="card border-0 shadow-sm">
                   <div className="card-header bg-info text-dark fw-bold">
                     <i className="bi bi-arrow-repeat me-2" />In Progress ({fInProgress.length})
                   </div>
-                  <div className="card-body p-2">
-                    {fInProgress.length === 0 && (
-                      <p className="text-muted text-center small mt-3">No patients</p>
-                    )}
-                    {fInProgress.map(p => (
-                      <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        {queueHead(p)}
-                        <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                        <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        <button className="btn btn-success btn-sm w-100 mt-2" onClick={() => handleComplete(p.id)}>
-                          Mark Complete
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Completed ── */}
-              <div className="col-md-4 tw-q-done">
-                <div className="card border-0 shadow-sm h-100">
-                  <div className="card-header bg-success text-white fw-bold">
-                    <i className="bi bi-check-circle me-2" />Completed ({fCompleted.length})
-                  </div>
-                  <div className="card-body p-2">
-                    {fCompleted.length === 0 && (
-                      <p className="text-muted text-center small mt-3">No patients</p>
-                    )}
-                    {fCompleted.map(p => (
-                      <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        {queueHead(p)}
-                        <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                        <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        {/* A visit doesn't end when the patient walks out: the
-                            scan report, the lab result, the discharge summary
-                            all come back later. Offered on every booking — a
-                            hospital's discharge summary is the same object as a
-                            centre's scan PDF. */}
-                        <div className="mt-2">
-                          <label className="btn btn-sm btn-outline-success py-0 px-2 mb-0 tw-sharebtn">
-                            {uploadingFor === p.id
-                              ? 'Uploading…'
-                              : <><i className="bi bi-upload me-1" />Share document</>}
-                            <input
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"
-                              hidden
-                              disabled={uploadingFor === p.id}
-                              onChange={e => {
-                                uploadReport(p, e.target.files?.[0]);
-                                e.target.value = '';   // allow re-picking the same file
-                              }}
-                            />
-                          </label>
+                  {fInProgress.length > 0 && (
+                    <div className="card-body p-2">
+                      {fInProgress.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          <button className="btn btn-success btn-sm w-100 mt-2" onClick={() => handleComplete(p.id)}>
+                            Mark Complete
+                          </button>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              {/* ── On Hold (only when someone is held) ── */}
-              {fOnHold.length > 0 && (
-                <div className="col-12 tw-q-hold">
+                {/* ── On Hold (only when someone is held) ── */}
+                {fOnHold.length > 0 && (
                   <div className="card border-0 shadow-sm">
                     <div className="card-header bg-secondary text-white fw-bold">
                       <i className="bi bi-pause-circle me-2" />On Hold ({fOnHold.length})
                     </div>
                     <div className="card-body p-2">
-                      <div className="row g-2">
-                        {fOnHold.map(p => (
-                          <div key={p.id} className="col-md-4">
-                            <div className="border rounded p-2 bg-light h-100">
-                              {queueHead(p)}
-                              <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                              <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                              <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id, 'resume')} disabled={holding.has(p.id)}>
-                                ▶ Resume
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      {fOnHold.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id, 'resume')} disabled={holding.has(p.id)}>
+                            ▶ Resume
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   </div>
+                )}
+
+                {/* ── Completed: read-only history, so it stays closed until
+                    asked for. The count is on the header either way. ── */}
+                <div className="card border-0 shadow-sm">
+                  <button
+                    type="button"
+                    className="card-header bg-success text-white fw-bold border-0 w-100 text-start d-flex justify-content-between align-items-center tw-qfold"
+                    onClick={() => setShowDone(v => !v)}
+                    disabled={fCompleted.length === 0}
+                    aria-expanded={showDone && fCompleted.length > 0}
+                  >
+                    <span><i className="bi bi-check-circle me-2" />Completed ({fCompleted.length})</span>
+                    {fCompleted.length > 0 && <i className={`bi ${showDone ? "bi-chevron-up" : "bi-chevron-down"}`} />}
+                  </button>
+                  {showDone && fCompleted.length > 0 && (
+                    <div className="card-body p-2">
+                      {fCompleted.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          {/* A visit doesn't end when the patient walks out: the
+                              scan report, the lab result, the discharge summary
+                              all come back later. Offered on every booking — a
+                              hospital's discharge summary is the same object as a
+                              centre's scan PDF. */}
+                          <div className="mt-2">
+                            <label className="btn btn-sm btn-outline-success py-0 px-2 mb-0 tw-sharebtn">
+                              {uploadingFor === p.id
+                                ? 'Uploading…'
+                                : <><i className="bi bi-upload me-1" />Share document</>}
+                              <input
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"
+                                hidden
+                                disabled={uploadingFor === p.id}
+                                onChange={e => {
+                                  uploadReport(p, e.target.files?.[0]);
+                                  e.target.value = '';   // allow re-picking the same file
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </>
         )}
@@ -1227,12 +1290,15 @@ const Hdashboard = () => {
                   Patients see these, with prices, on your centre page.
                 </small>
               </div>
+              <button className="btn btn-outline-primary btn-sm ms-auto" onClick={() => setScanImportOpen(true)}>
+                <i className="bi bi-upload me-1" />Import from file
+              </button>
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setScanForm({
                   name: '', modality: '', price: '', duration_minutes: 15,
                   max_per_slot: 1, booking_cutoff_hours: '', prep_instructions: '', available: true,
-                  slotsText: '', daysText: '',
+                  slots: [], days: [],
                   // Never default to FULL: that would have us holding a centre's
                   // money before anyone chose it, with no payout account on file.
                   payment_collection_mode: 'SERVICE_ONLY',
@@ -1242,20 +1308,33 @@ const Hdashboard = () => {
               </button>
             </div>
 
+            {scanImportOpen && (
+              <ScanImport centerId={hospital.id} unit={unit}
+                onDone={onScanImported} onClose={() => setScanImportOpen(false)} />
+            )}
+
             {scanForm && (
               <form className="card p-3 mb-3 shadow-sm" onSubmit={saveScan}>
                 <div className="row g-2">
                   <div className="col-md-6">
                     <label htmlFor="hd-f1053" className="form-label small fw-semibold">{Unit} name</label>
                     <input id="hd-f1053" className="form-control" required placeholder={unit.eg}
+                      list="scan-name-options" autoComplete="off"
                       value={scanForm.name}
                       onChange={e => setScanForm(f => ({ ...f, name: e.target.value }))} />
+                    <datalist id="scan-name-options">
+                      {nameOptions.map(n => <option key={n} value={n} />)}
+                    </datalist>
                   </div>
                   <div className="col-md-3">
                     <label htmlFor="hd-type" className="form-label small fw-semibold">Type</label>
                     <input id="hd-type" className="form-control" placeholder={unit.egType}
+                      list="scan-type-options" autoComplete="off"
                       value={scanForm.modality}
                       onChange={e => setScanForm(f => ({ ...f, modality: e.target.value }))} />
+                    <datalist id="scan-type-options">
+                      {typeOptions.map(t => <option key={t} value={t} />)}
+                    </datalist>
                   </div>
                   <div className="col-md-3">
                     <label htmlFor="hd-price" className="form-label small fw-semibold">Price (₹)</label>
@@ -1302,18 +1381,104 @@ const Hdashboard = () => {
                       label="Booking notice"
                     />
                   </div>
-                  <div className="col-md-6">
-                    <label htmlFor="hd-mon-tue-wed" className="form-label small fw-semibold">Days</label>
-                    <input id="hd-mon-tue-wed" className="form-control" placeholder="Mon, Tue, Wed"
-                      value={scanForm.daysText}
-                      onChange={e => setScanForm(f => ({ ...f, daysText: e.target.value }))} />
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">
+                      Days
+                      <small className="text-muted ms-2">
+                        ({scanForm.days.length} of {DAYS_OF_WEEK.length} selected)
+                      </small>
+                    </label>
+                    <div className="tw-daypick">
+                      {DAYS_OF_WEEK.map(day => (
+                        <button
+                          key={day} type="button"
+                          className={`btn btn-sm ${scanForm.days.includes(day) ? "btn-primary" : "btn-outline-secondary"}`}
+                          onClick={() => toggleScanDay(day)}
+                        >
+                          {day}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button" className="btn btn-sm btn-outline-primary mt-2"
+                      onClick={() => setScanForm(f => ({ ...f, days: [...DAYS_OF_WEEK] }))}
+                    >
+                      All days
+                    </button>
                   </div>
                   <div className="col-12">
-                    <label htmlFor="hd-09-00-am-09-30-am-10-00-am" className="form-label small fw-semibold">Time slots</label>
-                    <input id="hd-09-00-am-09-30-am-10-00-am" className="form-control" placeholder="09:00 AM, 09:30 AM, 10:00 AM"
-                      value={scanForm.slotsText}
-                      onChange={e => setScanForm(f => ({ ...f, slotsText: e.target.value }))} />
-                    <small className="text-muted">Comma separated. Leave empty if you take walk-ins only.</small>
+                    <label className="form-label small fw-semibold">
+                      <i className="bi bi-clock me-1" />Select Time Slots
+                      <small className="text-muted ms-2">
+                        ({scanForm.slots.length} of {DEFAULT_SLOTS.length} selected)
+                      </small>
+                    </label>
+
+                    {/* Times saved off the 30-minute grid (09:15 AM) are kept:
+                        they have their own row below and their own remove tap. */}
+                    {quickHours(slots => setScanForm(f => ({
+                      ...f, slots: [...slots, ...f.slots.filter(s => !DEFAULT_SLOTS.includes(s))],
+                    })))}
+
+                    {scanForm.slots.length === 0 && (
+                      <div className="alert alert-info py-2 px-3 small mb-3">
+                        <strong>Walk-in mode.</strong> With no slots selected, patients see this {unit.one} but
+                        there is no online token booking.
+                      </div>
+                    )}
+
+                    {SLOT_SECTIONS.map(section => (
+                      <div className="mb-3" key={section.label}>
+                        <small className="text-muted fw-semibold d-block mb-1">
+                          <i className={`bi ${section.icon} me-1`} />{section.label}
+                        </small>
+                        <div className="tw-slotgrid">
+                          {section.slots.map(slot => (
+                            <button
+                              key={slot} type="button"
+                              className={`btn btn-sm ${scanForm.slots.includes(slot) ? "btn-primary" : "btn-outline-secondary"}`}
+                              onClick={() => toggleScanSlot(slot)}
+                            >
+                              {slot}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+
+                    {offGridSlots.length > 0 && (
+                      <div className="mb-3">
+                        <small className="text-muted fw-semibold d-block mb-1">
+                          <i className="bi bi-clock-history me-1" />Other times already saved
+                        </small>
+                        <div className="tw-slotgrid">
+                          {offGridSlots.map(slot => (
+                            <button
+                              key={slot} type="button"
+                              className="btn btn-sm btn-primary"
+                              onClick={() => toggleScanSlot(slot)}
+                            >
+                              {slot}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="d-flex gap-2 mt-2">
+                      <button
+                        type="button" className="btn btn-sm btn-outline-primary"
+                        onClick={() => setScanForm(f => ({ ...f, slots: [...new Set([...DEFAULT_SLOTS, ...f.slots])] }))}
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button" className="btn btn-sm btn-outline-danger"
+                        onClick={() => setScanForm(f => ({ ...f, slots: [] }))}
+                      >
+                        Clear All
+                      </button>
+                    </div>
                   </div>
                   <div className="col-12">
                     <label htmlFor="hd-how-the-patient-pays" className="form-label small fw-semibold">How the patient pays</label>
@@ -1329,6 +1494,16 @@ const Hdashboard = () => {
                       {scanForm.payment_collection_mode === 'FULL'
                         ? `We collect the ${unit.one} price and settle it to your payout account — add one on your Profile if you have not.`
                         : `Nothing is owed to you by us; the patient settles the ${unit.one} price at your counter.`}
+                    </small>
+                  </div>
+                  <div className="col-12">
+                    <label htmlFor="hd-search-words" className="form-label small fw-semibold">Search words (optional)</label>
+                    <input id="hd-search-words" className="form-control" autoComplete="off"
+                      placeholder={unit.egWords}
+                      value={scanForm.keywords || ''}
+                      onChange={e => setScanForm(f => ({ ...f, keywords: e.target.value }))} />
+                    <small className="text-muted">
+                      Other words a patient might type to find this {unit.one}. Separate them with commas.
                     </small>
                   </div>
                   <div className="col-12">
@@ -1353,15 +1528,24 @@ const Hdashboard = () => {
               </form>
             )}
 
-            {scans.length === 0 && !scanForm && (
+            {scans.length === 0 && !scanForm && !scanImportOpen && (
               <div className="card p-4 text-center text-muted">
                 No scans listed yet. Patients can find your centre but cannot see
                 what you offer until you add one.
               </div>
             )}
 
+            {scans.length > SEARCH_ABOVE && (
+              <input type="search" className="form-control mb-3" aria-label={`Search your ${unit.many.toLowerCase()}`}
+                placeholder={`Search your ${unit.many.toLowerCase()} by name, type or search words`}
+                value={scanQuery} onChange={e => setScanQuery(e.target.value)} />
+            )}
+            {scans.length > 0 && shownScans.length === 0 && (
+              <div className="card p-3 text-center text-muted">Nothing matches your search.</div>
+            )}
+
             <div className="row g-2">
-              {scans.map(sc => (
+              {shownScans.map(sc => (
                 <div className="col-md-6" key={sc.id}>
                   <div className="card p-3 h-100 shadow-sm">
                     <div className="d-flex justify-content-between align-items-start gap-2">
@@ -1387,11 +1571,7 @@ const Hdashboard = () => {
                     <div className="d-flex gap-2 mt-2">
                       <button
                         className="btn btn-outline-primary btn-sm"
-                        onClick={() => setScanForm({
-                          ...sc,
-                          slotsText: (sc.slots || []).join(', '),
-                          daysText:  (sc.days  || []).join(', '),
-                        })}
+                        onClick={() => setScanForm({ ...sc, slots: sc.slots || [], days: sc.days || [] })}
                       >
                         Edit
                       </button>
@@ -1666,6 +1846,12 @@ const Hdashboard = () => {
                           </button>
                         ))}
                       </div>
+                      <button
+                        type="button" className="btn btn-sm btn-outline-primary mt-2"
+                        onClick={() => { setFormData(p => ({ ...p, days: [...DAYS_OF_WEEK] })); setErrors(p => ({ ...p, days: "" })); }}
+                      >
+                        All days
+                      </button>
                       <FieldError msg={errors.days} />
                     </div>
 
@@ -1677,6 +1863,8 @@ const Hdashboard = () => {
                           ({formData.slots.length} of {DEFAULT_SLOTS.length} selected)
                         </small>
                       </label>
+
+                      {quickHours(slots => { setFormData(p => ({ ...p, slots })); setErrors(p => ({ ...p, slots: "" })); })}
 
                       {formData.slots.length === 0 && (
                         <div className="alert alert-info py-2 px-3 small mb-3">

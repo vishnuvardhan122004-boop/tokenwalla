@@ -198,7 +198,8 @@ class Command(BaseCommand):
         # the reset rides along here rather than getting its own service.
         try:
             reset = Doctor.objects.filter(running_delay_minutes__gt=0).update(
-                running_delay_minutes=0, delay_updated_at=timezone.now())
+                running_delay_minutes=0, delay_updated_at=timezone.now(),
+                running_delay_reason='')
             if reset:
                 logger.info('Reset running-late flag for %s doctor(s).', reset)
         except Exception as exc:

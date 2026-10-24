@@ -22,10 +22,10 @@ beforeEach(() => {
 });
 afterEach(() => localStorage.clear());
 
-const mockApi = ({ bookings = [], delay = 0 }) => {
+const mockApi = ({ bookings = [], delay = 0, reason = '' }) => {
   API.get.mockImplementation((url) => {
     if (url === '/bookings/my/') return Promise.resolve({ data: bookings });
-    if (url.startsWith('/doctors/')) return Promise.resolve({ data: { running_delay_minutes: delay } });
+    if (url.startsWith('/doctors/')) return Promise.resolve({ data: { running_delay_minutes: delay, delay_reason: reason } });
     return Promise.reject(new Error('not found'));
   });
 };
@@ -53,6 +53,21 @@ test('a long delay reads in hours, not 180 minutes', async () => {
   const banner = await screen.findByText((_, el) => el?.className === 'mb-unavail-banner');
   expect(banner.textContent).toMatch(/Dr\. Rao is running ~2h 30m late/i);
   expect(banner.textContent).toContain('01:00 PM');
+});
+
+test('the reason the staff gave is on the banner, and absent when none was given', async () => {
+  mockApi({ bookings: [booking()], delay: 90, reason: 'in surgery' });
+  const { unmount } = render(<MemoryRouter><MyBookings /></MemoryRouter>);
+
+  const banner = await screen.findByText((_, el) => el?.className === 'mb-unavail-banner');
+  expect(banner.textContent).toMatch(/Dr\. Rao is running ~1h 30m late \(in surgery\)\./);
+  unmount();
+
+  mockApi({ bookings: [booking()], delay: 90, reason: '' });
+  render(<MemoryRouter><MyBookings /></MemoryRouter>);
+  const plain = await screen.findByText((_, el) => el?.className === 'mb-unavail-banner');
+  expect(plain.textContent).toMatch(/Dr\. Rao is running ~1h 30m late\./);
+  expect(plain.textContent).not.toContain('(');
 });
 
 test('no delay means no banner', async () => {

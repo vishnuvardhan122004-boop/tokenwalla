@@ -254,10 +254,22 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (752 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (205). Both measured 2026-10-20 on
-`fix/delay-push-appid-dedupe` off `main` `da2ef30` (752 backend: +1 for the
-per-state delay panel id; web unchanged at 205, which was 204 → 205 for the
+`cd backend && python manage.py test` (823 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (264). Both measured 2026-10-24 on
+`fix/delay-push-appid-dedupe` after merging `main` `0d65012`: backend 822 → 823
+(+1 for the per-state delay panel id), web unchanged at 264. Before that, web
+re-measured 2026-10-24 on
+`feat/listing-test-results` off `main` `82307cd`: +9 (test results on the browse
+page, and the centre page opening `?scan=`), backend unchanged (822, no Python
+touched). Before that, on `feat/test-search-centre-page` off `main` `98d3e75`:
++10 (the test search box and synonyms field), backend unchanged. Before that, both
+re-measured 2026-10-24 on `feat/dashboard-presets-queue-layout` off `main` `a6d047d`: web +10 here (the
+All days / quick-hours buttons and the queue layout), backend unchanged (no Python
+touched). Both lines had gone stale: main stood at 822 backend / 235 web, because
+#179 and #180 (the CSV import is +66 backend) never bumped them. Before that they
+were measured 2026-10-20 on
+`feat/delay-reason-on-banner` off `main` `da2ef30` (756 backend: +5 for the stored
+delay reason; web 205 → 206, +1 for the banner reason; before that web 204 → 205, +1 for the
 Arrived-with-nobody-booked toast; #174 itself was +13 backend, +5 web:
 the doctor-late timer, reason and Arrived; before that 738 / 199 on 2026-10-16, +11
 backend and +5 web for the front-desk walk-in token, +3 web for scan auto-confirm).

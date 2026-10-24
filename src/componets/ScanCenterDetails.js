@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router';
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import API from '../services/api';
 import { dayName, pageLocale } from '../i18n/locale';
 import SEO from './SEO';
 import ProviderAboutPanel from './ProviderAboutPanel';
+import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 
 /**
  * /scan-center/:id — a scanning centre and its menu of scans.
@@ -27,9 +28,13 @@ import ProviderAboutPanel from './ProviderAboutPanel';
 // collection mode.
 const SCAN_CHECKOUT_ENABLED = true;
 
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export default function ScanCenterDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // ?scan=ID comes from a test result on the browse page.
+  const wantScan = useSearchParams()[0].get('scan');
   const { t, i18n } = useTranslation();
   const locale = pageLocale(i18n);
 
@@ -59,6 +64,9 @@ export default function ScanCenterDetails() {
   const kind = centre?.kind === 'BLOOD_CENTER' ? 'blood' : 'scan';
   const kt = (key, opts) => t(`centreDetails.${kind}.${key}`, opts);
   const icon = kind === 'blood' ? 'bi-droplet' : 'bi-activity';
+
+  const [query, setQuery] = useState('');
+  const shownScans = scans.filter(sc => matchesTest(sc, query));
 
   const [selectedScan, setSelectedScan] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -92,12 +100,24 @@ export default function ScanCenterDetails() {
     return () => { cancelled = true; };
   }, [id]);
 
+  // Arriving from a test result: open that test (as a tap would) and bring it
+  // into view, so the patient is not left to find it again in a long menu.
+  useEffect(() => {
+    const scan = wantScan && scans.find(s => String(s.id) === wantScan);
+    if (!scan) return undefined;
+    setSelectedScan(scan);
+    setSelectedDate(iso(new Date()));
+    API.post(`/scans/${scan.id}/view/`).catch(() => {});
+    const timer = setTimeout(() => document.getElementById(`scan-${scan.id}`)?.scrollIntoView?.({ block: 'center' }), 0);
+    return () => clearTimeout(timer);
+  }, [scans, wantScan]);
+
   // Next 7 days, computed — never hard-coded, so the page cannot rot into the past.
   const dates = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
     return {
-      value: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+      value: iso(d),
       label: d.toLocaleDateString(locale, { weekday: 'short' }),
       num:   d.getDate(),
       month: d.toLocaleDateString(locale, { month: 'short' }),
@@ -242,11 +262,22 @@ export default function ScanCenterDetails() {
             </div>
           )}
 
+          {scans.length > SEARCH_ABOVE && (
+            <input
+              type="search" className="sc-search"
+              placeholder={kt('searchPlaceholder')} aria-label={kt('searchPlaceholder')}
+              value={query} onChange={e => setQuery(e.target.value)}
+            />
+          )}
+          {scans.length > 0 && shownScans.length === 0 && (
+            <div className="sc-empty">{kt('noMatch')}</div>
+          )}
+
           <div className="sc-menu">
-            {scans.map(scan => {
+            {shownScans.map(scan => {
               const open = selectedScan?.id === scan.id;
               return (
-                <div className={`sc-item ${open ? 'is-open' : ''}`} key={scan.id}>
+                <div className={`sc-item ${open ? 'is-open' : ''}`} id={`scan-${scan.id}`} key={scan.id}>
                   <button className="sc-item-row" onClick={() => pickScan(scan)} aria-expanded={open}>
                     {scanImg(scan) && (
                       <img className="sc-item-img" src={scanImg(scan)} alt="" aria-hidden="true" />
@@ -428,6 +459,8 @@ const css = `
 .sc-empty { background: #fff; border: 1px dashed var(--gray-200,#E2E8F0); border-radius: 14px;
   padding: 28px; text-align: center; color: var(--gray-500,#64748B); font-size: 14px; }
 
+.sc-search { width: 100%; margin-bottom: 12px; padding: 11px 14px; font-size: 14.5px; background: #fff;
+  border: 1px solid var(--gray-200,#E2E8F0); border-radius: 12px; }
 .sc-menu { display: flex; flex-direction: column; gap: 10px; }
 .sc-item { background: #fff; border: 1px solid var(--gray-200,#E2E8F0); border-radius: 14px; overflow: hidden; }
 .sc-item.is-open { border-color: var(--blue-400,#4C8FD6); box-shadow: 0 0 0 3px rgba(21,101,192,.08); }
