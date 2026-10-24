@@ -3,14 +3,29 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`69e868e`** (#186), live on Railway
-  (`/health/` → `69e868e0`) and on www.tokenwalla.com (new strings found in
-  the live bundle). App `main` has #63 (rides November's first build);
-  tokenwalla.app **#66** is open. vc52 / 1.6.1 is live on Play. **Do NOT
+- **Branch:** website `main` tip **`1b506c5`** (#188), live on Railway
+  (`/health/` → `1b506c58`; the Vercel production site not checked). App `main` has #63 (rides November's first build);
+  tokenwalla.app #66 is merged. vc52 / 1.6.1 is live on Play. **Do NOT
   delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`69e868e`**. Open: this docs PR. App #66 and web
-  #176 are merged.
-- **Last updated:** 2026-10-24 (latest). ROADMAP item 53 slice 3 is live (web
+- **Latest commit at last update:** website `main` **`1b506c5`**. Open: this docs PR, and web #189 (the refund
+  fix). App #66 and web #176 are merged.
+- **Last updated:** 2026-10-24 (latest). ROADMAP item 54: Select mode on a
+  centre's tests list is live (web #188 → `1b506c5`, merged 12:22 UTC). No
+  production app build (October is at 5).
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #188 (item 54) | a **Select** button on *Your tests*; Select all; bulk **Edit** (price set or raise/lower, listed/hidden, days, time slots, prep note) and bulk **Delete** (a test with bookings is set to Hidden); `POST /api/scans/bulk-update/` and `/bulk-delete/`, additive, all-or-nothing, per-row `IsScanOwnerCenterOrAdmin` + `ScanSerializer`, `payment_collection_mode` and `center` not editable | +16 backend (847), +15 web (286); 10 of the first 12 web tests red on the old `Hdashboard.js`; 0 `graph.facebook.com`; `makemigrations --check` clean; strict build clean; PR CI 4/4 green; seen at desktop + 375 px against a throwaway mock, **never the real backend** |
+  | review | 3 lenses + a skeptic over the diff | 6 findings confirmed (4 distinct), all fixed: copy said "hidden from patients", the delete prompt read live ticks, the edit panel opened under the sticky navbar, a whitespace slip, a stray `test.db`; 11 refuted |
+  | live | #188 → `1b506c5` | merged 12:22:52 UTC; `/health/` → `1b506c58`; an unauthenticated POST to `/api/scans/bulk-delete/` → 401. **Vercel production not checked** |
+  | docs | baselines in CLAUDE.md and `/ship`: 847 / 286 | measured |
+  | found | `available=False` does not hide a test from patients | `ScanViewSet.get_queryset` has no `available` filter; the centre page shows the price and a disabled "Unavailable" button; ROADMAP 54 and Now |
+  | found | **a payment captured on a deleted test is not refunded** | `/verify/` returns "Scan not found." after capture; same through the single Remove button; **web #189 open** |
+  | found | Codex review: "usage limit reached" on #188 too | no automated review ran |
+  | found | the CI `DATABASE_URL=sqlite:///test.db` leaves an untracked 0-byte `backend/test.db` | not in `.gitignore`; stage by file name |
+  | open | web #189 (refund fix); the app mirror of Select mode (not started) | `gh pr view`, 2026-10-24 |
+
+- **Previously:** 2026-10-24 (latest, before #188). ROADMAP item 53 slice 3 is live (web
   #186 → `69e868e`, merged 09:38 UTC). No production app build (October is at 5).
 
   | Change | What it fixed / added | Proof |

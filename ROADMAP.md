@@ -7,7 +7,16 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-24 (latest). **Item 53 slice 3 is LIVE: web #186 → `69e868e`**, merged 09:38 UTC with CI green on the PR first; `/health/` → `69e868e0`, all 24 live doctors return the new `instructions` key (migration `0019` ran), and the live bundle carries "Instructions for patients" and "Before you come". A doctor can write instructions for patients (dashboard doctor form); the token page shows them, and a test's existing prep, in a **Before you come** box. Additive: one column, one new `instructions` key on the `/verify/` booking object and `/bookings/my/`. Backend 831 / web 271. **Slice 4 (book-ahead window) is next.** App #66 and web #176 are both merged. Not yet seen in a browser: the doctor form's new field.
+- **Last updated:** 2026-10-24 (latest). **Select mode on a centre's tests list is
+  LIVE: web #188 → `1b506c5`**, merged 12:22 UTC with all 4 PR checks green;
+  `/health/` → `1b506c58` (the Vercel production site not checked). On *Your
+  tests*, **Select** → tick, **Select all**, then **Edit** (price, listed/hidden,
+  days, time slots, prep note) or **Delete** (a test with bookings is set to
+  Hidden instead). Two additive endpoints, no migration. Backend 847 / web 286.
+  **Open: web #189**, the refund for a payment captured on a test or doctor
+  deleted mid-checkout (a money path; the hole predates #188). **"Hidden" does
+  not hide a test from patients** (item 54). The app has none of this.
+- **Previously:** 2026-10-24 (latest, before #188). **Item 53 slice 3 is LIVE: web #186 → `69e868e`**, merged 09:38 UTC with CI green on the PR first; `/health/` → `69e868e0`, all 24 live doctors return the new `instructions` key (migration `0019` ran), and the live bundle carries "Instructions for patients" and "Before you come". A doctor can write instructions for patients (dashboard doctor form); the token page shows them, and a test's existing prep, in a **Before you come** box. Additive: one column, one new `instructions` key on the `/verify/` booking object and `/bookings/my/`. Backend 831 / web 271. **Slice 4 (book-ahead window) is next.** App #66 and web #176 are both merged. Not yet seen in a browser: the doctor form's new field.
 - **Previously:** 2026-10-24 (later). **Item 53 slices 2a and 2b were LIVE:
   web #183 → `82307cd` and #184 → `0d65012`**, merged 07:11 and 07:21 UTC;
   `/health/` → `0d650129`, and the live website bundle carries the new
@@ -881,7 +890,29 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-24 (latest): item 53 slices 1, 2a, 2b and 3 are live.** Web
+> 🟢 **2026-10-24 (latest): Select mode on a centre's tests list is live**
+> (item 54, web #188 → `1b506c5`; `/health/` → `1b506c58`).
+>
+> **What's left, in order:**
+> 1. **Web #189, the refund for a payment captured on a deleted test or
+>    doctor** (open, money path, written by the session that found the hole).
+>    `/verify/` answered "not found" *after* capture and nothing refunded; the
+>    single Remove button and bulk delete both reach it. Read it, run its
+>    tests, Vishnu merges. Its test-count line conflicts with the 847 / 286 set
+>    by #188: whichever merges second sets it to what the suite prints.
+> 2. **Vishnu uses Select on the real dashboard.** It was only driven against a
+>    throwaway mock API (desktop and 375 px). Try Select all, a 10% price rise,
+>    and delete one booked and one never-booked test.
+> 3. **Vishnu decides what "Hidden" should mean.** Today `available=False`
+>    leaves the test visible on the patient pages with a disabled "Unavailable"
+>    button. Truly hidden needs an `available` filter in
+>    `ScanViewSet.get_queryset` that exempts the owner and admin, and it changes
+>    what installed apps receive. Item 38 records the doctor side of the same gap.
+> 4. **App mirror of Select mode:** not started, nobody asked. Ask first; the
+>    app ships twice a month.
+> 5. **Then the list below**, starting at slice 4 (book-ahead window).
+
+> 🟢 **2026-10-24 (earlier): item 53 slices 1, 2a, 2b and 3 are live.** Web
 > #181 → `3f867cc`, #183 → `82307cd`, #184 → `0d65012`, #186 → `69e868e`;
 > `/health/` → `69e868e0`. Slice 3: a doctor's **Instructions for patients**
 > (new optional field, migration `0019`, `db_default=''`) and a test's
@@ -5597,6 +5628,52 @@ help text claimed prep was "shown on their token" long before it was; the
 notification of a doctor's instructions by WhatsApp is not built (needs a Meta
 template). Codex: usage limit again.
 
+### 54. Select several tests, then edit or delete them together 🟢 — LIVE 2026-10-24 (web #188 → `1b506c5`)
+
+Vishnu, in session: a selection button on the scans and blood tests list, a
+Select all, then Edit or Delete on what is ticked. Scoped by four questions,
+then reviewed by three independent lenses and a skeptic.
+
+**What he chose:** a **Select** button (shown past one test), not always-on
+checkboxes. Bulk **Edit** changes price (set one price, or raise/lower by % or ₹
+with a per-test preview), listed/hidden, days, time slots, and the
+before-you-come note; only ticked sections apply. The **payment mode and the
+centre are not bulk-editable**: both stay one-test decisions. Bulk **Delete**
+removes tests with no bookings and sets the rest to `available=False`
+(`Booking.scan` is `PROTECT`, so they cannot be deleted).
+
+**What shipped:** `POST /api/scans/bulk-update/` (one row per test) and
+`/bulk-delete/` (ids): additive, all-or-nothing, each row through
+`IsScanOwnerCenterOrAdmin` and `ScanSerializer`, capped at 300. Front end:
+`src/hospital/ScanBulkEdit.js` and `Hdashboard.js`. Select all, Edit and Delete
+act only on the tests the search box is showing; the delete prompt freezes the
+ids it was opened with.
+
+**Gate (web #188):** backend 847 OK (+16, 2 skipped, 0 `graph.facebook.com`),
+web 286 (+15), `makemigrations --check` clean, strict build clean, PR CI 4/4
+green. Red-check: 10 of the first 12 web tests fail on the old `Hdashboard.js`
+(the 3 added after the review were not red-checked). Seen at desktop and 375 px
+against a throwaway mock; **never against the real backend.** Review: 6 findings
+confirmed (4 distinct) and fixed (the copy said "hidden from patients", the
+delete prompt read live ticks, the panel opened under the sticky navbar, a
+whitespace slip and a stray `test.db`), 11 refuted. Codex: usage limit again.
+
+**Gotchas:**
+- **Hidden is not invisible.** The public `/scans/` has no `available` filter:
+  a hidden test is listed with its price and a disabled "Unavailable" button.
+  The copy says so ("patients can still see it but cannot book").
+- **The refund hole predates this and is not fixed by it:** delete while a
+  patient is mid-payment, and `/verify/` returns "not found" after capture with
+  no refund. Web #189 is the fix.
+- Running the backend suite with CI's `DATABASE_URL=sqlite:///test.db` leaves an
+  untracked 0-byte `backend/test.db`, which `.gitignore` does not cover. Stage
+  by file name.
+- Open the Edit panel, then untick every test: the panel unmounts and the typed
+  values are lost. Pressing the bar's Edit again while it is open does nothing.
+
+**Not done:** the app mirror, and Vishnu's decision on what "Hidden" should mean
+(Now, item 3).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
@@ -5920,6 +5997,15 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-24** (latest) — **select several tests, then edit or delete them
+  together.** Item **54**. Web **#188** → `1b506c5`: a **Select** button on a
+  centre's *Your tests*; tick, **Select all** (what the search shows), then
+  **Edit** (price, listed/hidden, days, time slots, prep note) or **Delete** (a
+  test with bookings is set to Hidden instead). Two additive endpoints, no
+  migration; the payment mode is not bulk-editable. 847 backend / 286 web;
+  `/health/` → `1b506c58`. "Hidden" does not hide a test from patients. No app
+  mirror. The refund hole found on the way is web #189, open.
 
 - **2026-10-24** (later) — **test search: a search box on a centre's menu, a
   Search words field, and matching tests listed first on the browse page.**
