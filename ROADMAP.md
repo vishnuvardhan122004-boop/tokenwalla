@@ -898,11 +898,14 @@ the things that can lose money or break a live booking come first.
 >    words field on the test form were covered by tests only and **never seen
 >    in a browser**, because they need a hospital login. (c) Optionally, type
 >    a test name on the Scan Centres tab.
-> 2. **Web #176 conflicts with `main`** (the doctor-delay push-id fix; its CI
->    was green before `main` moved, and it edits the same baseline lines in
->    `CLAUDE.md` / `/ship` that #181, #183 and #184 bumped). A session named
->    "Update web PR #176 to current main" was started from here. **Its result
->    is not in this note: read the PR.** Vishnu merges.
+> 2. **Web #176 (the doctor-delay push-id fix) is updated and waits on
+>    Vishnu's merge.** It conflicted with `main` on the baseline lines in
+>    `CLAUDE.md` / `/ship` that #181, #183 and #184 bumped. A session merged
+>    `main` `0d65012` into it (merge commit `d8eac57`, no force-push): 0
+>    behind, 4 files, MERGEABLE, and the counts it leaves are backend **823**
+>    (2 skipped) / web **264**. Its new CI run was still pending when this was
+>    written, so **read the checks before merging**. Merging it is a deploy;
+>    it touches `backend/notifications/push.py`.
 > 3. **Slice 3, token instructions** (item 53; design in its table). **First
 >    move:** in `backend/doctors/models.py` add `instructions =
 >    models.TextField(blank=True, default='', db_default='')` beside

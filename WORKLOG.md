@@ -9,8 +9,8 @@ Newest entry on top. Update the **Status** columns as things land.
   tokenwalla.app **#66** is open. vc52 / 1.6.1 is live on Play. **Do NOT
   delete** `develop`, which deploys to staging.
 - **Latest commit at last update:** website `main` **`0d65012`**. Open: app
-  #66, web #176 (conflicting; a session was started to update it, result not
-  recorded here) and this docs PR.
+  #66, web #176 (updated: `main` merged in as `d8eac57`, MERGEABLE, CI
+  pending when checked; backend 823 / web 264 after it) and this docs PR.
 - **Last updated:** 2026-10-24 (later). ROADMAP item 53 slices 2a and 2b are
   live (web #183 → `82307cd` at 07:11 UTC, #184 → `0d65012` at 07:21 UTC);
   no app PR for them yet. No production app build (October is at 5).
