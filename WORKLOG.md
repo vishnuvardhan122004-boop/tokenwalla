@@ -7,8 +7,8 @@ Newest entry on top. Update the **Status** columns as things land.
   (`/health/` → `1b506c58`; the Vercel production site not checked). App `main` has #63 (rides November's first build);
   tokenwalla.app #66 is merged. vc52 / 1.6.1 is live on Play. **Do NOT
   delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`1b506c5`**. Open: this docs PR, and web #189 (the refund
-  fix). App #66 and web #176 are merged.
+- **Latest commit at last update:** website `main` **`1b506c5`**. Open: this docs PR, web #189 (the refund
+  fix) and web #191 (selections over 300). App #66 and web #176 are merged.
 - **Last updated:** 2026-10-24 (latest). ROADMAP item 54: Select mode on a
   centre's tests list is live (web #188 → `1b506c5`, merged 12:22 UTC). No
   production app build (October is at 5).
@@ -23,7 +23,8 @@ Newest entry on top. Update the **Status** columns as things land.
   | found | **a payment captured on a deleted test is not refunded** | `/verify/` returns "Scan not found." after capture; same through the single Remove button; **web #189 open** |
   | found | Codex review: "usage limit reached" on #188 too | no automated review ran |
   | found | the CI `DATABASE_URL=sqlite:///test.db` leaves an untracked 0-byte `backend/test.db` | not in `.gitignore`; stage by file name |
-  | open | web #189 (refund fix); the app mirror of Select mode (not started) | `gh pr view`, 2026-10-24 |
+  | found + fix | Select all over 300 tests: "Too many tests at once (maximum 300)." | the page sent every id in one request, the server caps a request at 300. **Web #191 open:** `postInBatches` sends 300 at a time; a failing later batch closes the panel and says how far it got. Web 286 → 291 (+5, all red on the old sources), backend unchanged (847), strict build clean, act() warnings 42 before and after. **Not seen in a browser** |
+  | open | web #189 (refund fix), web #191 (over 300); the app mirror of Select mode (not started) | `gh pr view`, 2026-10-24 |
 
 - **Previously:** 2026-10-24 (latest, before #188). ROADMAP item 53 slice 3 is live (web
   #186 → `69e868e`, merged 09:38 UTC). No production app build (October is at 5).

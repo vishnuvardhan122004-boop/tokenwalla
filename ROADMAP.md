@@ -5644,7 +5644,8 @@ removes tests with no bookings and sets the rest to `available=False`
 
 **What shipped:** `POST /api/scans/bulk-update/` (one row per test) and
 `/bulk-delete/` (ids): additive, all-or-nothing, each row through
-`IsScanOwnerCenterOrAdmin` and `ScanSerializer`, capped at 300. Front end:
+`IsScanOwnerCenterOrAdmin` and `ScanSerializer`, capped at 300 **per request**
+(the page sends a bigger selection in batches of 300, web #191). Front end:
 `src/hospital/ScanBulkEdit.js` and `Hdashboard.js`. Select all, Edit and Delete
 act only on the tests the search box is showing; the delete prompt freezes the
 ids it was opened with.
@@ -5670,6 +5671,14 @@ whitespace slip and a stray `test.db`), 11 refuted. Codex: usage limit again.
   by file name.
 - Open the Edit panel, then untick every test: the panel unmounts and the typed
   values are lost. Pressing the bar's Edit again while it is open does nothing.
+
+- **Select all over 300 failed** with "Too many tests at once (maximum 300).":
+  the page sent every id in one request. **Web #191 (open)** sends batches of
+  300 (`postInBatches` in `ScanBulkEdit.js`); each batch is all-or-nothing, the
+  run is not. A failing later batch closes the edit panel and ends select mode
+  and says "Only the first 300 of 301 were …", so a retry cannot apply a %
+  change twice. Web 286 → 291 (+5, all red on the old sources), backend
+  unchanged; the batching is **covered by tests only, not seen in a browser**.
 
 **Not done:** the app mirror, and Vishnu's decision on what "Hidden" should mean
 (Now, item 3).
