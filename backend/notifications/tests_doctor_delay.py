@@ -178,6 +178,18 @@ class PushDelayCopyTests(_BookingFixture):
         self.assertIn('~15 min late. Your token', push.call_args.kwargs['body'])
 
     @mock.patch('notifications.push.push_to_user')
+    def test_each_delay_state_gets_its_own_panel_id(self, push):
+        """The app's panel dedupes on appId; one id per booking dropped every push
+        after the first, so a 15 -> 30 escalation never reached the panel."""
+        ids = []
+        for minutes, reason in ((15, ''), (30, ''), (30, 'in surgery'), (15, '')):
+            push_doctor_delay(self.booking, minutes, '09:30 AM', reason)
+            ids.append(push.call_args.kwargs['data']['appId'])
+
+        self.assertEqual(len(set(ids)), 3)    # identical repeat (15 again) collapses
+        self.assertEqual(ids[0], ids[3])
+
+    @mock.patch('notifications.push.push_to_user')
     def test_arrived_push_goes_to_the_patient_with_its_own_type(self, push):
         push_doctor_arrived(self.booking)
 

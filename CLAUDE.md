@@ -254,8 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (822 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (264). Web re-measured 2026-10-24 on
+`cd backend && python manage.py test` (823 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (264). Both measured 2026-10-24 on
+`fix/delay-push-appid-dedupe` after merging `main` `0d65012`: backend 822 → 823
+(+1 for the per-state delay panel id), web unchanged at 264. Before that, web
+re-measured 2026-10-24 on
 `feat/listing-test-results` off `main` `82307cd`: +9 (test results on the browse
 page, and the centre page opening `?scan=`), backend unchanged (822, no Python
 touched). Before that, on `feat/test-search-centre-page` off `main` `98d3e75`:

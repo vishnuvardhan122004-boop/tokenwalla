@@ -169,7 +169,10 @@ def push_doctor_delay(booking, delay_minutes, updated_time, reason=''):
                 'type': 'doctor_delay',
                 'delayMinutes': str(delay_minutes),
                 'bookingId': str(booking.id),
-                'appId': f'delay-{booking.id}',
+                # The app's panel dedupes on this id. Minutes and reason are in it so a
+                # 15 -> 30 -> 90 escalation shows each step, while a repeat tap of the same
+                # state (identical text) still collapses to one entry.
+                'appId': f'delay-{booking.id}-{delay_minutes}-{reason}',
                 'audience': 'patient',
                 'token': booking.token,
             },
