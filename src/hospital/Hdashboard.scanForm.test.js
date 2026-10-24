@@ -17,11 +17,11 @@ const scan = {
   prep_instructions: '', payment_collection_mode: 'SERVICE_ONLY', booking_cutoff_hours: null,
 };
 
-const setup = (kind = 'BLOOD_CENTER') => {
+const setup = (kind = 'BLOOD_CENTER', scans = [scan]) => {
   localStorage.setItem('access', 'tok');
   localStorage.setItem('user', JSON.stringify({ role: 'hospital', hospital: { id: 1, name: 'Lotus Lab', kind } }));
   API.get.mockImplementation((url) => {
-    if (url === '/scans/') return Promise.resolve({ data: [scan] });
+    if (url === '/scans/') return Promise.resolve({ data: scans });
     if (url.startsWith('/doctors/')) return Promise.resolve({ data: [] });
     if (url.startsWith('/bookings/queue/')) return Promise.resolve({ data: { waiting: [], onHold: [], inProgress: [], completed: [] } });
     return Promise.reject(new Error('not found'));
@@ -149,4 +149,59 @@ test('a scanning centre gets scan suggestions', async () => {
   expect(datalist('scan-name-options')).toContain('MRI Brain');
   expect(datalist('scan-type-options')).toContain('MRI');
   expect(datalist('scan-name-options')).not.toContain('Lipid Profile');
+});
+
+test('search words typed on a test are saved with it, and an existing set is kept on edit', async () => {
+  setup('BLOOD_CENTER', [{ ...scan, keywords: 'sugar, diabetes' }]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+  const box = screen.getByLabelText('Search words (optional)');
+  expect(box.value).toBe('sugar, diabetes');
+  await userEvent.type(box, ', glucose  ');
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+  expect(API.patch.mock.calls[0][1].keywords).toBe('sugar, diabetes, glucose');
+  await screen.findByText('Scan updated');
+});
+
+test('a new test sends blank search words rather than leaving them out', async () => {
+  API.post.mockResolvedValue({ data: {} });
+  setup('BLOOD_CENTER');
+  await userEvent.click(await screen.findByRole('button', { name: /Add a test/ }));
+  await userEvent.type(screen.getByLabelText('Test name'), 'ESR');
+  await userEvent.type(screen.getByLabelText('Price (₹)'), '100');
+  await userEvent.click(screen.getByRole('button', { name: 'Add test' }));
+
+  expect(API.post.mock.calls[0][1].keywords).toBe('');
+  await screen.findByText('Scan added');
+});
+
+describe('searching your tests', () => {
+  const many = ['Lipid Profile', 'Thyroid Profile', 'ESR', 'CBC', 'HbA1c', 'Blood Sugar Fasting']
+    .map((name, i) => ({ ...scan, id: i + 1, name, keywords: name === 'HbA1c' ? 'diabetes' : '' }));
+
+  test('narrows the list by name or search words and says so when nothing matches', async () => {
+    setup('BLOOD_CENTER', many);
+    const box = await screen.findByRole('searchbox', { name: 'Search your tests' });
+    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(6);
+
+    await userEvent.type(box, 'profile');
+    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(2);
+
+    await userEvent.clear(box);
+    await userEvent.type(box, 'diabetes');
+    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(1);
+    expect(screen.getByText('HbA1c')).toBeTruthy();
+
+    await userEvent.clear(box);
+    await userEvent.type(box, 'zzz');
+    expect(screen.getByText('Nothing matches your search.')).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: 'Edit' })).toHaveLength(0);
+  });
+
+  test('a short list has no box', async () => {
+    setup('BLOOD_CENTER', many.slice(0, 5));
+    await screen.findByText('HbA1c');
+    expect(screen.queryByRole('searchbox')).toBeNull();
+  });
 });

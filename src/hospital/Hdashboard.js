@@ -6,6 +6,7 @@ import QRScanner from './QRScanner';
 import HPayments from './HPayments';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
+import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import WalkInForm from './WalkInForm';
@@ -140,6 +141,7 @@ const Hdashboard = () => {
   const [scans,                setScans]                = useState([]);
   const [scanForm,             setScanForm]             = useState(null);   // null = closed
   const [scanSaving,           setScanSaving]           = useState(false);
+  const [scanQuery,            setScanQuery]            = useState('');
   const [scanImportOpen,       setScanImportOpen]       = useState(false);
   const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
   const [uploadingFor,         setUploadingFor]         = useState(null);
@@ -250,11 +252,14 @@ const Hdashboard = () => {
   const unit = sellsBlood && !sellsScans
     ? { one: 'test', many: 'Tests', icon: 'bi-droplet',
         eg: 'e.g. Complete Blood Count', egType: 'Blood Test',
-        egPrep: 'e.g. 12 hours fasting. Water is fine.' }
+        egPrep: 'e.g. 12 hours fasting. Water is fine.',
+        egWords: 'e.g. sugar, diabetes, glucose' }
     : { one: 'scan', many: 'Scans', icon: 'bi-clipboard2-pulse',
         eg: 'e.g. MRI Brain', egType: 'MRI',
-        egPrep: 'e.g. Do not eat for 8 hours. Remove all metal objects.' };
+        egPrep: 'e.g. Do not eat for 8 hours. Remove all metal objects.',
+        egWords: 'e.g. brain scan, head, headache' };
   const Unit = unit.one[0].toUpperCase() + unit.one.slice(1);
+  const shownScans = scans.filter(sc => matchesTest(sc, scanQuery));
 
   // Quick picks follow what the account sells; a hybrid centre gets both lists.
   const nameOptions = [...(sellsBlood ? BLOOD_NAMES : []), ...(sellsScans ? SCAN_NAMES : [])];
@@ -314,6 +319,7 @@ const Hdashboard = () => {
       center: hospital.id,
       name: (scanForm.name || '').trim(),
       modality: (scanForm.modality || '').trim(),
+      keywords: (scanForm.keywords || '').trim(),
       price: Number(scanForm.price) || 0,
       duration_minutes: Number(scanForm.duration_minutes) || 15,
       max_per_slot: Number(scanForm.max_per_slot) || 1,
@@ -1491,6 +1497,16 @@ const Hdashboard = () => {
                     </small>
                   </div>
                   <div className="col-12">
+                    <label htmlFor="hd-search-words" className="form-label small fw-semibold">Search words (optional)</label>
+                    <input id="hd-search-words" className="form-control" autoComplete="off"
+                      placeholder={unit.egWords}
+                      value={scanForm.keywords || ''}
+                      onChange={e => setScanForm(f => ({ ...f, keywords: e.target.value }))} />
+                    <small className="text-muted">
+                      Other words a patient might type to find this {unit.one}. Separate them with commas.
+                    </small>
+                  </div>
+                  <div className="col-12">
                     <label htmlFor="hd-before-you-come" className="form-label small fw-semibold">Before you come</label>
                     <textarea id="hd-before-you-come" className="form-control" rows={2}
                       placeholder={unit.egPrep}
@@ -1519,8 +1535,17 @@ const Hdashboard = () => {
               </div>
             )}
 
+            {scans.length > SEARCH_ABOVE && (
+              <input type="search" className="form-control mb-3" aria-label={`Search your ${unit.many.toLowerCase()}`}
+                placeholder={`Search your ${unit.many.toLowerCase()} by name, type or search words`}
+                value={scanQuery} onChange={e => setScanQuery(e.target.value)} />
+            )}
+            {scans.length > 0 && shownScans.length === 0 && (
+              <div className="card p-3 text-center text-muted">Nothing matches your search.</div>
+            )}
+
             <div className="row g-2">
-              {scans.map(sc => (
+              {shownScans.map(sc => (
                 <div className="col-md-6" key={sc.id}>
                   <div className="card p-3 h-100 shadow-sm">
                     <div className="d-flex justify-content-between align-items-start gap-2">

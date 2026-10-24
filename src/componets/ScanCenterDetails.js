@@ -5,6 +5,7 @@ import API from '../services/api';
 import { dayName, pageLocale } from '../i18n/locale';
 import SEO from './SEO';
 import ProviderAboutPanel from './ProviderAboutPanel';
+import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 
 /**
  * /scan-center/:id — a scanning centre and its menu of scans.
@@ -59,6 +60,9 @@ export default function ScanCenterDetails() {
   const kind = centre?.kind === 'BLOOD_CENTER' ? 'blood' : 'scan';
   const kt = (key, opts) => t(`centreDetails.${kind}.${key}`, opts);
   const icon = kind === 'blood' ? 'bi-droplet' : 'bi-activity';
+
+  const [query, setQuery] = useState('');
+  const shownScans = scans.filter(sc => matchesTest(sc, query));
 
   const [selectedScan, setSelectedScan] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -242,8 +246,19 @@ export default function ScanCenterDetails() {
             </div>
           )}
 
+          {scans.length > SEARCH_ABOVE && (
+            <input
+              type="search" className="sc-search"
+              placeholder={kt('searchPlaceholder')} aria-label={kt('searchPlaceholder')}
+              value={query} onChange={e => setQuery(e.target.value)}
+            />
+          )}
+          {scans.length > 0 && shownScans.length === 0 && (
+            <div className="sc-empty">{kt('noMatch')}</div>
+          )}
+
           <div className="sc-menu">
-            {scans.map(scan => {
+            {shownScans.map(scan => {
               const open = selectedScan?.id === scan.id;
               return (
                 <div className={`sc-item ${open ? 'is-open' : ''}`} key={scan.id}>
@@ -428,6 +443,8 @@ const css = `
 .sc-empty { background: #fff; border: 1px dashed var(--gray-200,#E2E8F0); border-radius: 14px;
   padding: 28px; text-align: center; color: var(--gray-500,#64748B); font-size: 14px; }
 
+.sc-search { width: 100%; margin-bottom: 12px; padding: 11px 14px; font-size: 14.5px; background: #fff;
+  border: 1px solid var(--gray-200,#E2E8F0); border-radius: 12px; }
 .sc-menu { display: flex; flex-direction: column; gap: 10px; }
 .sc-item { background: #fff; border: 1px solid var(--gray-200,#E2E8F0); border-radius: 14px; overflow: hidden; }
 .sc-item.is-open { border-color: var(--blue-400,#4C8FD6); box-shadow: 0 0 0 3px rgba(21,101,192,.08); }
