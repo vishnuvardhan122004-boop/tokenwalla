@@ -7,13 +7,14 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-24. **Web PR #181 is open, CI green (4 checks),
-  MERGEABLE, waiting on Vishnu's merge.** Item 53 slice 1: All days +
-  quick-hours buttons on the doctor and test forms, and a tighter hospital
-  queue. Website only, no API change, no migration; web 245 / backend 822.
-  Item 53 records Vishnu's whole batch of eight asks as eight slices, scoped by
-  questions in session; **slice 2 (test search) is next**. Nothing else went
-  out this session. `origin/main` was `a6d047d` at the start.
+- **Last updated:** 2026-10-24. **Item 53 slice 1 is LIVE: web #181 →
+  `3f867cc`**, merged 2026-10-24 06:35 UTC; `/health/` → `3f867cc9` (Vercel
+  not checked). All days + quick-hours buttons on the doctor and test forms and
+  a tighter hospital queue; website only, no API change, no migration; web 245 /
+  backend 822. **App mirror open: tokenwalla.app #66** (queue, quick hours,
+  All days; jest 408, no build made), rides November's builds. Item 53 records
+  Vishnu's whole batch of eight asks as eight slices; **slice 2 (test search)
+  is next**.
 - **Previously:** 2026-10-16 (**seventeenth session**). **Website + API
   live at `main` `785101e`** (`/health/` → `785101e4`; CI green 14:48:43 UTC;
   the switch's `tw_scan_auto_confirm` is in live chunk `655`). Merged today:
@@ -869,17 +870,19 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟡 **2026-10-24: PR #181 waits on Vishnu's merge** (item 53 slice 1: All
-> days + quick-hours buttons, tighter hospital queue). CI green, MERGEABLE.
-> 9 of its 10 new tests fail against the old `Hdashboard.js`; the tenth
-> guards the In Progress / On Hold actions and passes on both. Merging
-> deploys the website only: no Railway change, nothing for the app.
+> 🟢 **2026-10-24: item 53 slice 1 is live** (web #181 → `3f867cc`: All
+> days + quick-hours buttons, tighter hospital queue; `/health/` →
+> `3f867cc9`). 9 of its 10 new tests fail against the old `Hdashboard.js`;
+> the tenth guards the In Progress / On Hold actions. The app half is open as
+> **tokenwalla.app #66** (red-checked: 6 of its 11 tests in the two touched
+> files fail on the old screens). Merging it is not a release.
 >
 > **What's left, in order:**
-> 1. **Vishnu merges #181, then looks once at the queue on the reception PC
->    and on a phone.** I removed the four count tiles from *every* tab, not
->    only Queue (he asked for the repeats gone; the Doctors, Payments and
->    Scanner tabs lost them too). Say if they should come back there.
+> 1. **Vishnu merges app #66, and looks once at the new queue on the
+>    reception PC and on a phone.** I removed the four count tiles from
+>    *every* tab on the website, not only Queue (he asked for the repeats
+>    gone; the Doctors, Payments and Scanner tabs lost them too). Say if they
+>    should come back there.
 > 2. **Slice 2, test search** (item 53). Start in
 >    `src/componets/ScanCenterDetails.js`, the flat test menu around line
 >    246-398: a search box that filters by name, modality and `keywords`.
@@ -5441,7 +5444,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slice 1 built, PR open
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slice 1 LIVE (web #181 → `3f867cc`), app #66 open; slice 2 next
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5471,7 +5474,7 @@ What the map found, so nobody re-derives it:
 
 | # | Slice | Migration | State |
 |---|---|---|---|
-| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **built, PR open.** Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. App queue still to mirror (slice 8) |
+| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **LIVE** (web #181 → `3f867cc`, 2026-10-24). Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. **App mirror: tokenwalla.app #66 open** |
 | 2 | **Test search:** inside a centre's page, test-first results on the listing (test, centre, price), the centre's "Your tests", a synonyms (`keywords`) box | none | |
 | 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | |
 | 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
@@ -5492,8 +5495,8 @@ Slices 3, 4 and 5 add a field or a refusal to `/api/payment/*` /
 `/api/bookings/*`: additive only, called out in each PR. Slice 7 is the one new
 product surface; with 4 lifetime bookings it can stay last or be dropped.
 
-**Slice 1 (web #181, open).** Built and CI-green, not merged, so it is **not
-in Done yet**: move it there once he has merged it. Checked: web 245/245, backend
+**Slice 1 (web #181 → `3f867cc`, merged 2026-10-24 06:35 UTC; in Done below).**
+Checked before it merged: web 245/245, backend
 822 OK (2 skipped, 0 `graph.facebook.com` lines), `CI=true react-scripts build`
 clean, queue seen at desktop width and 375 px against a throwaway mock of the
 three dashboard GETs (not kept), doctor-form All days + 9 AM–9 PM clicked. The
@@ -5507,9 +5510,14 @@ independent review (3 lenses + a skeptic) raised 4, kept 3 nits, all fixed.
 - Phone order is unchanged: Waiting, In Progress, On Hold, Completed, so a
   patient just called sits below the whole Waiting list. Not asked for.
 
-**Left on slice 1:** the app's queue and time presets (slice 8, November's
-builds; the app doctor form already has a days Select All). 768–991 px
-stacks to one column on purpose. One lint error that was already there:
+**Left on slice 1:** **tokenwalla.app #66** (open, no CI on that repo) carries
+the app half: a shared `components/QuickHours.tsx` on the doctor form and the
+test editor, an All days button on the test editor, and the queue tidy-up.
+jest 408 (+9), `tsc` / `expo lint` clean, `expo export` android ok, seen on Expo
+web at 375 px (not on a device). Merging it is not a release; it rides
+November's builds, with #60, #61 and #63 (and #64 / #65 if merged). Its
+presets must stay identical to `SLOT_PRESETS` in `Hdashboard.js`. 768–991 px
+on the website stacks to one column on purpose. One lint error that was already there:
 `Hdashboard.scanForm.test.js:36` (`testing-library/no-node-access`, from #179).
 
 ## Next
@@ -5835,6 +5843,17 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-24** — **hospital dashboard: All days + quick-hours buttons, and a
+  tighter queue.** Item **53** slice 1. Web **#181** → `3f867cc`: the doctor
+  and test forms get an All days button and four one-tap hour presets (a
+  preset replaces the slots; "9 AM–9 PM" ends at 08:30 PM; a test keeps a time
+  saved off the half-hour grid); the queue is Waiting wide with In Progress /
+  On Hold / Completed beside it, an empty section is its header alone,
+  Completed starts closed, and the four count tiles are gone on every tab. No
+  API change, no migration. 822 backend / 245 web; `/health/` → `3f867cc9`.
+  The count baselines in CLAUDE.md and `/ship` were stale (756 / 206) and are
+  now 822 / 245. App half: tokenwalla.app **#66**, open.
 
 - **2026-10-16** (seventeenth session) — **a correct QR scan marks the
   patient In Consultation by itself.** Item **51**. Web **#167** →
