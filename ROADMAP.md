@@ -7,7 +7,8 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-24 (later). **Item 53 slices 2a and 2b are LIVE:
+- **Last updated:** 2026-10-24 (latest). **Item 53 slice 3 is LIVE: web #186 → `69e868e`**, merged 09:38 UTC with CI green on the PR first; `/health/` → `69e868e0`, all 24 live doctors return the new `instructions` key (migration `0019` ran), and the live bundle carries "Instructions for patients" and "Before you come". A doctor can write instructions for patients (dashboard doctor form); the token page shows them, and a test's existing prep, in a **Before you come** box. Additive: one column, one new `instructions` key on the `/verify/` booking object and `/bookings/my/`. Backend 831 / web 271. **Slice 4 (book-ahead window) is next.** App #66 and web #176 are both merged. Not yet seen in a browser: the doctor form's new field.
+- **Previously:** 2026-10-24 (later). **Item 53 slices 2a and 2b were LIVE:
   web #183 → `82307cd` and #184 → `0d65012`**, merged 07:11 and 07:21 UTC;
   `/health/` → `0d650129`, and the live website bundle carries the new
   strings. A centre's test menu past 5 tests gets a search box (the patient
@@ -880,55 +881,41 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-24 (later): item 53 slices 1, 2a and 2b are live.** Web #181
-> → `3f867cc`, #183 → `82307cd`, #184 → `0d65012`; `/health/` →
-> `0d650129`. **2a:** a search box on a centre's menu past 5 tests (patient
-> page and the dashboard's "Your tests") and a **Search words** field on the
-> test form. **2b:** the Scan Centres / Blood Tests tabs list matching tests
-> first, cheapest first, each row opening that test on the centre page. All
-> website-only (no API change, no migration). App halves: **tokenwalla.app
-> #66** (slice 1) is open; 2a and 2b have no app PR yet.
+> 🟢 **2026-10-24 (latest): item 53 slices 1, 2a, 2b and 3 are live.** Web
+> #181 → `3f867cc`, #183 → `82307cd`, #184 → `0d65012`, #186 → `69e868e`;
+> `/health/` → `69e868e0`. Slice 3: a doctor's **Instructions for patients**
+> (new optional field, migration `0019`, `db_default=''`) and a test's
+> `prep_instructions` now show on the token page; one rule,
+> `Booking.instructions`. Web #176 and app #66 are merged.
 >
 > **What's left, in order:**
-> 1. **Vishnu merges app #66 and looks at three screens.** (a) The new queue
->    on the reception PC and on a phone: slice 1 removed the four count tiles
->    from *every* tab, not only Queue, so say if they should come back on
->    Doctors, Payments and Scanner. (b) **Your tests** on a centre with more
->    than 5 tests (a CSV-imported one is ideal): the search box and the Search
->    words field on the test form were covered by tests only and **never seen
->    in a browser**, because they need a hospital login. (c) Optionally, type
->    a test name on the Scan Centres tab.
-> 2. **Web #176 (the doctor-delay push-id fix) is updated and waits on
->    Vishnu's merge.** It conflicted with `main` on the baseline lines in
->    `CLAUDE.md` / `/ship` that #181, #183 and #184 bumped. A session merged
->    `main` `0d65012` into it (merge commit `d8eac57`, no force-push): 0
->    behind, 4 files, MERGEABLE, and the counts it leaves are backend **823**
->    (2 skipped) / web **264**. Its new CI run was still pending when this was
->    written, so **read the checks before merging**. Merging it is a deploy;
->    it touches `backend/notifications/push.py`.
-> 3. **Slice 3, token instructions** (item 53; design in its table). **First
->    move:** in `backend/doctors/models.py` add `instructions =
->    models.TextField(blank=True, default='', db_default='')` beside
->    `running_delay_reason` (the `db_default` matters: Railway migrates
->    *before* the new code deploys, see the comment above `priority_fee`),
->    run `makemigrations doctors` (next number is `0019`; additive only), and
->    add `"instructions"` to the field list in `backend/doctors/serializers.py`
->    (around line 62). Then the additive keys on the verify response and
->    `BookingSerializer`, then the token page. Slice 3 touches
->    `/api/payment/verify/` and `/api/bookings/*`: additive keys only, called
->    out in the PR, and the app is not updated by it.
-> 4. **Slice 8 for 2a / 2b, in the app**, when the app's turn comes: copy
->    `src/services/matchTest.js`'s rule exactly (as with `providerLabel`); the
->    app's `ScanEditorModal.tsx` never sends `keywords`, so editing a test
->    there does not wipe web-typed synonyms, but it cannot type them either;
->    and the `?scan=ID` meaning if the app grows a test-results list.
-> 5. **Railway "Wait for CI": one more data point** (item 4 of the
->    2026-10-16 list below is still open). At 07:12 UTC `/health/` already
->    said `82307cde` while the CI run for that commit (07:11:25 → 07:12:53)
->    was still in progress. #184 was not measured the same way.
-> 6. **Codex reviewed neither #183 nor #184**: both got "usage limit
->    reached". The only review they had was the red-checks and the `/ship`
->    gate. Vishnu's quota, not a code problem.
+> 1. **Vishnu looks at three screens.** (a) The queue on the reception PC and a
+>    phone (slice 1 removed the four count tiles from *every* tab: say if they
+>    should return on Doctors, Payments, Scanner). (b) **Your tests** on a
+>    centre with more than 5 tests: the search box and the Search words field.
+>    (c) **The doctor form's Instructions for patients**: add some, book that
+>    doctor, open the token. (b) and (c) were covered by tests only and **never
+>    seen in a browser**, because they need a hospital login.
+> 2. **Slice 4, book-ahead window** (item 53 table). **First move:** add
+>    `max_days_ahead = models.PositiveSmallIntegerField(null=True, blank=True)`
+>    beside `booking_cutoff_hours` in `backend/doctors/models.py:63` and
+>    `backend/scans/models.py:64`, `makemigrations` (doctors `0020`; check the
+>    scans number), then a `too_far` raise after `too_soon` in
+>    `check_slot_available` (`backend/bookings/capacity.py:113-121`), modelled on
+>    `cutoff_hours_for` in `backend/tokenwalla/utils.py:42`. It is called from
+>    create-order, verify and reschedule, so the reschedule path is covered by
+>    the same function. Additive only; call it out in the PR.
+> 3. **Slice 8, the app mirror**, when its turn comes: `matchTest.js`'s rule
+>    exactly, `?scan=ID`, and slice 3's `instructions` key on the app's token
+>    screen (the app ignores it today).
+> 4. **Slice 3 follow-ups, not started:** a My Bookings card (the key is
+>    already on `/bookings/my/`); a doctor's instructions by WhatsApp needs a
+>    new Meta template; the token page is English-only.
+> 5. **Railway "Wait for CI", one more data point.** For #186 the API still
+>    reported the old commit while main's CI run was in progress, then the new
+>    one after: not conclusive (a build takes minutes too), the opposite of
+>    #183.
+> 6. **Codex reviewed none of #183, #184, #186** ("usage limit reached").
 
 > 🟢 **2026-10-16 (seventeenth session): a correct QR scan now marks the
 > patient In Consultation by itself** (item 51, web #167 + #168 →
@@ -5486,7 +5473,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b LIVE (web #181 → `3f867cc`, #183 → `82307cd`, #184 → `0d65012`), app #66 open; slice 3 next
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 next
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5519,7 +5506,7 @@ What the map found, so nobody re-derives it:
 | 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **LIVE** (web #181 → `3f867cc`, 2026-10-24). Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. **App mirror: tokenwalla.app #66 open** |
 | 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) |
 | 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) |
-| 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | |
+| 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | **LIVE** (web #186 → `69e868e`, 2026-10-24). `Booking.instructions` is the one rule; key added at all 4 booking dicts in `/verify/` and on `BookingSerializer`; backend 831 / web 271 |
 | 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
 | 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
@@ -5598,6 +5585,17 @@ field.** **Gotchas learned:**
   shows every centre's tests and the >5 search box appears on a small centre.
 - Web #176 and the CLAUDE.md / `/ship` baselines: whichever PR merges second
   conflicts on the test-count line. Set it to what the suite prints.
+
+**Slice 3 (web #186 → `69e868e`, merged 2026-10-24 09:38 UTC).** Gate: backend
+831 OK / 2 skipped with 0 `graph.facebook.com` lines, web 271, `makemigrations
+--check` clean, build clean, PR CI green before the merge, main CI green after.
+Red-check: 5 of 16 web and 5 of 29 backend new tests fail on the old sources.
+Seen in a browser: the token page at 375 px. **Never seen: the doctor form
+field.** Gotchas: `RedeemPassView` subclasses `VerifyPaymentView`, so the four
+booking dicts in `payments/views.py` cover the pass path too; `Scan`'s own form
+help text claimed prep was "shown on their token" long before it was; the
+notification of a doctor's instructions by WhatsApp is not built (needs a Meta
+template). Codex: usage limit again.
 
 ## Next
 
