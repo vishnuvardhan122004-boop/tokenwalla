@@ -7,7 +7,14 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-16 (**seventeenth session**). **Website + API
+- **Last updated:** 2026-10-24. **Web PR #181 is open, CI green (4 checks),
+  MERGEABLE, waiting on Vishnu's merge.** Item 53 slice 1: All days +
+  quick-hours buttons on the doctor and test forms, and a tighter hospital
+  queue. Website only, no API change, no migration; web 245 / backend 822.
+  Item 53 records Vishnu's whole batch of eight asks as eight slices, scoped by
+  questions in session; **slice 2 (test search) is next**. Nothing else went
+  out this session. `origin/main` was `a6d047d` at the start.
+- **Previously:** 2026-10-16 (**seventeenth session**). **Website + API
   live at `main` `785101e`** (`/health/` → `785101e4`; CI green 14:48:43 UTC;
   the switch's `tw_scan_auto_confirm` is in live chunk `655`). Merged today:
   web **#167** → `c1039b6` and **#168** → `785101e` (item 51: a correct QR
@@ -861,6 +868,22 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟡 **2026-10-24: PR #181 waits on Vishnu's merge** (item 53 slice 1: All
+> days + quick-hours buttons, tighter hospital queue). CI green, MERGEABLE.
+> 9 of its 10 new tests fail against the old `Hdashboard.js`; the tenth
+> guards the In Progress / On Hold actions and passes on both. Merging
+> deploys the website only: no Railway change, nothing for the app.
+>
+> **What's left, in order:**
+> 1. **Vishnu merges #181, then looks once at the queue on the reception PC
+>    and on a phone.** I removed the four count tiles from *every* tab, not
+>    only Queue (he asked for the repeats gone; the Doctors, Payments and
+>    Scanner tabs lost them too). Say if they should come back there.
+> 2. **Slice 2, test search** (item 53). Start in
+>    `src/componets/ScanCenterDetails.js`, the flat test menu around line
+>    246-398: a search box that filters by name, modality and `keywords`.
+> 3. **Item 53's slices 3 to 8**, in the table there.
 
 > 🟢 **2026-10-16 (seventeenth session): a correct QR scan now marks the
 > patient In Consultation by itself** (item 51, web #167 + #168 →
@@ -5417,6 +5440,77 @@ app after**.
      branch. It is what lets WhatsApp-only patients hear the doctor arrived.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
+
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slice 1 built, PR open
+
+Vishnu pasted eight asks in informal English: blood-centre home sample
+collection and "location update", a test search box, per-test timing, a
+"book 1 or 2 days ahead" setting, token instructions, an "all days" button plus a
+common time button, a tighter hospital queue, and scan auto-accept. Scoped by
+questions in session, after a read-only map of the code by four agents.
+**Order chosen: quick wins first.**
+
+What the map found, so nobody re-derives it:
+
+- **Ask 8 is item 51 and is already live on the website.** Nothing to build;
+  he chose "nothing more". The app half rides November's first build.
+- **There is no doctor login.** "Doctor dashboard" and "all dashboards" are
+  the hospital dashboard, web and app: four schedule pickers (doctor form and
+  test form, in each repo). The app doctor form already has a days Select All;
+  the other three do not. None has a time-range button.
+- **`days` is not enforced at booking.** The server checks only that the slot
+  string is in `slots`, and both date strips are the next 7 days regardless.
+  There is no *maximum* advance window anywhere, only the minimum
+  `booking_cutoff_hours`.
+- **Nothing exists for home collection:** no address on User, Booking or
+  Payment, no centre flag. A centre can already edit its address and map pin on
+  Profile; the listing's "Near me" picks a city name and never sorts by distance.
+- **Prep text reaches a patient only by WhatsApp, and only for blood tests.**
+  The token page, `BookingSerializer` and the verify response carry none, and
+  `Doctor` has no instructions field.
+
+| # | Slice | Migration | State |
+|---|---|---|---|
+| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **built, PR open.** Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. App queue still to mirror (slice 8) |
+| 2 | **Test search:** inside a centre's page, test-first results on the listing (test, centre, price), the centre's "Your tests", a synonyms (`keywords`) box | none | |
+| 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | |
+| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
+| 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
+| 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
+| 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |
+| 8 | **App mirror** of each slice: a separate app PR merged to app `main`, shipping in November's builds (2 a month; the first already carries #60, #61, #63) | n/a | |
+
+Defaults picked (he can veto): a preset **replaces** the slot list; "9 AM–9 PM"
+is start times 9:00 AM through 8:30 PM (24 slots, 9 PM is closing); "1 day
+ahead" means today plus tomorrow, blank keeps today's 7-day strip, cap 30,
+bookings already past a shortened window are left alone; test-day enforcement
+applies only to a test that has `days` set (CSV-imported tests have none);
+home collection stays an opt-in add-on to a test so an installed app still
+books an ordinary centre visit.
+
+Slices 3, 4 and 5 add a field or a refusal to `/api/payment/*` /
+`/api/bookings/*`: additive only, called out in each PR. Slice 7 is the one new
+product surface; with 4 lifetime bookings it can stay last or be dropped.
+
+**Slice 1 (web #181, open).** Built and CI-green, not merged, so it is **not
+in Done yet**: move it there once he has merged it. Checked: web 245/245, backend
+822 OK (2 skipped, 0 `graph.facebook.com` lines), `CI=true react-scripts build`
+clean, queue seen at desktop width and 375 px against a throwaway mock of the
+three dashboard GETs (not kept), doctor-form All days + 9 AM–9 PM clicked. The
+test form's buttons are covered by tests only, not seen in a browser. An
+independent review (3 lenses + a skeptic) raised 4, kept 3 nits, all fixed.
+**Gotchas learned:**
+- The `.tw-stat*` CSS lives in `Hdashboard.js`'s `<style>` and
+  `HPayments.js` uses it. Deleting the queue's tiles must not delete the CSS.
+- `CLAUDE.md` and `/ship` had stale baselines (756 / 206): `main` stood at 822
+  backend / 235 web because #179 and #180 never bumped them. Bumped to 822 / 245.
+- Phone order is unchanged: Waiting, In Progress, On Hold, Completed, so a
+  patient just called sits below the whole Waiting list. Not asked for.
+
+**Left on slice 1:** the app's queue and time presets (slice 8, November's
+builds; the app doctor form already has a days Select All). 768–991 px
+stacks to one column on purpose. One lint error that was already there:
+`Hdashboard.scanForm.test.js:36` (`testing-library/no-node-access`, from #179).
 
 ## Next
 

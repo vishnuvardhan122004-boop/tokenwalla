@@ -254,8 +254,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (756 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (206). Both measured 2026-10-20 on
+`cd backend && python manage.py test` (822 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (245). Both re-measured 2026-10-24 on
+`feat/dashboard-presets-queue-layout` off `main` `a6d047d`: web +10 here (the
+All days / quick-hours buttons and the queue layout), backend unchanged (no Python
+touched). Both lines had gone stale: main stood at 822 backend / 235 web, because
+#179 and #180 (the CSV import is +66 backend) never bumped them. Before that they
+were measured 2026-10-20 on
 `feat/delay-reason-on-banner` off `main` `da2ef30` (756 backend: +5 for the stored
 delay reason; web 205 → 206, +1 for the banner reason; before that web 204 → 205, +1 for the
 Arrived-with-nobody-booked toast; #174 itself was +13 backend, +5 web:

@@ -41,6 +41,17 @@ const SLOT_SECTIONS = [
 
 const DAYS_OF_WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+// One-tap hours for the slot picker. `to` is the LAST start time, so
+// "9 AM – 9 PM" ends at 08:30 PM: 9 PM is closing time, not a slot.
+const SLOT_PRESETS = [
+  { label: "9 AM – 9 PM", from: "09:00 AM", to: "08:30 PM" },
+  { label: "9 AM – 1 PM", from: "09:00 AM", to: "12:30 PM" },
+  { label: "9 AM – 6 PM", from: "09:00 AM", to: "05:30 PM" },
+  { label: "6 PM – 9 PM", from: "06:00 PM", to: "08:30 PM" },
+];
+const presetSlots = ({ from, to }) =>
+  DEFAULT_SLOTS.slice(DEFAULT_SLOTS.indexOf(from), DEFAULT_SLOTS.indexOf(to) + 1);
+
 // Mirrors backend/tokenwalla/utils.py — a mobile is the only thing WhatsApp can
 // reach; a landline is a call-us number for clinics that have nothing else.
 const MOBILE_RE   = /^[6-9][0-9]{9}$/;
@@ -130,6 +141,7 @@ const Hdashboard = () => {
   const [scanForm,             setScanForm]             = useState(null);   // null = closed
   const [scanSaving,           setScanSaving]           = useState(false);
   const [scanImportOpen,       setScanImportOpen]       = useState(false);
+  const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
   const [uploadingFor,         setUploadingFor]         = useState(null);
   const [loading,              setLoading]              = useState(false);
   const [showForm,             setShowForm]             = useState(false);
@@ -740,12 +752,29 @@ const Hdashboard = () => {
   const fOnHold     = queue.onHold.filter(matchesDay);
   const fInProgress = queue.inProgress.filter(matchesDay);
   const fCompleted  = queue.completed.filter(matchesDay);
-  const filteredTotal = fWaiting.length + fOnHold.length + fInProgress.length + fCompleted.length;
-  const dayWord     = dayFilter === "all" ? "All" : dayFilter === "today" ? "Today" : "Tomorrow";
 
   const FieldError  = ({ msg }) => msg
     ? <small style={{ color: '#dc3545', display: 'block', marginTop: 3 }}><i className="bi bi-exclamation-triangle me-1" />{msg}</small>
     : null;
+
+  // Preset hours above the slot grid. `apply` gets the preset's slots and
+  // decides what they replace; the two forms differ on off-grid times.
+  const quickHours = (apply) => (
+    <div className="mb-3">
+      <small className="text-muted fw-semibold d-block mb-1">
+        <i className="bi bi-lightning-charge me-1" />Quick hours
+        <span className="fw-normal ms-1">(replaces the slots below)</span>
+      </small>
+      <div className="d-flex flex-wrap gap-2">
+        {SLOT_PRESETS.map(p => (
+          <button key={p.label} type="button" className="btn btn-sm btn-outline-secondary"
+            onClick={() => apply(presetSlots(p))}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   // Name and token share the top row of every queue card. The token sat on a
   // line of its own, and at a phone's 44px tap height it cost a whole row per
@@ -832,6 +861,16 @@ const Hdashboard = () => {
         .tw-delaygrid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:.25rem}
         .tw-nav-icon-sm{display:none}
 
+        /* Queue: Waiting is the wide column and its cards flow into as many
+           columns as fit; In Progress / On Hold / Completed stack beside it.
+           A section with nobody in it is its header alone, so the header is
+           the card's last child and must round and close itself. */
+        .tw-qlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:.5rem}
+        .tw-q-side{display:flex;flex-direction:column;gap:1rem}
+        .tw-q-side .card-header:last-child{border-radius:inherit;border-bottom:0}
+        .tw-qfold{cursor:pointer}
+        .tw-qfold:disabled{cursor:default}
+
         /* Queue card: name + token on one row; Call over Hold | Scan. */
         .tw-qhead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 8px}
         .tw-qhead__who{min-width:0}
@@ -878,9 +917,7 @@ const Hdashboard = () => {
           .tw-nav-btn { flex: none; justify-content: center; min-width: 44px; padding: 0 10px; font-size: 17px; }
           .tw-nav-btn i { margin: 0 !important; }
 
-          /* 4. Stat cards: four across in one short row (they were 2x2 at
-                ~330px — the first patient sat below the fold). */
-          .tw-statrow { --bs-gutter-x: .5rem; --bs-gutter-y: .5rem; margin-bottom: .75rem !important; }
+          /* 4. Stat cards (the Payments tab's; the queue's own tiles are gone). */
           .tw-stat { padding: 9px 6px 8px 11px; border-radius: 12px; }
           .tw-stat__accent { width: 3px; }
           .tw-stat__label { font-size: 10px; letter-spacing: 0; text-transform: none; line-height: 1.2; min-height: 2.4em; margin-bottom: 3px; }
@@ -901,15 +938,15 @@ const Hdashboard = () => {
           .tw-dayfilter .badge { margin: 0 !important; }
 
           /* 5c. Queue cards: Call | Hold | Scan on one row, the token chip
-                 beside the name, and On Hold above Completed — held patients
-                 still need calling; finished ones don't. */
+                 beside the name. The sections already stack Waiting, In
+                 Progress, On Hold, Completed — held patients still need
+                 calling; finished ones don't. */
           .tw-qactions { grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
           .tw-qactions__main { grid-column: auto; }
           .tw-qactions .btn { padding-inline: 6px; }
           .tw-dash .tw-tokenchip { min-height: 40px; display: inline-flex; align-items: center; padding: 4px 10px !important; font-size: 12.5px; }
           .tw-dash .tw-sharebtn { display: flex; align-items: center; justify-content: center; width: 100%; }
-          .tw-q-hold { order: 2; }
-          .tw-q-done { order: 3; }
+          .tw-qfold { min-height: 44px; }
 
           /* 5d. Running-late buttons and the form's day picker: even grids
                  instead of a ragged wrap. */
@@ -1024,25 +1061,9 @@ const Hdashboard = () => {
 
       <div className="container py-4">
 
-        {/* Stats */}
-        <div className="row g-3 mb-4 tw-statrow">
-          {[
-            { label: `${dayWord} Total`, val: filteredTotal,  hex: "#185FA5" },
-            { label: "Waiting",      val: fWaiting.length,    hex: "#d97706" },
-            { label: "In Progress",  val: fInProgress.length, hex: "#0ea5e9" },
-            { label: "Completed",    val: fCompleted.length,  hex: "#16a34a" },
-          ].map(({ label, val, hex }) => (
-            <div key={label} className="col-3">
-              <div className="tw-stat">
-                <span className="tw-stat__accent" style={{ background: hex }} />
-                <p className="tw-stat__label">{label}</p>
-                <p className="tw-stat__val" style={{ color: hex }}>{val}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Tabs ── */}
+        {/* ── Tabs ── (The Total/Waiting/In Progress/Completed tiles that sat
+            above these repeated the day pills and the queue headers below, and
+            pushed the first patient down a screen.) */}
         <div className="tw-tabs mb-4">
           {[
             { key: "queue",    label: <><i className="bi bi-people me-1" />Queue</> },
@@ -1094,139 +1115,143 @@ const Hdashboard = () => {
             </div>
 
             <div className="row g-3">
-              {/* ── Waiting ── */}
-              <div className="col-md-4 tw-q-wait">
-                <div className="card border-0 shadow-sm h-100">
+              {/* ── Waiting: the working column, so it gets the width. Cards
+                  flow into as many columns as fit (.tw-qlist). ── */}
+              <div className="col-lg-8 tw-q-wait">
+                <div className="card border-0 shadow-sm">
                   <div className="card-header bg-warning text-dark fw-bold">
                     <i className="bi bi-hourglass-split me-2" />Waiting ({fWaiting.length})
                   </div>
                   <div className="card-body p-2">
                     {fWaiting.length === 0 && (
-                      <p className="text-muted text-center small mt-3">No patients</p>
+                      <p className="text-muted text-center small my-3">No patients</p>
                     )}
-                    {fWaiting.map(p => (
-                      <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        {p.is_priority && (
-                          <span className="badge bg-warning text-dark mb-1">
-                            <i className="bi bi-star-fill me-1" />Priority — call first in slot
-                          </span>
-                        )}
-                        {queueHead(p)}
-                        <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
-                        <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                        <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        {/* One grid, two layouts: Call full-width over Hold | Scan in
-                            a desktop column; all three on one row on a phone. */}
-                        <div className="tw-qactions">
-                          <button className="btn btn-primary btn-sm tw-qactions__main" onClick={() => handleCall(p.id)}>
-                            Call Patient
-                          </button>
-                          <button className="btn btn-outline-secondary btn-sm" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
-                            <i className="bi bi-pause me-1" />Hold
-                          </button>
-                          <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
-                            <i className="bi bi-qr-code-scan me-1" />Scan
-                          </button>
+                    <div className="tw-qlist">
+                      {fWaiting.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {p.is_priority && (
+                            <span className="badge bg-warning text-dark mb-1">
+                              <i className="bi bi-star-fill me-1" />Priority — call first in slot
+                            </span>
+                          )}
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          {/* One grid, two layouts: Call full-width over Hold | Scan in
+                              a desktop column; all three on one row on a phone. */}
+                          <div className="tw-qactions">
+                            <button className="btn btn-primary btn-sm tw-qactions__main" onClick={() => handleCall(p.id)}>
+                              Call Patient
+                            </button>
+                            <button className="btn btn-outline-secondary btn-sm" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
+                              <i className="bi bi-pause me-1" />Hold
+                            </button>
+                            <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
+                              <i className="bi bi-qr-code-scan me-1" />Scan
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* ── In Progress ── */}
-              <div className="col-md-4 tw-q-prog">
-                <div className="card border-0 shadow-sm h-100">
+              {/* The rest stack beside it, and an empty section is its header
+                  and nothing else. Under 992px (a phone included) this is just
+                  the next rows down, in the same order. */}
+              <div className="col-lg-4 tw-q-side">
+                {/* ── In Progress ── */}
+                <div className="card border-0 shadow-sm">
                   <div className="card-header bg-info text-dark fw-bold">
                     <i className="bi bi-arrow-repeat me-2" />In Progress ({fInProgress.length})
                   </div>
-                  <div className="card-body p-2">
-                    {fInProgress.length === 0 && (
-                      <p className="text-muted text-center small mt-3">No patients</p>
-                    )}
-                    {fInProgress.map(p => (
-                      <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        {queueHead(p)}
-                        <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                        <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        <button className="btn btn-success btn-sm w-100 mt-2" onClick={() => handleComplete(p.id)}>
-                          Mark Complete
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Completed ── */}
-              <div className="col-md-4 tw-q-done">
-                <div className="card border-0 shadow-sm h-100">
-                  <div className="card-header bg-success text-white fw-bold">
-                    <i className="bi bi-check-circle me-2" />Completed ({fCompleted.length})
-                  </div>
-                  <div className="card-body p-2">
-                    {fCompleted.length === 0 && (
-                      <p className="text-muted text-center small mt-3">No patients</p>
-                    )}
-                    {fCompleted.map(p => (
-                      <div key={p.id} className="border rounded p-2 mb-2 bg-light">
-                        {queueHead(p)}
-                        <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                        <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                        {/* A visit doesn't end when the patient walks out: the
-                            scan report, the lab result, the discharge summary
-                            all come back later. Offered on every booking — a
-                            hospital's discharge summary is the same object as a
-                            centre's scan PDF. */}
-                        <div className="mt-2">
-                          <label className="btn btn-sm btn-outline-success py-0 px-2 mb-0 tw-sharebtn">
-                            {uploadingFor === p.id
-                              ? 'Uploading…'
-                              : <><i className="bi bi-upload me-1" />Share document</>}
-                            <input
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"
-                              hidden
-                              disabled={uploadingFor === p.id}
-                              onChange={e => {
-                                uploadReport(p, e.target.files?.[0]);
-                                e.target.value = '';   // allow re-picking the same file
-                              }}
-                            />
-                          </label>
+                  {fInProgress.length > 0 && (
+                    <div className="card-body p-2">
+                      {fInProgress.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          <button className="btn btn-success btn-sm w-100 mt-2" onClick={() => handleComplete(p.id)}>
+                            Mark Complete
+                          </button>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              {/* ── On Hold (only when someone is held) ── */}
-              {fOnHold.length > 0 && (
-                <div className="col-12 tw-q-hold">
+                {/* ── On Hold (only when someone is held) ── */}
+                {fOnHold.length > 0 && (
                   <div className="card border-0 shadow-sm">
                     <div className="card-header bg-secondary text-white fw-bold">
                       <i className="bi bi-pause-circle me-2" />On Hold ({fOnHold.length})
                     </div>
                     <div className="card-body p-2">
-                      <div className="row g-2">
-                        {fOnHold.map(p => (
-                          <div key={p.id} className="col-md-4">
-                            <div className="border rounded p-2 bg-light h-100">
-                              {queueHead(p)}
-                              <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
-                              <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                              <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id, 'resume')} disabled={holding.has(p.id)}>
-                                ▶ Resume
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      {fOnHold.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          <button className="btn btn-outline-success btn-sm w-100 mt-2" onClick={() => handleHold(p.id, 'resume')} disabled={holding.has(p.id)}>
+                            ▶ Resume
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   </div>
+                )}
+
+                {/* ── Completed: read-only history, so it stays closed until
+                    asked for. The count is on the header either way. ── */}
+                <div className="card border-0 shadow-sm">
+                  <button
+                    type="button"
+                    className="card-header bg-success text-white fw-bold border-0 w-100 text-start d-flex justify-content-between align-items-center tw-qfold"
+                    onClick={() => setShowDone(v => !v)}
+                    disabled={fCompleted.length === 0}
+                    aria-expanded={showDone && fCompleted.length > 0}
+                  >
+                    <span><i className="bi bi-check-circle me-2" />Completed ({fCompleted.length})</span>
+                    {fCompleted.length > 0 && <i className={`bi ${showDone ? "bi-chevron-up" : "bi-chevron-down"}`} />}
+                  </button>
+                  {showDone && fCompleted.length > 0 && (
+                    <div className="card-body p-2">
+                      {fCompleted.map(p => (
+                        <div key={p.id} className="border rounded p-2 mb-2 bg-light">
+                          {queueHead(p)}
+                          <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
+                          <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          {/* A visit doesn't end when the patient walks out: the
+                              scan report, the lab result, the discharge summary
+                              all come back later. Offered on every booking — a
+                              hospital's discharge summary is the same object as a
+                              centre's scan PDF. */}
+                          <div className="mt-2">
+                            <label className="btn btn-sm btn-outline-success py-0 px-2 mb-0 tw-sharebtn">
+                              {uploadingFor === p.id
+                                ? 'Uploading…'
+                                : <><i className="bi bi-upload me-1" />Share document</>}
+                              <input
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"
+                                hidden
+                                disabled={uploadingFor === p.id}
+                                onChange={e => {
+                                  uploadReport(p, e.target.files?.[0]);
+                                  e.target.value = '';   // allow re-picking the same file
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </>
         )}
@@ -1368,6 +1393,12 @@ const Hdashboard = () => {
                         </button>
                       ))}
                     </div>
+                    <button
+                      type="button" className="btn btn-sm btn-outline-primary mt-2"
+                      onClick={() => setScanForm(f => ({ ...f, days: [...DAYS_OF_WEEK] }))}
+                    >
+                      All days
+                    </button>
                   </div>
                   <div className="col-12">
                     <label className="form-label small fw-semibold">
@@ -1376,6 +1407,12 @@ const Hdashboard = () => {
                         ({scanForm.slots.length} of {DEFAULT_SLOTS.length} selected)
                       </small>
                     </label>
+
+                    {/* Times saved off the 30-minute grid (09:15 AM) are kept:
+                        they have their own row below and their own remove tap. */}
+                    {quickHours(slots => setScanForm(f => ({
+                      ...f, slots: [...slots, ...f.slots.filter(s => !DEFAULT_SLOTS.includes(s))],
+                    })))}
 
                     {scanForm.slots.length === 0 && (
                       <div className="alert alert-info py-2 px-3 small mb-3">
@@ -1784,6 +1821,12 @@ const Hdashboard = () => {
                           </button>
                         ))}
                       </div>
+                      <button
+                        type="button" className="btn btn-sm btn-outline-primary mt-2"
+                        onClick={() => { setFormData(p => ({ ...p, days: [...DAYS_OF_WEEK] })); setErrors(p => ({ ...p, days: "" })); }}
+                      >
+                        All days
+                      </button>
                       <FieldError msg={errors.days} />
                     </div>
 
@@ -1795,6 +1838,8 @@ const Hdashboard = () => {
                           ({formData.slots.length} of {DEFAULT_SLOTS.length} selected)
                         </small>
                       </label>
+
+                      {quickHours(slots => { setFormData(p => ({ ...p, slots })); setErrors(p => ({ ...p, slots: "" })); })}
 
                       {formData.slots.length === 0 && (
                         <div className="alert alert-info py-2 px-3 small mb-3">
