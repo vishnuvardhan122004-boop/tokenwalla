@@ -3,15 +3,32 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`3f867cc`** (#181), live on Railway
-  (`/health/` → `3f867cc9`; Vercel not checked). App `main` has #63 (rides
-  November's first build); tokenwalla.app **#66** is open. vc52 / 1.6.1 is
-  live on Play. **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`3f867cc`**. Open: app #66
-  (and this docs PR).
-- **Last updated:** 2026-10-24. ROADMAP item 53 slice 1 is live (web #181,
-  merged 06:35 UTC); its app mirror is open as #66. No production app build
-  (October is at 5).
+- **Branch:** website `main` tip **`0d65012`** (#184), live on Railway
+  (`/health/` → `0d650129`) and on www.tokenwalla.com (new strings found in
+  the live bundle). App `main` has #63 (rides November's first build);
+  tokenwalla.app **#66** is open. vc52 / 1.6.1 is live on Play. **Do NOT
+  delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`0d65012`**. Open: app
+  #66, web #176 (updated: `main` merged in as `d8eac57`, MERGEABLE, CI
+  pending when checked; backend 823 / web 264 after it) and this docs PR.
+- **Last updated:** 2026-10-24 (later). ROADMAP item 53 slices 2a and 2b are
+  live (web #183 → `82307cd` at 07:11 UTC, #184 → `0d65012` at 07:21 UTC);
+  no app PR for them yet. No production app build (October is at 5).
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #183 (item 53 slice 2a) | a search box on a centre's menu past 5 tests (patient page and the dashboard's "Your tests"); a **Search words** field on the test form (`Scan.keywords`, which the form never sent); shared `src/services/matchTest.js` | +10 web (255); **5 of 7 source-dependent tests red** against the old `ScanCenterDetails.js` / `Hdashboard.js` (the other two assert "no box on a short menu"); backend 822 OK / 2 skipped, 0 `graph.facebook.com`; `makemigrations --check` clean; `CI=true react-scripts build` clean; CI 4/4 green; centre page seen at desktop + 375 px against a throwaway mock, **dashboard half tests only** |
+  | web #184 (item 53 slice 2b) | the Scan Centres / Blood Tests tabs list matching tests first (test, centre · city, price; cheapest first; ten rows), each opening on the centre page with `?scan=ID`; `ScanCenterDetails` opens that test, counts the view, scrolls to it | +9 web (264); **6 of the new tests red** against the old `AllDoctor.js` / `ScanCenterDetails.js`; backend 822 OK / 2 skipped, 0 `graph.facebook.com`; build clean; CI 4/4 green; seen at desktop + 375 px, a row opened its test |
+  | live | #183 → `82307cd`, #184 → `0d65012` | `/health/` → `82307cde`, then `0d650129`; main CI success for both (07:12:53 and 07:23:16 UTC); bundle strings found: "Search words (optional)", `sc-search`, `test-hits`, `?scan=` handling |
+  | docs | web baselines in CLAUDE.md and `/ship`: 245 → 255 → 264 | measured, +10 then +9 |
+  | found | Railway deployed #183 before its CI run finished | `/health/` said `82307cde` while the run for `82307cd` (07:11:25 → 07:12:53 UTC) was in_progress; #184 not measured the same way. ROADMAP "Wait for CI" item stays open |
+  | found | the browse page's centre tabs show the doctor placeholder, and its city dropdown is built from the doctors' cities | `AllDoctor.js`; both predate this work, neither changed |
+  | found | Codex review: "usage limit reached" on #183 and #184 | no automated review ran on either; the gate and red-checks were the only review |
+  | found | a mock API that ignores `?center=` on `/scans/` makes a small centre look like it has every centre's tests | seen while checking #184 in the browser; not a bug in the code |
+  | open | tokenwalla.app #66 (slice 1 app half) and web #176 | `gh pr view`, 2026-10-24 |
+
+- **Previously:** 2026-10-24 (earlier). Item 53 slice 1 live (web #181 →
+  `3f867cc`, merged 06:35 UTC); its app mirror open as #66.
 
   | Change | What it fixed / added | Proof |
   |---|---|---|

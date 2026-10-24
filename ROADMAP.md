@@ -7,14 +7,24 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-24. **Item 53 slice 1 is LIVE: web #181 →
+- **Last updated:** 2026-10-24 (later). **Item 53 slices 2a and 2b are LIVE:
+  web #183 → `82307cd` and #184 → `0d65012`**, merged 07:11 and 07:21 UTC;
+  `/health/` → `0d650129`, and the live website bundle carries the new
+  strings. A centre's test menu past 5 tests gets a search box (the patient
+  page and the dashboard's "Your tests"); the test form gets a **Search
+  words** field (`Scan.keywords`, which the form never sent before); and the
+  Scan Centres / Blood Tests browse tabs list matching **tests** first,
+  cheapest first, each opening on the centre page via `?scan=ID`. Website
+  only, no API change, no migration; web 264 / backend 822. **Slice 3 (token
+  instructions) is next.** The app mirror of 2a / 2b does not exist yet
+  (slice 8).
+- **Previously:** 2026-10-24 (earlier). **Item 53 slice 1 is LIVE: web #181 →
   `3f867cc`**, merged 2026-10-24 06:35 UTC; `/health/` → `3f867cc9` (Vercel
   not checked). All days + quick-hours buttons on the doctor and test forms and
   a tighter hospital queue; website only, no API change, no migration; web 245 /
   backend 822. **App mirror open: tokenwalla.app #66** (queue, quick hours,
   All days; jest 408, no build made), rides November's builds. Item 53 records
-  Vishnu's whole batch of eight asks as eight slices; **slice 2 (test search)
-  is next**.
+  Vishnu's whole batch of eight asks as eight slices.
 - **Previously:** 2026-10-16 (**seventeenth session**). **Website + API
   live at `main` `785101e`** (`/health/` → `785101e4`; CI green 14:48:43 UTC;
   the switch's `tw_scan_auto_confirm` is in live chunk `655`). Merged today:
@@ -870,23 +880,55 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-24: item 53 slice 1 is live** (web #181 → `3f867cc`: All
-> days + quick-hours buttons, tighter hospital queue; `/health/` →
-> `3f867cc9`). 9 of its 10 new tests fail against the old `Hdashboard.js`;
-> the tenth guards the In Progress / On Hold actions. The app half is open as
-> **tokenwalla.app #66** (red-checked: 6 of its 11 tests in the two touched
-> files fail on the old screens). Merging it is not a release.
+> 🟢 **2026-10-24 (later): item 53 slices 1, 2a and 2b are live.** Web #181
+> → `3f867cc`, #183 → `82307cd`, #184 → `0d65012`; `/health/` →
+> `0d650129`. **2a:** a search box on a centre's menu past 5 tests (patient
+> page and the dashboard's "Your tests") and a **Search words** field on the
+> test form. **2b:** the Scan Centres / Blood Tests tabs list matching tests
+> first, cheapest first, each row opening that test on the centre page. All
+> website-only (no API change, no migration). App halves: **tokenwalla.app
+> #66** (slice 1) is open; 2a and 2b have no app PR yet.
 >
 > **What's left, in order:**
-> 1. **Vishnu merges app #66, and looks once at the new queue on the
->    reception PC and on a phone.** I removed the four count tiles from
->    *every* tab on the website, not only Queue (he asked for the repeats
->    gone; the Doctors, Payments and Scanner tabs lost them too). Say if they
->    should come back there.
-> 2. **Slice 2, test search** (item 53). Start in
->    `src/componets/ScanCenterDetails.js`, the flat test menu around line
->    246-398: a search box that filters by name, modality and `keywords`.
-> 3. **Item 53's slices 3 to 8**, in the table there.
+> 1. **Vishnu merges app #66 and looks at three screens.** (a) The new queue
+>    on the reception PC and on a phone: slice 1 removed the four count tiles
+>    from *every* tab, not only Queue, so say if they should come back on
+>    Doctors, Payments and Scanner. (b) **Your tests** on a centre with more
+>    than 5 tests (a CSV-imported one is ideal): the search box and the Search
+>    words field on the test form were covered by tests only and **never seen
+>    in a browser**, because they need a hospital login. (c) Optionally, type
+>    a test name on the Scan Centres tab.
+> 2. **Web #176 (the doctor-delay push-id fix) is updated and waits on
+>    Vishnu's merge.** It conflicted with `main` on the baseline lines in
+>    `CLAUDE.md` / `/ship` that #181, #183 and #184 bumped. A session merged
+>    `main` `0d65012` into it (merge commit `d8eac57`, no force-push): 0
+>    behind, 4 files, MERGEABLE, and the counts it leaves are backend **823**
+>    (2 skipped) / web **264**. Its new CI run was still pending when this was
+>    written, so **read the checks before merging**. Merging it is a deploy;
+>    it touches `backend/notifications/push.py`.
+> 3. **Slice 3, token instructions** (item 53; design in its table). **First
+>    move:** in `backend/doctors/models.py` add `instructions =
+>    models.TextField(blank=True, default='', db_default='')` beside
+>    `running_delay_reason` (the `db_default` matters: Railway migrates
+>    *before* the new code deploys, see the comment above `priority_fee`),
+>    run `makemigrations doctors` (next number is `0019`; additive only), and
+>    add `"instructions"` to the field list in `backend/doctors/serializers.py`
+>    (around line 62). Then the additive keys on the verify response and
+>    `BookingSerializer`, then the token page. Slice 3 touches
+>    `/api/payment/verify/` and `/api/bookings/*`: additive keys only, called
+>    out in the PR, and the app is not updated by it.
+> 4. **Slice 8 for 2a / 2b, in the app**, when the app's turn comes: copy
+>    `src/services/matchTest.js`'s rule exactly (as with `providerLabel`); the
+>    app's `ScanEditorModal.tsx` never sends `keywords`, so editing a test
+>    there does not wipe web-typed synonyms, but it cannot type them either;
+>    and the `?scan=ID` meaning if the app grows a test-results list.
+> 5. **Railway "Wait for CI": one more data point** (item 4 of the
+>    2026-10-16 list below is still open). At 07:12 UTC `/health/` already
+>    said `82307cde` while the CI run for that commit (07:11:25 → 07:12:53)
+>    was still in progress. #184 was not measured the same way.
+> 6. **Codex reviewed neither #183 nor #184**: both got "usage limit
+>    reached". The only review they had was the red-checks and the `/ship`
+>    gate. Vishnu's quota, not a code problem.
 
 > 🟢 **2026-10-16 (seventeenth session): a correct QR scan now marks the
 > patient In Consultation by itself** (item 51, web #167 + #168 →
@@ -5444,7 +5486,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slice 1 LIVE (web #181 → `3f867cc`), app #66 open; slice 2 next
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b LIVE (web #181 → `3f867cc`, #183 → `82307cd`, #184 → `0d65012`), app #66 open; slice 3 next
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5475,7 +5517,8 @@ What the map found, so nobody re-derives it:
 | # | Slice | Migration | State |
 |---|---|---|---|
 | 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **LIVE** (web #181 → `3f867cc`, 2026-10-24). Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. **App mirror: tokenwalla.app #66 open** |
-| 2 | **Test search:** inside a centre's page, test-first results on the listing (test, centre, price), the centre's "Your tests", a synonyms (`keywords`) box | none | |
+| 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) |
+| 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) |
 | 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | |
 | 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
@@ -5519,6 +5562,42 @@ November's builds, with #60, #61 and #63 (and #64 / #65 if merged). Its
 presets must stay identical to `SLOT_PRESETS` in `Hdashboard.js`. 768–991 px
 on the website stacks to one column on purpose. One lint error that was already there:
 `Hdashboard.scanForm.test.js:36` (`testing-library/no-node-access`, from #179).
+
+**Slices 2a and 2b (web #183 → `82307cd` at 07:11 UTC, #184 → `0d65012` at
+07:21 UTC, both 2026-10-24).** Checked before each merged: web 255 then 264
+(+10, +9), backend 822 OK / 2 skipped with 0 `graph.facebook.com` lines both
+times, `makemigrations --check` clean, `CI=true react-scripts build` compiled,
+CI 4/4 green on both PRs and on `main` for both commits. Red-checked against
+the old sources: 5 of #183's 7 source-dependent tests fail; 6 of #184's new
+tests fail (the ones that pass either way assert that nothing appears).
+**Live:** `/health/` → `0d650129`; the bundle on www.tokenwalla.com carries
+"Search words (optional)" (dashboard chunk), the `sc-search` box and `?scan=`
+handling (centre-page chunk), and `test-hits` (browse chunk). Seen in a
+browser against a throwaway mock API (not kept): the centre page and the
+browse tab at desktop and 375 px, one result row opening its test.
+**Never seen in a browser: the dashboard's search box and the Search words
+field.** **Gotchas learned:**
+- One shared rule, `src/services/matchTest.js` (`matchesTest`,
+  `SEARCH_ABOVE = 5`): every typed word must appear in `name + modality +
+  keywords`, case-insensitive. The app must copy it exactly.
+- A browse-page row matches on the test's OWN text only. A place name alone
+  gives centre cards, and "mri hindupur" gives no rows (use the city filter):
+  matching the centre's name or city would list every test in a town.
+- **Pre-existing, found and not fixed, both in `AllDoctor.js`:** the centre
+  tabs still show the doctor placeholder ("Search by doctor, specialization,
+  hospital, city, location..."), and the **city dropdown is built from the
+  doctors' cities**, so a centre in a town with no doctor cannot be picked.
+  Each is a small change of its own.
+- `ScanCenterDetails` now reads `?scan=ID`: it opens that test, counts the
+  view (`POST /scans/ID/view/`, as a tap does), and scrolls it into view. An
+  unknown id changes nothing. `iso(d)` there is the one date formatter.
+- The dashboard now sends `keywords` on every POST / PATCH of a scan (blank
+  when empty). `Hdashboard.scanForm.test.js`'s `setup(kind, scans)` takes the
+  scan list.
+- A throwaway mock API must honour `?center=` on `/scans/`, or the centre page
+  shows every centre's tests and the >5 search box appears on a small centre.
+- Web #176 and the CLAUDE.md / `/ship` baselines: whichever PR merges second
+  conflicts on the test-count line. Set it to what the suite prints.
 
 ## Next
 
@@ -5843,6 +5922,19 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-10-24** (later) — **test search: a search box on a centre's menu, a
+  Search words field, and matching tests listed first on the browse page.**
+  Item **53** slices 2a and 2b. Web **#183** → `82307cd`: the centre page and
+  the dashboard's "Your tests" get a search box past 5 tests (every word must
+  appear in name, type or synonyms), and the test form gets **Search words**
+  (`Scan.keywords`, never sent by the form before). Web **#184** → `0d65012`:
+  on the Scan Centres / Blood Tests tabs, typing lists the matching tests
+  (test, centre · city, price; cheapest first; ten rows) above the centre
+  cards, each opening that test on the centre page via `?scan=ID`. No API
+  change, no migration. 822 backend / 264 web; `/health/` → `0d650129`. The
+  count baselines in CLAUDE.md and `/ship` are now 264. No app PR for 2a / 2b
+  yet (slice 8).
 
 - **2026-10-24** — **hospital dashboard: All days + quick-hours buttons, and a
   tighter queue.** Item **53** slice 1. Web **#181** → `3f867cc`: the doctor
