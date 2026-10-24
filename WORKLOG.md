@@ -3,21 +3,22 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` was **`a6d047d`** at the start of 2026-10-24 (docs
-  #178 over the centre work in #179 / #180); `/health/` was not re-checked this
-  session. PR **#181** (`feat/dashboard-presets-queue-layout`) is open on top
-  of it. App `main` has #63 (rides November's first build). vc52 / 1.6.1 is
+- **Branch:** website `main` tip **`3f867cc`** (#181), live on Railway
+  (`/health/` → `3f867cc9`; Vercel not checked). App `main` has #63 (rides
+  November's first build); tokenwalla.app **#66** is open. vc52 / 1.6.1 is
   live on Play. **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** `feat/dashboard-presets-queue-layout`
-  **`d4fb4ef`** plus this wrap commit. Open: web #181 (CI 4/4 green, MERGEABLE,
-  waits on Vishnu's merge).
-- **Last updated:** 2026-10-24. Slice 1 of ROADMAP item 53 built and in review.
-  No production app build (October is at 5), no Railway change.
+- **Latest commit at last update:** website `main` **`3f867cc`**. Open: app #66
+  (and this docs PR).
+- **Last updated:** 2026-10-24. ROADMAP item 53 slice 1 is live (web #181,
+  merged 06:35 UTC); its app mirror is open as #66. No production app build
+  (October is at 5).
 
   | Change | What it fixed / added | Proof |
   |---|---|---|
   | ROADMAP 53 | Vishnu's eight asks (informal English) scoped by questions after a 4-agent read-only code map, recorded as eight slices in order "quick wins first" | the map found ask 8 (QR auto-accept) already live as item 51, and that there is no doctor login: "all dashboards" = the hospital dashboard |
   | web #181 (item 53 slice 1) | **All days** + four quick-hours presets (9–9, 9–1, 9–6, 6–9 PM; replace the slots) on the doctor and test forms; queue: Waiting wide, side stack, empty section = header only, Completed closed by default, count tiles above the tabs removed | +10 web (245); **9 of 10 red against the old `Hdashboard.js`**, the 10th a regression guard; backend 822 OK / 2 skipped, 0 `graph.facebook.com`; `CI=true react-scripts build` clean; CI 4/4 green; queue seen at desktop + 375 px, doctor form clicked |
+  | tokenwalla.app #66 (item 53 slice 1, app half) | `components/QuickHours.tsx` on the doctor form and the test editor, All days on the test editor, queue: tiles gone, empty section = heading, Completed closed; presets identical to the website's; no API, native or `app.json` change | +9 jest (408); **6 of the 11 tests in the two touched files red** against the old `dashboard.tsx` / `ScanEditorModal.tsx`; `tsc`, `expo lint`, `expo export` android clean; seen on Expo web at 375 px; no build made |
+  | live | web #181 → `3f867cc` | `/health/` → `3f867cc9`; the squash carried all 3 commits, wrap docs included |
   | docs | CLAUDE.md and `/ship` baselines were stale (756 / 206) | measured on `main`: 822 backend / 235 web (#179, #180 never bumped them); now 822 / 245 |
   | review | 3 lenses + a skeptic on the diff | 4 raised, 3 kept (docs / test nits), all fixed (incl. a test that a preset drops an on-grid slot); 1 dropped |
   | found | `.tw-stat*` CSS lives in `Hdashboard.js` and `HPayments.js` uses it; a lint error already at `Hdashboard.scanForm.test.js:36` | ROADMAP item 53 |
