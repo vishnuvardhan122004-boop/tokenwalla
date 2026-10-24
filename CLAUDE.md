@@ -255,7 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (847 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (286). Both re-measured 2026-10-24 on
+react-scripts test --watchAll=false` (291). Web re-measured 2026-10-24 on
+`fix/bulk-select-over-300` off `main` `1b506c5`: +5 for a selection over 300
+sent in batches, backend unchanged (no Python touched). Before that, both
+re-measured 2026-10-24 on
 `feat/bulk-select-tests` off `main` `e56ea25`: backend +16 and web +15 for Select
 mode on a centre's tests list (bulk edit, and bulk delete that hides what has
 bookings). Before that, both re-measured 2026-10-24 on
