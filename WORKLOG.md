@@ -3,15 +3,25 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`0d65012`** (#184), live on Railway
-  (`/health/` → `0d650129`) and on www.tokenwalla.com (new strings found in
+- **Branch:** website `main` tip **`69e868e`** (#186), live on Railway
+  (`/health/` → `69e868e0`) and on www.tokenwalla.com (new strings found in
   the live bundle). App `main` has #63 (rides November's first build);
   tokenwalla.app **#66** is open. vc52 / 1.6.1 is live on Play. **Do NOT
   delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`0d65012`**. Open: app
-  #66, web #176 (updated: `main` merged in as `d8eac57`, MERGEABLE, CI
-  pending when checked; backend 823 / web 264 after it) and this docs PR.
-- **Last updated:** 2026-10-24 (later). ROADMAP item 53 slices 2a and 2b are
+- **Latest commit at last update:** website `main` **`69e868e`**. Open: this docs PR. App #66 and web
+  #176 are merged.
+- **Last updated:** 2026-10-24 (latest). ROADMAP item 53 slice 3 is live (web
+  #186 → `69e868e`, merged 09:38 UTC). No production app build (October is at 5).
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #186 (item 53 slice 3) | `Doctor.instructions` (migration `0019`, `db_default=''`); one `Booking.instructions` rule (doctor's note, or the test's `prep_instructions`); additive `instructions` key at all 4 `/verify/` booking dicts and on `BookingSerializer`; "Before you come" box on the token page; "Instructions for patients" field on the doctor form | +8 backend (831), +7 web (271); **5 of 16 web and 5 of 29 backend new tests red** on the old sources; 0 `graph.facebook.com`; `makemigrations --check` clean; build clean; PR CI green before merge; token page seen at 375 px, **doctor form field tests only** |
+  | live | #186 → `69e868e` | main CI success 09:38:36 → 09:40:20 UTC; `/health/` → `69e868e0`; all 24 live doctors carry `instructions`; bundle strings found |
+  | docs | baselines in CLAUDE.md and `/ship`: 831 / 271 | measured |
+  | found | Codex review: "usage limit reached" on #186 too | no automated review ran |
+  | closed | app #66 and web #176 | both MERGED (`gh pr view`, 2026-10-24) |
+
+- **Previously:** 2026-10-24 (later). ROADMAP item 53 slices 2a and 2b were
   live (web #183 → `82307cd` at 07:11 UTC, #184 → `0d65012` at 07:21 UTC);
   no app PR for them yet. No production app build (October is at 5).
 
