@@ -10,7 +10,7 @@ import threading
 from datetime import datetime
 
 from django.db import transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, ProtectedError, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import status, viewsets
@@ -294,6 +294,105 @@ class ScanViewSet(viewsets.ModelViewSet):
                     centre.id, len(created), len(skipped), request.user.id)
         return Response({'created': len(created), 'skipped': skipped, 'scans': created},
                         status=status.HTTP_201_CREATED)
+
+    # ── Bulk edit / delete (the dashboard's Select mode) ──────────────────────
+    # Same ownership rule as the single-row routes (IsScanOwnerCenterOrAdmin, run
+    # per row) and the same ScanSerializer validation. Nothing that moves money
+    # is editable here: `payment_collection_mode` and `center` are not in the
+    # allow-list, so a bulk edit can never put a centre into FULL.
+
+    BULK_EDITABLE = ('price', 'available', 'slots', 'days', 'prep_instructions')
+
+    def _bulk_scans(self, request, ids):
+        """(scans, None) or (None, error Response) for a list of ids. Call inside
+        transaction.atomic(): the rows are locked. Refuses the whole request if
+        any id is repeated, missing, or belongs to another centre."""
+        if (not isinstance(ids, list) or not ids
+                or any(not isinstance(i, int) or isinstance(i, bool) for i in ids)):
+            return None, Response({'message': 'Choose at least one test.'}, status=400)
+        if len(set(ids)) != len(ids):
+            return None, Response({'message': 'Each test can be listed once.'}, status=400)
+        if len(ids) > importer.MAX_ROWS:
+            return None, Response(
+                {'message': f'Too many tests at once (maximum {importer.MAX_ROWS}).'}, status=400)
+        scans = list(Scan.objects.select_for_update().filter(pk__in=ids))
+        if len(scans) != len(ids):
+            return None, Response(
+                {'message': 'Some of these tests no longer exist. Refresh the list and try again.'},
+                status=status.HTTP_404_NOT_FOUND)
+        perm = IsScanOwnerCenterOrAdmin()
+        if not all(perm.has_object_permission(request, self, s) for s in scans):
+            return None, Response({'message': perm.message}, status=status.HTTP_403_FORBIDDEN)
+        return scans, None
+
+    @action(detail=False, methods=['post'], url_path='bulk-update', parser_classes=[JSONParser],
+            permission_classes=[IsAuthenticated, IsHospitalStaff])
+    def bulk_update(self, request):
+        """POST /api/scans/bulk-update/  { rows: [{id, price?, available?, slots?,
+        days?, prep_instructions?}] }
+
+        The client works out each row's final values (a +10% price change differs
+        per test), so one row per test. Every row is validated like a PATCH; one
+        bad row => 400 and nothing is saved.
+        """
+        rows = request.data.get('rows') if isinstance(request.data, dict) else None
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            return Response({'message': 'Choose at least one test.'}, status=400)
+        with transaction.atomic():
+            scans, err = self._bulk_scans(request, [r.get('id') for r in rows])
+            if err:
+                return err
+            by_id = {s.id: s for s in scans}
+            ready, problems = [], []
+            for row in rows:
+                scan = by_id[row['id']]
+                changes = {k: row[k] for k in self.BULK_EDITABLE if k in row}
+                serializer = ScanSerializer(scan, data=changes, partial=True)
+                if not changes:
+                    problems.append({'id': scan.id, 'name': scan.name,
+                                     'errors': {'non_field_errors': ['Nothing to change.']}})
+                elif serializer.is_valid():
+                    ready.append(serializer)
+                else:
+                    problems.append({'id': scan.id, 'name': scan.name,
+                                     'errors': dict(serializer.errors)})
+            if problems:
+                return Response(
+                    {'message': 'Some tests could not be updated, so none were.',
+                     'errors': problems},
+                    status=status.HTTP_400_BAD_REQUEST)
+            for serializer in ready:
+                serializer.save()
+        logger.info('Scan bulk update: %s scans by user %s', len(ready), request.user.id)
+        return Response({'updated': len(ready)})
+
+    @action(detail=False, methods=['post'], url_path='bulk-delete', parser_classes=[JSONParser],
+            permission_classes=[IsAuthenticated, IsHospitalStaff])
+    def bulk_delete(self, request):
+        """POST /api/scans/bulk-delete/  { ids: [..] }  ->  { deleted, hidden }
+
+        A test that has ever been booked cannot be deleted (Booking.scan is
+        PROTECT, so its history stays intact); it is hidden from patients
+        instead. Catching ProtectedError per row, rather than asking up front,
+        also covers a booking that lands between the check and the delete.
+        """
+        ids = request.data.get('ids') if isinstance(request.data, dict) else None
+        deleted = hidden = 0
+        with transaction.atomic():
+            scans, err = self._bulk_scans(request, ids)
+            if err:
+                return err
+            for scan in scans:
+                try:
+                    with transaction.atomic():
+                        scan.delete()
+                    deleted += 1
+                except ProtectedError:
+                    Scan.objects.filter(pk=scan.pk).update(available=False)
+                    hidden += 1
+        logger.info('Scan bulk delete: %s deleted, %s hidden by user %s',
+                    deleted, hidden, request.user.id)
+        return Response({'deleted': deleted, 'hidden': hidden})
 
 
 # ── Reports ───────────────────────────────────────────────────────────────────

@@ -11,6 +11,7 @@ import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import WalkInForm from './WalkInForm';
 import ScanImport, { importSummary } from './ScanImport';
+import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary } from './ScanBulkEdit';
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { tenDigitMobile } from '../services/phone';
@@ -144,6 +145,12 @@ const Hdashboard = () => {
   const [scanSaving,           setScanSaving]           = useState(false);
   const [scanQuery,            setScanQuery]            = useState('');
   const [scanImportOpen,       setScanImportOpen]       = useState(false);
+  // Select mode on the tests list: ticked ids, and which bulk step is open.
+  const [selecting,            setSelecting]            = useState(false);
+  const [picked,               setPicked]               = useState([]);
+  const [bulkEditOpen,         setBulkEditOpen]         = useState(false);
+  const [confirmIds,           setConfirmIds]           = useState(null);    // ids the delete prompt was opened for
+  const [bulkBusy,             setBulkBusy]             = useState(false);
   const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
   const [uploadingFor,         setUploadingFor]         = useState(null);
   const [loading,              setLoading]              = useState(false);
@@ -296,8 +303,63 @@ const Hdashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCentre, activeTab, hospital?.id]);
 
+  const endSelecting = () => {
+    setSelecting(false); setPicked([]); setBulkEditOpen(false); setConfirmIds(null);
+  };
+
   // Leaving the tab unmounts the card and would bring it back open but empty.
-  useEffect(() => { setScanImportOpen(false); }, [activeTab, seg]);
+  useEffect(() => {
+    setScanImportOpen(false);
+    endSelecting();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, seg]);
+
+  // Esc backs out one step at a time: delete prompt, then edit panel, then the mode.
+  useEffect(() => {
+    if (!selecting) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (confirmIds) setConfirmIds(null);
+      else if (bulkEditOpen) setBulkEditOpen(false);
+      else endSelecting();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selecting, confirmIds, bulkEditOpen]);
+
+  // Only what is on screen is acted on: a test ticked and then filtered out by
+  // the search box is not edited or deleted behind the user's back.
+  const pickedScans = shownScans.filter(sc => picked.includes(sc.id));
+  const allShownPicked = shownScans.length > 0 && pickedScans.length === shownScans.length;
+  const togglePick = (id) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
+  const toggleAllPicked = () => setPicked(p => (allShownPicked
+    ? p.filter(id => !shownScans.some(sc => sc.id === id))
+    : [...new Set([...p, ...shownScans.map(sc => sc.id)])]));
+
+  const startSelecting = () => { setScanForm(null); setScanImportOpen(false); setSelecting(true); };
+
+  const onBulkEdited = async (result) => {
+    await fetchScans();
+    endSelecting();
+    showToast(bulkEditSummary(result, unit), 'success');
+  };
+
+  const bulkDelete = async () => {
+    setBulkBusy(true);
+    try {
+      // The ids the prompt named, not whatever is ticked by now.
+      const { data } = await API.post('/scans/bulk-delete/', { ids: confirmIds });
+      await fetchScans();
+      endSelecting();
+      showToast(bulkDeleteSummary(data, unit), 'success', 8000);
+    } catch (err) {
+      setConfirmIds(null);
+      showToast(err?.response?.data?.message || `Could not delete the ${unit.many.toLowerCase()}.`, 'error');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   const onScanImported = async (result) => {
     setScanImportOpen(false);
@@ -868,6 +930,12 @@ const Hdashboard = () => {
         .tw-slotgrid{display:flex;flex-wrap:wrap;gap:.5rem}
         .tw-dayfilter{display:flex;flex-wrap:wrap;gap:.5rem}
         .tw-daypick{display:flex;flex-wrap:wrap;gap:.5rem}
+        /* Select mode on the tests list: the action bar stays on screen while
+           the list scrolls under it. */
+        .tw-selectbar{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1rem;padding:.75rem;background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 -4px 16px rgba(16,24,40,.12)}
+        .tw-pickable{cursor:pointer}
+        .tw-picked{background:#f0f6ff}
+        .tw-pickbox{width:1.25rem;height:1.25rem;margin-top:.15rem}
         .tw-delaygrid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:.25rem}
         .tw-nav-icon-sm{display:none}
 
@@ -937,6 +1005,7 @@ const Hdashboard = () => {
                 page. A fixed grid gives even, thumb-sized targets. */
           .tw-slotgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
           .tw-slotgrid .btn { min-height: 44px; padding: 6px 4px; font-size: 13px; }
+          .tw-selectbar .btn { min-height: 44px; }
 
           /* 5b. Day filter: three equal columns so it stays one row once the
                  pills are finger-sized. */
@@ -1291,30 +1360,51 @@ const Hdashboard = () => {
               <div>
                 <h5 className="mb-0 fw-bold">Your {unit.many.toLowerCase()}</h5>
                 <small className="text-muted">
-                  Patients see these, with prices, on your centre page.
+                  {selecting
+                    ? `Tap a ${unit.one} to select it. Esc to cancel.`
+                    : 'Patients see these, with prices, on your centre page.'}
                 </small>
               </div>
-              <button className="btn btn-outline-primary btn-sm ms-auto" onClick={() => setScanImportOpen(true)}>
-                <i className="bi bi-upload me-1" />Import from file
-              </button>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => setScanForm({
-                  name: '', modality: '', price: '', duration_minutes: 15,
-                  max_per_slot: 1, booking_cutoff_hours: '', prep_instructions: '', available: true,
-                  slots: [], days: [],
-                  // Never default to FULL: that would have us holding a centre's
-                  // money before anyone chose it, with no payout account on file.
-                  payment_collection_mode: 'SERVICE_ONLY',
-                })}
-              >
-                <i className="bi bi-plus-lg me-1" />Add a {unit.one}
-              </button>
+              {!selecting && scans.length > 1 && (
+                <button className="btn btn-outline-secondary btn-sm ms-auto" onClick={startSelecting}>
+                  <i className="bi bi-check2-square me-1" />Select
+                </button>
+              )}
+              {!selecting && (
+                <>
+                  <button className={`btn btn-outline-primary btn-sm ${scans.length > 1 ? '' : 'ms-auto'}`}
+                    onClick={() => setScanImportOpen(true)}>
+                    <i className="bi bi-upload me-1" />Import from file
+                  </button>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setScanForm({
+                      name: '', modality: '', price: '', duration_minutes: 15,
+                      max_per_slot: 1, booking_cutoff_hours: '', prep_instructions: '', available: true,
+                      slots: [], days: [],
+                      // Never default to FULL: that would have us holding a centre's
+                      // money before anyone chose it, with no payout account on file.
+                      payment_collection_mode: 'SERVICE_ONLY',
+                    })}
+                  >
+                    <i className="bi bi-plus-lg me-1" />Add a {unit.one}
+                  </button>
+                </>
+              )}
             </div>
 
             {scanImportOpen && (
               <ScanImport centerId={hospital.id} unit={unit}
                 onDone={onScanImported} onClose={() => setScanImportOpen(false)} />
+            )}
+
+            {selecting && bulkEditOpen && pickedScans.length > 0 && (
+              <ScanBulkEdit scans={pickedScans} unit={unit} onDone={onBulkEdited}
+                onClose={() => setBulkEditOpen(false)}
+                schedule={{
+                  days: DAYS_OF_WEEK, all: DEFAULT_SLOTS, sections: SLOT_SECTIONS,
+                  presets: SLOT_PRESETS.map(pr => ({ label: pr.label, slots: presetSlots(pr) })),
+                }} />
             )}
 
             {scanForm && (
@@ -1549,11 +1639,21 @@ const Hdashboard = () => {
             )}
 
             <div className="row g-2">
-              {shownScans.map(sc => (
+              {shownScans.map(sc => {
+                const isPicked = selecting && picked.includes(sc.id);
+                return (
                 <div className="col-md-6" key={sc.id}>
-                  <div className="card p-3 h-100 shadow-sm">
+                  <div
+                    className={`card p-3 h-100 shadow-sm ${selecting ? 'tw-pickable' : ''} ${isPicked ? 'border-primary tw-picked' : ''}`}
+                    onClick={selecting && !confirmIds ? () => togglePick(sc.id) : undefined}
+                  >
                     <div className="d-flex justify-content-between align-items-start gap-2">
-                      <div className="min-w-0">
+                      {selecting && (
+                        <input type="checkbox" className="form-check-input tw-pickbox flex-shrink-0"
+                          aria-label={`Select ${sc.name}`} checked={isPicked} disabled={!!confirmIds}
+                          onClick={e => e.stopPropagation()} onChange={() => togglePick(sc.id)} />
+                      )}
+                      <div className="min-w-0 flex-grow-1">
                         <div className="fw-bold">{sc.name}</div>
                         <div className="small text-muted">
                           {sc.modality && <span className="me-2">{sc.modality}</span>}
@@ -1572,21 +1672,70 @@ const Hdashboard = () => {
                         </span>
                       </div>
                     </div>
-                    <div className="d-flex gap-2 mt-2">
-                      <button
-                        className="btn btn-outline-primary btn-sm"
-                        onClick={() => setScanForm({ ...sc, slots: sc.slots || [], days: sc.days || [] })}
-                      >
-                        Edit
-                      </button>
-                      <button className="btn btn-outline-danger btn-sm" onClick={() => deleteScan(sc)}>
-                        Remove
-                      </button>
-                    </div>
+                    {!selecting && (
+                      <div className="d-flex gap-2 mt-2">
+                        <button
+                          className="btn btn-outline-primary btn-sm"
+                          onClick={() => setScanForm({ ...sc, slots: sc.slots || [], days: sc.days || [] })}
+                        >
+                          Edit
+                        </button>
+                        <button className="btn btn-outline-danger btn-sm" onClick={() => deleteScan(sc)}>
+                          Remove
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
+
+            {selecting && (
+              <div className="tw-selectbar" role="region" aria-label="Selection actions">
+                {confirmIds ? (
+                  <>
+                    <div className="flex-grow-1">
+                      <strong>Delete {confirmIds.length} {confirmIds.length === 1 ? unit.one : unit.many.toLowerCase()}?</strong>
+                      <div className="small">
+                        {scans.filter(sc => confirmIds.includes(sc.id)).slice(0, 3).map(sc => sc.name).join(', ')}
+                        {confirmIds.length > 3 && ` and ${confirmIds.length - 3} more`}
+                      </div>
+                      <div className="small text-muted">
+                        This cannot be undone. Any with booking history are set to Hidden instead
+                        (patients can still see them but cannot book), so past bookings keep their record.
+                      </div>
+                    </div>
+                    <button className="btn btn-danger btn-sm" disabled={bulkBusy} onClick={bulkDelete}>
+                      {bulkBusy ? 'Deleting…' : `Delete ${confirmIds.length}`}
+                    </button>
+                    <button className="btn btn-outline-secondary btn-sm" disabled={bulkBusy}
+                      onClick={() => setConfirmIds(null)}>
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn btn-outline-secondary btn-sm" onClick={toggleAllPicked}
+                      disabled={shownScans.length === 0}>
+                      {allShownPicked ? 'Clear selection' : `Select all (${shownScans.length})`}
+                    </button>
+                    <span className="fw-semibold" aria-live="polite">{pickedScans.length} selected</span>
+                    <div className="ms-auto d-flex gap-2">
+                      <button className="btn btn-primary btn-sm" disabled={pickedScans.length === 0}
+                        onClick={() => setBulkEditOpen(true)}>
+                        <i className="bi bi-pencil me-1" />Edit
+                      </button>
+                      <button className="btn btn-outline-danger btn-sm" disabled={pickedScans.length === 0}
+                        onClick={() => { setBulkEditOpen(false); setConfirmIds(pickedScans.map(sc => sc.id)); }}>
+                        <i className="bi bi-trash me-1" />Delete
+                      </button>
+                      <button className="btn btn-link btn-sm text-secondary" onClick={endSelecting}>Cancel</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </>
         )}
 
