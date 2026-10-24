@@ -10,7 +10,7 @@ export default function BookingToken() {
   const navigate  = useNavigate();
   const {
     token, doctorName, hospital, date, slot,
-    paymentId, userName, queue_access, offlineDoctorFee, passRemaining,
+    paymentId, userName, queue_access, offlineDoctorFee, passRemaining, instructions,
   } = location.state || {};
 
   // Only a SERVICE_ONLY booking leaves the consultation fee due at the desk.
@@ -242,6 +242,13 @@ export default function BookingToken() {
                 <div className="bt-info-label">Hospital</div>
                 <div className="bt-info-value"><i className="bi bi-hospital me-1" />{hospital || '—'}</div>
               </div>
+              {/* The provider's own words (a doctor's note, or a test's prep). */}
+              {instructions && (
+                <div className="bt-info-item full">
+                  <div className="bt-info-label">Before you come</div>
+                  <div className="bt-info-value" style={{ whiteSpace: 'pre-line' }}>{instructions}</div>
+                </div>
+              )}
               <div className="bt-info-item full">
                 <div className="bt-info-label">Doctor Contact</div>
                 <div className="bt-info-value">

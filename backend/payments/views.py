@@ -183,6 +183,7 @@ def _idempotent_booking_response(existing):
             'id':           existing.id,
             'token':        existing.token,
             'doctorName':   existing.provider_name,
+            'instructions': existing.instructions,
             'hospital':     existing.hospital.name,
             'date':         str(existing.date),
             'slot':         existing.slot,
@@ -674,6 +675,7 @@ class VerifyPaymentView(APIView):
                         'id':           booking.id,
                         'token':        booking.token,
                         'doctorName':   booking.provider_name,
+                        'instructions': booking.instructions,
                         'hospital':     booking.hospital.name,
                         'date':         str(booking.date),
                         'slot':         booking.slot,
@@ -976,6 +978,7 @@ class VerifyPaymentView(APIView):
                     # mislabelled but legible, the same choice made in
                     # BookingViewSet._serialize_booking.
                     'doctorName':   provider.name,
+                    'instructions': new_booking.instructions,
                     'providerName': provider.name,
                     'providerKind': 'SCAN' if is_scan else 'DOCTOR',
                     'hospital':     hospital.name,
@@ -1156,6 +1159,7 @@ class VerifyPaymentView(APIView):
                     'id':           existing_booking.id,
                     'token':        existing_booking.token,
                     'doctorName':   existing_booking.provider_name,
+                    'instructions': existing_booking.instructions,
                     'hospital':     existing_booking.hospital.name,
                     'date':         new_date,
                     'slot':         new_slot,

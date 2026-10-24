@@ -156,6 +156,13 @@ class Booking(models.Model):
         return self.doctor.specialization if self.doctor else ''
 
     @property
+    def instructions(self):
+        """What the provider told patients to do before coming: a test's prep or
+        a doctor's instructions. Blank when they wrote nothing."""
+        p = self.provider
+        return ((p.prep_instructions if self.is_scan else p.instructions) or '') if p else ''
+
+    @property
     def provider_fee(self):
         """List price in ₹ — consultation fee or scan price.
 
