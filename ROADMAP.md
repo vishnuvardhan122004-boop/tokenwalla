@@ -5418,7 +5418,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slice 1 in progress
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slice 1 built, PR open
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5448,7 +5448,7 @@ What the map found, so nobody re-derives it:
 
 | # | Slice | Migration | State |
 |---|---|---|---|
-| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | in progress |
+| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **built, PR open.** Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. App queue still to mirror (slice 8) |
 | 2 | **Test search:** inside a centre's page, test-first results on the listing (test, centre, price), the centre's "Your tests", a synonyms (`keywords`) box | none | |
 | 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | |
 | 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |

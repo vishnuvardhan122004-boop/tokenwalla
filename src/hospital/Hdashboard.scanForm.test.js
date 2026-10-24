@@ -66,6 +66,71 @@ test('Clear All empties the slots so the test saves as walk-in', async () => {
   await screen.findByText('Scan updated');
 });
 
+test('a quick-hours button sets the test to that range and keeps a time saved off the grid', async () => {
+  setup();
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await userEvent.click(screen.getByRole('button', { name: '9 AM – 1 PM' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+  // 09:00 AM through 12:30 PM, in grid order, then the 09:15 AM that was already saved.
+  expect(API.patch.mock.calls[0][1].slots).toEqual([
+    '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM', '09:15 AM',
+  ]);
+  await screen.findByText('Scan updated');
+});
+
+test('"9 AM – 9 PM" ends at 08:30 PM and replaces what was picked before', async () => {
+  setup();
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await userEvent.click(screen.getByRole('button', { name: '9 AM – 9 PM' }));
+
+  // 24 half-hours from 09:00 AM, plus the 09:15 AM the test already had.
+  expect(screen.getByText('(25 of 48 selected)')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+  const { slots } = API.patch.mock.calls[0][1];
+  expect(slots[0]).toBe('09:00 AM');
+  expect(slots).toContain('08:30 PM');
+  expect(slots).not.toContain('09:00 PM');
+  await screen.findByText('Scan updated');
+});
+
+test('a quick-hours button drops an on-grid slot outside its range instead of adding to it', async () => {
+  setup();   // saved slots: 10:00 AM (on the grid) and 09:15 AM (off it)
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await userEvent.click(screen.getByRole('button', { name: '6 PM – 9 PM' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+  expect(API.patch.mock.calls[0][1].slots).toEqual([
+    '06:00 PM', '06:30 PM', '07:00 PM', '07:30 PM', '08:00 PM', '08:30 PM', '09:15 AM',
+  ]);
+  await screen.findByText('Scan updated');
+});
+
+test('All days ticks Monday to Sunday on a test', async () => {
+  setup();
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await userEvent.click(screen.getByRole('button', { name: 'All days' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+  expect(API.patch.mock.calls[0][1].days).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+  await screen.findByText('Scan updated');
+});
+
+test('the doctor form has the same All days and quick-hours buttons', async () => {
+  setup('HOSPITAL');
+  await userEvent.click(await screen.findByRole('button', { name: '+ Add Doctor' }));
+
+  expect(screen.getByText('(0 of 7 selected)')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'All days' }));
+  expect(screen.getByText('(7 of 7 selected)')).toBeTruthy();
+
+  await userEvent.click(screen.getByRole('button', { name: '6 PM – 9 PM' }));
+  expect(screen.getByText('(6 of 48 selected)')).toBeTruthy();
+  // A second preset replaces the first rather than adding to it.
+  await userEvent.click(screen.getByRole('button', { name: '9 AM – 1 PM' }));
+  expect(screen.getByText('(8 of 48 selected)')).toBeTruthy();
+});
+
 test('a blood centre gets blood suggestions for name and type, and no scan ones', async () => {
   setup('BLOOD_CENTER');
   await userEvent.click(await screen.findByRole('button', { name: /Add a test/ }));
