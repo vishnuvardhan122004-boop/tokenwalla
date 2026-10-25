@@ -5700,6 +5700,56 @@ whitespace slip and a stray `test.db`), 11 refuted. Codex: usage limit again.
 **Not done:** Vishnu's decision on what "Hidden" should mean (Now, item 3). The
 app mirror shipped in app 1.7.0 / vc53 (app #68).
 
+### 55. Showing up in Google 🟡 — audit + fixes LIVE 2026-10-25 (web #193 → `c8a05f6`); city pages + doctor sitemap in review
+
+Vishnu, in session: "show up when someone searches *hindupur doctor
+appointments*, across AP, Telangana and India." Done from the tokenwalla.com
+**domain property** in Search Console (his vishnu.vy143 Google account; the
+vishnuvardhan122004 account was added as Owner), not guessed.
+
+**State when audited:** 13 pages indexed, 146 clicks / 954 impressions over 16
+months, no manual actions, no security issues, Core Web Vitals has no data yet.
+Every one of the 24 doctors and 18 hospitals is in **Hindupur** (counted from the
+public `/api/doctors/`), so Hindupur is the only city there is content to rank for.
+
+**Shipped (#193):** a real 1200×630 `og-image.png` (the old URL never existed and
+the SPA rewrite answered it 200 with `index.html`); a square 192 px favicon; the
+invented `aggregateRating` / stale-price `SoftwareApplication` and the stale
+`FAQPage` JSON-LD removed, Organization given the real phone and email, the
+`SearchAction` dropped (Google had crawled its literal `{search_term_string}`
+URL); `/doctor/:id`, `/privacy`, `/terms`, `/refund` given their own title and
+canonical (each declared the home page); sitemap re-dated and resubmitted, the
+stray `/about` and old apex sitemap entries removed; indexing requested for
+`/`, `/alldoctor`, `/privacy`. `src/publicSeo.test.js` guards the files.
+
+**In review (branch `feat/city-doctor-pages`):** `/doctors/:city`
+(`CityDoctors.js`): every doctor of a city grouped by hospital, each linked to
+`/doctor/:id`; an unknown city or a failed load is `noindex`, not a redirect. A
+city with a live hospital gets its page with no code change. `scripts/sitemap.js`
+runs after `react-scripts build` and appends every city and doctor URL to
+`build/sitemap.xml`; with no `REACT_APP_API_URL` or a dead API it ships the
+checked-in `public/sitemap.xml` and still exits 0. The footer links
+`/doctors/hindupur`.
+
+**Open (Vishnu's, or the next slice):**
+- **Make the apex redirect permanent:** `tokenwalla.com` → `www` is a 307 (Vercel
+  → Domains → Edit). Google indexes the apex separately while it is temporary
+  (19 of 146 clicks came in on `tokenwalla.com/`).
+- **Google Business Profile** for TokenWalla (Hindupur – Nimpalli Road). Nothing
+  in code does more for "hindupur doctor" than this; ask each hospital to link its
+  TokenWalla page from its own profile.
+- **Specialty pages** (`/doctors/hindupur/pediatrician`): wait for the city page
+  to show traction. `Doctor.specialization` is free text ("Nuro", "General
+  Physician,"), so it needs a normaliser first.
+- **Telugu head tags:** titles and descriptions are English only; the page body
+  is translated.
+- **The Hero's "4.8 patient rating"** is still on screen with no rating system
+  behind it (the JSON-LD copy is gone).
+- **Other cities:** pages appear when a hospital there goes live; there is no
+  other lever. National "doctor appointment" is Practo / Apollo territory.
+- **Not seen yet:** whether Google re-reads the sitemap and lists the new URLs;
+  look at Page indexing in Search Console about a week after the deploy.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

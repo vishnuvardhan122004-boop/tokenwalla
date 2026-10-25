@@ -104,6 +104,8 @@ export default function Footer() {
             <div className="footer-col" style={{ minWidth: 120, flex: '1 1 120px' }}>
               <h6>{t('footer.product')}</h6>
               <Link to="/alldoctor">{t('footer.findDoctors')}</Link>
+              {/* Site-wide crawl path to the city page; Hindupur is the only city with hospitals live. */}
+              <Link to="/doctors/hindupur">{t('cityDoctors.title', { city: 'Hindupur' })}</Link>
               <Link to="/login">{t('footer.patientLogin')}</Link>
               <Link to="/profilecreate">{t('footer.register')}</Link>
               <Link to="/my-bookings">{t('footer.myBookings')}</Link>

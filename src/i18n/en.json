@@ -165,6 +165,11 @@
     "loadErrorSub": "We couldn't reach the server. Check your connection and try again.",
     "tryAgain": "Try again"
   },
+  "cityDoctors": {
+    "title": "Doctors in {{city}}",
+    "intro": "Book a token with a doctor in {{city}}. Pick a slot, pay online and track your live queue position.",
+    "notFound": "We don't have any doctors in {{city}} yet."
+  },
   "centres": {
     "modeDoctors": "Doctors",
     "modeScan": "Scan Centres",
