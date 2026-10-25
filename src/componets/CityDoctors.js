@@ -57,7 +57,14 @@ export default function CityDoctors() {
 
   const city = inCity[0]?.city?.trim() || titleCase(slug);
   const found = inCity.length > 0;
-  const specs = [...new Set(inCity.map((d) => (d.specialization || '').replace(/[\s,]+$/, '')).filter(Boolean))].slice(0, 4);
+  // The three most common specialties go in the description, so a hospital's
+  // one-off typo ("Nuro") is not what a search result says the city offers.
+  const specCount = new Map();
+  inCity.forEach((d) => {
+    const s = (d.specialization || '').replace(/[\s,]+$/, '');
+    if (s) specCount.set(s, (specCount.get(s) || 0) + 1);
+  });
+  const specs = [...specCount].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s);
 
   return (
     <>

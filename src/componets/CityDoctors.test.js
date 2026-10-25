@@ -16,6 +16,7 @@ jest.mock('../services/api', () => ({
 const DOCS = [
   { id: 1, name: 'Anita Rao',  specialization: 'Pediatrician', city: 'Hindupur',  hospital: 3, hospital_name: 'City Care' },
   { id: 2, name: 'Dr. Ravi K', specialization: 'Dentist',      city: 'Hindupur ', hospital: 4, hospital_name: 'Smile Dental' },
+  { id: 5, name: 'Meena',      specialization: 'Dentist,',     city: 'Hindupur',  hospital: 4, hospital_name: 'Smile Dental' },
   { id: 3, name: 'Sunil',      specialization: 'ENT',          city: 'Kadiri',    hospital: 5, hospital_name: 'Kadiri Clinic' },
   { id: 4, name: 'Tester',     specialization: 'General',      city: 'Hindupur',  hospital: 6, hospital_name: '[TEST] Demo Hospital' },
 ];
@@ -49,7 +50,7 @@ test('gives Google its own title, description and canonical', async () => {
   await screen.findByRole('link', { name: 'Dr. Anita Rao' });
   await waitFor(() => expect(document.title).toBe('Doctor Appointments in Hindupur | TokenWalla'));
   expect(head('link[rel="canonical"]', 'href')).toBe('https://www.tokenwalla.com/doctors/hindupur');
-  expect(head('meta[name="description"]', 'content')).toMatch(/2 doctors at 2 hospitals in Hindupur: Pediatrician, Dentist/);
+  expect(head('meta[name="description"]', 'content')).toMatch(/3 doctors at 2 hospitals in Hindupur: Dentist, Pediatrician\./);
   expect(head('meta[name="robots"]', 'content')).toBe('index, follow');
 });
 
