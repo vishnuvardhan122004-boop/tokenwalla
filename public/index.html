@@ -58,9 +58,8 @@
     <meta name="msapplication-TileImage"      content="%PUBLIC_URL%/logo.png" />
 
     <!-- ── Favicons ── -->
-    <link rel="icon"              type="image/png" sizes="32x32"  href="%PUBLIC_URL%/logo.png" />
-    <link rel="icon"              type="image/png" sizes="64x64"  href="%PUBLIC_URL%/logo.png" />
-    <link rel="apple-touch-icon"  sizes="180x180"                 href="%PUBLIC_URL%/logo.png" />
+    <link rel="icon"              type="image/png" sizes="192x192" href="%PUBLIC_URL%/favicon.png" />
+    <link rel="apple-touch-icon"  sizes="180x180"                  href="%PUBLIC_URL%/favicon.png" />
     <link rel="manifest"                                           href="%PUBLIC_URL%/manifest.json" />
 
     <!-- ── Preconnect for performance ── -->
@@ -79,17 +78,16 @@
       "@type": "Organization",
       "name": "TokenWalla",
       "url": "https://www.tokenwalla.com",
-      "logo": "https://www.tokenwalla.com/logo.png",
+      "logo": "https://www.tokenwalla.com/favicon.png",
       "description": "Smart hospital token and queue management platform in Andhra Pradesh and Telangana. Book doctor appointments online and skip the waiting room.",
       "foundingDate": "2026",
       "areaServed": ["Andhra Pradesh", "Telangana", "India"],
       "contactPoint": {
         "@type": "ContactPoint",
-        "telephone": "+91-9000000001",
+        "telephone": "+91-7286995933",
         "contactType": "customer support",
-        "email": "tokentraq@gmail.com",
+        "email": "support@tokenwalla.com",
         "availableLanguage": ["English", "Telugu"],
-        "contactOption": "TollFree",
         "areaServed": "IN"
       },
       "address": {
@@ -100,103 +98,19 @@
         "addressCountry": "IN"
       },
       "sameAs": [
-        "https://www.tokenwalla.com"
+        "https://www.instagram.com/tokenwalla"
       ]
     }
     </script>
 
-    <!-- ── Structured Data: WebSite + SearchAction ── -->
+    <!-- ── Structured Data: WebSite (site name in results) ── -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "TokenWalla",
       "url": "https://www.tokenwalla.com",
-      "description": "Book doctor appointments online in AP & Telangana. Skip hospital queues with digital tokens.",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": {
-          "@type": "EntryPoint",
-          "urlTemplate": "https://www.tokenwalla.com/alldoctor?search={search_term_string}"
-        },
-        "query-input": "required name=search_term_string"
-      }
-    }
-    </script>
-
-    <!-- ── Structured Data: MedicalWebPage / SoftwareApplication ── -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "TokenWalla",
-      "operatingSystem": "Web, iOS, Android",
-      "applicationCategory": "HealthApplication",
-      "offers": {
-        "@type": "Offer",
-        "price": "15",
-        "priceCurrency": "INR",
-        "description": "Queue View — Token + live queue position tracking"
-      },
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "4.8",
-        "ratingCount": "240",
-        "bestRating": "5"
-      },
-      "description": "Book doctor appointments online in Andhra Pradesh and Telangana. Get a digital OPD token, skip hospital waiting rooms, and track your live queue position.",
-      "url": "https://www.tokenwalla.com",
-      "screenshot": "https://www.tokenwalla.com/og-image.png"
-    }
-    </script>
-
-    <!-- ── Structured Data: FAQPage ── -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "How does TokenWalla work?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Find a doctor, pick a date and time slot, pay ₹15 securely via Razorpay, and get a digital token instantly. Track your live queue position from anywhere and walk in right on time."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is TokenWalla available in Andhra Pradesh?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes, TokenWalla is currently live in Andhra Pradesh and Telangana, covering multiple hospitals and cities including Hindupur and surrounding areas."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How much does it cost to book a doctor appointment on TokenWalla?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "TokenWalla charges ₹15 per appointment which includes a confirmed token and live queue tracking. Payments are secured by Razorpay."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I cancel my appointment?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes, you can cancel a waiting appointment from My Bookings at least 2 hours before your slot. Refunds are processed within 5-7 business days."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I track my position in the hospital queue?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "After booking, your token page shows your live queue position, updated every 15 seconds. You'll know exactly when to leave for the hospital."
-          }
-        }
-      ]
+      "description": "Book doctor appointments online in AP & Telangana. Skip hospital queues with digital tokens."
     }
     </script>
 
