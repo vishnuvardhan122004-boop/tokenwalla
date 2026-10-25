@@ -7,9 +7,16 @@
 // --blue-* tokens, LegalPage layout from LegalPages.js).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import SEO from './SEO';
+
 const Privacy = () => {
   return (
     <>
+      <SEO
+        title="Privacy Policy"
+        description="How TokenWalla collects, uses and protects your data, and how to delete your account."
+        url="/privacy"
+      />
       <style>{`
         .pp-root {
           font-family: 'DM Sans', sans-serif;
