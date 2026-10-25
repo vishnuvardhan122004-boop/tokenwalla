@@ -3,15 +3,32 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`1b506c5`** (#188), live on Railway
-  (`/health/` → `1b506c58`; the Vercel production site not checked). App `main` has #63 (rides November's first build);
-  tokenwalla.app #66 is merged. vc52 / 1.6.1 is live on Play. **Do NOT
+- **Branch:** website `main` tip **`354718e`** (docs #190; last code `2af16c9`, #191), live on Railway
+  (`/health/` → `354718ed`, checked 2026-10-25; the Vercel production site not checked). App `main` **`8dc364e`** is
+  **vc53 / 1.7.0**, built 2026-10-24 and updated to by Vishnu; `/api/app-version/` still says 1.6.1. **Do NOT
   delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`1b506c5`**. Open: this docs PR, web #189 (the refund
-  fix) and web #191 (selections over 300). App #66 and web #176 are merged.
-- **Last updated:** 2026-10-24 (latest). ROADMAP item 54: Select mode on a
+- **Latest commit at last update:** website `main` **`354718e`**; app `main` **`8dc364e`**. Open: this docs PR and app #71
+  (the vc53 row). Web #189 and #191 are merged; so are app #64, #65, #67, #68, #69, #70.
+- **Last updated:** 2026-10-25 (latest). App 1.7.0 / vc53 built (2026-10-24 23:54 IST) and updated to by Vishnu; the app
+  is level with the website. October is at 6 production builds. No website code changed today.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | app #67 | Services → Tests and the patient centre page painted every test (~30,000 views at 800) | 800-test list paints 30 cards (1,340 nodes, measured); red on the old sources |
+  | app #68 | the website parity set: test search, tests-first browse results, token instructions + doctor form field, select mode with bulk edit/delete (batches of 300), CSV import, name/type suggestions, GST receipt | jest 414 → 543; every new test red on the old sources; 13 checks of the app's real requests against the real Django code (throwaway DB), all pass; two reviews, 23 findings, all fixed; screens seen on Expo web at 375 px against a mock API; **not on a phone** |
+  | app #69 | CI: `npm ci`, `tsc`, `expo lint .`, `jest --ci` on every PR | clean-checkout run in UTC; each step fails when it should; first GitHub run passed. Needs "required" in branch protection |
+  | app #70, #64, #65 | version 1.7.0 (+ RELEASING note); running-late draft fix; delay reason on the patient banner | merged 2026-10-24 |
+  | build | **vc53 / 1.7.0**, EAS `386604c3`, `main` `8dc364e` | finished; `.aab` 73.7 MB, SHA-256 `3410d10f…d594`; baked config: prod API, live Razorpay key, Sentry, v1.7.0; same keystore as vc44 to vc52 |
+  | audit | before the build | `expo-doctor` 17/18 (patch drift); `npm audit` 29 (tooling, plus axios and nanoid whose flagged paths do not run on RN); live API on current `main`, every endpoint present (401, not 404) |
+  | found | `RECORD_AUDIO` is in the manifest, unused (`expo-camera` plugin default) | not new in 1.7.0; ROADMAP Now item 6 |
+  | found | a bare `expo lint` skips `utils/`, `services/`, `hooks/`, `constants/` | `expo lint .` covers them; CI uses it |
+  | found | pushing a workflow file needs the `gh` `workflow` scope | `gh auth refresh -h github.com -s workflow` |
+  | found | the production guard fires on prose that quotes the live-key prefix | a false positive; reword, do not edit the guard |
+  | open | `APP_LATEST_VERSION` still `1.6.1`; app #71; CI "required"; which on-device paths were checked | ROADMAP Now |
+
+- **Previously:** 2026-10-24 (web, before the app release). ROADMAP item 54: Select mode on a
   centre's tests list is live (web #188 → `1b506c5`, merged 12:22 UTC). No
-  production app build (October is at 5).
+  production app build then (October was at 5).
 
   | Change | What it fixed / added | Proof |
   |---|---|---|
