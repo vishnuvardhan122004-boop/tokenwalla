@@ -254,8 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (847 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (291). Web re-measured 2026-10-24 on
+`cd backend && python manage.py test` (873 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (305). Both re-measured 2026-10-25 on
+`feat/book-ahead-window` off `main` `354718e`: backend +21 and web +14 for the
+book-ahead window (`max_days_ahead`); main itself stood at 852 backend, so the
+847 here was already stale. Before that, web re-measured 2026-10-24 on
 `fix/bulk-select-over-300` off `main` `1b506c5`: +5 for a selection over 300
 sent in batches, backend unchanged (no Python touched). Before that, both
 re-measured 2026-10-24 on

@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from tokenwalla.permissions import IsDoctorOwnerHospitalOrAdmin
 from tokenwalla.utils import (
-    MAX_BOOKING_CUTOFF_HOURS, is_valid_landline, is_valid_mobile,
+    MAX_BOOKING_CUTOFF_HOURS, MAX_DAYS_AHEAD, is_valid_landline, is_valid_mobile,
 )
 
 from .models import DELAY_REASONS, Doctor
@@ -53,6 +53,13 @@ class DoctorSerializer(serializers.ModelSerializer):
         help_text='Hours of notice needed before a slot starts. Blank = platform default (2h).',
     )
 
+    # NULL = no limit. 1 = today and tomorrow only.
+    max_days_ahead = serializers.IntegerField(
+        required=False, allow_null=True,
+        min_value=1, max_value=MAX_DAYS_AHEAD,
+        help_text='How many days ahead a patient may book. Blank = the full 7-day strip.',
+    )
+
     class Meta:
         model  = Doctor
         fields = [
@@ -60,7 +67,7 @@ class DoctorSerializer(serializers.ModelSerializer):
             "mobile", "landline", "whatsapp_number",
             "available", "fee", "slots", "days", "max_per_slot",
             "priority_fee", "priority_per_slot", "priority_fee_breakdown",
-            "booking_cutoff_hours",
+            "booking_cutoff_hours", "max_days_ahead",
             "view_count",
             "payment_collection_mode", "fee_breakdown",
             "image", "hospital_image",

@@ -51,6 +51,28 @@ def cutoff_hours_for(provider):
     hours = getattr(provider, 'booking_cutoff_hours', None)
     return BOOKING_CUTOFF_HOURS if hours is None else hours
 
+
+# Every date strip (web and app) shows today + 6, so a window past 6 would be a
+# setting no patient can see the effect of. Blank (NULL) keeps that full strip.
+MAX_DAYS_AHEAD = 6
+
+
+def within_booking_window(provider, date_val):
+    """Is `date_val` no further out than this provider's `max_days_ahead`?
+
+    N means today through today + N (1 = today and tomorrow). NULL means no
+    limit, so a provider that never chose behaves exactly as before. Only a
+    NEW booking or a reschedule target is judged: a booking already sitting
+    past a window that was later shortened is left alone.
+    """
+    days = getattr(provider, 'max_days_ahead', None)
+    if days is None:
+        return True
+    when = parse_slot_datetime(date_val, '12:00 AM')
+    if when is None:
+        return True   # unparseable: is_slot_bookable already fails closed on it
+    return when.date() <= timezone.localdate() + timedelta(days=days)
+
 # ── Phone numbers ────────────────────────────────────────────────────────────
 # A mobile is the only thing SMS/WhatsApp can reach, so it stays strict and is
 # what OTP, patient notifications and the doctor payout message all use.

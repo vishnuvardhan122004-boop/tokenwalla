@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from hospitals.models import Hospital
 
-from tokenwalla.utils import MAX_BOOKING_CUTOFF_HOURS
+from tokenwalla.utils import MAX_BOOKING_CUTOFF_HOURS, MAX_DAYS_AHEAD
 from .models import Scan, ScanReport
 
 
@@ -30,7 +30,14 @@ class ScanSerializer(serializers.ModelSerializer):
         help_text='Hours of notice needed before a slot starts. Blank = platform default (2h).',
     )
 
-    slots = serializers.ListField(child=serializers.CharField(), default=list, required=False)
+    # NULL = no limit. 1 = today and tomorrow only.
+    max_days_ahead = serializers.IntegerField(
+        required=False, allow_null=True,
+        min_value=1, max_value=MAX_DAYS_AHEAD,
+        help_text='How many days ahead a patient may book. Blank = the full 7-day strip.',
+    )
+
+    slots =serializers.ListField(child=serializers.CharField(), default=list, required=False)
     days  = serializers.ListField(child=serializers.CharField(), default=list, required=False)
 
     class Meta:
@@ -40,7 +47,7 @@ class ScanSerializer(serializers.ModelSerializer):
             'prep_instructions',
             'price', 'duration_minutes',
             'available', 'slots', 'days', 'max_per_slot',
-            'booking_cutoff_hours',
+            'booking_cutoff_hours', 'max_days_ahead',
             'view_count',
             'payment_collection_mode', 'fee_breakdown',
             'image', 'image_url',
