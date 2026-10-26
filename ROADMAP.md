@@ -942,10 +942,11 @@ the things that can lose money or break a live booking come first.
 >    `1.6.1` on 2026-10-26, so nobody is nagged to update; a session cannot set it), and merge app #71 (the vc53 row, mergeable), then
 >    mark the app's CI check required.
 > 3. **Slice 4, the book-ahead window (web), is with a running session** ("Push slice 4: the book-ahead window", started 2026-10-26
->    08:45 UTC). Its branch `feat/book-ahead-window` (`b31c4c3` plus two merges of `main`) is checked out in the main checkout and was
->    **not on GitHub** when this was written. It lacks #197 and #198, so merging `main` in will conflict in `ROADMAP.md`, `WORKLOG.md`,
->    `CLAUDE.md` and `.claude/commands/ship.md` (the top lines and the test counts; set the counts from a real run). Run `gh pr list`
->    first; if the session ended with no PR, finish it from the first-move paragraph in the evening block below.
+>    08:45 UTC). Its branch `feat/book-ahead-window` (`b31c4c3`, with `main` merged in three times; the last, `6b3cea0`, brought in
+>    #197 and #198) is checked out in the main checkout and was **not on GitHub** when this was written. Its PR and the wrap PR #199
+>    both rewrite the top lines of `ROADMAP.md` and `WORKLOG.md`: whichever merges second takes a small docs conflict (keep both
+>    sides; take the test counts in `CLAUDE.md` and `.claude/commands/ship.md` from a real run). Run `gh pr list` first; if the session
+>    ended with no PR, finish it from the first-move paragraph in the evening block below.
 > 4. **A reader for the new Hindi / Telugu / Kannada strings.** The website's are LIVE in all four languages without one:
 >    `hero.cityLabel`, `hospitalsHeading`, `forHospitals`, `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (#72) and the 29
 >    `rp_*` sheet keys (#73), merged, in no build yet. A session wrote them, not a native reader.
