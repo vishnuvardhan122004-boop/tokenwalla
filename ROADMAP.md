@@ -7,7 +7,18 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-25 (latest). **App 1.7.0 / vc53 is built and out; the
+- **Last updated:** 2026-10-25 (latest, evening). **Showing up in Google (item
+  55): web #193 and #194 are live** (`c8a05f6`, `9fb3c5e`; `/health/` →
+  `9fb3c5ea`). A share image that exists, a square favicon, honest structured
+  data, a canonical per page, `/doctors/hindupur`, and a sitemap of 35 URLs
+  (every doctor). Search Console is clean (sitemap resubmitted, indexing
+  requested for four pages) and the Business Profile is tidied (duplicate
+  removed; description, services, booking link, photos, a post and four review
+  replies submitted, **all pending Google's review**). Web 304. **What is not
+  known yet:** whether Google lists the new pages; TokenWalla is not on page 1
+  for "doctor appointment hindupur" today. Slice 4 (book-ahead) is committed
+  locally as `b31c4c3`, **not pushed**.
+- **Earlier today:** 2026-10-25. **App 1.7.0 / vc53 is built and out; the
   app is level with the website.** Built 2026-10-24 23:54 IST from app `main`
   `8dc364e` (EAS `386604c3`, same keystore as vc44 to vc52; `.aab` SHA-256
   `3410d10f…d594`). Vishnu updated to it and checked it (what he tried is not
@@ -902,14 +913,38 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-25 (latest): app 1.7.0 / vc53 is out; the app now has every website feature that has shipped.**
+> 🟢 **2026-10-25 (latest, evening): the site is set up for Google (item 55); now it waits on Google, and slice 4 is the next code.**
+> Web #193 and #194 are live (`9fb3c5e`; web 304). The Hindupur page and a sitemap of every doctor are out, Search Console is clean,
+> and the Business Profile edits are submitted.
+>
+> **What's left, in order:**
+> 1. **Push slice 4, the book-ahead window (web).** `feat/book-ahead-window` has one local commit, `b31c4c3` ("a doctor or test can
+>    limit how far ahead patients may book"), **never pushed, no PR**, 3 commits behind `main`. **First move:** from that branch,
+>    `git fetch && git merge origin/main` (merge, not rebase: the guard blocks a force-push), then the full backend suite
+>    (`manage.py test -v 2`: zero `graph.facebook.com` lines; `makemigrations --check`) and the web suite, push, open the PR, and
+>    call out the additive migrations (doctors `0020`, scans `0005`) and the `too_far` check in `check_slot_available`.
+> 2. **Make the apex redirect permanent (Vishnu).** Vercel → tokenwalla → Domains → `tokenwalla.com` → Edit → 308. It is a 307
+>    today, so Google keeps indexing `https://tokenwalla.com/` separately (19 of 146 clicks).
+> 3. **Business Profile: clear the two stuck edits (Vishnu).** The phone (072869 95933) and "Offers online appointments" are
+>    "taking longer than expected"; the yellow banner has a **Contact support** button. Then search *Tokenwalla* on Google in a few
+>    hours and check the new description, the four services, the Book button, the post and the four replies are public; the
+>    Manager says why if one was rejected. Nobody has seen any of it live yet.
+> 4. **Ask the hospitals to set the Appointment link on their own Google profile** to their TokenWalla page
+>    (`https://www.tokenwalla.com/doctors/hindupur` or `/doctor/<id>`). Their profiles are what Google already shows for
+>    "hindupur doctor appointments"; ours is a software company with no address.
+> 5. **About 2026-11-01, look.** Search Console → Pages: are `/doctors/hindupur` and the 24 `/doctor/<id>` URLs indexed? Does
+>    Sitemaps still read 35? Search "doctor appointment hindupur" and "hindupur doctor appointments" again (today: not on page 1).
+>    **Do not build specialty pages until the city page shows something.**
+> 6. **Then the list below.**
+
+> 🟢 **2026-10-25 (earlier): app 1.7.0 / vc53 is out; the app now has every website feature that has shipped.**
 > App #67 and **#68** (the parity set), #64, #65, #69 (CI), #70 (version) are merged; the build is `386604c3` from `main` `8dc364e`.
 >
 > **What's left, in order:**
 > 1. **Set `APP_LATEST_VERSION=1.7.0` on Railway (Vishnu).** `/api/app-version/` still says `latest_version: 1.6.1`, so nobody is nagged to update. Leave `APP_MIN_VERSION` empty (setting it blocks older versions). Then load `/api/app-version/` to confirm. A session cannot set it.
 > 2. **Merge app #71** (docs: the vc53 row in `RELEASING.md`), then mark the app's CI check **required** in the repo's branch protection (Settings → Branches → "Typecheck, lint, tests"). Until then a red run does not block a merge.
 > 3. **Say which on-device paths were checked.** Nobody has recorded trying the CSV file picker, the share sheets (template, receipt PNG), Android Back during Select (steps out of the delete prompt, then Select), or a long receipt saving in full on iOS.
-> 4. **Slice 4, book-ahead window (web).** The next build; the exact first move is item 2 of the "2026-10-24 (earlier)" block below.
+> 4. **Slice 4, book-ahead window (web).** Now coded and committed locally (`b31c4c3`, unpushed): see item 1 of the evening block above. (The old first move is item 2 of the "2026-10-24 (earlier)" block below.)
 > 5. **Still Vishnu's:** what "Hidden" should mean (item 54; the app shows a hidden test with a disabled button too), and a reader for the new hi/te/kn strings (`mb_receipt`, `rc_*`).
 > 6. **Next app build (November's first; at most 2 a month), one PR each with a `preview` build first:** (a) remove the unused microphone permission: `RECORD_AUDIO` comes from the `expo-camera` plugin's default, set `recordAudioAndroid: false` in `app.json`; (b) `npm run lint` is `expo lint`, which skips `utils/`, `services/`, `hooks/`, `constants/` (CI uses `expo lint .`; change the script too); (c) dependency drift: `expo` 54.0.37, `expo-constants` 18.0.14, and the `npm audit` list, where only axios 1.15 → 1.20 and `nanoid` ship in the app and the rest is build tooling.
 > 7. **Then the list below.**
@@ -5700,7 +5735,7 @@ whitespace slip and a stray `test.db`), 11 refuted. Codex: usage limit again.
 **Not done:** Vishnu's decision on what "Hidden" should mean (Now, item 3). The
 app mirror shipped in app 1.7.0 / vc53 (app #68).
 
-### 55. Showing up in Google 🟡 — audit + fixes LIVE 2026-10-25 (web #193 → `c8a05f6`); city pages + doctor sitemap in review
+### 55. Showing up in Google 🟡 — LIVE 2026-10-25 (web #193 → `c8a05f6`, #194 → `9fb3c5e`); now waiting on Google
 
 Vishnu, in session: "show up when someone searches *hindupur doctor
 appointments*, across AP, Telangana and India." Done from the tokenwalla.com
@@ -5722,22 +5757,44 @@ canonical (each declared the home page); sitemap re-dated and resubmitted, the
 stray `/about` and old apex sitemap entries removed; indexing requested for
 `/`, `/alldoctor`, `/privacy`. `src/publicSeo.test.js` guards the files.
 
-**In review (branch `feat/city-doctor-pages`):** `/doctors/:city`
+**Shipped (#194, `9fb3c5e`; web 295 → 304):** `/doctors/:city`
 (`CityDoctors.js`): every doctor of a city grouped by hospital, each linked to
 `/doctor/:id`; an unknown city or a failed load is `noindex`, not a redirect. A
 city with a live hospital gets its page with no code change. `scripts/sitemap.js`
 runs after `react-scripts build` and appends every city and doctor URL to
 `build/sitemap.xml`; with no `REACT_APP_API_URL` or a dead API it ships the
 checked-in `public/sitemap.xml` and still exits 0. The footer links
-`/doctors/hindupur`.
+`/doctors/hindupur`. **Live:** the sitemap lists **35** URLs (10 static, the
+city, 24 doctors); `/doctors/hindupur` → 200. Search Console's "Discovered
+pages" said 10 until the sitemap was resubmitted, then 35. The doctor URLs only
+appear while the build can reach the API: if the sitemap ever drops back to 10,
+`REACT_APP_API_URL` is missing from Vercel's build environment (nothing breaks).
+
+**Business Profile (vishnuvardhan122004 account), 2026-10-25:** one verified
+listing, shop code `12308667444575722847`, category *Software company*
+(**no appointment or booking category exists**; a hospital or clinic category
+would misrepresent the business). Removed the disabled duplicate (`…262766`,
+"Home Care Service", a different phone). Submitted, **all pending Google's
+review**: a new description (405 of 750 characters), four services (Doctor
+appointment booking; Live hospital queue tracking; Scan and blood test booking;
+Hospital and clinic token management), a booking link to
+`/doctors/hindupur`, a logo and cover, one post with a Book button, and public
+replies to all four 5-star reviews. **Not done:** Instagram (the editor has no
+social-links section for this listing); the phone number (072869 95933) and
+"Offers online appointments" are stuck "taking longer than expected" and need
+**Contact support**; no opening date (not known). The post has no image (the
+upload did not attach).
 
 **Open (Vishnu's, or the next slice):**
 - **Make the apex redirect permanent:** `tokenwalla.com` → `www` is a 307 (Vercel
   → Domains → Edit). Google indexes the apex separately while it is temporary
   (19 of 146 clicks came in on `tokenwalla.com/`).
-- **Google Business Profile** for TokenWalla (Hindupur – Nimpalli Road). Nothing
-  in code does more for "hindupur doctor" than this; ask each hospital to link its
-  TokenWalla page from its own profile.
+- **Ask each hospital to set the Appointment link on its own Google profile** to
+  its TokenWalla page. Their profiles are what Google shows for "hindupur doctor
+  appointments" (the map results are Jathin, AR Multi Speciality, Naveen); ours is
+  a software company with no address, so it will not appear there.
+- **Clear the two stuck Business Profile edits** (Contact support), then check the
+  panel is public.
 - **Specialty pages** (`/doctors/hindupur/pediatrician`): wait for the city page
   to show traction. `Doctor.specialization` is free text ("Nuro", "General
   Physician,"), so it needs a normaliser first.
@@ -5747,8 +5804,11 @@ checked-in `public/sitemap.xml` and still exits 0. The footer links
   behind it (the JSON-LD copy is gone).
 - **Other cities:** pages appear when a hospital there goes live; there is no
   other lever. National "doctor appointment" is Practo / Apollo territory.
-- **Not seen yet:** whether Google re-reads the sitemap and lists the new URLs;
-  look at Page indexing in Search Console about a week after the deploy.
+- **Not seen yet:** whether Google indexes `/doctors/hindupur` and the doctor
+  pages. Search Console → Pages about 2026-11-01. **Baseline (2026-10-25):**
+  TokenWalla is not on page 1 for "doctor appointment hindupur" or "hindupur doctor
+  appointments"; the brand search "Tokenwalla" works (site links, a doctor page,
+  the Google panel: 5.0 from 4 reviews, 203 views, 64 saw it in search last month).
 
 ## Next
 
@@ -6074,7 +6134,17 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-25** (latest) — **app 1.7.0 / vc53 built and out; the app is level
+- **2026-10-25** (latest, evening) — **showing up in Google (item 55).** Web
+  **#193** (`c8a05f6`: a share image that exists, a square favicon, the invented
+  rating and stale FAQ markup removed, a canonical per page, a re-dated sitemap)
+  and **#194** (`9fb3c5e`: `/doctors/:city` and a build-time sitemap of every
+  doctor; web 295 → 304). Search Console: sitemap resubmitted (35 pages), two bad
+  entries removed, indexing requested for `/`, `/alldoctor`, `/privacy`,
+  `/doctors/hindupur`. Business Profile: the disabled duplicate removed;
+  description, four services, booking link, logo and cover, a post and four
+  review replies submitted (**pending Google's review**). Not known yet: whether
+  Google lists the new pages (ROADMAP Now item 5).
+- **2026-10-25** (earlier) — **app 1.7.0 / vc53 built and out; the app is level
   with the website.** App `main` `8dc364e`, EAS build `386604c3` (2026-10-24
   23:54 IST), `.aab` SHA-256 `3410d10f…d594`; Vishnu updated to it and checked
   it. Merged: app #67 (the Services → Tests freeze for a centre with 800 tests:
