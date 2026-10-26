@@ -54,6 +54,13 @@
       "physio": "फिजियो"
     },
     "cityLabel": "अपना शहर चुनें",
+    "intent": {
+      "title": "{{city}} में आप क्या ढूँढ रहे हैं?",
+      "doctor": "डॉक्टर",
+      "scan": "स्कैन या टेस्ट",
+      "hospital": "अस्पताल",
+      "close": "बंद करें"
+    },
     "hospitalsHeading": "अस्पताल के अनुसार खोजें",
     "forHospitals": "क्या आप अस्पताल, क्लिनिक या लैब चलाते हैं?",
     "doctorsCount_one": "{{count}} डॉक्टर",

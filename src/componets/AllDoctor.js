@@ -61,7 +61,11 @@ export default function AllDoctor() {
   //
   // The two CENTRE kinds do share their path, though — same request, same card,
   // same detail page. Only the words differ, so `mode` doubles as the ?kind=.
-  const [mode,       setMode]       = useState('doctors');
+  // The home page's city question opens the Scans tab with ?kind=SCAN_CENTER.
+  const kindParam = searchParams.get('kind');
+  const [mode,       setMode]       = useState(
+    kindParam === 'SCAN_CENTER' || kindParam === 'BLOOD_CENTER' ? kindParam : 'doctors',
+  );
   // Keyed by centre kind, so the two centre tabs cannot show each other's list
   // and switching back does not refetch.
   const [centresByKind, setCentresByKind] = useState({});

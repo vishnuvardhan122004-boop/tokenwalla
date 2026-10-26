@@ -6,6 +6,7 @@ import { citySlug } from '../services/citySlug';
 import { PLATFORM_FEE } from '../services/fees';
 import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
+import CityIntent from './CityIntent';
 import { providerLabel } from '../services/providerLabel';
 
 const STEP_ICONS = ['bi-search', 'bi-calendar-check', 'bi-credit-card', 'bi-hospital'];
@@ -179,6 +180,7 @@ export default function Hero() {
   const navigate = useNavigate();
   const [doctors,    setDoctors]    = useState(null); // null until the list arrives
   const [heroSearch, setHeroSearch] = useState('');
+  const [pickedCity, setPickedCity] = useState(null); // the city whose question is open
   // Advertised pre-login — PassView is open to anonymous callers precisely so
   // this can ask before a visitor has an account. `enabled` is the real
   // PASS_ENABLED flag either way, so the kill switch hides this same as it
@@ -228,6 +230,7 @@ export default function Hero() {
     url="/"
     />
       <style>{css}</style>
+      {pickedCity && <CityIntent city={pickedCity} onClose={() => setPickedCity(null)} />}
 
       <div className="hero-root">
 
@@ -266,7 +269,19 @@ export default function Hero() {
                 <div className="hm-cities-row">
                   {loading && <div className="hm-city hm-skel" aria-hidden="true" />}
                   {cities.slice(0, MAX_CITIES).map(c => (
-                    <Link key={c.slug} to={`/doctors/${c.slug}`} className="hm-city">
+                    <Link
+                      key={c.slug}
+                      to={`/doctors/${c.slug}`}
+                      className="hm-city"
+                      aria-haspopup="dialog"
+                      onClick={(e) => {
+                        // A plain tap asks what they are looking for; a modified
+                        // click or middle-click still opens the city page.
+                        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        setPickedCity(c);
+                      }}
+                    >
                       <span className="hm-city-pin"><i className="bi bi-geo-alt-fill" /></span>
                       <span className="hm-city-body">
                         <span className="hm-city-name">{c.name}</span>
