@@ -10,7 +10,7 @@ the things that can lose money or break a live booking come first.
 - **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a
   sign-up popup (item 56): all merged, and the website half is LIVE.** Web **#196** →
   `928edb6`, **#197** → `712cf15` (the popup) and #198 → `d8df857` (the first wrap),
-  merged 08:46, 08:55 and 08:56 UTC; CI green on each push; `/health/` → `d8df8573` (no
+  merged 08:46, 08:55 and 08:56 UTC, then #199 → `586b75c` (the second wrap, 09:21); CI green on each push; `/health/` → `d8df8573` (no
   backend changed). The production site serves `main.1d769da6.js`: "Choose your city"
   is in it, "2,400+" and "thousands of patients" are not, and its lazy chunk
   `100.6b6296d3` carries the popup ("Wrong number? Change it"). **The app's home (#72 →
@@ -21,7 +21,7 @@ the things that can lose money or break a live booking come first.
   first run of #72 and #73 together: `tsc` clean, `expo lint .` 0 errors. **Not seen:**
   the live site on a phone or with real photos, and the popup's journey on the live site
   (it has only run against a stub API; a real run sends an SMS and makes an account).
-  Slice 4 (book-ahead) is PR #200, open; see Now item 3.
+  Slice 4 (book-ahead) is PR #200: through `/ship`, CI green; Vishnu keeps the 6-day cap and will look at the form once, then merge it; see Now item 3.
 - **Previously:** 2026-10-25 (evening). **Showing up in Google (item
   55): web #193 and #194 are live** (`c8a05f6`, `9fb3c5e`; `/health/` →
   `9fb3c5ea`). A share image that exists, a square favicon, honest structured
@@ -931,8 +931,8 @@ the things that can lose money or break a live booking come first.
 > 🟢 **2026-10-26 (latest): the home page, the city button and the sign-up popup are merged, and the website half is LIVE (item 56).**
 > Web #196, #197 → `712cf15` and #198 → `d8df857` are on `main` and deployed (`/health/` → `d8df8573`); app #72 and #73 are on app `main`
 > (`7346e05`) and ship with November's first store build. No API change and no migration anywhere. **Order:** the two merges drop off
-> the top; looking at the live site stays first because nothing here has been seen on a real device, and slice 4 is already with a
-> running session.
+> the top; looking at the live site stays first because nothing here has been seen on a real device, and slice 4 has already been
+> through `/ship` (PR #200), so what is left on it is Vishnu's.
 >
 > **What's left, in order:**
 > 1. **Look at the live site on a phone (Vishnu).** `https://www.tokenwalla.com/`: the home page with real photos and names (and in
@@ -941,13 +941,16 @@ the things that can lose money or break a live booking come first.
 > 2. **Still open from the blocks below, both Vishnu's:** set `APP_LATEST_VERSION=1.7.0` on Railway (`/api/app-version/` still said
 >    `1.6.1` on 2026-10-26, so nobody is nagged to update; a session cannot set it), and merge app #71 (the vc53 row, mergeable), then
 >    mark the app's CI check required.
-> 3. **Slice 4, the book-ahead window (web), is PR #200** ("a doctor or test can limit how far ahead patients may book"), opened
->    2026-10-26 09:13 UTC by the session "Push slice 4: the book-ahead window", which was still running. Branch
->    `feat/book-ahead-window` (tip `43a73ee`, `main` merged in through #198; it is checked out in the main checkout); mergeable, backend
->    tests green and the website tests still running when this was written. **Next: `/ship` it** (two additive migrations, doctors
->    `0020` and scans `0005`; the `too_far` check at `backend/bookings/capacity.py:129`; check the counts it put in `CLAUDE.md` and
->    `.claude/commands/ship.md` against a real run), then Vishnu merges. It touches neither `ROADMAP.md` nor `WORKLOG.md`, so it does
->    not overlap #199. The app mirror (item 53, slice 8) follows once it is live.
+> 3. **Slice 4, the book-ahead window (web): Vishnu looks at the form once, then merges PR #200.** ("a doctor or test can limit how far
+>    ahead patients may book", opened 2026-10-26 09:13 UTC.) The session that built it ran `/ship` on it and CI is green on tip
+>    `43a73ee`, with `main` merged in through #198; the branch is still checked out in the main checkout. Two additive migrations
+>    (doctors `0020`, scans `0005`: a nullable column with no default, so old rows mean "no limit" and old code never names it) and a
+>    new `too_far` reason at `backend/bookings/capacity.py:129` on responses that already exist: no new status code or key, and the
+>    installed app greys those days out as "Full". Backend 873, web 341. **Answered 2026-10-26: the cap stays at 6 days** (not the "30"
+>    in item 53's defaults; every date strip is today + 6). **Still open:** nobody has looked at the new picker or the date strip in a
+>    browser, only 14 jsdom tests; Vishnu said he will look once and merge it himself. **Then, for a session:** the app mirror (item 53,
+>    slice 8: the two hospital forms, a separate app PR that rides November's first build). #200 touches neither `ROADMAP.md` nor
+>    `WORKLOG.md`.
 > 4. **A reader for the new Hindi / Telugu / Kannada strings.** The website's are LIVE in all four languages without one:
 >    `hero.cityLabel`, `hospitalsHeading`, `forHospitals`, `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (#72) and the 29
 >    `rp_*` sheet keys (#73), merged, in no build yet. A session wrote them, not a native reader.
@@ -957,6 +960,12 @@ the things that can lose money or break a live booking come first.
 > 6. **Small things the work found, none urgent:** the doctor list says "12 doctors across 1 cities" (`AllDoctor.js`, no plural
 >    form); `src/App.css` has a stray global `aside { text-align: center }` and a red `aside button` rule; the app's register screen is
 >    still English-only while the new sheet is translated; the name rule differs (web: letters only, app: two or more characters).
+>    **From slice 4:** the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks the slot, its capacity and priority seats but
+>    not `too_far` or `too_soon`, so a patient can move a booking past a doctor's window (a paid reschedule through `/verify/` is
+>    checked); the "over 300" batch tests in `src/hospital/Hdashboard.bulkSelect.test.js` take about 2 s against jest's 5 s limit and
+>    timed out in 3 of the session's 9 full web runs under load, on clean `main` too (if CI goes red on only those, re-run it; a longer
+>    timeout on them is its own small change); `backend/test.db` is not gitignored, so `makemigrations --check` leaves an untracked
+>    empty file.
 > 7. **Then the rest of the evening block below** (apex 308, Business Profile, hospital links, the 2026-11-01 look).
 
 > 🟢 **2026-10-25 (evening): the site is set up for Google (item 55); now it waits on Google, and slice 4 is the next code.**
@@ -5602,7 +5611,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 is PR #200 (open)
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 is PR #200 (through /ship, CI green, waiting for the merge)
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5636,7 +5645,7 @@ What the map found, so nobody re-derives it:
 | 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | **LIVE** (web #186 → `69e868e`, 2026-10-24). `Booking.instructions` is the one rule; key added at all 4 booking dicts in `/verify/` and on `BookingSerializer`; backend 831 / web 271 App mirror: app #68, in app 1.7.0. |
-| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | **PR #200** (open since 2026-10-26 09:13 UTC): doctors `0020` and scans `0005`, `too_far` in `bookings/capacity.py` |
+| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | **PR #200** (opened 2026-10-26 09:13 UTC; through `/ship`, CI green, waiting for the merge): doctors `0020` and scans `0005`, `too_far` in `bookings/capacity.py`; backend 873 / web 341 |
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
 | 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
 | 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |
@@ -5644,7 +5653,7 @@ What the map found, so nobody re-derives it:
 
 Defaults picked (he can veto): a preset **replaces** the slot list; "9 AM–9 PM"
 is start times 9:00 AM through 8:30 PM (24 slots, 9 PM is closing); "1 day
-ahead" means today plus tomorrow, blank keeps today's 7-day strip, cap 30,
+ahead" means today plus tomorrow, blank keeps today's 7-day strip, cap 30 (built as 6, and Vishnu kept 6 on 2026-10-26: every date strip is today + 6),
 bookings already past a shortened window are left alone; test-day enforcement
 applies only to a test that has `days` set (CSV-imported tests have none);
 home collection stays an opt-in add-on to a test so an installed app still
