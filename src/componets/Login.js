@@ -5,6 +5,7 @@ import { tenDigitMobile } from '../services/phone';
 import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
 import useOtpCooldown from './useOtpCooldown';
+import RegisterPrompt from './RegisterPrompt';
 import SEO from './SEO';
 
 export default function Login() {
@@ -17,6 +18,8 @@ export default function Login() {
   const [showPass,   setShowPass]   = useState(false);
   const [error,      setError]      = useState('');
   const [cooldown,   startCooldown] = useOtpCooldown();
+  // Open when the number typed has no account: offers to create one right here.
+  const [signUp,     setSignUp]     = useState(false);
 
   // Mobile normalises through the shared helper; maxLength is deliberately
   // absent because it clips a paste before this runs (see services/phone.js),
@@ -44,7 +47,9 @@ export default function Login() {
       });
 
       if (!check.exists) {
-        setError('This mobile number is not registered. Please create an account first.');
+        // A new patient: offer to create the account here, not a dead-end error.
+        // No OTP is sent until they say yes inside the popup.
+        setSignUp(true);
         return;
       }
 
@@ -68,22 +73,48 @@ export default function Login() {
     }
   };
 
+  // "No such account" and "wrong password" are both a 401 from /auth/login/, so
+  // /auth/check-mobile/ (already public, and what Get OTP uses) says which. Any
+  // failure here just means "not known to be new": the login error stands.
+  const isUnregistered = async (mobile) => {
+    if (!/^[6-9]\d{9}$/.test(mobile)) return false;
+    try {
+      const { data } = await API.post('/auth/check-mobile/', { mobile, type: 'patient' });
+      return data.exists === false;
+    } catch {
+      return false;
+    }
+  };
+
+  const finishLogin = (data) => {
+    localStorage.setItem('access',  data.access);
+    localStorage.setItem('refresh', data.refresh);
+    localStorage.setItem('user',    JSON.stringify(data.user));
+    navigate('/alldoctor');
+  };
+
+  // Closing the popup lands back on the number, in case it was a typo.
+  const closeSignUp = () => {
+    setSignUp(false);
+    document.getElementById('login-mobile')?.focus();
+  };
+
   const submitHandler = async e => {
     e.preventDefault();
-    if (!details.mobile || !details.password) {
-      setError('Enter your mobile and password / OTP');
-      return;
-    }
     setLoading(true);
     setError('');
     try {
+      if (!details.mobile || !details.password) {
+        // A new patient often types only their number and taps Sign In.
+        if (await isUnregistered(details.mobile)) setSignUp(true);
+        else setError('Enter your mobile and password / OTP');
+        return;
+      }
       const { data } = await API.post('/auth/login/', details);
-      localStorage.setItem('access',  data.access);
-      localStorage.setItem('refresh', data.refresh);
-      localStorage.setItem('user',    JSON.stringify(data.user));
-      navigate('/alldoctor');
+      finishLogin(data);
     } catch (err) {
-      setError(err?.response?.data?.message || 'Invalid credentials');
+      if (err?.response?.status === 401 && await isUnregistered(details.mobile)) setSignUp(true);
+      else setError(err?.response?.data?.message || 'Invalid credentials');
     } finally {
       setLoading(false);
     }
@@ -223,6 +254,10 @@ export default function Login() {
           </div>
         </div>
       </div>
+
+      {signUp && (
+        <RegisterPrompt mobile={details.mobile} onClose={closeSignUp} onRegistered={finishLogin} />
+      )}
     </>
   );
 }
