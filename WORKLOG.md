@@ -3,15 +3,48 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`1b506c5`** (#188), live on Railway
-  (`/health/` → `1b506c58`; the Vercel production site not checked). App `main` has #63 (rides November's first build);
-  tokenwalla.app #66 is merged. vc52 / 1.6.1 is live on Play. **Do NOT
-  delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`1b506c5`**. Open: this docs PR, web #189 (the refund
-  fix) and web #191 (selections over 300). App #66 and web #176 are merged.
-- **Last updated:** 2026-10-24 (latest). ROADMAP item 54: Select mode on a
+- **Branch:** website `main` tip **`9fb3c5e`** (web #194; code and docs after it: none), live on Railway
+  (`/health/` → `9fb3c5ea`, checked 2026-10-25) and on Vercel (`/sitemap.xml` lists 35 URLs, `/doctors/hindupur` → 200).
+  App `main` **`8dc364e`** is **vc53 / 1.7.0**, built 2026-10-24 and updated to by Vishnu; `/api/app-version/` still says
+  1.6.1. **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`9fb3c5e`**; app `main` **`8dc364e`**. Open: this docs PR and app #71
+  (the vc53 row). Web #193 and #194 are merged; so are #189, #191 and app #64, #65, #67, #68, #69, #70. Local only, not
+  pushed: `feat/book-ahead-window` (`b31c4c3`, slice 4), 3 commits behind `main`.
+- **Last updated:** 2026-10-25 (latest, evening). **Showing up in Google (ROADMAP item 55).** Two web PRs, a Search
+  Console clean-up and a Business Profile clean-up. The Search Console work was done from Vishnu's vishnu.vy143 Google
+  account's domain property (vishnuvardhan122004 was added as Owner); the Business Profile is under vishnuvardhan122004.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #193 → `c8a05f6` | `/og-image.png` never existed (the SPA rewrite answered it 200 with `index.html`); the favicon was a 1408×768 banner; the JSON-LD claimed a 4.8 rating from 240 reviews and a placeholder phone; `/doctor/:id`, `/privacy`, `/terms`, `/refund` all declared the home page as canonical; the sitemap was dated April; a stray `public/robots` named `tokenwalla.in` | `src/publicSeo.test.js` (4 tests); live check: `og-image.png` → `image/png`, no `aggregateRating`, `/privacy` and `/doctor/4` carry their own title and canonical |
+  | web #194 → `9fb3c5e` | `/doctors/:city` (`CityDoctors.js`): a city's doctors grouped by hospital, linked to `/doctor/:id`, `noindex` for an unknown city or a failed load; `scripts/sitemap.js` (after `react-scripts build`) appends every city and doctor URL, and ships the static sitemap on any failure; the footer links `/doctors/hindupur` | web 295 → **304**; red-checked (slug and noindex); `CI=true npm run build` clean; page seen in a browser at desktop and 375 px against a local stub; live sitemap **35** URLs |
+  | Search Console | sitemap resubmitted (35 pages, Success); the mistaken `/about` entry and the old apex sitemap removed; indexing requested for `/`, `/alldoctor`, `/privacy`, `/doctors/hindupur` | seen in the UI; "Discovered pages" read 10 until the resubmit, then 35 |
+  | Business Profile | removed the disabled duplicate (shop code `11664404564304262766`); applied a new description, four services, a booking link to `/doctors/hindupur`, a logo and cover, one post and replies to all four reviews | **all pending Google's review, not yet seen public** |
+  | found | audit: 13 pages indexed, 146 clicks / 954 impressions in 16 months, no manual actions, no security issues; **all 24 doctors and 18 hospitals are in Hindupur** | Search Console; public `GET /api/doctors/` |
+  | found | baseline: TokenWalla is not on page 1 for "doctor appointment hindupur" or "hindupur doctor appointments" (Justdial, Practo, Apollo 24\|7, MFine, MediBuddy are) | Google, 2026-10-25 |
+  | found | Business Profile: no category exists for appointments or booking ("appointment", "booking", "mobile app" return none); the editor has no social-links section; the phone and "Offers online appointments" edits are stuck "taking longer than expected" | Business Profile editor |
+  | open | apex `tokenwalla.com` → `www` is a 307; the two stuck profile edits; the hospitals' own appointment links; Search Console Pages about 2026-11-01 | ROADMAP item 55 |
+
+- **Earlier today:** 2026-10-25. App 1.7.0 / vc53 built (2026-10-24 23:54 IST) and updated to by Vishnu; the app
+  is level with the website. October is at 6 production builds. No website code changed in that part of the day.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | app #67 | Services → Tests and the patient centre page painted every test (~30,000 views at 800) | 800-test list paints 30 cards (1,340 nodes, measured); red on the old sources |
+  | app #68 | the website parity set: test search, tests-first browse results, token instructions + doctor form field, select mode with bulk edit/delete (batches of 300), CSV import, name/type suggestions, GST receipt | jest 414 → 543; every new test red on the old sources; 13 checks of the app's real requests against the real Django code (throwaway DB), all pass; two reviews, 23 findings, all fixed; screens seen on Expo web at 375 px against a mock API; **not on a phone** |
+  | app #69 | CI: `npm ci`, `tsc`, `expo lint .`, `jest --ci` on every PR | clean-checkout run in UTC; each step fails when it should; first GitHub run passed. Needs "required" in branch protection |
+  | app #70, #64, #65 | version 1.7.0 (+ RELEASING note); running-late draft fix; delay reason on the patient banner | merged 2026-10-24 |
+  | build | **vc53 / 1.7.0**, EAS `386604c3`, `main` `8dc364e` | finished; `.aab` 73.7 MB, SHA-256 `3410d10f…d594`; baked config: prod API, live Razorpay key, Sentry, v1.7.0; same keystore as vc44 to vc52 |
+  | audit | before the build | `expo-doctor` 17/18 (patch drift); `npm audit` 29 (tooling, plus axios and nanoid whose flagged paths do not run on RN); live API on current `main`, every endpoint present (401, not 404) |
+  | found | `RECORD_AUDIO` is in the manifest, unused (`expo-camera` plugin default) | not new in 1.7.0; ROADMAP Now item 6 |
+  | found | a bare `expo lint` skips `utils/`, `services/`, `hooks/`, `constants/` | `expo lint .` covers them; CI uses it |
+  | found | pushing a workflow file needs the `gh` `workflow` scope | `gh auth refresh -h github.com -s workflow` |
+  | found | the production guard fires on prose that quotes the live-key prefix | a false positive; reword, do not edit the guard |
+  | open | `APP_LATEST_VERSION` still `1.6.1`; app #71; CI "required"; which on-device paths were checked | ROADMAP Now |
+
+- **Previously:** 2026-10-24 (web, before the app release). ROADMAP item 54: Select mode on a
   centre's tests list is live (web #188 → `1b506c5`, merged 12:22 UTC). No
-  production app build (October is at 5).
+  production app build then (October was at 5).
 
   | Change | What it fixed / added | Proof |
   |---|---|---|

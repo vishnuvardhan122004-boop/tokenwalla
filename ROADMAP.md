@@ -7,15 +7,38 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-24 (latest). **Select mode on a centre's tests list is
+- **Last updated:** 2026-10-25 (latest, evening). **Showing up in Google (item
+  55): web #193 and #194 are live** (`c8a05f6`, `9fb3c5e`; `/health/` →
+  `9fb3c5ea`). A share image that exists, a square favicon, honest structured
+  data, a canonical per page, `/doctors/hindupur`, and a sitemap of 35 URLs
+  (every doctor). Search Console is clean (sitemap resubmitted, indexing
+  requested for four pages) and the Business Profile is tidied (duplicate
+  removed; description, services, booking link, photos, a post and four review
+  replies submitted, **all pending Google's review**). Web 304. **What is not
+  known yet:** whether Google lists the new pages; TokenWalla is not on page 1
+  for "doctor appointment hindupur" today. Slice 4 (book-ahead) is committed
+  locally as `b31c4c3`, **not pushed**.
+- **Earlier today:** 2026-10-25. **App 1.7.0 / vc53 is built and out; the
+  app is level with the website.** Built 2026-10-24 23:54 IST from app `main`
+  `8dc364e` (EAS `386604c3`, same keystore as vc44 to vc52; `.aab` SHA-256
+  `3410d10f…d594`). Vishnu updated to it and checked it (what he tried is not
+  recorded). It carries app #67 (Services → Tests freeze fix), **#68** (test
+  search, tests-first browse results, instructions on the token, select mode
+  with bulk edit and delete, CSV import, name/type suggestions, GST receipt),
+  #60, #61, #63, #64, #65 and #66. October is at **6 production builds**
+  (vc44, 45, 50, 51, 52, 53), the 6th on his explicit request. The app repo now
+  has CI (#69). **Still open: `APP_LATEST_VERSION` is `1.6.1` on Railway**
+  (`/api/app-version/`, checked 2026-10-25); set it to `1.7.0`. Web #189 and
+  #191 are merged (`28481d7`, `2af16c9`).
+- **Previously:** 2026-10-24 (web, before the app release). **Select mode on a centre's tests list is
   LIVE: web #188 → `1b506c5`**, merged 12:22 UTC with all 4 PR checks green;
   `/health/` → `1b506c58` (the Vercel production site not checked). On *Your
   tests*, **Select** → tick, **Select all**, then **Edit** (price, listed/hidden,
   days, time slots, prep note) or **Delete** (a test with bookings is set to
   Hidden instead). Two additive endpoints, no migration. Backend 847 / web 286.
-  **Open: web #189**, the refund for a payment captured on a test or doctor
-  deleted mid-checkout (a money path; the hole predates #188). **"Hidden" does
-  not hide a test from patients** (item 54). The app has none of this.
+  Web #189 (the refund for a payment captured on a test or doctor deleted
+  mid-checkout) and #191 (selections over 300) have since merged. **"Hidden" does
+  not hide a test from patients** (item 54). The app got all of this in 1.7.0.
 - **Previously:** 2026-10-24 (latest, before #188). **Item 53 slice 3 is LIVE: web #186 → `69e868e`**, merged 09:38 UTC with CI green on the PR first; `/health/` → `69e868e0`, all 24 live doctors return the new `instructions` key (migration `0019` ran), and the live bundle carries "Instructions for patients" and "Before you come". A doctor can write instructions for patients (dashboard doctor form); the token page shows them, and a test's existing prep, in a **Before you come** box. Additive: one column, one new `instructions` key on the `/verify/` booking object and `/bookings/my/`. Backend 831 / web 271. **Slice 4 (book-ahead window) is next.** App #66 and web #176 are both merged. Not yet seen in a browser: the doctor form's new field.
 - **Previously:** 2026-10-24 (later). **Item 53 slices 2a and 2b were LIVE:
   web #183 → `82307cd` and #184 → `0d65012`**, merged 07:11 and 07:21 UTC;
@@ -890,16 +913,47 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-24 (latest): Select mode on a centre's tests list is live**
+> 🟢 **2026-10-25 (latest, evening): the site is set up for Google (item 55); now it waits on Google, and slice 4 is the next code.**
+> Web #193 and #194 are live (`9fb3c5e`; web 304). The Hindupur page and a sitemap of every doctor are out, Search Console is clean,
+> and the Business Profile edits are submitted.
+>
+> **What's left, in order:**
+> 1. **Push slice 4, the book-ahead window (web).** `feat/book-ahead-window` has one local commit, `b31c4c3` ("a doctor or test can
+>    limit how far ahead patients may book"), **never pushed, no PR**, 3 commits behind `main`. **First move:** from that branch,
+>    `git fetch && git merge origin/main` (merge, not rebase: the guard blocks a force-push), then the full backend suite
+>    (`manage.py test -v 2`: zero `graph.facebook.com` lines; `makemigrations --check`) and the web suite, push, open the PR, and
+>    call out the additive migrations (doctors `0020`, scans `0005`) and the `too_far` check in `check_slot_available`.
+> 2. **Make the apex redirect permanent (Vishnu).** Vercel → tokenwalla → Domains → `tokenwalla.com` → Edit → 308. It is a 307
+>    today, so Google keeps indexing `https://tokenwalla.com/` separately (19 of 146 clicks).
+> 3. **Business Profile: clear the two stuck edits (Vishnu).** The phone (072869 95933) and "Offers online appointments" are
+>    "taking longer than expected"; the yellow banner has a **Contact support** button. Then search *Tokenwalla* on Google in a few
+>    hours and check the new description, the four services, the Book button, the post and the four replies are public; the
+>    Manager says why if one was rejected. Nobody has seen any of it live yet.
+> 4. **Ask the hospitals to set the Appointment link on their own Google profile** to their TokenWalla page
+>    (`https://www.tokenwalla.com/doctors/hindupur` or `/doctor/<id>`). Their profiles are what Google already shows for
+>    "hindupur doctor appointments"; ours is a software company with no address.
+> 5. **About 2026-11-01, look.** Search Console → Pages: are `/doctors/hindupur` and the 24 `/doctor/<id>` URLs indexed? Does
+>    Sitemaps still read 35? Search "doctor appointment hindupur" and "hindupur doctor appointments" again (today: not on page 1).
+>    **Do not build specialty pages until the city page shows something.**
+> 6. **Then the list below.**
+
+> 🟢 **2026-10-25 (earlier): app 1.7.0 / vc53 is out; the app now has every website feature that has shipped.**
+> App #67 and **#68** (the parity set), #64, #65, #69 (CI), #70 (version) are merged; the build is `386604c3` from `main` `8dc364e`.
+>
+> **What's left, in order:**
+> 1. **Set `APP_LATEST_VERSION=1.7.0` on Railway (Vishnu).** `/api/app-version/` still says `latest_version: 1.6.1`, so nobody is nagged to update. Leave `APP_MIN_VERSION` empty (setting it blocks older versions). Then load `/api/app-version/` to confirm. A session cannot set it.
+> 2. **Merge app #71** (docs: the vc53 row in `RELEASING.md`), then mark the app's CI check **required** in the repo's branch protection (Settings → Branches → "Typecheck, lint, tests"). Until then a red run does not block a merge.
+> 3. **Say which on-device paths were checked.** Nobody has recorded trying the CSV file picker, the share sheets (template, receipt PNG), Android Back during Select (steps out of the delete prompt, then Select), or a long receipt saving in full on iOS.
+> 4. **Slice 4, book-ahead window (web).** Now coded and committed locally (`b31c4c3`, unpushed): see item 1 of the evening block above. (The old first move is item 2 of the "2026-10-24 (earlier)" block below.)
+> 5. **Still Vishnu's:** what "Hidden" should mean (item 54; the app shows a hidden test with a disabled button too), and a reader for the new hi/te/kn strings (`mb_receipt`, `rc_*`).
+> 6. **Next app build (November's first; at most 2 a month), one PR each with a `preview` build first:** (a) remove the unused microphone permission: `RECORD_AUDIO` comes from the `expo-camera` plugin's default, set `recordAudioAndroid: false` in `app.json`; (b) `npm run lint` is `expo lint`, which skips `utils/`, `services/`, `hooks/`, `constants/` (CI uses `expo lint .`; change the script too); (c) dependency drift: `expo` 54.0.37, `expo-constants` 18.0.14, and the `npm audit` list, where only axios 1.15 → 1.20 and `nanoid` ship in the app and the rest is build tooling.
+> 7. **Then the list below.**
+
+> 🟢 **2026-10-24 (web, before the app release): Select mode on a centre's tests list is live**
 > (item 54, web #188 → `1b506c5`; `/health/` → `1b506c58`).
 >
 > **What's left, in order:**
-> 1. **Web #189, the refund for a payment captured on a deleted test or
->    doctor** (open, money path, written by the session that found the hole).
->    `/verify/` answered "not found" *after* capture and nothing refunded; the
->    single Remove button and bulk delete both reach it. Read it, run its
->    tests, Vishnu merges. Its test-count line conflicts with the 847 / 286 set
->    by #188: whichever merges second sets it to what the suite prints.
+> 1. ~~**Web #189, the refund for a payment captured on a deleted test or doctor**~~ ✅ merged 2026-10-24 (`28481d7`), as was #191 (`2af16c9`).
 > 2. **Vishnu uses Select on the real dashboard.** It was only driven against a
 >    throwaway mock API (desktop and 375 px). Try Select all, a 10% price rise,
 >    and delete one booked and one never-booked test.
@@ -908,8 +962,7 @@ the things that can lose money or break a live booking come first.
 >    button. Truly hidden needs an `available` filter in
 >    `ScanViewSet.get_queryset` that exempts the owner and admin, and it changes
 >    what installed apps receive. Item 38 records the doctor side of the same gap.
-> 4. **App mirror of Select mode:** not started, nobody asked. Ask first; the
->    app ships twice a month.
+> 4. ~~**App mirror of Select mode**~~ ✅ shipped in app 1.7.0 (app #68).
 > 5. **Then the list below**, starting at slice 4 (book-ahead window).
 
 > 🟢 **2026-10-24 (earlier): item 53 slices 1, 2a, 2b and 3 are live.** Web
@@ -2307,7 +2360,7 @@ untouched.
 |---|---|---|---|
 | 1 | `Hospital.kind` + `Scan` model + migrations + **the exclusion filter**, with tests proving old-client responses are unchanged | backend | ✅ `feat/scan-centers-model` |
 | 2 | `Booking.scan` + CheckConstraint + `provider_*` properties + the logic sites | backend | ✅ `feat/scan-bookings` |
-| 3 | Scan checkout — `scanId` in create-order, fee math, verify binding, refunds | backend | ✅ both modes live |
+| 3 | Scan checkout — `scanId` in create-order, fee math, verify binding, refunds | backend | ✅ both modes live App mirror: app #68, in app 1.7.0. |
 | 4 | Scan CRUD endpoints + admin + slot-availability | backend | ✅ `feat/scan-endpoints` |
 | 5 | Registration: **Hospital / Scanning Centre** choice on `Usercreate.js` | web | ✅ `feat/scan-web` |
 | 6 | `/alldoctor` `[Doctors｜Scan Centres]` toggle + centre cards | web | ✅ `feat/scan-web` |
@@ -5353,7 +5406,7 @@ nothing to mirror in the app.
 - **Reach:** §20 fires only once a hospital sells priority (item 46: none
   does yet). §19 reaches every patient who books.
 
-### 50. Front-desk walk-in token 🟢 — LIVE on the website 2026-10-16 (web #165 → `fae1f18`); app #60 merged, rides **November's first build**
+### 50. Front-desk walk-in token 🟢 — LIVE on the website 2026-10-16 (web #165 → `fae1f18`); app #60 merged, **shipped in app 1.7.0 / vc53**
 
 The "5-second front-desk token generator" pitched to the Hindupur pilots
 (memory: hindupur-pilot-targets). Until now a walk-in doctor only showed "no
@@ -5385,13 +5438,12 @@ new-booking alert, because the desk made it.
   test rows were removed afterwards.
 - **Shipped:** web #165 → `fae1f18`. `/health/` → `fae1f188`, CI green.
   An unauthenticated POST to the route gets 401, while a made-up route gets
-  404. The form is in the live chunk. App #60 is merged and rides
-  **November's first build**, since October is at 5 releases. Until then,
-  app desks use the website.
+  404. The form is in the live chunk. App #60 is merged and **shipped in app 1.7.0 / vc53**
+  (built 2026-10-24).
 - **Left:** a walk-in badge in the queue (it reads as a ₹0 booking) and
   scans. Add either only when a pilot asks.
 
-### 51. QR scan auto-confirms a correct booking 🟢 — LIVE on the website 2026-10-16 (web #167 + #168 → `785101e`); app #61 merged, rides **November's first build**
+### 51. QR scan auto-confirms a correct booking 🟢 — LIVE on the website 2026-10-16 (web #167 + #168 → `785101e`); app #61 merged, **shipped in app 1.7.0 / vc53**
 
 Vishnu's ask: when the hospital scans a patient's QR and everything is
 right, mark them in without the confirm tap. Scoped by questions in
@@ -5420,8 +5472,8 @@ scan from sending a second queue-advance WhatsApp.
   `785101e` (switch + 3 s clear). #167 merged four minutes before the switch
   commit was pushed to its branch, so for ~14 min production auto-confirmed
   with no off switch. `/health/` → `785101e4`; the switch is in live chunk
-  `655`. App #61 → `71da461` rides **November's first build** (October is
-  at 5 releases). Until then the app scanner still needs the button.
+  `655`. App #61 → `71da461` **shipped in app 1.7.0 / vc53**, so the app
+  scanner auto-confirms too.
 - **Tests:** web +3 (199): today → POST with no tap, card clears in 3 s;
   switch off → no POST; tomorrow → no POST + hint. App +3 (380), rendering
   the real screen. Red-checked against the old scanner on both. The switch
@@ -5430,7 +5482,7 @@ scan from sending a second queue-advance WhatsApp.
 - **Left:** reception devices untick the switch (Now #1). A slot-time
   window or a beep only if a hospital asks.
 
-### 52. Doctor late: a 3-hour timer, "arrived", and a reason 🟢 — LIVE on the website + API 2026-10-20 (web #174 → `5f5487d`); app #63 merged the same day, rides **November's first build**; follow-ups open as web #176 / #177 and app #64 / #65
+### 52. Doctor late: a 3-hour timer, "arrived", and a reason 🟢 — LIVE on the website + API 2026-10-20 (web #174 → `5f5487d`); app #63 merged the same day, **shipped in app 1.7.0 / vc53**; follow-ups all merged (web #176 / #177, app #64 / #65)
 
 Vishnu's ask: when a doctor is late or not yet in, paid-token patients should
 be told, and the 10/15/30/45/1 h buttons should become a timer up to 3 hours.
@@ -5466,9 +5518,9 @@ app after**.
   `app/(hospital)/(tabs)/dashboard.tsx`: − / + and quick buttons 15m/30m/1h/2h/3h
   (no slider: RN has none, and a native package would force a native rebuild),
   reason chips, Notify/Update · Arrived · Clear; `utils/formatDelay.ts` is a
-  copy of `src/services/formatDelay.js` with the same cases tested. Rides
-  **November's first build** (October is at 5 releases); the backend it needs
-  is already live. Jest 399, red-checked. Merging is not a deploy.
+  copy of `src/services/formatDelay.js` with the same cases tested. **Shipped in app
+  1.7.0 / vc53**; the backend it needs was already live. Jest 399, red-checked.
+  Merging is not a deploy.
 - **An adversarial review of the app branch found things in #174 too.** Three
   reviewers and a skeptic per finding: 13 raised, 7 confirmed. Fixed: the
   **Arrived toast claimed "N patients notified"** though Arrived is push-only
@@ -5516,7 +5568,7 @@ questions in session, after a read-only map of the code by four agents.
 What the map found, so nobody re-derives it:
 
 - **Ask 8 is item 51 and is already live on the website.** Nothing to build;
-  he chose "nothing more". The app half rides November's first build.
+  he chose "nothing more". The app half shipped in app 1.7.0 / vc53.
 - **There is no doctor login.** "Doctor dashboard" and "all dashboards" are
   the hospital dashboard, web and app: four schedule pickers (doctor form and
   test form, in each repo). The app doctor form already has a days Select All;
@@ -5534,15 +5586,15 @@ What the map found, so nobody re-derives it:
 
 | # | Slice | Migration | State |
 |---|---|---|---|
-| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **LIVE** (web #181 → `3f867cc`, 2026-10-24). Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. **App mirror: tokenwalla.app #66 open** |
-| 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) |
-| 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) |
-| 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | **LIVE** (web #186 → `69e868e`, 2026-10-24). `Booking.instructions` is the one rule; key added at all 4 booking dicts in `/verify/` and on `BookingSerializer`; backend 831 / web 271 |
+| 1 | **Dashboard polish (web):** "All days" + a row of time presets (9 AM–9 PM, 9 AM–1 PM, 9 AM–6 PM, 6 PM–9 PM) on the doctor and test forms; queue layout: shrink empty sections, collapse Completed, one set of counts, Waiting wide with the rest in a side stack on desktop, phone tweaks | none | **LIVE** (web #181 → `3f867cc`, 2026-10-24). Also removed the four count tiles above the tabs (on every tab); web 245 / backend 822 re-measured, CLAUDE.md and `/ship` baselines bumped. **App mirror: tokenwalla.app #66, merged and in app 1.7.0** |
+| 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
+| 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
+| 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | **LIVE** (web #186 → `69e868e`, 2026-10-24). `Booking.instructions` is the one rule; key added at all 4 booking dicts in `/verify/` and on `BookingSerializer`; backend 831 / web 271 App mirror: app #68, in app 1.7.0. |
 | 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
 | 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
 | 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |
-| 8 | **App mirror** of each slice: a separate app PR merged to app `main`, shipping in November's builds (2 a month; the first already carries #60, #61, #63) | n/a | |
+| 8 | **App mirror** of each slice: a separate app PR merged to app `main`, shipping in the next build (2 a month) | n/a | **Slices 1, 2a, 2b and 3 done**: app #66 and #68, in app 1.7.0 / vc53 (2026-10-24). Slices 4 to 7 follow as they land on the website |
 
 Defaults picked (he can veto): a preset **replaces** the slot list; "9 AM–9 PM"
 is start times 9:00 AM through 8:30 PM (24 slots, 9 PM is closing); "1 day
@@ -5575,8 +5627,8 @@ independent review (3 lenses + a skeptic) raised 4, kept 3 nits, all fixed.
 the app half: a shared `components/QuickHours.tsx` on the doctor form and the
 test editor, an All days button on the test editor, and the queue tidy-up.
 jest 408 (+9), `tsc` / `expo lint` clean, `expo export` android ok, seen on Expo
-web at 375 px (not on a device). Merging it is not a release; it rides
-November's builds, with #60, #61 and #63 (and #64 / #65 if merged). Its
+web at 375 px (not on a device). Merging it is not a release; it shipped in
+app 1.7.0 / vc53 with #60, #61, #63, #64 and #65. Its
 presets must stay identical to `SLOT_PRESETS` in `Hdashboard.js`. 768–991 px
 on the website stacks to one column on purpose. One lint error that was already there:
 `Hdashboard.scanForm.test.js:36` (`testing-library/no-node-access`, from #179).
@@ -5673,15 +5725,90 @@ whitespace slip and a stray `test.db`), 11 refuted. Codex: usage limit again.
   values are lost. Pressing the bar's Edit again while it is open does nothing.
 
 - **Select all over 300 failed** with "Too many tests at once (maximum 300).":
-  the page sent every id in one request. **Web #191 (open)** sends batches of
+  the page sent every id in one request. **Web #191 (merged, `2af16c9`)** sends batches of
   300 (`postInBatches` in `ScanBulkEdit.js`); each batch is all-or-nothing, the
   run is not. A failing later batch closes the edit panel and ends select mode
   and says "Only the first 300 of 301 were …", so a retry cannot apply a %
   change twice. Web 286 → 291 (+5, all red on the old sources), backend
   unchanged; the batching is **covered by tests only, not seen in a browser**.
 
-**Not done:** the app mirror, and Vishnu's decision on what "Hidden" should mean
-(Now, item 3).
+**Not done:** Vishnu's decision on what "Hidden" should mean (Now, item 3). The
+app mirror shipped in app 1.7.0 / vc53 (app #68).
+
+### 55. Showing up in Google 🟡 — LIVE 2026-10-25 (web #193 → `c8a05f6`, #194 → `9fb3c5e`); now waiting on Google
+
+Vishnu, in session: "show up when someone searches *hindupur doctor
+appointments*, across AP, Telangana and India." Done from the tokenwalla.com
+**domain property** in Search Console (his vishnu.vy143 Google account; the
+vishnuvardhan122004 account was added as Owner), not guessed.
+
+**State when audited:** 13 pages indexed, 146 clicks / 954 impressions over 16
+months, no manual actions, no security issues, Core Web Vitals has no data yet.
+Every one of the 24 doctors and 18 hospitals is in **Hindupur** (counted from the
+public `/api/doctors/`), so Hindupur is the only city there is content to rank for.
+
+**Shipped (#193):** a real 1200×630 `og-image.png` (the old URL never existed and
+the SPA rewrite answered it 200 with `index.html`); a square 192 px favicon; the
+invented `aggregateRating` / stale-price `SoftwareApplication` and the stale
+`FAQPage` JSON-LD removed, Organization given the real phone and email, the
+`SearchAction` dropped (Google had crawled its literal `{search_term_string}`
+URL); `/doctor/:id`, `/privacy`, `/terms`, `/refund` given their own title and
+canonical (each declared the home page); sitemap re-dated and resubmitted, the
+stray `/about` and old apex sitemap entries removed; indexing requested for
+`/`, `/alldoctor`, `/privacy`. `src/publicSeo.test.js` guards the files.
+
+**Shipped (#194, `9fb3c5e`; web 295 → 304):** `/doctors/:city`
+(`CityDoctors.js`): every doctor of a city grouped by hospital, each linked to
+`/doctor/:id`; an unknown city or a failed load is `noindex`, not a redirect. A
+city with a live hospital gets its page with no code change. `scripts/sitemap.js`
+runs after `react-scripts build` and appends every city and doctor URL to
+`build/sitemap.xml`; with no `REACT_APP_API_URL` or a dead API it ships the
+checked-in `public/sitemap.xml` and still exits 0. The footer links
+`/doctors/hindupur`. **Live:** the sitemap lists **35** URLs (10 static, the
+city, 24 doctors); `/doctors/hindupur` → 200. Search Console's "Discovered
+pages" said 10 until the sitemap was resubmitted, then 35. The doctor URLs only
+appear while the build can reach the API: if the sitemap ever drops back to 10,
+`REACT_APP_API_URL` is missing from Vercel's build environment (nothing breaks).
+
+**Business Profile (vishnuvardhan122004 account), 2026-10-25:** one verified
+listing, shop code `12308667444575722847`, category *Software company*
+(**no appointment or booking category exists**; a hospital or clinic category
+would misrepresent the business). Removed the disabled duplicate (`…262766`,
+"Home Care Service", a different phone). Submitted, **all pending Google's
+review**: a new description (405 of 750 characters), four services (Doctor
+appointment booking; Live hospital queue tracking; Scan and blood test booking;
+Hospital and clinic token management), a booking link to
+`/doctors/hindupur`, a logo and cover, one post with a Book button, and public
+replies to all four 5-star reviews. **Not done:** Instagram (the editor has no
+social-links section for this listing); the phone number (072869 95933) and
+"Offers online appointments" are stuck "taking longer than expected" and need
+**Contact support**; no opening date (not known). The post has no image (the
+upload did not attach).
+
+**Open (Vishnu's, or the next slice):**
+- **Make the apex redirect permanent:** `tokenwalla.com` → `www` is a 307 (Vercel
+  → Domains → Edit). Google indexes the apex separately while it is temporary
+  (19 of 146 clicks came in on `tokenwalla.com/`).
+- **Ask each hospital to set the Appointment link on its own Google profile** to
+  its TokenWalla page. Their profiles are what Google shows for "hindupur doctor
+  appointments" (the map results are Jathin, AR Multi Speciality, Naveen); ours is
+  a software company with no address, so it will not appear there.
+- **Clear the two stuck Business Profile edits** (Contact support), then check the
+  panel is public.
+- **Specialty pages** (`/doctors/hindupur/pediatrician`): wait for the city page
+  to show traction. `Doctor.specialization` is free text ("Nuro", "General
+  Physician,"), so it needs a normaliser first.
+- **Telugu head tags:** titles and descriptions are English only; the page body
+  is translated.
+- **The Hero's "4.8 patient rating"** is still on screen with no rating system
+  behind it (the JSON-LD copy is gone).
+- **Other cities:** pages appear when a hospital there goes live; there is no
+  other lever. National "doctor appointment" is Practo / Apollo territory.
+- **Not seen yet:** whether Google indexes `/doctors/hindupur` and the doctor
+  pages. Search Console → Pages about 2026-11-01. **Baseline (2026-10-25):**
+  TokenWalla is not on page 1 for "doctor appointment hindupur" or "hindupur doctor
+  appointments"; the brand search "Tokenwalla" works (site links, a doctor page,
+  the Google panel: 5.0 from 4 reviews, 203 views, 64 saw it in search last month).
 
 ## Next
 
@@ -6007,14 +6134,39 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-24** (latest) — **select several tests, then edit or delete them
+- **2026-10-25** (latest, evening) — **showing up in Google (item 55).** Web
+  **#193** (`c8a05f6`: a share image that exists, a square favicon, the invented
+  rating and stale FAQ markup removed, a canonical per page, a re-dated sitemap)
+  and **#194** (`9fb3c5e`: `/doctors/:city` and a build-time sitemap of every
+  doctor; web 295 → 304). Search Console: sitemap resubmitted (35 pages), two bad
+  entries removed, indexing requested for `/`, `/alldoctor`, `/privacy`,
+  `/doctors/hindupur`. Business Profile: the disabled duplicate removed;
+  description, four services, booking link, logo and cover, a post and four
+  review replies submitted (**pending Google's review**). Not known yet: whether
+  Google lists the new pages (ROADMAP Now item 5).
+- **2026-10-25** (earlier) — **app 1.7.0 / vc53 built and out; the app is level
+  with the website.** App `main` `8dc364e`, EAS build `386604c3` (2026-10-24
+  23:54 IST), `.aab` SHA-256 `3410d10f…d594`; Vishnu updated to it and checked
+  it. Merged: app #67 (the Services → Tests freeze for a centre with 800 tests:
+  30 cards, then Show more), **#68** (test search, tests-first browse results,
+  token instructions, select mode with bulk edit and delete, CSV import,
+  name/type suggestions, GST receipt), #64, #65, **#69 (CI: `tsc`, `expo lint .`
+  and jest on every PR)** and #70 (version 1.7.0). Checked first: jest 414 → 543;
+  the app's new requests run against the real Django code (13 checks, throwaway
+  DB); the live API on the current website `main` (`/health/` → `354718ed`) with
+  every endpoint present; two code reviews, 23 findings, all fixed; `expo-doctor`
+  17 of 18 (patch drift only). October is at 6 production builds. Open: app #71
+  (docs), `APP_LATEST_VERSION` still `1.6.1`.
+
+- **2026-10-24** — **select several tests, then edit or delete them
   together.** Item **54**. Web **#188** → `1b506c5`: a **Select** button on a
   centre's *Your tests*; tick, **Select all** (what the search shows), then
   **Edit** (price, listed/hidden, days, time slots, prep note) or **Delete** (a
   test with bookings is set to Hidden instead). Two additive endpoints, no
   migration; the payment mode is not bulk-editable. 847 backend / 286 web;
   `/health/` → `1b506c58`. "Hidden" does not hide a test from patients. No app
-  mirror. The refund hole found on the way is web #189, open.
+  mirror then (it shipped in app 1.7.0). The refund hole found on the way, web
+  #189, merged the same day (`28481d7`).
 
 - **2026-10-24** (later) — **test search: a search box on a centre's menu, a
   Search words field, and matching tests listed first on the browse page.**

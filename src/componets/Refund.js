@@ -1,6 +1,13 @@
+import SEO from './SEO';
+
 const Refund = () => {
   return (
     <div className="container py-5" style={{ maxWidth: 760, fontFamily: 'DM Sans, sans-serif' }}>
+      <SEO
+        title="Refund Policy"
+        description="TokenWalla's cancellation and refund policy: when you can cancel a booking and how refunds are processed."
+        url="/refund"
+      />
       <h2 className="fw-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Refund Policy</h2>
       <p className="text-muted mb-4" style={{ fontSize: 13 }}>Last updated: March 2026</p>
 

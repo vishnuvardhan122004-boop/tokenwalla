@@ -7,6 +7,7 @@ import { isTestHospital } from '../services/testHospitals';
 import ProviderAboutPanel from './ProviderAboutPanel';
 import { providerLabel } from '../services/providerLabel';
 import { stripLength } from '../services/bookingWindow';
+import SEO from './SEO';
 
 // Local YYYY-MM-DD — must NOT use toISOString() (that converts to UTC and
 // for IST users at night shifts the date back a day, making every slot look
@@ -309,6 +310,11 @@ export default function DoctorDetails() {
 
   return (
     <>
+      <SEO
+        title={[providerLabel(doctor.name), doctor.specialization, doctor.city].filter(Boolean).join(' — ')}
+        description={`Book a token with ${providerLabel(doctor.name)}${doctor.specialization ? ` (${doctor.specialization})` : ''} at ${doctor.hospital_name}${doctor.city ? `, ${doctor.city}` : ''}. Pick a slot and track your live queue position.`}
+        url={`/doctor/${id}`}
+      />
       <style>{`
         /* Fonts + box-sizing come from the global design system (index.css). */
         .dd-root, .dd-root *, .dd-root *::before, .dd-root *::after { margin: 0; padding: 0; }

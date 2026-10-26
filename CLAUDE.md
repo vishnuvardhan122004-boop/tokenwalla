@@ -255,10 +255,15 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (873 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (305). Both re-measured 2026-10-25 on
-`feat/book-ahead-window` off `main` `354718e`: backend +21 and web +14 for the
-book-ahead window (`max_days_ahead`); main itself stood at 852 backend, so the
-847 here was already stale. Before that, web re-measured 2026-10-24 on
+react-scripts test --watchAll=false` (318). Both re-measured 2026-10-26 on
+`feat/book-ahead-window` after merging `main` `f075eab`: backend +21 and web +14
+for the book-ahead window (`max_days_ahead`); main itself stood at 852 backend,
+so the 847 here was already stale. Before that, web re-measured 2026-10-25 on
+`feat/city-doctor-pages` off `main` `c8a05f6`: +9 for the `/doctors/:city` page
+(5) and the sitemap script (4), backend unchanged (no Python touched). Before
+that, on `fix/seo-search-console` off `main` `9ee2a12`: +4 for the `public/`
+search and share assets guard (`src/publicSeo.test.js`). Before that,
+re-measured 2026-10-24 on
 `fix/bulk-select-over-300` off `main` `1b506c5`: +5 for a selection over 300
 sent in batches, backend unchanged (no Python touched). Before that, both
 re-measured 2026-10-24 on
