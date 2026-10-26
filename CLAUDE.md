@@ -255,10 +255,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (847 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (319). Web re-measured 2026-10-26 on
-`feat/login-register-prompt` off `main` `f075eab`: +15 for the sign-up popup on
-the login page (`Login.registerPrompt.test.js`), backend unchanged (no Python
-touched). Before that, re-measured 2026-10-25 on
+react-scripts test --watchAll=false` (327). Web re-measured 2026-10-26 on
+`feat/login-register-prompt` after merging `main` `928edb6`: +15 for the sign-up
+popup on the login page (`Login.registerPrompt.test.js`), backend unchanged (no
+Python touched). Before that, on `feat/home-redesign` off `main` `f075eab`: +8
+for the redesigned home page (`Hero.home.test.js`: cities, hospitals, doctors,
+and the claims it no longer makes), also with no Python touched. Before that,
+re-measured 2026-10-25 on
 `feat/city-doctor-pages` off `main` `c8a05f6`: +9 for the `/doctors/:city` page
 (5) and the sitemap script (4), backend unchanged (no Python touched). Before
 that, on `fix/seo-search-console` off `main` `9ee2a12`: +4 for the `public/`
