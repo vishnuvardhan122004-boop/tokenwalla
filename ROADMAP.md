@@ -21,7 +21,7 @@ the things that can lose money or break a live booking come first.
   first run of #72 and #73 together: `tsc` clean, `expo lint .` 0 errors. **Not seen:**
   the live site on a phone or with real photos, and the popup's journey on the live site
   (it has only run against a stub API; a real run sends an SMS and makes an account).
-  Slice 4 (book-ahead) was still local when this was written; see Now item 3.
+  Slice 4 (book-ahead) is PR #200, open; see Now item 3.
 - **Previously:** 2026-10-25 (evening). **Showing up in Google (item
   55): web #193 and #194 are live** (`c8a05f6`, `9fb3c5e`; `/health/` →
   `9fb3c5ea`). A share image that exists, a square favicon, honest structured
@@ -941,12 +941,13 @@ the things that can lose money or break a live booking come first.
 > 2. **Still open from the blocks below, both Vishnu's:** set `APP_LATEST_VERSION=1.7.0` on Railway (`/api/app-version/` still said
 >    `1.6.1` on 2026-10-26, so nobody is nagged to update; a session cannot set it), and merge app #71 (the vc53 row, mergeable), then
 >    mark the app's CI check required.
-> 3. **Slice 4, the book-ahead window (web), is with a running session** ("Push slice 4: the book-ahead window", started 2026-10-26
->    08:45 UTC). Its branch `feat/book-ahead-window` (`b31c4c3`, with `main` merged in three times; the last, `6b3cea0`, brought in
->    #197 and #198) is checked out in the main checkout and was **not on GitHub** when this was written. Its PR and the wrap PR #199
->    both rewrite the top lines of `ROADMAP.md` and `WORKLOG.md`: whichever merges second takes a small docs conflict (keep both
->    sides; take the test counts in `CLAUDE.md` and `.claude/commands/ship.md` from a real run). Run `gh pr list` first; if the session
->    ended with no PR, finish it from the first-move paragraph in the evening block below.
+> 3. **Slice 4, the book-ahead window (web), is PR #200** ("a doctor or test can limit how far ahead patients may book"), opened
+>    2026-10-26 09:13 UTC by the session "Push slice 4: the book-ahead window", which was still running. Branch
+>    `feat/book-ahead-window` (tip `43a73ee`, `main` merged in through #198; it is checked out in the main checkout); mergeable, backend
+>    tests green and the website tests still running when this was written. **Next: `/ship` it** (two additive migrations, doctors
+>    `0020` and scans `0005`; the `too_far` check at `backend/bookings/capacity.py:129`; check the counts it put in `CLAUDE.md` and
+>    `.claude/commands/ship.md` against a real run), then Vishnu merges. It touches neither `ROADMAP.md` nor `WORKLOG.md`, so it does
+>    not overlap #199. The app mirror (item 53, slice 8) follows once it is live.
 > 4. **A reader for the new Hindi / Telugu / Kannada strings.** The website's are LIVE in all four languages without one:
 >    `hero.cityLabel`, `hospitalsHeading`, `forHospitals`, `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (#72) and the 29
 >    `rp_*` sheet keys (#73), merged, in no build yet. A session wrote them, not a native reader.
@@ -963,7 +964,7 @@ the things that can lose money or break a live booking come first.
 > and the Business Profile edits are submitted.
 >
 > **What's left, in order:**
-> 1. **Push slice 4, the book-ahead window (web).** `feat/book-ahead-window` has one local commit, `b31c4c3` ("a doctor or test can
+> 1. ~~**Push slice 4, the book-ahead window (web).**~~ ✅ 2026-10-26: pushed and opened as **PR #200**. As written then: `feat/book-ahead-window` has one local commit, `b31c4c3` ("a doctor or test can
 >    limit how far ahead patients may book"), **never pushed, no PR**, 3 commits behind `main`. **First move:** from that branch,
 >    `git fetch && git merge origin/main` (merge, not rebase: the guard blocks a force-push), then the full backend suite
 >    (`manage.py test -v 2`: zero `graph.facebook.com` lines; `makemigrations --check`) and the web suite, push, open the PR, and
@@ -989,7 +990,7 @@ the things that can lose money or break a live booking come first.
 > 1. **Set `APP_LATEST_VERSION=1.7.0` on Railway (Vishnu).** `/api/app-version/` still says `latest_version: 1.6.1`, so nobody is nagged to update. Leave `APP_MIN_VERSION` empty (setting it blocks older versions). Then load `/api/app-version/` to confirm. A session cannot set it.
 > 2. **Merge app #71** (docs: the vc53 row in `RELEASING.md`), then mark the app's CI check **required** in the repo's branch protection (Settings → Branches → "Typecheck, lint, tests"). Until then a red run does not block a merge.
 > 3. **Say which on-device paths were checked.** Nobody has recorded trying the CSV file picker, the share sheets (template, receipt PNG), Android Back during Select (steps out of the delete prompt, then Select), or a long receipt saving in full on iOS.
-> 4. **Slice 4, book-ahead window (web).** Now coded and committed locally (`b31c4c3`, unpushed): see item 1 of the evening block above. (The old first move is item 2 of the "2026-10-24 (earlier)" block below.)
+> 4. ~~**Slice 4, book-ahead window (web).**~~ ✅ 2026-10-26: PR #200. As written then: coded and committed locally (`b31c4c3`, unpushed): see item 1 of the evening block above. (The old first move is item 2 of the "2026-10-24 (earlier)" block below.)
 > 5. **Still Vishnu's:** what "Hidden" should mean (item 54; the app shows a hidden test with a disabled button too), and a reader for the new hi/te/kn strings (`mb_receipt`, `rc_*`).
 > 6. **Next app build (November's first; at most 2 a month), one PR each with a `preview` build first:** (a) remove the unused microphone permission: `RECORD_AUDIO` comes from the `expo-camera` plugin's default, set `recordAudioAndroid: false` in `app.json`; (b) `npm run lint` is `expo lint`, which skips `utils/`, `services/`, `hooks/`, `constants/` (CI uses `expo lint .`; change the script too); (c) dependency drift: `expo` 54.0.37, `expo-constants` 18.0.14, and the `npm audit` list, where only axios 1.15 → 1.20 and `nanoid` ship in the app and the rest is build tooling.
 > 7. **Then the list below.**
@@ -5601,7 +5602,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 next
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 is PR #200 (open)
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5635,7 +5636,7 @@ What the map found, so nobody re-derives it:
 | 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | **LIVE** (web #186 → `69e868e`, 2026-10-24). `Booking.instructions` is the one rule; key added at all 4 booking dicts in `/verify/` and on `BookingSerializer`; backend 831 / web 271 App mirror: app #68, in app 1.7.0. |
-| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
+| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | **PR #200** (open since 2026-10-26 09:13 UTC): doctors `0020` and scans `0005`, `too_far` in `bookings/capacity.py` |
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
 | 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
 | 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |

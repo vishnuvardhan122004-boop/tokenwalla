@@ -9,10 +9,10 @@ Newest entry on top. Update the **Status** columns as things land.
   `9fb3c5ea` on 2026-10-25). `/sitemap.xml` listed 35 URLs and `/doctors/hindupur` → 200 on 2026-10-25. App `main` **`7346e05`** (app #73,
   after #72 `bf45d49`) is two commits past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); both ship with the next
   build; `/api/app-version/` still says 1.6.1 (read 2026-10-26). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`d8df857`**; app `main` **`7346e05`**. **Open: app #71** (the vc53 row, mergeable,
-  unchanged) **and this docs PR.** Merged: web #196, #197 and #198 and app #72 and #73 on 2026-10-26 (08:46 to 08:58 UTC), web #193 and
-  #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Slice 4 (`feat/book-ahead-window`, `b31c4c3`) was **not on GitHub** when this
-  was written; its session ("Push slice 4") was still running, so run `gh pr list` before assuming anything.
+- **Latest commit at last update:** website `main` **`d8df857`**; app `main` **`7346e05`**. **Open: web #200** (slice 4, below), **this docs PR and app #71**
+  (the vc53 row, mergeable, unchanged). Merged: web #196, #197 and #198 and app #72 and #73 on 2026-10-26 (08:46 to 08:58 UTC), web #193 and
+  #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Slice 4 is **open as web #200** (`feat/book-ahead-window`, `b31c4c3`, tip `43a73ee`,
+  opened 09:13 UTC by the session "Push slice 4", still running when this was written); it touches neither ROADMAP nor WORKLOG. Run `gh pr list` before assuming anything.
 - **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a sign-up popup (ROADMAP item 56): all merged, the website half live.**
   Four PRs and a docs PR, no API change and no migration: #196 and app #72 merged at 08:46 UTC the same morning; #197 at 08:55, #198 at 08:56 and app #73 at 08:57. Vishnu asked for the cities link the website already had (the footer
   link to `/doctors/hindupur`) to be made visible on the home page of the website and the app, a redesigned home page with the
@@ -35,7 +35,7 @@ Newest entry on top. Update the **Status** columns as things land.
   | found | app #72 and #73 had only ever been tested apart | on app `main` `7346e05` (fast-forwarded from `8dc364e`): `tsc` clean, `expo lint .` 0 errors (8 warnings), jest **592** in 58 suites (543 + 27 + 22) |
   | found | web #198 merged after #197 and still said #197 and app #73 were open; the three merged within three minutes of each other (08:55 to 08:58 UTC) | this follow-up docs PR; a wrap written while its PRs are open is stale as soon as they merge |
   | found | `/api/app-version/` still says `latest_version: 1.6.1` although 1.7.0 / vc53 has been out since 2026-10-24 | `curl`, 2026-10-26; Vishnu's step (`APP_LATEST_VERSION`), ROADMAP Now item 2 |
-  | open | the live site on a phone; `APP_LATEST_VERSION`; app #71; slice 4 (book-ahead: a running session, not on GitHub when written); a hi/te/kn reader (the website's are already live) | ROADMAP Now |
+  | open | the live site on a phone; `APP_LATEST_VERSION`; app #71; slice 4 (book-ahead: web #200, open); a hi/te/kn reader (the website's are already live) | ROADMAP Now |
 
 - **Previously:** 2026-10-25 (latest, evening). **Showing up in Google (ROADMAP item 55).** Two web PRs, a Search
   Console clean-up and a Business Profile clean-up. The Search Console work was done from Vishnu's vishnu.vy143 Google
