@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
 import { tenDigitMobile } from '../services/phone';
+import { passwordComplaint } from '../services/password';
 import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
 import useOtpCooldown from './useOtpCooldown';
@@ -39,21 +40,13 @@ export default function Profilecreate() {
       errs.name = 'Enter your full name (letters only)';
     if (!/^[6-9]\d{9}$/.test(user.mobile.trim()))
       errs.mobile = 'Enter a valid 10-digit Indian mobile number';
-    // Django's NumericPasswordValidator rejects this server-side regardless;
-    // checked first because an all-numeric password also fails the general
-    // rule below (no letter), which would otherwise mask this with the
-    // generic length/letter/digit message. CommonPasswordValidator (a large
-    // word list) and the mobile/name similarity check are NOT duplicated
-    // here — the server's rejection message is now actually shown (see
-    // submitHandler), so a round trip still ends with the real reason
-    // instead of a guess.
-    if (/^\d+$/.test(user.password))
-      errs.password = 'Password cannot be entirely numbers';
-    // `.` and not a symbol whitelist: the server is the real gate, and it
-    // accepts anything Django's validators allow. The old [A-Za-z\d] class
-    // rejected `Test@1234` here and never let the request out of the browser.
-    else if (!/^(?=.*[A-Za-z])(?=.*\d).{6,}$/.test(user.password))
-      errs.password = 'Min 6 chars with at least one letter & number';
+    // The rule lives in services/password.js, shared with the login page's
+    // sign-up popup. CommonPasswordValidator (a large word list) and the
+    // mobile/name similarity check are NOT duplicated there — the server's
+    // rejection message is shown (see submitHandler), so a round trip still
+    // ends with the real reason instead of a guess.
+    const passwordProblem = passwordComplaint(user.password);
+    if (passwordProblem) errs.password = passwordProblem;
     if (user.password !== user.confirmPassword)
       errs.confirmPassword = 'Passwords do not match';
     setErrors(errs);
