@@ -7,7 +7,21 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-25 (latest, evening). **Showing up in Google (item
+- **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a
+  sign-up popup (item 56). The website's new home page is LIVE: web #196 → `928edb6`**
+  (merged 08:46 UTC; the production bundle carries "Choose your city" and no longer
+  "2,400+" or "thousands of patients"; `/health/` still said `f075eabf`, since #196
+  changed no backend). **The app's home is merged (app #72 → `bf45d49`) and ships with
+  the next store build.** The sign-up popup is still open: **web #197** (now with `main`
+  merged in: 327 tests in 52 suites, mergeable) and **app #73** (mergeable, CI green).
+  The home page no longer says "2,400+ tokens", "94% on-time", "4.8 rating" or
+  "thousands of patients" (none was true), and opens on a **Choose your city** button,
+  then hospitals and doctors. Web 312 on `main` (327 with #197); app 570 on `main`
+  (592 with #73). **Not seen:** the live page on a phone or with real photos, and the
+  popup's Vercel preview (behind Vercel's login). Slice 4 (book-ahead) was committed
+  locally as `b31c4c3` and **not pushed** when this was written; Vishnu started a
+  session on it the same morning.
+- **Previously:** 2026-10-25 (evening). **Showing up in Google (item
   55): web #193 and #194 are live** (`c8a05f6`, `9fb3c5e`; `/health/` →
   `9fb3c5ea`). A share image that exists, a square favicon, honest structured
   data, a canonical per page, `/doctors/hindupur`, and a sitemap of 35 URLs
@@ -913,7 +927,32 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-25 (latest, evening): the site is set up for Google (item 55); now it waits on Google, and slice 4 is the next code.**
+> 🟢 **2026-10-26 (latest): the website's new home page is LIVE and the app's is merged (item 56); the sign-up popup waits on two merges.**
+> Web #196 (home page) merged → `928edb6` and is live; app #72 merged → `bf45d49` and ships with the next store build. Open: web #197
+> (sign-up popup, with `main` merged in: 327 tests) and app #73 (sign-up sheet). No API change and no migration anywhere.
+>
+> **What's left, in order:**
+> 1. **Merge web #197 and app #73 (Vishnu).** Both are mergeable. #197's one conflict, the test-count line in `CLAUDE.md`, is resolved
+>    from a real run of the merged result (327 in 52 suites), and `.claude/commands/ship.md`'s stale baseline (291) is fixed in it.
+>    Merging #73 ships nothing; it rides November's first build.
+> 2. **Look at the live home page on a phone (Vishnu).** Nobody has seen it with real photos and names, or in Telugu, on a real device. The
+>    popup's Vercel preview (`tokenwalla-mscbcurcy-tokenwala.vercel.app`) is behind Vercel's login, and whether a preview uses the real
+>    API was not checked: **assume it does.** On it, type a number that has no account, look, and close it; do not tap *Send OTP* unless
+>    you want a real SMS and a real account.
+> 3. **A reader for the new Hindi / Telugu / Kannada strings.** The website's are already LIVE in all four languages without one:
+>    `hero.cityLabel`, `hospitalsHeading`, `forHospitals`, `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (merged, in no build
+>    yet) and the 29 `rp_*` sheet keys (#73). A session wrote them, not a native reader.
+> 4. **Push slice 4, the book-ahead window (web).** Unchanged: item 1 of the evening block below. Vishnu started a session on it on
+>    2026-10-26 ("Push slice 4"); its result is not recorded here, so run `gh pr list` first.
+> 5. **Decide whether "a few questions" means more than it does.** The popup asks name, OTP and password, which is everything the
+>    backend takes. Age, gender or city would need profile columns (an additive migration), an API change on `/auth/register/` and a
+>    privacy-policy line. A separate slice if wanted.
+> 6. **Small things the work found, none urgent:** the doctor list says "12 doctors across 1 cities" (`AllDoctor.js`, no plural
+>    form); `src/App.css` has a stray global `aside { text-align: center }` and a red `aside button` rule; the app's register screen is
+>    still English-only while the new sheet is translated; the name rule differs (web: letters only, app: two or more characters).
+> 7. **Then the rest of the evening block below** (apex 308, Business Profile, hospital links, the 2026-11-01 look).
+
+> 🟢 **2026-10-25 (evening): the site is set up for Google (item 55); now it waits on Google, and slice 4 is the next code.**
 > Web #193 and #194 are live (`9fb3c5e`; web 304). The Hindupur page and a sitemap of every doctor are out, Search Console is clean,
 > and the Business Profile edits are submitted.
 >
@@ -5800,8 +5839,10 @@ upload did not attach).
   Physician,"), so it needs a normaliser first.
 - **Telugu head tags:** titles and descriptions are English only; the page body
   is translated.
-- **The Hero's "4.8 patient rating"** is still on screen with no rating system
-  behind it (the JSON-LD copy is gone).
+- ~~**The Hero's "4.8 patient rating"**~~ was on screen with no rating system
+  behind it (the JSON-LD copy was already gone). **Removed from the website home
+  page (web #196, live) and the app (#72, merged, in no build yet)**, with the rest of
+  the invented stats: see item 56.
 - **Other cities:** pages appear when a hospital there goes live; there is no
   other lever. National "doctor appointment" is Practo / Apollo territory.
 - **Not seen yet:** whether Google indexes `/doctors/hindupur` and the doctor
@@ -5809,6 +5850,67 @@ upload did not attach).
   TokenWalla is not on page 1 for "doctor appointment hindupur" or "hindupur doctor
   appointments"; the brand search "Tokenwalla" works (site links, a doctor page,
   the Google panel: 5.0 from 4 reviews, 203 views, 64 saw it in search last month).
+
+### 56. The home page, a visible city button, and a sign-up popup 🟡 — home page LIVE 2026-10-26 (web #196 → `928edb6`; app #72 → `bf45d49`, in no build yet); sign-up popup open (web #197, app #73)
+
+Vishnu, in session: make the cities button the website already has (the footer
+link to `/doctors/hindupur`) visible on the home page of the website **and** the
+app; redesign the whole home page with better looks; remove the unwanted text;
+give more access to doctors and hospitals; and when an unregistered number hits
+Login or OTP, show a popup that helps them register and asks a few questions.
+
+**Home (web #196, app #72).** Both open on the search, then a **Choose your city**
+button per city that has doctors, then hospitals and doctors. The website's button
+goes to `/doctors/<city>` (item 55's page); the app's opens the Doctors tab on
+that city (`?q=<city>`). Hospitals show their city and doctor count: on the web a
+tap searches the doctor list by that hospital, in the app it opens the existing
+hospital page. Doctors with no photo show initials. **Every city, hospital and
+count is derived from the public `/doctors/` list** (`Hero.js` `summarise()`,
+`utils/homeSummary.ts`), so a new city or hospital needs no code change, and the
+`[TEST]` hospital filter still applies. The website's closing band is now for
+hospitals: **Hospital Login** next to the three registrations.
+
+**Removed, because none of it was true or none was needed:** the stats ("2,400+
+tokens issued", "94% on-time rate", "4.8 patient rating", "18 hospitals", all typed
+in), the demo token card and its invented queue (Ravi K., Priya S., Arjun M.),
+"Join thousands of patients who book smarter", the "Why TokenWalla" feature cards,
+the pricing bullet list, the how-it-works paragraphs (four titles stay) and, in the
+app, the CTA banner. The website's booking fee now reads `PLATFORM_FEE`
+(`services/fees.js`) instead of a literal `20`. The Appointment Pass teaser stays,
+still behind `PASS_ENABLED`. Dead strings are out of all four dictionaries.
+
+**Sign-up popup (web #197, app #73).** Get OTP, or Sign In, with a number that has
+no account opens a popup (a bottom sheet on a phone) that keeps the number and asks
+**name → the OTP we text → a password**, one question per step, against the register
+page's own endpoints and rules. **No SMS is sent by the popup opening**, only by
+*Send OTP*. Sign In with **only a number** (a new patient's usual first move) now
+asks `/auth/check-mobile/` instead of saying "enter your password". A 401 from
+`/auth/login/` is "no such account" *or* "wrong password"; check-mobile says which,
+so a real account with a wrong password is never offered a sign-up, and a failed
+check leaves the login error alone. The web rule moved to
+`src/services/password.js` (mirrors the app's `utils/password.ts`); the app's
+sheet is fully translated (29 `rp_*` keys), the web popup is English like the
+pages around it.
+
+**Decisions I made that are his to reverse:** the "cities button" is the city
+page; "more access to doctors and hospitals" means browsing them from the home
+page (plus the hospitals band), not only logins; "a few questions" is name, OTP
+and password because that is all the backend takes; the web's hospital card opens
+a search because the website has no hospital page (the app does).
+
+**Proof.** Web 304 → 312 (#196, 7 of 8 new tests red on the old page) and 319
+(#197, 11 of 15 red on the old `Login.js`; **327** in 52 suites once #196 was merged into it); app 543 → 570 (#72) and 565 (#73,
+12 of 21 red on the old `login.tsx`); `tsc`, `expo lint .` and
+`expo export --platform android` clean; the app's role-gating scan was mutation-
+checked. Seen in a browser at desktop and 375 / 390 px, and in Telugu, against a
+**stub API** (12 doctors in 7 hospitals; a 3-city variant). **Not seen:** real
+production data or photos, a real phone (the app only on Expo web), the Vercel
+previews, a real SMS or registration. **Checked live, 2026-10-26:** the production website serves the new
+home page (bundle `main.bd4b24f9.js` has the new strings and none of the old claims).
+
+**Open:** merge #197 and app #73 (Now item 1); the hi/te/kn reader (Now item 3); extra
+profile questions only if he wants them (Now item 5); an `/hospital/:id` page on
+the website if the search-by-name hospital cards feel wrong.
 
 ## Next
 
