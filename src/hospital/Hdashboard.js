@@ -10,7 +10,6 @@ import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import BookingWindowPicker from './BookingWindowPicker';
-import WalkInForm from './WalkInForm';
 import ScanImport, { importSummary } from './ScanImport';
 import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary, postInBatches } from './ScanBulkEdit';
 import { providerLabel } from '../services/providerLabel';
@@ -1184,8 +1183,6 @@ const Hdashboard = () => {
         {/* ── Queue Tab ── */}
         {activeTab === "queue" && (
           <>
-            {sellsConsults && <WalkInForm doctors={doctors} onAdded={loadQueue} />}
-
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
             <div className="mb-3 tw-dayfilter">
