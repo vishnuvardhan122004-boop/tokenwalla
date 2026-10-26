@@ -255,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (847 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (304). Web re-measured 2026-10-25 on
-`feat/city-doctor-pages` off `main` `c8a05f6`: +9 for the `/doctors/:city` page
+react-scripts test --watchAll=false` (312). Web re-measured 2026-10-26 on
+`feat/home-redesign` off `main` `f075eab`: +8 for the redesigned home page
+(`Hero.home.test.js`: cities, hospitals, doctors, and the claims it no longer
+makes), backend unchanged (no Python touched). Before that, re-measured
+2026-10-25 on `feat/city-doctor-pages` off `main` `c8a05f6`: +9 for the `/doctors/:city` page
 (5) and the sitemap script (4), backend unchanged (no Python touched). Before
 that, on `fix/seo-search-console` off `main` `9ee2a12`: +4 for the `public/`
 search and share assets guard (`src/publicSeo.test.js`). Before that,

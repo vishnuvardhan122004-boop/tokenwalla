@@ -53,33 +53,22 @@
       "lungs": "Lungs",
       "physio": "Physio"
     },
-    "tokenCard": {
-      "yourToken": "Your Token",
-      "queueActive": "Queue Access Active",
-      "doctorInfo": "Kana · City Care Hospital",
-      "todaySlot": "Today · 10:30 AM slot",
-      "confirmedChip": "Confirmed · TW-2847",
-      "waitChip": "⏱ Est. wait: ~12 mins"
-    },
+    "cityLabel": "Choose your city",
+    "hospitalsHeading": "Browse by Hospital",
+    "forHospitals": "Run a hospital, clinic or lab?",
+    "doctorsCount_one": "{{count}} doctor",
+    "doctorsCount_other": "{{count}} doctors",
+    "hospitalsCount_one": "{{count}} hospital",
+    "hospitalsCount_other": "{{count}} hospitals",
     "stats": {
-      "tokensIssued": "Tokens Issued",
-      "hospitals": "Hospitals",
-      "onTimeRate": "On-time Rate",
-      "patientRating": "Patient Rating"
-    },
-    "demoStatus": {
-      "inConsultation": "In Consultation",
-      "waiting": "Waiting"
+      "hospitals": "Hospitals"
     },
     "process": {
-      "label": "Process",
-      "heading": "How TokenWalla Works",
-      "sub": "From booking to walk-in in under two minutes.",
       "steps": [
-        { "title": "Find a Doctor", "desc": "Browse by specialty, city, or hospital with live availability." },
-        { "title": "Pick a Slot", "desc": "Choose a date and time and confirm in seconds." },
-        { "title": "Pay Securely", "desc": "Pay the consultation fee by UPI, card, or wallet — token confirmed instantly." },
-        { "title": "Walk In on Time", "desc": "Track your live position and arrive when you're called." }
+        "Find a Doctor",
+        "Pick a Slot",
+        "Pay Securely",
+        "Walk In on Time"
       ]
     },
     "doctorsPreview": {
@@ -88,43 +77,21 @@
       "viewAll": "View All →",
       "yearsExp": "{{count}}y exp"
     },
-    "features": {
-      "label": "Why TokenWalla",
-      "heading": "Built for Modern Healthcare",
-      "sub": "The technology that lets hospitals focus on care.",
-      "items": [
-        { "title": "Live Queue Tracking", "desc": "See your exact position in real time." },
-        { "title": "Secure Payments", "desc": "UPI, cards, and wallets — encrypted via Razorpay." },
-        { "title": "Multi-Hospital Network", "desc": "Every hospital in your city, one platform." },
-        { "title": "Easy Cancellation", "desc": "Cancel 2 hours ahead for a full refund." },
-        { "title": "Verified Doctors", "desc": "Every doctor is verified by their hospital." },
-        { "title": "Works on Any Device", "desc": "Book from phone, tablet, or desktop." }
-      ]
-    },
+    "trust": [
+      "Live Queue Tracking",
+      "Secure Payments",
+      "Easy Cancellation",
+      "Verified Doctors"
+    ],
     "pricing": {
-      "label": "Pricing",
-      "heading": "Simple, Transparent Pricing",
-      "sub": "No hidden fees. Pay only for what you need.",
-      "badge": "Best Value",
       "planName": "Booking Fee",
       "planSub": "Per appointment · doctor’s consultation fee shown at checkout",
       "note": "+ payment gateway & 18% GST",
-      "features": [
-        "Confirmed token number",
-        "Appointment details",
-        "Doctor & hospital info",
-        "Live queue position",
-        "Instant confirmation"
-      ],
-      "cta": "Book Appointment →",
       "passBadge": "New",
       "passName": "Appointment Pass",
       "passSub": "Waives the service fee on {{bookings}} visits within {{days}} days"
     },
     "cta": {
-      "title": "Ready to Skip the Queue?",
-      "sub": "Join thousands of patients who book smarter with TokenWalla.",
-      "bookNow": "Book Appointment Now →",
       "registerHospital": "Register Your Hospital",
       "registerScanCenter": "Register Your Scanning Centre",
       "registerBloodCenter": "Register Your Blood Centre"
