@@ -16,7 +16,7 @@ from hospitals.models import (
 from payments.payout_utils import payout_target
 from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin
-from tokenwalla.utils import cutoff_hours_for, is_slot_bookable
+from tokenwalla.utils import cutoff_hours_for, is_slot_bookable, within_booking_window
 
 import logging
 import threading
@@ -308,6 +308,9 @@ class DoctorViewSet(viewsets.ModelViewSet):
         booked_map   = {row['slot']: row['count'] for row in counts}
         priority_map = {row['slot']: row['priority'] for row in counts}
 
+        # Beyond max_days_ahead nothing is bookable. Marked `full` as well so an
+        # installed app, which has never heard of `too_far`, greys the slots out.
+        too_far = not within_booking_window(doctor, date)
         result = {}
         for slot in (doctor.slots or []):
             booked = booked_map.get(slot, 0)
@@ -317,8 +320,9 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 'booked': booked,
                 'max': doctor.max_per_slot,
                 'too_soon': too_soon,
-                'full': capacity_full or too_soon,
-                'priority_left': 0 if (capacity_full or too_soon or not doctor.priority_fee)
+                'too_far': too_far,
+                'full': capacity_full or too_soon or too_far,
+                'priority_left': 0 if (capacity_full or too_soon or too_far or not doctor.priority_fee)
                                  else max(0, doctor.priority_per_slot - priority_map.get(slot, 0)),
             }
         return Response(result)

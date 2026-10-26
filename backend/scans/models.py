@@ -63,6 +63,9 @@ class Scan(models.Model):
     # reading this attribute directly.
     booking_cutoff_hours = models.PositiveSmallIntegerField(null=True, blank=True)
 
+    # How far ahead a patient may book: today through today + N days. NULL means
+    # no limit (the 7-day strip). Resolve it through utils.within_booking_window().
+    max_days_ahead = models.PositiveSmallIntegerField(null=True, blank=True)
 
     # Ranking signal for popular-first ordering, mirroring Doctor.view_count.
     # A plain counter, never per-user analytics — we only need the ranking.

@@ -6,6 +6,7 @@ import { dayName, pageLocale } from '../i18n/locale';
 import { isTestHospital } from '../services/testHospitals';
 import ProviderAboutPanel from './ProviderAboutPanel';
 import { providerLabel } from '../services/providerLabel';
+import { stripLength } from '../services/bookingWindow';
 import SEO from './SEO';
 
 // Local YYYY-MM-DD — must NOT use toISOString() (that converts to UTC and
@@ -20,8 +21,8 @@ function toLocalYMD(d) {
 
 // Day and month names come from Intl in the page's language, so the strip
 // reads "సోమ … అక్టో" in Telugu with no lookup table to keep in step.
-function getNext7Days(locale, todayLabel) {
-  return Array.from({ length: 7 }, (_, i) => {
+function getNext7Days(locale, todayLabel, length = 7) {
+  return Array.from({ length }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
     return {
@@ -39,8 +40,8 @@ function getNext7Days(locale, todayLabel) {
 // pill sent a date the server refuses as past. Recomputed per mount instead,
 // which is when the strip is actually rendered (and again on a language
 // switch, which only changes the labels).
-function useNext7Days(locale, todayLabel) {
-  return useMemo(() => getNext7Days(locale, todayLabel), [locale, todayLabel]);
+function useNext7Days(locale, todayLabel, length) {
+  return useMemo(() => getNext7Days(locale, todayLabel, length), [locale, todayLabel, length]);
 }
 
 const mapBtn = {
@@ -76,7 +77,8 @@ export default function DoctorDetails() {
   const [availLoading, setAvailLoading] = useState(false);
 
   // Per mount, so a tab open across midnight relabels correctly.
-  const DAYS = useNext7Days(locale, t('doctorDetails.today'));
+  // Shorter than a week when this doctor limits how far ahead a patient may book.
+  const DAYS = useNext7Days(locale, t('doctorDetails.today'), stripLength(doctor));
 
   const [selectedDate, setSelectedDate] = useState(DAYS[0].full);
   const [selectedSlot, setSelectedSlot] = useState('');

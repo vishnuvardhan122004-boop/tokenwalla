@@ -9,6 +9,7 @@ import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/te
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
+import BookingWindowPicker from './BookingWindowPicker';
 import WalkInForm from './WalkInForm';
 import ScanImport, { importSummary } from './ScanImport';
 import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary, postInBatches } from './ScanBulkEdit';
@@ -64,6 +65,7 @@ const EMPTY_DOCTOR = {
   mobile: "", landline: "", whatsapp_number: "",
   available: true, fee: "", slots: [], days: [], max_per_slot: 10,
   booking_cutoff_hours: "",   // "" = use the platform default (2h)
+  max_days_ahead: "",         // "" = no limit (the full 7-day strip)
   priority_fee: "", priority_per_slot: 2,   // "" / 0 = no priority booking
   instructions: "",
 };
@@ -400,6 +402,9 @@ const Hdashboard = () => {
       booking_cutoff_hours: String(scanForm.booking_cutoff_hours ?? "").trim() === ""
         ? null
         : Number(scanForm.booking_cutoff_hours),
+      max_days_ahead: String(scanForm.max_days_ahead ?? "").trim() === ""
+        ? null
+        : Number(scanForm.max_days_ahead),
       prep_instructions: scanForm.prep_instructions || '',
       available: scanForm.available !== false,
       payment_collection_mode:
@@ -672,6 +677,7 @@ const Hdashboard = () => {
       days:           doctor.days           || [],
       max_per_slot:   doctor.max_per_slot   || 10,
       booking_cutoff_hours: doctor.booking_cutoff_hours == null ? "" : String(doctor.booking_cutoff_hours),
+      max_days_ahead: doctor.max_days_ahead == null ? "" : String(doctor.max_days_ahead),
       priority_fee:      doctor.priority_fee || "",
       priority_per_slot: doctor.priority_per_slot ?? 2,
       instructions:   doctor.instructions   || "",
@@ -740,6 +746,7 @@ const Hdashboard = () => {
       // leave a previously-set override in place, so clearing the box would
       // appear to do nothing.
       fd.append("booking_cutoff_hours", String(formData.booking_cutoff_hours ?? "").trim());
+      fd.append("max_days_ahead", String(formData.max_days_ahead ?? "").trim());   // blank clears it, as above
       fd.append("slots",          JSON.stringify(formData.slots));
       fd.append("days",           JSON.stringify(formData.days));
       // Edit only: switching priority on needs payout details, which a doctor
@@ -1390,7 +1397,7 @@ const Hdashboard = () => {
                     className="btn btn-primary btn-sm"
                     onClick={() => setScanForm({
                       name: '', modality: '', price: '', duration_minutes: 15,
-                      max_per_slot: 1, booking_cutoff_hours: '', prep_instructions: '', available: true,
+                      max_per_slot: 1, booking_cutoff_hours: '', max_days_ahead: '', prep_instructions: '', available: true,
                       slots: [], days: [],
                       // Never default to FULL: that would have us holding a centre's
                       // money before anyone chose it, with no payout account on file.
@@ -1484,6 +1491,15 @@ const Hdashboard = () => {
                       onChange={v => setScanForm(f => ({ ...f, booking_cutoff_hours: v }))}
                       label="Booking notice"
                     />
+                  </div>
+                  <div className="col-md-6">
+                    <BookingWindowPicker
+                      id="hd-scan-max-days-ahead"
+                      labelClass="form-label small fw-semibold"
+                      value={scanForm.max_days_ahead ?? ''}
+                      onChange={v => setScanForm(f => ({ ...f, max_days_ahead: v }))}
+                    />
+                    <small className="text-muted">How far ahead patients can pick a date.</small>
                   </div>
                   <div className="col-12">
                     <label className="form-label small fw-semibold">
@@ -1975,6 +1991,15 @@ const Hdashboard = () => {
                         onChange={v => handleChange("booking_cutoff_hours", v)}
                         label="Booking Notice"
                       />
+                    </div>
+
+                    <div className="col-md-4">
+                      <BookingWindowPicker
+                        id="hd-doctor-max-days-ahead"
+                        value={formData.max_days_ahead}
+                        onChange={v => handleChange("max_days_ahead", v)}
+                      />
+                      <small className="text-muted">How far ahead patients can pick a date.</small>
                     </div>
 
                     <div className="col-12">

@@ -6,6 +6,7 @@ import { dayName, pageLocale } from '../i18n/locale';
 import SEO from './SEO';
 import ProviderAboutPanel from './ProviderAboutPanel';
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
+import { stripLength } from '../services/bookingWindow';
 
 /**
  * /scan-center/:id — a scanning centre and its menu of scans.
@@ -113,7 +114,8 @@ export default function ScanCenterDetails() {
   }, [scans, wantScan]);
 
   // Next 7 days, computed — never hard-coded, so the page cannot rot into the past.
-  const dates = Array.from({ length: 7 }, (_, i) => {
+  // Shorter when the open test limits how far ahead a patient may book.
+  const dates = Array.from({ length: stripLength(selectedScan) }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() + i);
     return {

@@ -23,7 +23,7 @@ import logging
 
 from django.db import transaction
 
-from tokenwalla.utils import cutoff_hours_for, is_slot_bookable
+from tokenwalla.utils import cutoff_hours_for, is_slot_bookable, within_booking_window
 
 logger = logging.getLogger('tokenwalla')
 
@@ -38,7 +38,7 @@ class SlotUnavailable(Exception):
     def __init__(self, message, *, reason):
         super().__init__(message)
         self.message = message
-        self.reason = reason        # 'full' | 'too_soon' | 'invalid_slot' | 'priority_full' | 'provider_gone' (raised by payments.views)
+        self.reason = reason        # 'full' | 'too_soon' | 'too_far' | 'invalid_slot' | 'priority_full' | 'provider_gone' (raised by payments.views)
 
 
 def provider_filter(provider):
@@ -119,6 +119,14 @@ def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None,
             f'Slot "{slot_val}" is no longer bookable — it starts too soon. '
             f'Please pick a later slot.',
             reason='too_soon')
+
+    if not within_booking_window(provider, date_val):
+        days = provider.max_days_ahead
+        span = '1 day' if days == 1 else f'{days} days'
+        raise SlotUnavailable(
+            f'This {noun} can only be booked up to {span} ahead. '
+            f'Please pick an earlier date.',
+            reason='too_far')
 
     if _booked_count(provider, date_val, slot_val, exclude_pk) >= provider.max_per_slot:
         raise SlotUnavailable(

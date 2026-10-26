@@ -254,8 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (847 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (327). Web re-measured 2026-10-26 on
+`cd backend && python manage.py test` (873 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (341). Both re-measured 2026-10-26 on
+`feat/book-ahead-window` after merging `main` `d8df857`: backend +21 and web +14
+for the book-ahead window (`max_days_ahead`); main itself stood at 852 backend,
+so the 847 here was already stale. Before that, web re-measured 2026-10-26 on
 `feat/login-register-prompt` after merging `main` `928edb6`: +15 for the sign-up
 popup on the login page (`Login.registerPrompt.test.js`), backend unchanged (no
 Python touched). Before that, on `feat/home-redesign` off `main` `f075eab`: +8
