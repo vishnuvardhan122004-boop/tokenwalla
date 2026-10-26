@@ -37,7 +37,7 @@ class ScanSerializer(serializers.ModelSerializer):
         help_text='How many days ahead a patient may book. Blank = the full 7-day strip.',
     )
 
-    slots =serializers.ListField(child=serializers.CharField(), default=list, required=False)
+    slots = serializers.ListField(child=serializers.CharField(), default=list, required=False)
     days  = serializers.ListField(child=serializers.CharField(), default=list, required=False)
 
     class Meta:
