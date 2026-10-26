@@ -24,7 +24,7 @@ Newest entry on top. Update the **Status** columns as things land.
   | found | `src/App.css` has a stray global `aside { text-align: center }` and a red `aside button` rule | the first city card used `<aside>` and rendered centred; the new code avoids `<aside>`, the rule is untouched |
   | found | the home said "4.8 patient rating" with no rating system (the open bullet in ROADMAP 55) and "Join thousands of patients" with a handful of real bookings | removed in #196 and #72 |
   | found | web #196 and #197 conflict on exactly one line, the test count in `CLAUDE.md`; app #72 and #73 merge cleanly | `git merge-tree` on the pushed branches |
-  | found | the Vercel previews are behind Vercel's login, and they talk to the real API | opened one in the browser pane: login wall; not signed in |
+  | found | the Vercel previews are behind Vercel's login; whether they use the real API was **not checked** (the read of the project's env vars was refused), so assume they do | opened one in the browser pane: login wall; not signed in |
   | found | Metro keeps the old `API_BASE_URL` in its cache; a synthetic mouse click does not fire a React Native Web `TouchableOpacity` in a scaled emulation | `expo start --clear` fixed the first; `.click()` from the page fired the second |
   | open | merge the four; the Vercel previews on a phone; a hi/te/kn reader; slice 4 (book-ahead) still unpushed | ROADMAP Now |
 

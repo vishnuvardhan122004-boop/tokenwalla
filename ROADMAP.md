@@ -935,9 +935,10 @@ the things that can lose money or break a live booking come first.
 >    expected with both). The two app PRs merge cleanly (checked with `git merge-tree`); they ride November's first build, and
 >    merging them ships nothing.
 > 2. **Look at the two Vercel previews on a phone (Vishnu).** They sit behind Vercel's login, so a session could not open them: home
->    `tokenwalla-jybflr3tq-tokenwala.vercel.app`, popup `tokenwalla-mscbcurcy-tokenwala.vercel.app`. **A preview talks to the real
->    API.** On the popup one, type a number that has no account, look, and close it; do not tap *Send OTP* unless you want a real SMS
->    and a real account. Nobody has seen either page with production data.
+>    `tokenwalla-jybflr3tq-tokenwala.vercel.app`, popup `tokenwalla-mscbcurcy-tokenwala.vercel.app`. **Assume a preview talks to the
+>    real API** (not checked: a session was refused a read of the project's environment variables). On the popup one, type a number
+>    that has no account, look, and close it; do not tap *Send OTP* unless you want a real SMS and a real account. Nobody has seen
+>    either page with production data.
 > 3. **A reader for the new Hindi / Telugu / Kannada strings.** Web: `hero.cityLabel`, `hospitalsHeading`, `forHospitals`,
 >    `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (`choose_your_city`, `hospitals_heading`, `home_*_count`) and the 29
 >    `rp_*` sheet keys. A session wrote them, not a native reader.
