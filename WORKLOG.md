@@ -3,14 +3,32 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`9fb3c5e`** (web #194; code and docs after it: none), live on Railway
+- **Branch:** website `main` tip **`f075eab`** (docs #195, on top of web #194; no code since #194), live on Railway
   (`/health/` → `9fb3c5ea`, checked 2026-10-25) and on Vercel (`/sitemap.xml` lists 35 URLs, `/doctors/hindupur` → 200).
   App `main` **`8dc364e`** is **vc53 / 1.7.0**, built 2026-10-24 and updated to by Vishnu; `/api/app-version/` still says
   1.6.1. **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`9fb3c5e`**; app `main` **`8dc364e`**. Open: this docs PR and app #71
-  (the vc53 row). Web #193 and #194 are merged; so are #189, #191 and app #64, #65, #67, #68, #69, #70. Local only, not
-  pushed: `feat/book-ahead-window` (`b31c4c3`, slice 4), 3 commits behind `main`.
-- **Last updated:** 2026-10-25 (latest, evening). **Showing up in Google (ROADMAP item 55).** Two web PRs, a Search
+- **Latest commit at last update:** website `main` **`f075eab`**; app `main` **`8dc364e`**. **Open: web #196, #197, app #72,
+  #73 (item 56) and this docs PR;** app #71 (the vc53 row) is unchanged. Web #193 and #194 are merged; so are #189, #191 and app
+  #64, #65, #67, #68, #69, #70. Local only, not pushed: `feat/book-ahead-window` (`b31c4c3`, slice 4), now 4 commits behind `main`.
+- **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a sign-up popup (ROADMAP item 56).**
+  Four PRs, none merged, no API change and no migration. Vishnu asked for the cities link the website already had (the footer
+  link to `/doctors/hindupur`) to be made visible on the home page of the website and the app, a redesigned home page with the
+  unwanted text gone and more access to doctors and hospitals, and a sign-up popup for a number with no account.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #196 (open) | the home page opens on search, a **Choose your city** button per city with doctors (→ `/doctors/<city>`), specialties, hospitals and doctors; **removed** the typed-in stats ("2,400+ tokens", "94% on-time", "4.8 rating", "18 hospitals"), the demo token card and its invented queue, "thousands of patients", the feature cards and the pricing bullets; a closing band with Hospital Login beside the three registrations; the fee reads `PLATFORM_FEE`; dead `hero.*` strings out of en/hi/te/kn, three labels and plural counts in | web 304 → **312** (`Hero.home.test.js`; 7 of 8 red on the old page); `Hero.pass.test.js` untouched and green; CI green incl. the Vercel preview; seen at desktop, 375 px and in Telugu against a stub API (12 doctors, 7 hospitals; a 3-city variant) |
+  | web #197 (open) | Get OTP / Sign In with a number that has no account opens a sign-up popup (name → OTP → password) instead of "not registered"; Sign In with only a number asks `/auth/check-mobile/`; a real account with a wrong password never gets it; no SMS until *Send OTP*; the password rule moves to `services/password.js` | web 304 → **319** (`Login.registerPrompt.test.js`; 11 of 15 red on the old `Login.js`, the 4 "must not open" guards pass either way); `profilecreate.test.js` untouched and green; CI green; the whole journey walked in a browser against the stub (weak password refused, then signed in, avatar in the nav) |
+  | app #72 (open) | the same home in the app (`HomeScreen.tsx`): search, city buttons (→ Doctors tab on that city), hospitals (→ hospital page), doctors; stats row, CTA banner, feature cards and how-it-works paragraphs removed; 28 dead strings out and 6 in, ×4 languages; `utils/homeSummary.ts`; the role-gating scan extended to every new section | jest 543 → **570** (+27); `tsc` and `expo lint .` clean (0 errors); `expo export --platform android` bundles; mutation-checked (removing the hospital gate from the search box fails 2 tests); CI green; seen on Expo web at 390 px against the stub, and in Telugu |
+  | app #73 (open) | the same sign-up as a bottom sheet on the login screen (`RegisterPrompt.tsx`), 29 `rp_*` strings ×4, `passwordProblem()` in `utils/password.ts`, the unused `lg_not_registered` removed | jest 543 → **565** (+22; 12 of 21 red on the old `login.tsx`); `tsc` and lint clean; the sheet seen on Expo web at 390 px (the Get OTP path); the whole journey is covered by tests that mount the real screen. CI was still running when written |
+  | found | `src/App.css` has a stray global `aside { text-align: center }` and a red `aside button` rule | the first city card used `<aside>` and rendered centred; the new code avoids `<aside>`, the rule is untouched |
+  | found | the home said "4.8 patient rating" with no rating system (the open bullet in ROADMAP 55) and "Join thousands of patients" with a handful of real bookings | removed in #196 and #72 |
+  | found | web #196 and #197 conflict on exactly one line, the test count in `CLAUDE.md`; app #72 and #73 merge cleanly | `git merge-tree` on the pushed branches |
+  | found | the Vercel previews are behind Vercel's login, and they talk to the real API | opened one in the browser pane: login wall; not signed in |
+  | found | Metro keeps the old `API_BASE_URL` in its cache; a synthetic mouse click does not fire a React Native Web `TouchableOpacity` in a scaled emulation | `expo start --clear` fixed the first; `.click()` from the page fired the second |
+  | open | merge the four; the Vercel previews on a phone; a hi/te/kn reader; slice 4 (book-ahead) still unpushed | ROADMAP Now |
+
+- **Previously:** 2026-10-25 (latest, evening). **Showing up in Google (ROADMAP item 55).** Two web PRs, a Search
   Console clean-up and a Business Profile clean-up. The Search Console work was done from Vishnu's vishnu.vy143 Google
   account's domain property (vishnuvardhan122004 was added as Owner); the Business Profile is under vishnuvardhan122004.
 
