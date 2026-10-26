@@ -8,19 +8,20 @@ Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
 - **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a
-  sign-up popup (item 56). The website's new home page is LIVE: web #196 → `928edb6`**
-  (merged 08:46 UTC; the production bundle carries "Choose your city" and no longer
-  "2,400+" or "thousands of patients"; `/health/` still said `f075eabf`, since #196
-  changed no backend). **The app's home is merged (app #72 → `bf45d49`) and ships with
-  the next store build.** The sign-up popup is still open: **web #197** (now with `main`
-  merged in: 327 tests in 52 suites, mergeable) and **app #73** (mergeable, CI green).
-  The home page no longer says "2,400+ tokens", "94% on-time", "4.8 rating" or
-  "thousands of patients" (none was true), and opens on a **Choose your city** button,
-  then hospitals and doctors. Web 312 on `main` (327 with #197); app 570 on `main`
-  (592 with #73). **Not seen:** the live page on a phone or with real photos, and the
-  popup's Vercel preview (behind Vercel's login). Slice 4 (book-ahead) was committed
-  locally as `b31c4c3` and **not pushed** when this was written; Vishnu started a
-  session on it the same morning.
+  sign-up popup (item 56): all merged, and the website half is LIVE.** Web **#196** →
+  `928edb6`, **#197** → `712cf15` (the popup) and #198 → `d8df857` (the first wrap),
+  merged 08:46, 08:55 and 08:56 UTC; CI green on each push; `/health/` → `d8df8573` (no
+  backend changed). The production site serves `main.1d769da6.js`: "Choose your city"
+  is in it, "2,400+" and "thousands of patients" are not, and its lazy chunk
+  `100.6b6296d3` carries the popup ("Wrong number? Change it"). **The app's home (#72 →
+  `bf45d49`) and sign-up sheet (#73 → `7346e05`) are merged and in no build yet.** The
+  home page no longer says "2,400+ tokens", "94% on-time", "4.8 rating" or "thousands of
+  patients" (none was true), and opens on a **Choose your city** button, then hospitals
+  and doctors. Web **327** (52 suites) on `main`; app **592** (58 suites) on `main`, the
+  first run of #72 and #73 together: `tsc` clean, `expo lint .` 0 errors. **Not seen:**
+  the live site on a phone or with real photos, and the popup's journey on the live site
+  (it has only run against a stub API; a real run sends an SMS and makes an account).
+  Slice 4 (book-ahead) is PR #200, open; see Now item 3.
 - **Previously:** 2026-10-25 (evening). **Showing up in Google (item
   55): web #193 and #194 are live** (`c8a05f6`, `9fb3c5e`; `/health/` →
   `9fb3c5ea`). A share image that exists, a square favicon, honest structured
@@ -927,23 +928,29 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-26 (latest): the website's new home page is LIVE and the app's is merged (item 56); the sign-up popup waits on two merges.**
-> Web #196 (home page) merged → `928edb6` and is live; app #72 merged → `bf45d49` and ships with the next store build. Open: web #197
-> (sign-up popup, with `main` merged in: 327 tests) and app #73 (sign-up sheet). No API change and no migration anywhere.
+> 🟢 **2026-10-26 (latest): the home page, the city button and the sign-up popup are merged, and the website half is LIVE (item 56).**
+> Web #196, #197 → `712cf15` and #198 → `d8df857` are on `main` and deployed (`/health/` → `d8df8573`); app #72 and #73 are on app `main`
+> (`7346e05`) and ship with November's first store build. No API change and no migration anywhere. **Order:** the two merges drop off
+> the top; looking at the live site stays first because nothing here has been seen on a real device, and slice 4 is already with a
+> running session.
 >
 > **What's left, in order:**
-> 1. **Merge web #197 and app #73 (Vishnu).** Both are mergeable. #197's one conflict, the test-count line in `CLAUDE.md`, is resolved
->    from a real run of the merged result (327 in 52 suites), and `.claude/commands/ship.md`'s stale baseline (291) is fixed in it.
->    Merging #73 ships nothing; it rides November's first build.
-> 2. **Look at the live home page on a phone (Vishnu).** Nobody has seen it with real photos and names, or in Telugu, on a real device. The
->    popup's Vercel preview (`tokenwalla-mscbcurcy-tokenwala.vercel.app`) is behind Vercel's login, and whether a preview uses the real
->    API was not checked: **assume it does.** On it, type a number that has no account, look, and close it; do not tap *Send OTP* unless
->    you want a real SMS and a real account.
-> 3. **A reader for the new Hindi / Telugu / Kannada strings.** The website's are already LIVE in all four languages without one:
->    `hero.cityLabel`, `hospitalsHeading`, `forHospitals`, `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (merged, in no build
->    yet) and the 29 `rp_*` sheet keys (#73). A session wrote them, not a native reader.
-> 4. **Push slice 4, the book-ahead window (web).** Unchanged: item 1 of the evening block below. Vishnu started a session on it on
->    2026-10-26 ("Push slice 4"); its result is not recorded here, so run `gh pr list` first.
+> 1. **Look at the live site on a phone (Vishnu).** `https://www.tokenwalla.com/`: the home page with real photos and names (and in
+>    Telugu), then Login → type a number that has **no** account → *Get OTP*. The popup opens and no SMS is sent; close it. **Do not
+>    tap *Send OTP* in it unless you want a real SMS and a real account.** With a number that has an account, *Get OTP* sends a real SMS.
+> 2. **Still open from the blocks below, both Vishnu's:** set `APP_LATEST_VERSION=1.7.0` on Railway (`/api/app-version/` still said
+>    `1.6.1` on 2026-10-26, so nobody is nagged to update; a session cannot set it), and merge app #71 (the vc53 row, mergeable), then
+>    mark the app's CI check required.
+> 3. **Slice 4, the book-ahead window (web), is PR #200** ("a doctor or test can limit how far ahead patients may book"), opened
+>    2026-10-26 09:13 UTC by the session "Push slice 4: the book-ahead window", which was still running. Branch
+>    `feat/book-ahead-window` (tip `43a73ee`, `main` merged in through #198; it is checked out in the main checkout); mergeable, backend
+>    tests green and the website tests still running when this was written. **Next: `/ship` it** (two additive migrations, doctors
+>    `0020` and scans `0005`; the `too_far` check at `backend/bookings/capacity.py:129`; check the counts it put in `CLAUDE.md` and
+>    `.claude/commands/ship.md` against a real run), then Vishnu merges. It touches neither `ROADMAP.md` nor `WORKLOG.md`, so it does
+>    not overlap #199. The app mirror (item 53, slice 8) follows once it is live.
+> 4. **A reader for the new Hindi / Telugu / Kannada strings.** The website's are LIVE in all four languages without one:
+>    `hero.cityLabel`, `hospitalsHeading`, `forHospitals`, `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (#72) and the 29
+>    `rp_*` sheet keys (#73), merged, in no build yet. A session wrote them, not a native reader.
 > 5. **Decide whether "a few questions" means more than it does.** The popup asks name, OTP and password, which is everything the
 >    backend takes. Age, gender or city would need profile columns (an additive migration), an API change on `/auth/register/` and a
 >    privacy-policy line. A separate slice if wanted.
@@ -957,7 +964,7 @@ the things that can lose money or break a live booking come first.
 > and the Business Profile edits are submitted.
 >
 > **What's left, in order:**
-> 1. **Push slice 4, the book-ahead window (web).** `feat/book-ahead-window` has one local commit, `b31c4c3` ("a doctor or test can
+> 1. ~~**Push slice 4, the book-ahead window (web).**~~ ✅ 2026-10-26: pushed and opened as **PR #200**. As written then: `feat/book-ahead-window` has one local commit, `b31c4c3` ("a doctor or test can
 >    limit how far ahead patients may book"), **never pushed, no PR**, 3 commits behind `main`. **First move:** from that branch,
 >    `git fetch && git merge origin/main` (merge, not rebase: the guard blocks a force-push), then the full backend suite
 >    (`manage.py test -v 2`: zero `graph.facebook.com` lines; `makemigrations --check`) and the web suite, push, open the PR, and
@@ -983,7 +990,7 @@ the things that can lose money or break a live booking come first.
 > 1. **Set `APP_LATEST_VERSION=1.7.0` on Railway (Vishnu).** `/api/app-version/` still says `latest_version: 1.6.1`, so nobody is nagged to update. Leave `APP_MIN_VERSION` empty (setting it blocks older versions). Then load `/api/app-version/` to confirm. A session cannot set it.
 > 2. **Merge app #71** (docs: the vc53 row in `RELEASING.md`), then mark the app's CI check **required** in the repo's branch protection (Settings → Branches → "Typecheck, lint, tests"). Until then a red run does not block a merge.
 > 3. **Say which on-device paths were checked.** Nobody has recorded trying the CSV file picker, the share sheets (template, receipt PNG), Android Back during Select (steps out of the delete prompt, then Select), or a long receipt saving in full on iOS.
-> 4. **Slice 4, book-ahead window (web).** Now coded and committed locally (`b31c4c3`, unpushed): see item 1 of the evening block above. (The old first move is item 2 of the "2026-10-24 (earlier)" block below.)
+> 4. ~~**Slice 4, book-ahead window (web).**~~ ✅ 2026-10-26: PR #200. As written then: coded and committed locally (`b31c4c3`, unpushed): see item 1 of the evening block above. (The old first move is item 2 of the "2026-10-24 (earlier)" block below.)
 > 5. **Still Vishnu's:** what "Hidden" should mean (item 54; the app shows a hidden test with a disabled button too), and a reader for the new hi/te/kn strings (`mb_receipt`, `rc_*`).
 > 6. **Next app build (November's first; at most 2 a month), one PR each with a `preview` build first:** (a) remove the unused microphone permission: `RECORD_AUDIO` comes from the `expo-camera` plugin's default, set `recordAudioAndroid: false` in `app.json`; (b) `npm run lint` is `expo lint`, which skips `utils/`, `services/`, `hooks/`, `constants/` (CI uses `expo lint .`; change the script too); (c) dependency drift: `expo` 54.0.37, `expo-constants` 18.0.14, and the `npm audit` list, where only axios 1.15 → 1.20 and `nanoid` ship in the app and the rest is build tooling.
 > 7. **Then the list below.**
@@ -5595,7 +5602,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 next
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 is PR #200 (open)
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5629,7 +5636,7 @@ What the map found, so nobody re-derives it:
 | 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | **LIVE** (web #186 → `69e868e`, 2026-10-24). `Booking.instructions` is the one rule; key added at all 4 booking dicts in `/verify/` and on `BookingSerializer`; backend 831 / web 271 App mirror: app #68, in app 1.7.0. |
-| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | |
+| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | **PR #200** (open since 2026-10-26 09:13 UTC): doctors `0020` and scans `0005`, `too_far` in `bookings/capacity.py` |
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
 | 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
 | 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |
@@ -5851,7 +5858,7 @@ upload did not attach).
   appointments"; the brand search "Tokenwalla" works (site links, a doctor page,
   the Google panel: 5.0 from 4 reviews, 203 views, 64 saw it in search last month).
 
-### 56. The home page, a visible city button, and a sign-up popup 🟡 — home page LIVE 2026-10-26 (web #196 → `928edb6`; app #72 → `bf45d49`, in no build yet); sign-up popup open (web #197, app #73)
+### 56. The home page, a visible city button, and a sign-up popup 🟢 — LIVE on the website 2026-10-26 (web #196 → `928edb6`, #197 → `712cf15`); the app halves merged (#72 → `bf45d49`, #73 → `7346e05`), in no build yet
 
 Vishnu, in session: make the cities button the website already has (the footer
 link to `/doctors/hindupur`) visible on the home page of the website **and** the
@@ -5905,12 +5912,19 @@ a search because the website has no hospital page (the app does).
 checked. Seen in a browser at desktop and 375 / 390 px, and in Telugu, against a
 **stub API** (12 doctors in 7 hospitals; a 3-city variant). **Not seen:** real
 production data or photos, a real phone (the app only on Expo web), the Vercel
-previews, a real SMS or registration. **Checked live, 2026-10-26:** the production website serves the new
-home page (bundle `main.bd4b24f9.js` has the new strings and none of the old claims).
+previews, a real SMS or registration. **Checked live, 2026-10-26:** after #197 the
+production site serves `main.1d769da6.js` (the new home page's strings and none of the
+old claims) and its lazy chunk `100.6b6296d3` carries the popup ("Wrong number? Change
+it"); `/health/` → `d8df8573`. **#72 and #73 were only ever tested apart**; on the merged
+app `main` (`7346e05`) `tsc` is clean, `expo lint .` has 0 errors and jest passes **592
+in 58 suites** (543 + 27 + 22).
 
-**Open:** merge #197 and app #73 (Now item 1); the hi/te/kn reader (Now item 3); extra
-profile questions only if he wants them (Now item 5); an `/hospital/:id` page on
-the website if the search-by-name hospital cards feel wrong.
+**Merged 2026-10-26 (UTC):** web #196 08:46 → `928edb6`, #197 08:55 → `712cf15`; app #72
+08:46 → `bf45d49`, #73 08:57 → `7346e05`. The app halves ride November's first build
+(October is already at 6). **Open:** look at the live site on a phone (Now item 1); the
+hi/te/kn reader (Now item 4); extra profile questions only if he wants them (Now item
+5); an `/hospital/:id` page on the website if the search-by-name hospital cards feel
+wrong.
 
 ## Next
 
@@ -6236,7 +6250,19 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-25** (latest, evening) — **showing up in Google (item 55).** Web
+- **2026-10-26** (latest) — **a visible city button, a redesigned home page and a
+  sign-up popup (item 56).** Web **#196** (`928edb6`: the home page opens on search and
+  a *Choose your city* button per city, then hospitals and doctors; the typed-in
+  "2,400+ tokens", "94% on-time", "4.8 rating" and "thousands of patients" are gone;
+  web 304 → 312), **#197** (`712cf15`: Get OTP or Sign In with a number that has no
+  account opens a name → OTP → password popup instead of "not registered"; web 327 in
+  52 suites) and docs #198 (`d8df857`). App **#72** (`bf45d49`, the same home) and
+  **#73** (`7346e05`, the sign-up sheet, 29 strings in four languages): merged, in no
+  build yet; app `main` passes `tsc`, lint and jest 592 in 58 suites. No API change and
+  no migration. Live: the website serves it (bundle `main.1d769da6.js`, popup in lazy
+  chunk `100.6b6296d3`; `/health/` → `d8df8573`). Seen only against a stub API: not on a
+  phone, not with real photos (ROADMAP Now item 1).
+- **2026-10-25** (evening) — **showing up in Google (item 55).** Web
   **#193** (`c8a05f6`: a share image that exists, a square favicon, the invented
   rating and stale FAQ markup removed, a canonical per page, a re-dated sitemap)
   and **#194** (`9fb3c5e`: `/doctors/:city` and a build-time sitemap of every
