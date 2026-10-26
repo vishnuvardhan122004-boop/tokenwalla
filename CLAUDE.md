@@ -255,7 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (873 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (336). Web re-measured 2026-10-26 on
+react-scripts test --watchAll=false` (342). Web re-measured 2026-10-26 on
+`feat/city-intent-question` off `main` `8a0e04f`: +6 for the "what are you looking for"
+question a city tap on the home page opens (`Hero.cityIntent.test.js`), backend
+unchanged (no Python touched). Before that, on
 `feat/remove-walkin-button` off `main` `f5aace8`: −5 for the front-desk "Add walk-in"
 button and its form removed from the hospital queue (`WalkInForm.test.js`), backend
 unchanged (no Python touched; `POST /api/bookings/walk-in/` stays for installed

@@ -54,6 +54,13 @@
       "physio": "Physio"
     },
     "cityLabel": "Choose your city",
+    "intent": {
+      "title": "What are you looking for in {{city}}?",
+      "doctor": "Doctor",
+      "scan": "Scan or test",
+      "hospital": "Hospital",
+      "close": "Close"
+    },
     "hospitalsHeading": "Browse by Hospital",
     "forHospitals": "Run a hospital, clinic or lab?",
     "doctorsCount_one": "{{count}} doctor",
