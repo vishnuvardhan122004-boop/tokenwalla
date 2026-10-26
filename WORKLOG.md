@@ -3,14 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`d8df857`** (docs #198, after web #197 `712cf15` and #196 `928edb6`, the popup and the home page; docs #195
+- **Branch:** website `main` tip **`586b75c`** (docs #199 and #198, after web #197 `712cf15` and #196 `928edb6`, the popup and the home page; docs #195
   and web #194 before them). **Live on Vercel** (the production site serves `main.1d769da6.js`: the new home page, and the popup in its lazy
   chunk `100.6b6296d3`; checked 2026-10-26) and on Railway (`/health/` → `d8df8573` on 2026-10-26; none of the three changed any backend;
   `9fb3c5ea` on 2026-10-25). `/sitemap.xml` listed 35 URLs and `/doctors/hindupur` → 200 on 2026-10-25. App `main` **`7346e05`** (app #73,
   after #72 `bf45d49`) is two commits past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); both ship with the next
   build; `/api/app-version/` still says 1.6.1 (read 2026-10-26). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`d8df857`**; app `main` **`7346e05`**. **Open: web #200** (slice 4, below), **this docs PR and app #71**
-  (the vc53 row, mergeable, unchanged). Merged: web #196, #197 and #198 and app #72 and #73 on 2026-10-26 (08:46 to 08:58 UTC), web #193 and
+- **Latest commit at last update:** website `main` **`586b75c`**; app `main` **`7346e05`**. **Open: web #200** (slice 4, below) **and app #71**
+  (the vc53 row, mergeable, unchanged). Merged: web #196, #197, #198 and #199 and app #72 and #73 on 2026-10-26 (08:46 to 08:58 UTC), web #193 and
   #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Slice 4 is **open as web #200** (`feat/book-ahead-window`, `b31c4c3`, tip `43a73ee`,
   opened 09:13 UTC; the session that built it ran `/ship` and CI is green); it touches neither ROADMAP nor WORKLOG. Run `gh pr list` before assuming anything.
 - **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a sign-up popup (ROADMAP item 56): all merged, the website half live.**
@@ -39,8 +39,8 @@ Newest entry on top. Update the **Status** columns as things land.
   | found | the free reschedule (`PATCH /api/bookings/reschedule/<id>/`, `RescheduleBookingView`) checks the slot, its capacity and priority seats but not `too_far` or `too_soon`; a paid reschedule through `/verify/` is checked | read in `bookings/views.py` on the PR branch; left as it was; ROADMAP Now item 6 |
   | found | the "over 300" batch tests in `src/hospital/Hdashboard.bulkSelect.test.js` take about 2 s against jest's 5 s limit and timed out in 3 of the slice-4 session's 9 full web runs under load, on clean `main` too | the session's runs (not re-run here); re-run a red job, a longer timeout is its own change |
   | found | `backend/test.db` is not gitignored (`.gitignore` has `*.sqlite3` only), so `makemigrations --check` leaves an untracked empty file; it was in this checkout's status at the start of the wrap | `.gitignore` read; ROADMAP Now item 6 |
-  | found | the slice-4 window is capped at 6 days, not the 30 in ROADMAP 53's defaults, because every date strip is today + 6 | the session's report; Vishnu to confirm (ROADMAP Now item 3) |
-  | open | the live site on a phone; `APP_LATEST_VERSION`; app #71; slice 4 (book-ahead: web #200, through `/ship`, waiting for Vishnu's two answers and the merge); a hi/te/kn reader (the website's are already live) | ROADMAP Now |
+  | found | the slice-4 window is capped at 6 days, not the 30 in ROADMAP 53's defaults, because every date strip is today + 6 | the session's report; **Vishnu kept 6 on 2026-10-26** (ROADMAP Now item 3) |
+  | open | the live site on a phone; `APP_LATEST_VERSION`; app #71; slice 4 (book-ahead: web #200, through `/ship`; Vishnu keeps the 6-day cap, will look at the form once and merge it); a hi/te/kn reader (the website's are already live) | ROADMAP Now |
 
 - **Previously:** 2026-10-25 (latest, evening). **Showing up in Google (ROADMAP item 55).** Two web PRs, a Search
   Console clean-up and a Business Profile clean-up. The Search Console work was done from Vishnu's vishnu.vy143 Google
