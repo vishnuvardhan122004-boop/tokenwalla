@@ -8,17 +8,19 @@ Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
 - **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a
-  sign-up popup are built, in four PRs, none merged: web #196 and #197, app #72
-  and #73** (item 56). Website `main` is still `f075eab`; nothing on Railway or
-  Vercel changed. CI was green on #196, #197 and #72 (#73 was still running). The
-  home page no longer says "2,400+ tokens", "94% on-time", "4.8 rating" or
-  "thousands of patients" (none was true), and opens on a **Choose your city**
-  button, then hospitals and doctors. A number with no account typed into Login
-  now opens a sign-up popup (name → OTP → password) instead of a dead-end error.
-  Web 312 (#196) / 319 (#197), **327 expected with both**; app 570 (#72) / 565
-  (#73), **592 with both**. **Not seen:** production data, a real phone, the
-  Vercel previews (behind Vercel's login). Slice 4 (book-ahead) is still
-  committed locally as `b31c4c3`, **not pushed**, and is still the next code.
+  sign-up popup (item 56). The website's new home page is LIVE: web #196 → `928edb6`**
+  (merged 08:46 UTC; the production bundle carries "Choose your city" and no longer
+  "2,400+" or "thousands of patients"; `/health/` still said `f075eabf`, since #196
+  changed no backend). **The app's home is merged (app #72 → `bf45d49`) and ships with
+  the next store build.** The sign-up popup is still open: **web #197** (now with `main`
+  merged in: 327 tests in 52 suites, mergeable) and **app #73** (mergeable, CI green).
+  The home page no longer says "2,400+ tokens", "94% on-time", "4.8 rating" or
+  "thousands of patients" (none was true), and opens on a **Choose your city** button,
+  then hospitals and doctors. Web 312 on `main` (327 with #197); app 570 on `main`
+  (592 with #73). **Not seen:** the live page on a phone or with real photos, and the
+  popup's Vercel preview (behind Vercel's login). Slice 4 (book-ahead) was committed
+  locally as `b31c4c3` and **not pushed** when this was written; Vishnu started a
+  session on it the same morning.
 - **Previously:** 2026-10-25 (evening). **Showing up in Google (item
   55): web #193 and #194 are live** (`c8a05f6`, `9fb3c5e`; `/health/` →
   `9fb3c5ea`). A share image that exists, a square favicon, honest structured
@@ -925,24 +927,23 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-26 (latest): the home page, the city button and a sign-up popup are built (item 56); four PRs wait for Vishnu.**
-> Web #196 (home) and #197 (sign-up popup), app #72 (home) and #73 (sign-up sheet). No API change and no migration anywhere. Nothing
-> is live: website `main` is `f075eab` and the app is still 1.7.0.
+> 🟢 **2026-10-26 (latest): the website's new home page is LIVE and the app's is merged (item 56); the sign-up popup waits on two merges.**
+> Web #196 (home page) merged → `928edb6` and is live; app #72 merged → `bf45d49` and ships with the next store build. Open: web #197
+> (sign-up popup, with `main` merged in: 327 tests) and app #73 (sign-up sheet). No API change and no migration anywhere.
 >
 > **What's left, in order:**
-> 1. **Merge the four PRs (Vishnu).** CI was green on #196, #197 and #72; #73 was still running. **Web #196 and #197 both edit the
->    test-count line in `CLAUDE.md`:** whichever lands second, merge `main` into it and set the line to what the suite prints (327
->    expected with both). The two app PRs merge cleanly (checked with `git merge-tree`); they ride November's first build, and
->    merging them ships nothing.
-> 2. **Look at the two Vercel previews on a phone (Vishnu).** They sit behind Vercel's login, so a session could not open them: home
->    `tokenwalla-jybflr3tq-tokenwala.vercel.app`, popup `tokenwalla-mscbcurcy-tokenwala.vercel.app`. **Assume a preview talks to the
->    real API** (not checked: a session was refused a read of the project's environment variables). On the popup one, type a number
->    that has no account, look, and close it; do not tap *Send OTP* unless you want a real SMS and a real account. Nobody has seen
->    either page with production data.
-> 3. **A reader for the new Hindi / Telugu / Kannada strings.** Web: `hero.cityLabel`, `hospitalsHeading`, `forHospitals`,
->    `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (`choose_your_city`, `hospitals_heading`, `home_*_count`) and the 29
->    `rp_*` sheet keys. A session wrote them, not a native reader.
-> 4. **Push slice 4, the book-ahead window (web).** Unchanged: item 1 of the evening block below.
+> 1. **Merge web #197 and app #73 (Vishnu).** Both are mergeable. #197's one conflict, the test-count line in `CLAUDE.md`, is resolved
+>    from a real run of the merged result (327 in 52 suites), and `.claude/commands/ship.md`'s stale baseline (291) is fixed in it.
+>    Merging #73 ships nothing; it rides November's first build.
+> 2. **Look at the live home page on a phone (Vishnu).** Nobody has seen it with real photos and names, or in Telugu, on a real device. The
+>    popup's Vercel preview (`tokenwalla-mscbcurcy-tokenwala.vercel.app`) is behind Vercel's login, and whether a preview uses the real
+>    API was not checked: **assume it does.** On it, type a number that has no account, look, and close it; do not tap *Send OTP* unless
+>    you want a real SMS and a real account.
+> 3. **A reader for the new Hindi / Telugu / Kannada strings.** The website's are already LIVE in all four languages without one:
+>    `hero.cityLabel`, `hospitalsHeading`, `forHospitals`, `doctorsCount_*`, `hospitalsCount_*`. App: six home keys (merged, in no build
+>    yet) and the 29 `rp_*` sheet keys (#73). A session wrote them, not a native reader.
+> 4. **Push slice 4, the book-ahead window (web).** Unchanged: item 1 of the evening block below. Vishnu started a session on it on
+>    2026-10-26 ("Push slice 4"); its result is not recorded here, so run `gh pr list` first.
 > 5. **Decide whether "a few questions" means more than it does.** The popup asks name, OTP and password, which is everything the
 >    backend takes. Age, gender or city would need profile columns (an additive migration), an API change on `/auth/register/` and a
 >    privacy-policy line. A separate slice if wanted.
@@ -5840,8 +5841,8 @@ upload did not attach).
   is translated.
 - ~~**The Hero's "4.8 patient rating"**~~ was on screen with no rating system
   behind it (the JSON-LD copy was already gone). **Removed from the website home
-  page (web #196) and the app (#72), both open**, with the rest of the invented
-  stats: see item 56.
+  page (web #196, live) and the app (#72, merged, in no build yet)**, with the rest of
+  the invented stats: see item 56.
 - **Other cities:** pages appear when a hospital there goes live; there is no
   other lever. National "doctor appointment" is Practo / Apollo territory.
 - **Not seen yet:** whether Google indexes `/doctors/hindupur` and the doctor
@@ -5850,7 +5851,7 @@ upload did not attach).
   appointments"; the brand search "Tokenwalla" works (site links, a doctor page,
   the Google panel: 5.0 from 4 reviews, 203 views, 64 saw it in search last month).
 
-### 56. The home page, a visible city button, and a sign-up popup 🟡 — BUILT 2026-10-26, four PRs open (web #196, #197; app #72, #73)
+### 56. The home page, a visible city button, and a sign-up popup 🟡 — home page LIVE 2026-10-26 (web #196 → `928edb6`; app #72 → `bf45d49`, in no build yet); sign-up popup open (web #197, app #73)
 
 Vishnu, in session: make the cities button the website already has (the footer
 link to `/doctors/hindupur`) visible on the home page of the website **and** the
@@ -5898,15 +5899,16 @@ and password because that is all the backend takes; the web's hospital card open
 a search because the website has no hospital page (the app does).
 
 **Proof.** Web 304 → 312 (#196, 7 of 8 new tests red on the old page) and 319
-(#197, 11 of 15 red on the old `Login.js`); app 543 → 570 (#72) and 565 (#73,
+(#197, 11 of 15 red on the old `Login.js`; **327** in 52 suites once #196 was merged into it); app 543 → 570 (#72) and 565 (#73,
 12 of 21 red on the old `login.tsx`); `tsc`, `expo lint .` and
 `expo export --platform android` clean; the app's role-gating scan was mutation-
 checked. Seen in a browser at desktop and 375 / 390 px, and in Telugu, against a
 **stub API** (12 doctors in 7 hospitals; a 3-city variant). **Not seen:** real
 production data or photos, a real phone (the app only on Expo web), the Vercel
-previews, a real SMS or registration.
+previews, a real SMS or registration. **Checked live, 2026-10-26:** the production website serves the new
+home page (bundle `main.bd4b24f9.js` has the new strings and none of the old claims).
 
-**Open:** merge the four (Now item 1); the hi/te/kn reader (Now item 3); extra
+**Open:** merge #197 and app #73 (Now item 1); the hi/te/kn reader (Now item 3); extra
 profile questions only if he wants them (Now item 5); an `/hospital/:id` page on
 the website if the search-by-name hospital cards feel wrong.
 
