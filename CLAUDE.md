@@ -254,8 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (873 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (342). Web re-measured 2026-10-26 on
+`cd backend && python manage.py test` (880 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (342). Backend re-measured 2026-10-27 on
+`fix/free-reschedule-window` off `main` `4a09270`: +7 for the free reschedule's
+date rules (`bookings/tests_free_reschedule.py`), web unchanged (no JS touched).
+Before that, web re-measured 2026-10-26 on
 `feat/city-intent-question` off `main` `8a0e04f`: +6 for the "what are you looking for"
 question a city tap on the home page opens (`Hero.cityIntent.test.js`), backend
 unchanged (no Python touched). Before that, on

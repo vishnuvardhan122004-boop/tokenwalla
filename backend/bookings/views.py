@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
-from .capacity import _booked_count, priority_full
+from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
 from .utils import queue_sort_key
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -540,6 +540,15 @@ class RescheduleBookingView(APIView):
                 {'message': f'Slot "{new_slot}" is not available for this doctor.'},
                 status=400
             )
+
+        # The date rules a new booking and the paid reschedule obey: not in the
+        # past or inside the cutoff, not past the provider's booking window.
+        # Judged before anything is written, so a refusal leaves the one-time
+        # waiver unspent.
+        try:
+            check_slot_timing(booking.provider, new_date, new_slot)
+        except SlotUnavailable as exc:
+            return Response({'message': exc.message}, status=400)
 
         # Don't let a reschedule overflow a slot's capacity. Mirror the same
         # definition slot_availability uses (waiting + in_progress vs

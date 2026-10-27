@@ -94,6 +94,30 @@ def priority_full(provider, date_val, slot_val, exclude_pk=None, *, moving=False
     return qs.count() >= provider.priority_per_slot
 
 
+def check_slot_timing(provider, date_val, slot_val):
+    """Raise SlotUnavailable if this date and slot are too soon or too far out.
+
+    The date rules every booking obeys, apart from capacity. Split out of
+    `check_slot_available` so the free reschedule, which keeps its own
+    row-locked capacity count, shares the rule and the wording.
+    """
+    noun = _provider_noun(provider)
+
+    if not is_slot_bookable(date_val, slot_val, cutoff_hours_for(provider)):
+        raise SlotUnavailable(
+            f'Slot "{slot_val}" is no longer bookable — it starts too soon. '
+            f'Please pick a later slot.',
+            reason='too_soon')
+
+    if not within_booking_window(provider, date_val):
+        days = provider.max_days_ahead
+        span = '1 day' if days == 1 else f'{days} days'
+        raise SlotUnavailable(
+            f'This {noun} can only be booked up to {span} ahead. '
+            f'Please pick an earlier date.',
+            reason='too_far')
+
+
 def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None,
                          priority=False, moving=False):
     """Raise SlotUnavailable if this slot can't take another booking.
@@ -114,19 +138,7 @@ def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None,
         raise SlotUnavailable(
             f'Invalid slot for this {noun}.', reason='invalid_slot')
 
-    if not is_slot_bookable(date_val, slot_val, cutoff_hours_for(provider)):
-        raise SlotUnavailable(
-            f'Slot "{slot_val}" is no longer bookable — it starts too soon. '
-            f'Please pick a later slot.',
-            reason='too_soon')
-
-    if not within_booking_window(provider, date_val):
-        days = provider.max_days_ahead
-        span = '1 day' if days == 1 else f'{days} days'
-        raise SlotUnavailable(
-            f'This {noun} can only be booked up to {span} ahead. '
-            f'Please pick an earlier date.',
-            reason='too_far')
+    check_slot_timing(provider, date_val, slot_val)
 
     if _booked_count(provider, date_val, slot_val, exclude_pk) >= provider.max_per_slot:
         raise SlotUnavailable(
