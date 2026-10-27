@@ -7,7 +7,26 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-27. **Slice 4 (book-ahead), the "Add walk-in" removal and the
+- **Last updated:** 2026-10-27 (end of day). **The free reschedule now obeys the cutoff and
+  the booking window: web #205 → `3fce885`, merged 14:00 UTC and LIVE** (`/health/` →
+  `3fce885a` about two minutes later; 4 of 4 PR checks green). `PATCH
+  /api/bookings/reschedule/<id>/` (the free move for a booking flagged when a doctor went
+  unavailable) checked neither the start-time cutoff nor `max_days_ahead`: a patient could be
+  moved into the past, into a slot starting in minutes, or past a doctor's window, and a
+  malformed `date` raised an unhandled error (a 500). The two rules now live in
+  `check_slot_timing` (`bookings/capacity.py`), which `check_slot_available` also calls, so
+  there is one definition; a refusal is a 400 `{message}` before anything is written, so the
+  one-time waiver survives. No migration, `/api/payment/*` untouched, and the app needs no
+  change (`RescheduleModal.tsx` shows the message and returns to slot choice). Backend **880**
+  (2 skipped; +7 in `bookings/tests_free_reschedule.py`, 5 of them red on the old source), web
+  **342** (55 suites). **Also done today by Vishnu:** `APP_LATEST_VERSION` is `1.7.0` on
+  Railway (`/api/app-version/` read 2026-10-27, `min_version` still empty) and app #71 is
+  merged; **nothing is open in either repo.** **Found:** GitHub's API answers 403 "Upgrade to
+  GitHub Pro or make this repository public" for branch protection on the app repo, so "mark
+  the app's CI check required" may not be possible on this plan. **Not seen:** the free move
+  against a real flagged booking or on a device; the book-ahead picker and date strip in a
+  browser.
+- **Previously:** 2026-10-27 (earlier). **Slice 4 (book-ahead), the "Add walk-in" removal and the
   city question are merged and LIVE on the website; the app halves are merged and in no
   build yet.** After the last wrap (#199), four more PRs merged on 2026-10-26: web **#200**
   → `eb11985` (09:28 UTC, slice 4), #201 → `f5aace8` (docs), **#202** → `8a0e04f` (13:10,
@@ -942,7 +961,26 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-27 (latest): slice 4, the walk-in removal and the city question are merged and live (web #200, #202, #203; app #74, #75); nothing is open on the website repo.**
+> 🟢 **2026-10-27 (latest, end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
+> No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
+>
+> **What's left, in order:**
+> 1. **Item 53 slice 8: the app mirror of slice 4 (a session; the app repo at `~/Desktop/app/Tokenwalla`, its own PR off app `main`).** The app
+>    does not mention `max_days_ahead` anywhere, so this is a whole feature there. **Half 1, the hospital forms:** a `BookingWindowPicker.tsx`
+>    that mirrors the website's `src/hospital/BookingWindowPicker.js` (blank = "No limit (next 7 days)", then 1 to 6 as "Today and tomorrow
+>    only" / "Today and the next N days"; `MAX_DAYS_AHEAD = 6`), put into `app/(hospital)/(tabs)/dashboard.tsx` (the doctor form) and
+>    `components/ScanEditorModal.tsx` (the test editor) and threaded exactly like `booking_cutoff_hours` is in each: type, blank default, load
+>    from the record, payload (send the blank, so it clears to NULL). **Half 2, the patient date strips:** show `stripLength(provider)` days
+>    (mirror `src/services/bookingWindow.js`) on the patient booking screens (`app/(patient)/doctor/[id].tsx` for a doctor; find the scan
+>    one first). It rides November's first build, a `preview` build first (October is at 6 production builds; the cap is 2 a month).
+> 2. **Vishnu's (carried):** look at the book-ahead picker and date strip, the live city question and the missing *Add walk-in* button
+>    (items 1 and 4 of the block below).
+> 3. **Vishnu's, small:** "mark the app's CI check required" probably cannot be done: GitHub's API refuses branch protection on the app repo
+>    without Pro or a public repo. Look at Settings → Branches once, then upgrade, make the repo public, or drop the item.
+> 4. **Then the rest of the blocks below,** unchanged: slices 5 to 7 (7 can be dropped), the hi/te/kn reader, "a few questions", the small
+>    things, and the Google items (apex 308, Business Profile, hospital links, the 2026-11-01 look).
+
+> 🟢 **2026-10-27 (earlier): slice 4, the walk-in removal and the city question are merged and live (web #200, #202, #203; app #74, #75); nothing is open on the website repo.**
 > No payment or booking contract changed: slice 4 adds a nullable `max_days_ahead` and a `too_far` reason on responses that already
 > exist, and #202 and #203 touch no API. The app halves ride November's first build.
 >
@@ -950,10 +988,10 @@ the things that can lose money or break a live booking come first.
 > 1. **Look at it (Vishnu).** The book-ahead picker on the doctor and test forms and the date strip (nobody has seen them in a browser);
 >    on the home page, tap a city and read the question; the hospital queue has no *Add walk-in* button. Do not tap *Send OTP* in the
 >    login popup.
-> 2. **Still open, Vishnu's:** `APP_LATEST_VERSION=1.7.0` on Railway (`/api/app-version/` read `1.6.1` on 2026-10-27; a session cannot
->    set it); merge app #71, then mark the app's CI check required.
-> 3. **For a session, in this order:** (a) the free reschedule does not check `too_far` or `too_soon` (`RescheduleBookingView`,
->    `bookings/views.py`), so a patient can move a booking past a doctor's window; (b) item 53 slice 8, the app mirror of slice 4 (the two
+> 2. ~~**Still open, Vishnu's:** `APP_LATEST_VERSION=1.7.0` on Railway; merge app #71~~ ✅ both done 2026-10-27 (`/api/app-version/` →
+>    `1.7.0`; app #71 merged 13:38 UTC). What is left of it: mark the app's CI check required, which may not be possible (see the block above).
+> 3. **For a session, in this order:** (a) ~~the free reschedule does not check `too_far` or `too_soon`~~ ✅ fixed 2026-10-27,
+>    web #205 → `3fce885`; (b) item 53 slice 8, the app mirror of slice 4 (the two
 >    hospital forms), which rides November's first build; (c) slices 5 to 7 when he wants them (7, home collection, can be dropped).
 > 4. **Good to know:** installed apps (vc53 and earlier) still show *Add walk-in* until the November build carries app #74.
 >    `POST /api/bookings/walk-in/` stays on purpose, so the button still works there.
@@ -992,7 +1030,7 @@ the things that can lose money or break a live booking come first.
 > 6. **Small things the work found, none urgent:** the doctor list says "12 doctors across 1 cities" (`AllDoctor.js`, no plural
 >    form); `src/App.css` has a stray global `aside { text-align: center }` and a red `aside button` rule; the app's register screen is
 >    still English-only while the new sheet is translated; the name rule differs (web: letters only, app: two or more characters).
->    **From slice 4:** the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks the slot, its capacity and priority seats but
+>    **From slice 4 (the free-reschedule half is FIXED, web #205, 2026-10-27):** the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks the slot, its capacity and priority seats but
 >    not `too_far` or `too_soon`, so a patient can move a booking past a doctor's window (a paid reschedule through `/verify/` is
 >    checked); the "over 300" batch tests in `src/hospital/Hdashboard.bulkSelect.test.js` take about 2 s against jest's 5 s limit and
 >    timed out in 3 of the session's 9 full web runs under load, on clean `main` too (if CI goes red on only those, re-run it; a longer
@@ -6312,7 +6350,24 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-26** (latest) — **a visible city button, a redesigned home page and a
+- **2026-10-27** (latest) — **the free reschedule obeys the cutoff and the booking
+  window.** Web **#205** (`3fce885`, merged 14:00 UTC; live, `/health/` → `3fce885a`):
+  `check_slot_timing` in `bookings/capacity.py` holds the `too_soon` and `too_far` rules
+  once, and both `check_slot_available` and `RescheduleBookingView` call it, so a flagged
+  patient can no longer be moved into the past, inside the cutoff or past a doctor's
+  window, and a malformed date is a 400 instead of a 500. A refusal leaves the one-time
+  waiver unspent. Backend 873 → 880 (+7, 5 red on the old source); no migration;
+  `/api/payment/*` untouched; the app needs no change. Also that day, by Vishnu:
+  `APP_LATEST_VERSION=1.7.0` on Railway and app #71 merged.
+- **2026-10-26** (evening) — **book-ahead window, the walk-in button removed, a question at
+  the city tap.** Web **#200** (`eb11985`, item 53 slice 4: a doctor or test can limit how
+  far ahead patients may book; additive doctors `0020` and scans `0005`, a `too_far`
+  reason; the cap stays at 6 days), **#202** (`8a0e04f`: the front-desk *Add walk-in*
+  button and form removed; the endpoint stays for installed apps) and **#203**
+  (`14baacc`: a city tap on the home page asks *What are you looking for in {city}?*),
+  with docs #201 and #204. App **#74** (`3d3b20f`) and **#75** (`76ad63e`) mirror #202 and
+  #203: merged, in no build yet. Live on the website and API; web 342, backend 873.
+- **2026-10-26** — **a visible city button, a redesigned home page and a
   sign-up popup (item 56).** Web **#196** (`928edb6`: the home page opens on search and
   a *Choose your city* button per city, then hospitals and doctors; the typed-in
   "2,400+ tokens", "94% on-time", "4.8 rating" and "thousands of patients" are gone;

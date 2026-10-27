@@ -3,17 +3,30 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`14baacc`** (web #203, after #202 `8a0e04f`, #201 `f5aace8`, #200 `eb11985`, #199 `586b75c`, #198, #197 `712cf15`
-  and #196 `928edb6`). **Live on Railway** (`/health/` → `14baaccd` on 2026-10-27) and on Vercel (the production site serves `main.8296ce4e.js`: the
-  city question in, "Add walk-in" out; checked 2026-10-27. The popup's lazy chunk `100.6b6296d3` was checked 2026-10-26 and not re-read).
-  `/sitemap.xml` listed 35 URLs and `/doctors/hindupur` → 200 on 2026-10-25. App `main` **`76ad63e`** (app #75, after #74 `3d3b20f`, #73 `7346e05`
-  and #72 `bf45d49`) is four merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next
-  build; `/api/app-version/` still says 1.6.1 (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`14baacc`**; app `main` **`76ad63e`**. **Open: app #71** (the vc53 row, mergeable, unchanged);
-  nothing is open on the website repo. Merged since the last wrap: web #200, #201, #202 and #203 and app #74 and #75 on 2026-10-26 (09:28 to 13:42 UTC).
-  Before that: web #196 to #199 and app #72 and #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70.
-  Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-10-27 (latest). **Slice 4 (book-ahead), the "Add walk-in" removal and the city question: all merged and live on the website, the
+- **Branch:** website `main` tip **`3fce885`** (web #205, after #204 `4a09270`, #203 `14baacc`, #202 `8a0e04f`, #201 `f5aace8`, #200 `eb11985` and #199
+  `586b75c`). **Live on Railway** (`/health/` → `3fce885a` on 2026-10-27, about two minutes after the 14:00 UTC merge). Vercel: the bundle was last read
+  at `main.8296ce4e.js` (the city question in, "Add walk-in" out; 2026-10-27) and not re-read after #205, which changed no JavaScript; its own preview
+  deployment passed. The popup's lazy chunk `100.6b6296d3` was checked 2026-10-26. `/sitemap.xml` listed 35 URLs and `/doctors/hindupur` → 200 on
+  2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
+  merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
+  `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing is open in either repo.** Merged since the last
+  wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
+  app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
+- **Last updated:** 2026-10-27 (end of day). **The free reschedule obeys the cutoff and the booking window: web #205, merged and live.** No migration, no
+  `/api/payment/*` change; one new refusal (a 400 `{message}`) on `PATCH /api/bookings/reschedule/<id>/`, which the app already shows.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #205 → `3fce885` (merged 14:00:06 UTC, **live**) | the free reschedule (a booking flagged `free_reschedule` when a doctor went unavailable) checked neither the start-time cutoff nor `max_days_ahead`: a patient could be moved into the past, into a slot starting in minutes or past a doctor's window, and a malformed `date` raised an unhandled `ValidationError` (a 500). The `too_soon` / `too_far` rules moved verbatim into `check_slot_timing` (`bookings/capacity.py`); `check_slot_available` calls it in the same place, and `RescheduleBookingView` calls it before the transaction, so a refusal leaves the one-time waiver unspent. The view's row-locked capacity and priority checks are untouched | `bookings/tests_free_reschedule.py` +7, written first: 5 fail on the old source (4 assertions, 1 unhandled `ValidationError`); backend **880** OK, 2 skipped, `-v 2` with 0 `graph.facebook.com` lines; `payments.tests_payments`, `tests_pass`, `tests_integration` 162 OK; web 342 in 55 suites; `makemigrations --check` clean; PR checks 4/4 green; live `/health/` → `3fce885a` |
+  | Vishnu | `APP_LATEST_VERSION=1.7.0` set on Railway; app #71 → `3acb786` merged (13:38 UTC) | `/api/app-version/` → `latest_version: 1.7.0`, `min_version: ""` (2026-10-27) |
+  | found | `gh api …/tokenwalla.app/branches/main/protection` → 403 "Upgrade to GitHub Pro or make this repository public": "mark the app's CI check required" may not be possible on this plan | `gh api`, 2026-10-27; Vishnu's call (ROADMAP Now item 3) |
+  | found | the app mentions `max_days_ahead` nowhere (`grep` over `*.ts` and `*.tsx`), so item 53 slice 8 is a whole feature there: two forms (`app/(hospital)/(tabs)/dashboard.tsx`, `components/ScanEditorModal.tsx`, both already threading `booking_cutoff_hours`) and the patient date strips | `grep`, 2026-10-27; ROADMAP Now item 1 |
+  | found | the app's free-reschedule screen (`components/RescheduleModal.tsx`) shows `e.response.data.message` and returns to slot choice, so the new 400 needs no app change | read, 2026-10-27 |
+  | found | `git switch -c X origin/main` makes `X` track `origin/main`, so a bare `git push` would aim at `main`; the push used `X:X`, which reset the upstream | `git rev-parse --abbrev-ref @{u}` → `origin/fix/free-reschedule-window` |
+  | found | the Codex review bot answered "usage limits reached" on #204 and #205 and reviewed neither; Vercel's preview comment was the only other bot output | the Auto-fix events; no findings to act on |
+
+- **Previously:** 2026-10-27 (earlier). **Slice 4 (book-ahead), the "Add walk-in" removal and the city question: all merged and live on the website, the
   app halves merged.** Six PRs between 09:28 and 13:42 UTC on 2026-10-26 that no wrap recorded; this entry is that wrap. No payment or booking contract changed.
 
   | Change | What it fixed / added | Proof |
@@ -28,7 +41,7 @@ Newest entry on top. Update the **Status** columns as things land.
   | found + fix | `/ship`'s frontend baseline said 341 while `main` prints 342 | fixed to 342 in `.claude/commands/ship.md` in this PR |
   | found | `/api/app-version/` still says `latest_version: 1.6.1` (read 2026-10-27) | `curl`; Vishnu's step (`APP_LATEST_VERSION`), ROADMAP Now item 2 |
   | found | installed apps (1.7.0 / vc53 and earlier) still show *Add walk-in*, and it still works | by design: the endpoint is kept; the button goes with the November build |
-  | carried | the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks neither `too_far` nor `too_soon`; the book-ahead picker and date strip have never been seen in a browser | ROADMAP Now item 3 (a) and item 1 |
+  | carried | the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks neither `too_far` nor `too_soon`; the book-ahead picker and date strip have never been seen in a browser | ROADMAP Now item 3 (a) and item 1. **The free-reschedule half was fixed later the same day: web #205** (entry above) |
 
 - **Previously:** 2026-10-26 (before slice 4 and the evening PRs). **The home page, a visible city button and a sign-up popup (ROADMAP item 56): all merged, the website half live.**
   Four PRs and a docs PR, no API change and no migration: #196 and app #72 merged at 08:46 UTC the same morning; #197 at 08:55, #198 at 08:56 and app #73 at 08:57. Vishnu asked for the cities link the website already had (the footer
