@@ -7,7 +7,21 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a
+- **Last updated:** 2026-10-27. **Slice 4 (book-ahead), the "Add walk-in" removal and the
+  city question are merged and LIVE on the website; the app halves are merged and in no
+  build yet.** After the last wrap (#199), four more PRs merged on 2026-10-26: web **#200**
+  → `eb11985` (09:28 UTC, slice 4), #201 → `f5aace8` (docs), **#202** → `8a0e04f` (13:10,
+  walk-in button removed) and **#203** → `14baacc` (13:42, the city question); app **#74** →
+  `3d3b20f` (13:13) and **#75** → `76ad63e` (13:42). **Checked live 2026-10-27 (read-only):**
+  `/health/` → `14baaccd`; the public `/api/doctors/` returns `max_days_ahead` (null), so
+  migration doctors `0020` has run (scans `0005` not checked); the site serves
+  `main.8296ce4e.js`, which has the city question ("looking for in") and no "Add walk-in".
+  `/api/app-version/` still says `1.6.1`. Counts: backend **873** (2 skipped), web **342** on
+  `main` (CLAUDE.md; #202 −5, #203 +6), app jest **598** (58 suites) from #75's PR body, not
+  re-run here. **Not seen:** the book-ahead picker and date strip in a browser (only jsdom
+  tests), the live city question on a phone, its hi/te/kn wording, any app half on a device.
+  The only open PR in either repo is app #71. This wrap is docs only.
+- **Previously:** 2026-10-26 (before slice 4 and the evening PRs). **The home page, a visible city button and a
   sign-up popup (item 56): all merged, and the website half is LIVE.** Web **#196** →
   `928edb6`, **#197** → `712cf15` (the popup) and #198 → `d8df857` (the first wrap),
   merged 08:46, 08:55 and 08:56 UTC, then #199 → `586b75c` (the second wrap, 09:21); CI green on each push; `/health/` → `d8df8573` (no
@@ -928,7 +942,25 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-26 (latest): the home page, the city button and the sign-up popup are merged, and the website half is LIVE (item 56).**
+> 🟢 **2026-10-27 (latest): slice 4, the walk-in removal and the city question are merged and live (web #200, #202, #203; app #74, #75); nothing is open on the website repo.**
+> No payment or booking contract changed: slice 4 adds a nullable `max_days_ahead` and a `too_far` reason on responses that already
+> exist, and #202 and #203 touch no API. The app halves ride November's first build.
+>
+> **What's left, in order:**
+> 1. **Look at it (Vishnu).** The book-ahead picker on the doctor and test forms and the date strip (nobody has seen them in a browser);
+>    on the home page, tap a city and read the question; the hospital queue has no *Add walk-in* button. Do not tap *Send OTP* in the
+>    login popup.
+> 2. **Still open, Vishnu's:** `APP_LATEST_VERSION=1.7.0` on Railway (`/api/app-version/` read `1.6.1` on 2026-10-27; a session cannot
+>    set it); merge app #71, then mark the app's CI check required.
+> 3. **For a session, in this order:** (a) the free reschedule does not check `too_far` or `too_soon` (`RescheduleBookingView`,
+>    `bookings/views.py`), so a patient can move a booking past a doctor's window; (b) item 53 slice 8, the app mirror of slice 4 (the two
+>    hospital forms), which rides November's first build; (c) slices 5 to 7 when he wants them (7, home collection, can be dropped).
+> 4. **Good to know:** installed apps (vc53 and earlier) still show *Add walk-in* until the November build carries app #74.
+>    `POST /api/bookings/walk-in/` stays on purpose, so the button still works there.
+> 5. **Then everything in the 2026-10-26 block below** that is not struck: the hi/te/kn reader, "a few questions", the small things, and
+>    the evening block's apex 308, Business Profile, hospital links and the 2026-11-01 look.
+
+> 🟢 **2026-10-26 (before slice 4 and the evening PRs): the home page, the city button and the sign-up popup are merged, and the website half is LIVE (item 56).**
 > Web #196, #197 → `712cf15` and #198 → `d8df857` are on `main` and deployed (`/health/` → `d8df8573`); app #72 and #73 are on app `main`
 > (`7346e05`) and ship with November's first store build. No API change and no migration anywhere. **Order:** the two merges drop off
 > the top; looking at the live site stays first because nothing here has been seen on a real device, and slice 4 has already been
@@ -941,7 +973,7 @@ the things that can lose money or break a live booking come first.
 > 2. **Still open from the blocks below, both Vishnu's:** set `APP_LATEST_VERSION=1.7.0` on Railway (`/api/app-version/` still said
 >    `1.6.1` on 2026-10-26, so nobody is nagged to update; a session cannot set it), and merge app #71 (the vc53 row, mergeable), then
 >    mark the app's CI check required.
-> 3. **Slice 4, the book-ahead window (web): Vishnu looks at the form once, then merges PR #200.** ("a doctor or test can limit how far
+> 3. ~~**Slice 4, the book-ahead window (web): Vishnu looks at the form once, then merges PR #200.**~~ ✅ merged 2026-10-26 09:28 UTC as #200 → `eb11985`, live (see the 2026-10-27 block above); what is left of it is the form nobody has looked at, the free-reschedule gap and the app mirror. ("a doctor or test can limit how far
 >    ahead patients may book", opened 2026-10-26 09:13 UTC.) The session that built it ran `/ship` on it and CI is green on tip
 >    `43a73ee`, with `main` merged in through #198; the branch is still checked out in the main checkout. Two additive migrations
 >    (doctors `0020`, scans `0005`: a nullable column with no default, so old rows mean "no limit" and old code never names it) and a
@@ -5461,7 +5493,7 @@ nothing to mirror in the app.
 - **Reach:** §20 fires only once a hospital sells priority (item 46: none
   does yet). §19 reaches every patient who books.
 
-### 50. Front-desk walk-in token 🟢 — LIVE on the website 2026-10-16 (web #165 → `fae1f18`); app #60 merged, **shipped in app 1.7.0 / vc53**
+### 50. Front-desk walk-in token 🟢 — LIVE on the website 2026-10-16 (web #165 → `fae1f18`); app #60 merged, **shipped in app 1.7.0 / vc53**; **the button was removed 2026-10-26** (web #202 → `8a0e04f`, app #74 → `3d3b20f`; `POST /api/bookings/walk-in/` stays for installed apps)
 
 The "5-second front-desk token generator" pitched to the Hindupur pilots
 (memory: hindupur-pilot-targets). Until now a walk-in doctor only showed "no
@@ -5611,7 +5643,7 @@ app after**.
      Do not wire the sender before Meta marks the template Active.
   2. A scheduled "still late" re-ping needs a new Railway cron; not asked for.
 
-### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 is PR #200 (through /ship, CI green, waiting for the merge)
+### 53. The 2026-10-24 batch: eight asks, eight slices, one per session 🟡 — slices 1, 2a, 2b, 3 LIVE (web #181, #183, #184, #186 → `69e868e`); slice 4 LIVE (web #200 → `eb11985`)
 
 Vishnu pasted eight asks in informal English: blood-centre home sample
 collection and "location update", a test search box, per-test timing, a
@@ -5645,7 +5677,7 @@ What the map found, so nobody re-derives it:
 | 2a | **Test search, inside a centre:** a search box on the centre page and on the dashboard's "Your tests" (shown past 5 tests; every typed word must appear in name, type or synonyms), and a **Search words** field on the test form | none | **LIVE** (web #183 → `82307cd`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 2b | **Test-first results on the browse page:** on the Scan Centres / Blood Tests tabs, matching tests above the centre cards (test, centre · city, price; cheapest first, ten rows), each opening that test on the centre page (`?scan=ID`) | none | **LIVE** (web #184 → `0d65012`, 2026-10-24) App mirror: app #68, in app 1.7.0. |
 | 3 | **Token instructions:** `Doctor.instructions` (optional, `db_default=''`), shown on the token page with the existing test prep; additive keys on the verify response and `BookingSerializer` | additive | **LIVE** (web #186 → `69e868e`, 2026-10-24). `Booking.instructions` is the one rule; key added at all 4 booking dicts in `/verify/` and on `BookingSerializer`; backend 831 / web 271 App mirror: app #68, in app 1.7.0. |
-| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | **PR #200** (opened 2026-10-26 09:13 UTC; through `/ship`, CI green, waiting for the merge): doctors `0020` and scans `0005`, `too_far` in `bookings/capacity.py`; backend 873 / web 341 |
+| 4 | **Book-ahead window:** nullable max-days-ahead on `Doctor` and `Scan`, one `too_far` check in `check_slot_available`, the reschedule path, the date strips and both forms | additive | **LIVE** (web #200 → `eb11985`, merged 2026-10-26 09:28 UTC; opened 09:13, through `/ship`, CI green): doctors `0020` and scans `0005`, `too_far` in `bookings/capacity.py`; backend 873 / web 341 |
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
 | 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
 | 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |
@@ -5934,6 +5966,27 @@ in 58 suites** (543 + 27 + 22).
 hi/te/kn reader (Now item 4); extra profile questions only if he wants them (Now item
 5); an `/hospital/:id` page on the website if the search-by-name hospital cards feel
 wrong.
+
+**The city question (added 2026-10-26 afternoon; web #203 → `14baacc`, app #75 → `76ad63e`).**
+Vishnu asked that choosing a city should automatically ask a question, for better
+understanding of what the visitor wants. Settled with him as one question after a city tap,
+*What are you looking for in {city}?*, with **Doctor / Scan or test / Hospital**, opening
+`/alldoctor?q=<city>`, `/alldoctor?kind=SCAN_CENTER&q=<city>` (the Scans tab) or
+`/doctors/<city>`. Nothing is stored or sent. `CityIntent.js` is the dialog; each choice is a
+real link, and the city card keeps its `/doctors/<city>` href for crawlers and
+ctrl/cmd-click. `AllDoctor.js` starts on the Scans / Blood tab for `?kind=SCAN_CENTER` or
+`BLOOD_CENTER` and ignores any other value. The app's `CityIntentModal.tsx` is the same sheet
+(`doctors.tsx` takes `kind` plus a `ts` param so a repeat pick lands on the right tab;
+`hospitals.tsx` takes an optional `city`). Strings in en/hi/te/kn; a session wrote hi/te/kn.
+Web 336 → 342 (+6), app jest 598. "Scan or test" lands on the Scans tab with Blood Tests one
+tap away; splitting it into two choices is a one-line change if most people mean blood tests.
+**Not seen:** the hi/te/kn wording on screen, a device.
+
+**The walk-in button, removed (web #202 → `8a0e04f`, app #74 → `3d3b20f`, 2026-10-26).** The
+front-desk *Add walk-in* button and its form are gone from the hospital queue on both
+products (item 50); the PR does not record why. `POST /api/bookings/walk-in/` stays, so
+installed apps keep working until the November build. Web 341 → 336 (−5, the deleted
+`WalkInForm.test.js`), app jest 587 at the time.
 
 ## Next
 
