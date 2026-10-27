@@ -3,17 +3,34 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch:** website `main` tip **`586b75c`** (docs #199 and #198, after web #197 `712cf15` and #196 `928edb6`, the popup and the home page; docs #195
-  and web #194 before them). **Live on Vercel** (the production site serves `main.1d769da6.js`: the new home page, and the popup in its lazy
-  chunk `100.6b6296d3`; checked 2026-10-26) and on Railway (`/health/` → `d8df8573` on 2026-10-26; none of the three changed any backend;
-  `9fb3c5ea` on 2026-10-25). `/sitemap.xml` listed 35 URLs and `/doctors/hindupur` → 200 on 2026-10-25. App `main` **`7346e05`** (app #73,
-  after #72 `bf45d49`) is two commits past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); both ship with the next
-  build; `/api/app-version/` still says 1.6.1 (read 2026-10-26). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`586b75c`**; app `main` **`7346e05`**. **Open: web #200** (slice 4, below) **and app #71**
-  (the vc53 row, mergeable, unchanged). Merged: web #196, #197, #198 and #199 and app #72 and #73 on 2026-10-26 (08:46 to 08:58 UTC), web #193 and
-  #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Slice 4 is **open as web #200** (`feat/book-ahead-window`, `b31c4c3`, tip `43a73ee`,
-  opened 09:13 UTC; the session that built it ran `/ship` and CI is green); it touches neither ROADMAP nor WORKLOG. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-10-26 (latest). **The home page, a visible city button and a sign-up popup (ROADMAP item 56): all merged, the website half live.**
+- **Branch:** website `main` tip **`14baacc`** (web #203, after #202 `8a0e04f`, #201 `f5aace8`, #200 `eb11985`, #199 `586b75c`, #198, #197 `712cf15`
+  and #196 `928edb6`). **Live on Railway** (`/health/` → `14baaccd` on 2026-10-27) and on Vercel (the production site serves `main.8296ce4e.js`: the
+  city question in, "Add walk-in" out; checked 2026-10-27. The popup's lazy chunk `100.6b6296d3` was checked 2026-10-26 and not re-read).
+  `/sitemap.xml` listed 35 URLs and `/doctors/hindupur` → 200 on 2026-10-25. App `main` **`76ad63e`** (app #75, after #74 `3d3b20f`, #73 `7346e05`
+  and #72 `bf45d49`) is four merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next
+  build; `/api/app-version/` still says 1.6.1 (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
+- **Latest commit at last update:** website `main` **`14baacc`**; app `main` **`76ad63e`**. **Open: app #71** (the vc53 row, mergeable, unchanged);
+  nothing is open on the website repo. Merged since the last wrap: web #200, #201, #202 and #203 and app #74 and #75 on 2026-10-26 (09:28 to 13:42 UTC).
+  Before that: web #196 to #199 and app #72 and #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70.
+  Run `gh pr list` before assuming anything.
+- **Last updated:** 2026-10-27 (latest). **Slice 4 (book-ahead), the "Add walk-in" removal and the city question: all merged and live on the website, the
+  app halves merged.** Six PRs between 09:28 and 13:42 UTC on 2026-10-26 that no wrap recorded; this entry is that wrap. No payment or booking contract changed.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #200 → `eb11985` (merged 09:28 UTC, **live**) | ROADMAP 53 slice 4: a doctor or test can limit how far ahead patients may book. Nullable `max_days_ahead` on `Doctor` and `Scan` (migrations doctors `0020`, scans `0005`), a `too_far` reason in `bookings/capacity.py`, a picker on both forms and on the date strips; the cap is 6 days (Vishnu kept it, #201) | built and `/ship`-ed in an earlier session: backend 873, web 341, CI green; live 2026-10-27: `/api/doctors/` returns `max_days_ahead` (null), so doctors `0020` has run; scans `0005` and the picker not checked |
+  | web #201 → `f5aace8` (docs, 09:28) | records that slice 4 passed `/ship` and that the cap stays at 6 | docs only |
+  | web #202 → `8a0e04f` (13:10 UTC, **live**) | removes the front-desk *Add walk-in* button and `WalkInForm.js` (and its test) from the hospital queue; `POST /api/bookings/walk-in/` stays for installed apps | web 341 → **336** (−5, the deleted `WalkInForm.test.js`); no Python touched; the live bundle `main.8296ce4e.js` has no "Add walk-in" (2026-10-27) |
+  | web #203 → `14baacc` (13:42 UTC, **live**) | a plain tap on a city card on the home page opens one question, *What are you looking for in {city}?* (Doctor / Scan or test / Hospital), then the matching list; new `CityIntent.js`, `Hero.js` opens it, `AllDoctor.js` starts on the Scans tab for `?kind=SCAN_CENTER`; strings in en/hi/te/kn | web 336 → **342** (+6, `Hero.cityIntent.test.js`); backend 873 unchanged; seen in a browser at desktop and phone width against a stub API (per the PR); the live bundle has "looking for in" (2026-10-27); the hi/te/kn wording not seen |
+  | app #74 → `3d3b20f` (13:13) | the same removal in the app: `WalkInForm.tsx` and its test | jest 587; `tsc` clean, `expo lint .` 0 errors (8 warnings); ships with the next build |
+  | app #75 → `76ad63e` (13:42) | `CityIntentModal.tsx`, a bottom sheet with the same question; `doctors.tsx` takes `kind` (plus a `ts` param so a repeat pick lands on the right tab); `hospitals.tsx` takes an optional `city`; strings ×4 | jest **598** in 58 suites; `tsc`, `expo lint .` and `expo export --platform android` clean; checked on Expo web at phone width against a stub API (per the PR); not on a device; ships with the next build |
+  | found | #202 and #203 (and app #74, #75) each bumped only the test-count line in `CLAUDE.md`; neither ROADMAP nor WORKLOG got an entry, so both stopped at #201 until this PR | `gh pr list --state merged` and `git log`, 2026-10-27 |
+  | found + fix | `/ship`'s frontend baseline said 341 while `main` prints 342 | fixed to 342 in `.claude/commands/ship.md` in this PR |
+  | found | `/api/app-version/` still says `latest_version: 1.6.1` (read 2026-10-27) | `curl`; Vishnu's step (`APP_LATEST_VERSION`), ROADMAP Now item 2 |
+  | found | installed apps (1.7.0 / vc53 and earlier) still show *Add walk-in*, and it still works | by design: the endpoint is kept; the button goes with the November build |
+  | carried | the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks neither `too_far` nor `too_soon`; the book-ahead picker and date strip have never been seen in a browser | ROADMAP Now item 3 (a) and item 1 |
+
+- **Previously:** 2026-10-26 (before slice 4 and the evening PRs). **The home page, a visible city button and a sign-up popup (ROADMAP item 56): all merged, the website half live.**
   Four PRs and a docs PR, no API change and no migration: #196 and app #72 merged at 08:46 UTC the same morning; #197 at 08:55, #198 at 08:56 and app #73 at 08:57. Vishnu asked for the cities link the website already had (the footer
   link to `/doctors/hindupur`) to be made visible on the home page of the website and the app, a redesigned home page with the
   unwanted text gone and more access to doctors and hospitals, and a sign-up popup for a number with no account.
