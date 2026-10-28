@@ -7,7 +7,30 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-27. **Slice 4 (book-ahead), the "Add walk-in" removal and the
+- **Last updated:** 2026-10-27 (end of day). **The free reschedule now obeys the cutoff and
+  the booking window: web #205 → `3fce885`, merged 14:00 UTC and LIVE** (`/health/` →
+  `3fce885a` about two minutes later; 4 of 4 PR checks green). `PATCH
+  /api/bookings/reschedule/<id>/` (the free move for a booking flagged when a doctor went
+  unavailable) checked neither the start-time cutoff nor `max_days_ahead`: a patient could be
+  moved into the past, into a slot starting in minutes, or past a doctor's window, and a
+  malformed `date` raised an unhandled error (a 500). The two rules now live in
+  `check_slot_timing` (`bookings/capacity.py`), which `check_slot_available` also calls, so
+  there is one definition; a refusal is a 400 `{message}` before anything is written, so the
+  one-time waiver survives. No migration, `/api/payment/*` untouched, and the app needs no
+  change (`RescheduleModal.tsx` shows the message and returns to slot choice). Backend **880**
+  (2 skipped; +7 in `bookings/tests_free_reschedule.py`, 5 of them red on the old source), web
+  **342** (55 suites). **Also done today by Vishnu:** `APP_LATEST_VERSION` is `1.7.0` on
+  Railway (`/api/app-version/` read 2026-10-27, `min_version` still empty) and app #71 is
+  merged; **nothing is open in either repo.** **Found:** GitHub's API answers 403 "Upgrade to
+  GitHub Pro or make this repository public" for branch protection on the app repo, so "mark
+  the app's CI check required" may not be possible on this plan. **Not seen:** the free move
+  against a real flagged booking or on a device; the book-ahead picker and date strip in a
+  browser. **Then checked read-only in Vishnu's Chrome (2026-10-27):** both item-49 WhatsApp
+  templates are **Active** (Utility) on the Tokenwalla account, so the Railway switch-on is
+  unblocked; and Google now lists `/doctors/hindupur` and the doctor pages (TokenWalla at #9 and
+  #6 on the two Hindupur searches, was not on page 1). Still open: the apex is a 307, and the
+  Business Profile phone and SMS-chat edits are still pending. See Now items 2 and 3.
+- **Previously:** 2026-10-27 (earlier). **Slice 4 (book-ahead), the "Add walk-in" removal and the
   city question are merged and LIVE on the website; the app halves are merged and in no
   build yet.** After the last wrap (#199), four more PRs merged on 2026-10-26: web **#200**
   → `eb11985` (09:28 UTC, slice 4), #201 → `f5aace8` (docs), **#202** → `8a0e04f` (13:10,
@@ -942,7 +965,42 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-27 (latest): slice 4, the walk-in removal and the city question are merged and live (web #200, #202, #203; app #74, #75); nothing is open on the website repo.**
+> 🟢 **2026-10-27 (latest, end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
+> No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
+>
+> **What's left, in order:**
+> 1. **Item 53 slice 8: the app mirror of slice 4 (a session; the app repo at `~/Desktop/app/Tokenwalla`, its own PR off app `main`).** The app
+>    does not mention `max_days_ahead` anywhere, so this is a whole feature there. **Half 1, the hospital forms:** a `BookingWindowPicker.tsx`
+>    that mirrors the website's `src/hospital/BookingWindowPicker.js` (blank = "No limit (next 7 days)", then 1 to 6 as "Today and tomorrow
+>    only" / "Today and the next N days"; `MAX_DAYS_AHEAD = 6`), put into `app/(hospital)/(tabs)/dashboard.tsx` (the doctor form) and
+>    `components/ScanEditorModal.tsx` (the test editor) and threaded exactly like `booking_cutoff_hours` is in each: type, blank default, load
+>    from the record, payload (send the blank, so it clears to NULL). **Half 2, the patient date strips:** show `stripLength(provider)` days
+>    (mirror `src/services/bookingWindow.js`) on the patient booking screens (`app/(patient)/doctor/[id].tsx` for a doctor; find the scan
+>    one first). It rides November's first build, a `preview` build first (October is at 6 production builds; the cap is 2 a month).
+> 2. **Item 49 switch-on (Vishnu): the templates are Active now, so this is unblocked.** Read 2026-10-27 in WhatsApp Manager on the
+>    **Tokenwalla** account (`973395062366160`): `booking_confirmation_link` and `priority_booking_confirmation` are both **Active – Quality
+>    pending** and both **Utility**, so the family sentence stays. Left, in the Railway shell and Variables (a session may not touch either):
+>    `send_test_whatsapp <mobile> --template booking_confirmation_link`, then `--template priority_booking_confirmation`; then set
+>    `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK=booking_confirmation_link` and `WHATSAPP_TEMPLATE_PRIORITY_CONFIRM=priority_booking_confirmation`.
+>    Both default to empty (`settings.py`), and #164 does nothing until they are set.
+> 3. **Google (Vishnu): a first look 2026-10-27, read-only, shows it is working; two things are still his.** *Seen:* `/doctors/hindupur` and
+>    `/doctor/12` are indexed (URL inspection; the city page crawled 2026-10-25 22:58, found through the sitemap); Sitemaps reads **35**,
+>    Success, last read 25 Oct; 7-day Performance 15 clicks, 83 impressions, position 6.4; the new Business Profile description is live and
+>    the panel reads 5.0 from 4 reviews and 214 views (203 on 10-25); a signed-in Chrome search puts TokenWalla at **#9** for "doctor
+>    appointment hindupur" and **#6** for "hindupur doctor appointments" (not on page 1 on 10-25; one signed-in reader, so encouraging, not
+>    proof). *Still open:* the apex is still a **307** (`curl -I https://tokenwalla.com/`, Vercel → Domains → Edit → 308); the phone
+>    (072869 95933) and the SMS chat link are still "pending, taking longer than expected" (**Contact support** is Vishnu's). The Pages
+>    report said "last update 23 Oct" (13 indexed, 6 not), so the 2026-11-01 look still stands. *Unexplained:* Search Console's Review
+>    snippets shows "1 valid item" on `/doctor/12`, yet the live HTML has no `aggregateRating` (`curl`, 2026-10-27); probably an old crawl, not checked.
+> 4. **Vishnu's (carried):** look at the book-ahead picker and date strip, the live city question and the missing *Add walk-in* button
+>    (items 1 and 4 of the block below).
+> 5. **Vishnu's, small:** "mark the app's CI check required" probably cannot be done: GitHub's API refuses branch protection on the app repo
+>    without Pro or a public repo. Look at Settings → Branches once, then upgrade, make the repo public, or drop the item.
+> 6. **Then the rest of the blocks below,** unchanged: slices 5 to 7 (7 can be dropped), the hi/te/kn reader, "a few questions", the small
+>    things, and the Google items still open in the evening block (hospital links, the 2026-11-01 look; the apex and the Business Profile
+>    are item 3 above).
+
+> 🟢 **2026-10-27 (earlier): slice 4, the walk-in removal and the city question are merged and live (web #200, #202, #203; app #74, #75); nothing is open on the website repo.**
 > No payment or booking contract changed: slice 4 adds a nullable `max_days_ahead` and a `too_far` reason on responses that already
 > exist, and #202 and #203 touch no API. The app halves ride November's first build.
 >
@@ -950,10 +1008,10 @@ the things that can lose money or break a live booking come first.
 > 1. **Look at it (Vishnu).** The book-ahead picker on the doctor and test forms and the date strip (nobody has seen them in a browser);
 >    on the home page, tap a city and read the question; the hospital queue has no *Add walk-in* button. Do not tap *Send OTP* in the
 >    login popup.
-> 2. **Still open, Vishnu's:** `APP_LATEST_VERSION=1.7.0` on Railway (`/api/app-version/` read `1.6.1` on 2026-10-27; a session cannot
->    set it); merge app #71, then mark the app's CI check required.
-> 3. **For a session, in this order:** (a) the free reschedule does not check `too_far` or `too_soon` (`RescheduleBookingView`,
->    `bookings/views.py`), so a patient can move a booking past a doctor's window; (b) item 53 slice 8, the app mirror of slice 4 (the two
+> 2. ~~**Still open, Vishnu's:** `APP_LATEST_VERSION=1.7.0` on Railway; merge app #71~~ ✅ both done 2026-10-27 (`/api/app-version/` →
+>    `1.7.0`; app #71 merged 13:38 UTC). What is left of it: mark the app's CI check required, which may not be possible (see the block above).
+> 3. **For a session, in this order:** (a) ~~the free reschedule does not check `too_far` or `too_soon`~~ ✅ fixed 2026-10-27,
+>    web #205 → `3fce885`; (b) item 53 slice 8, the app mirror of slice 4 (the two
 >    hospital forms), which rides November's first build; (c) slices 5 to 7 when he wants them (7, home collection, can be dropped).
 > 4. **Good to know:** installed apps (vc53 and earlier) still show *Add walk-in* until the November build carries app #74.
 >    `POST /api/bookings/walk-in/` stays on purpose, so the button still works there.
@@ -992,7 +1050,7 @@ the things that can lose money or break a live booking come first.
 > 6. **Small things the work found, none urgent:** the doctor list says "12 doctors across 1 cities" (`AllDoctor.js`, no plural
 >    form); `src/App.css` has a stray global `aside { text-align: center }` and a red `aside button` rule; the app's register screen is
 >    still English-only while the new sheet is translated; the name rule differs (web: letters only, app: two or more characters).
->    **From slice 4:** the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks the slot, its capacity and priority seats but
+>    **From slice 4 (the free-reschedule half is FIXED, web #205, 2026-10-27):** the free reschedule (`PATCH /api/bookings/reschedule/<id>/`) checks the slot, its capacity and priority seats but
 >    not `too_far` or `too_soon`, so a patient can move a booking past a doctor's window (a paid reschedule through `/verify/` is
 >    checked); the "over 300" batch tests in `src/hospital/Hdashboard.bulkSelect.test.js` take about 2 s against jest's 5 s limit and
 >    timed out in 3 of the session's 9 full web runs under load, on clean `main` too (if CI goes red on only those, re-run it; a longer
@@ -5467,7 +5525,7 @@ patient-only guard (pinned in `roleGating.scan.test.ts`). 372 app jest.
   `Hero.js`) while the list shows however many hospitals are live. The
   website's stat isn't clickable (app only, as Vishnu chose).
 
-### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — LIVE but **inert** (web #164 → `d8e4505`); **both templates In review at Meta since 2026-10-16**
+### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — LIVE but **inert** (web #164 → `d8e4505`); **both templates Active at Meta (read 2026-10-27); the Railway switch-on is Vishnu's**
 
 Vishnu's ask, scoped 2026-10-16. He chose:
 - **Priority:** the patient only gets a PRIORITY confirmation to show at
@@ -5490,6 +5548,11 @@ nothing to mirror in the app.
   `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK` / `WHATSAPP_TEMPLATE_PRIORITY_CONFIRM`
   on Railway (steps in §19–20). If review moves either to Marketing, edit out
   the family sentence and resubmit; don't accept Marketing.
+- **Both Active, read 2026-10-27:** WhatsApp Manager, Tokenwalla account
+  (`973395062366160`, not the Test account): `booking_confirmation_link` and
+  `priority_booking_confirmation` read **Active – Quality pending**, category
+  **Utility**, last edited 16 Oct. Nothing was resubmitted. The test-send and the
+  two Railway variables above are still to do, and they are Vishnu's.
 - **Reach:** §20 fires only once a hospital sells priority (item 46: none
   does yet). §19 reaches every patient who books.
 
@@ -5898,6 +5961,13 @@ upload did not attach).
   TokenWalla is not on page 1 for "doctor appointment hindupur" or "hindupur doctor
   appointments"; the brand search "Tokenwalla" works (site links, a doctor page,
   the Google panel: 5.0 from 4 reviews, 203 views, 64 saw it in search last month).
+- **First look, 2026-10-27 (read-only, Vishnu's Chrome):** `/doctors/hindupur`
+  and `/doctor/12` are indexed; the sitemap reads 35 and was last read 25 Oct;
+  TokenWalla is now **#9** for "doctor appointment hindupur" and **#6** for
+  "hindupur doctor appointments" (signed in, one reader); the new Business Profile
+  description is live (214 views). **Not fixed:** the apex is still a 307; the
+  phone and SMS-chat edits are still pending. The other 23 doctor URLs were not
+  inspected. Details and the open questions: Now item 3.
 
 ### 56. The home page, a visible city button, and a sign-up popup 🟢 — LIVE on the website 2026-10-26 (web #196 → `928edb6`, #197 → `712cf15`); the app halves merged (#72 → `bf45d49`, #73 → `7346e05`), in no build yet
 
@@ -6312,7 +6382,24 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-26** (latest) — **a visible city button, a redesigned home page and a
+- **2026-10-27** (latest) — **the free reschedule obeys the cutoff and the booking
+  window.** Web **#205** (`3fce885`, merged 14:00 UTC; live, `/health/` → `3fce885a`):
+  `check_slot_timing` in `bookings/capacity.py` holds the `too_soon` and `too_far` rules
+  once, and both `check_slot_available` and `RescheduleBookingView` call it, so a flagged
+  patient can no longer be moved into the past, inside the cutoff or past a doctor's
+  window, and a malformed date is a 400 instead of a 500. A refusal leaves the one-time
+  waiver unspent. Backend 873 → 880 (+7, 5 red on the old source); no migration;
+  `/api/payment/*` untouched; the app needs no change. Also that day, by Vishnu:
+  `APP_LATEST_VERSION=1.7.0` on Railway and app #71 merged.
+- **2026-10-26** (evening) — **book-ahead window, the walk-in button removed, a question at
+  the city tap.** Web **#200** (`eb11985`, item 53 slice 4: a doctor or test can limit how
+  far ahead patients may book; additive doctors `0020` and scans `0005`, a `too_far`
+  reason; the cap stays at 6 days), **#202** (`8a0e04f`: the front-desk *Add walk-in*
+  button and form removed; the endpoint stays for installed apps) and **#203**
+  (`14baacc`: a city tap on the home page asks *What are you looking for in {city}?*),
+  with docs #201 and #204. App **#74** (`3d3b20f`) and **#75** (`76ad63e`) mirror #202 and
+  #203: merged, in no build yet. Live on the website and API; web 342, backend 873.
+- **2026-10-26** — **a visible city button, a redesigned home page and a
   sign-up popup (item 56).** Web **#196** (`928edb6`: the home page opens on search and
   a *Choose your city* button per city, then hospitals and doctors; the typed-in
   "2,400+ tokens", "94% on-time", "4.8 rating" and "thousands of patients" are gone;
