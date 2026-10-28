@@ -7,7 +7,16 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-27 (end of day). **The free reschedule now obeys the cutoff and
+- **Last updated:** 2026-10-28 (docs only). **Railway's October security incident is now item 57,
+  first in Now.** Railway's status page (2026-10-27) and its preliminary report say an attacker was
+  inside its systems from 2026-10-20 13:58 UTC to 2026-10-22 03:32 UTC and pulled environment
+  variables from about 1.85% of workspaces, decrypting a subset. **Whether TokenWalla's workspace is
+  one of them is not known:** nobody has looked for a notice from Railway, and nothing was read from
+  Railway. Railway's advice is to rotate every sensitive variable; item 57 is that checklist, written
+  from the names the backend reads (Razorpay, the database, `SECRET_KEY` which also signs the JWTs,
+  `ADMIN_SETUP_KEY`, Cloudinary, WhatsApp, 2factor). No code changed; counts stand (backend **880**,
+  web **342**).
+- **Previously:** 2026-10-27 (end of day). **The free reschedule now obeys the cutoff and
   the booking window: web #205 → `3fce885`, merged 14:00 UTC and LIVE** (`/health/` →
   `3fce885a` about two minutes later; 4 of 4 PR checks green). `PATCH
   /api/bookings/reschedule/<id>/` (the free move for a booking flagged when a doctor went
@@ -965,7 +974,17 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-10-27 (latest, end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
+> 🔴 **2026-10-28 (latest): Railway had a security incident (item 57). It outranks everything below, and every step of it is Vishnu's.**
+> No code and no API changed. A session may set `PASS_ENABLED` on Railway and nothing else (`CLAUDE.md`), and rotating any of these
+> restarts the service, so a session can only prepare, never do.
+>
+> **What's left, in order:**
+> 1. **Find out if we were hit.** Look for any Railway email or dashboard notice saying whether our workspace is among the affected ones
+>    (the report does not say how Railway tells customers; none has been looked for). Railway posts a status update daily at about 16:00 UTC.
+> 2. **Rotate, in item 57's order: Razorpay, then the database, then `SECRET_KEY`,** one variable per change, a WORKLOG line for each.
+> 3. **Then the rest of Now below, unchanged,** starting with item 53 slice 8.
+
+> 🟢 **2026-10-27 (end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
 > No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
 >
 > **What's left, in order:**
@@ -6057,6 +6076,64 @@ front-desk *Add walk-in* button and its form are gone from the hospital queue on
 products (item 50); the PR does not record why. `POST /api/bookings/walk-in/` stays, so
 installed apps keep working until the November build. Web 341 → 336 (−5, the deleted
 `WalkInForm.test.js`), app jest 587 at the time.
+
+### 57. Railway's October security incident: rotate what lived in its environment 🔴 — OPEN; every step is Vishnu's
+
+Added 2026-10-28 from Railway's public notice. It is a checklist, **not a finding that anything leaked.**
+
+**What Railway said** (status page 2026-10-27 15:19 UTC; preliminary report at
+`blog.railway.com/p/preliminary-report-october-security-incident`, read 2026-10-28). An attacker was
+inside Railway's systems from 2026-10-20 13:58 UTC to 2026-10-22 03:32 UTC. They pulled encrypted
+environment variables and decrypted a subset, about 1.85% of workspaces (roughly 100,000), and reached
+CI credentials. User accounts were not accessed; source code is not ruled out. Railway revoked all its
+access tokens and rolled every GitHub App installation and the storage-bucket credentials. Its advice
+to customers: remove public network access from databases; "revoke and reapply" sensitive variables set
+before the incident; check GitHub audit logs and app access; check registry audit logs. Services are
+restored, signups are paused, updates are daily at about 16:00 UTC. Railway believes the attacker wanted
+AI-provider keys; none appears among the variables `settings.py` and the backend read.
+
+**What we do not know.** Whether our workspace is among the affected (no notice has been looked for);
+whether the database has a public TCP proxy; and what the Railway variables hold now. This list comes
+from the code (the names `config()` and `os.environ` read), not from the dashboard, and nothing was
+read from Railway.
+
+**Rotate, in this order, one variable per change.** Each restarts the service and is a production
+change, so each gets a WORKLOG line with the timestamp (never the value).
+
+1. **`RAZORPAY_KEY_SECRET` (and `RAZORPAY_KEY_ID`):** refunds, payment reads, new orders. Regenerate the
+   live key in the Razorpay dashboard. Clients follow the server for the key id: the web reads
+   `orderData.key` (`Payment.js:312`) and `order.key` (`MyBookings.js:402`); the app reads
+   `orderData.key`, then `key_id`, then its own constant (`payment.tsx:242`, `RescheduleModal.tsx:335`);
+   all three order-creating paths in `CreateOrderView` (`payments/views.py`) return `key`. So installed apps pick up a new key
+   id, and the hard-coded fallback in the app's `constants/config.ts` and `app.json` just goes stale:
+   update it in the next build, not a release of its own. Check in the Razorpay dashboard whether the
+   old key keeps working for a while. Creating an order without paying it proves the new pair
+   authenticates and charges no one (live keys have no sandbox).
+2. **`DATABASE_URL` and `DB_*`:** every patient's name and phone, bookings, the ledger. Rotate the
+   Postgres password and remove any public TCP proxy (Railway dashboard, the database). If the cron
+   service that runs `run_daily_payouts` holds its own copy of the variables, give it the same values,
+   or the nightly ledger run fails.
+3. **`SECRET_KEY`:** it is also the JWT `SIGNING_KEY` (`settings.py:323`), so anyone holding it can
+   forge a token, an admin's included. Rotating it signs out every patient, front desk and app install
+   (access and refresh tokens alike). Pick a quiet hour.
+4. **`ADMIN_SETUP_KEY`** (`settings.py:490`): the admin bootstrap key. Replace it.
+5. **`CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`:** read or delete uploaded files, scan reports included.
+6. **`WHATSAPP_ACCESS_TOKEN`:** sends WhatsApp as TokenWalla. A Meta System-User token; last rotated
+   2026-08-17 (item 4a), the same steps apply.
+7. **`TWOFACTOR_API_KEY`:** spends the SMS balance and sends OTPs.
+8. **`REDIS_URL`, only if a Redis addon is attached:** its URL carries a password.
+
+A local `backend/.env` that keeps a live copy of 6 or 7 needs the new value too, or local sends
+quietly fail. Not secrets, leave alone: `PASS_ENABLED`, `NUM_PROXIES`, `APP_*`, `USE_REDIS_CACHE`, the
+`WHATSAPP_TEMPLATE_*` names, `TOKENWALLA_GSTIN`.
+
+**Look for misuse since 2026-10-20:** the Razorpay dashboard (refunds, API activity); Meta (sends we
+did not make); 2factor (a balance that fell faster than bookings explain); Cloudinary (usage); GitHub
+(the repo's audit log, and the Railway app under installed GitHub Apps). Railway deploys still work
+after the incident: web #205 merged 2026-10-27 14:00 UTC and `/health/` then served `3fce885a`.
+
+**Done when** every rotation above has its WORKLOG line, the misuse checks have been read, and
+Railway's final report has been read for anything new (source access, the CI credentials).
 
 ## Next
 
