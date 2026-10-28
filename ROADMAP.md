@@ -25,7 +25,11 @@ the things that can lose money or break a live booking come first.
   GitHub Pro or make this repository public" for branch protection on the app repo, so "mark
   the app's CI check required" may not be possible on this plan. **Not seen:** the free move
   against a real flagged booking or on a device; the book-ahead picker and date strip in a
-  browser.
+  browser. **Then checked read-only in Vishnu's Chrome (2026-10-27):** both item-49 WhatsApp
+  templates are **Active** (Utility) on the Tokenwalla account, so the Railway switch-on is
+  unblocked; and Google now lists `/doctors/hindupur` and the doctor pages (TokenWalla at #9 and
+  #6 on the two Hindupur searches, was not on page 1). Still open: the apex is a 307, and the
+  Business Profile phone and SMS-chat edits are still pending. See Now items 2 and 3.
 - **Previously:** 2026-10-27 (earlier). **Slice 4 (book-ahead), the "Add walk-in" removal and the
   city question are merged and LIVE on the website; the app halves are merged and in no
   build yet.** After the last wrap (#199), four more PRs merged on 2026-10-26: web **#200**
@@ -973,12 +977,28 @@ the things that can lose money or break a live booking come first.
 >    from the record, payload (send the blank, so it clears to NULL). **Half 2, the patient date strips:** show `stripLength(provider)` days
 >    (mirror `src/services/bookingWindow.js`) on the patient booking screens (`app/(patient)/doctor/[id].tsx` for a doctor; find the scan
 >    one first). It rides November's first build, a `preview` build first (October is at 6 production builds; the cap is 2 a month).
-> 2. **Vishnu's (carried):** look at the book-ahead picker and date strip, the live city question and the missing *Add walk-in* button
+> 2. **Item 49 switch-on (Vishnu): the templates are Active now, so this is unblocked.** Read 2026-10-27 in WhatsApp Manager on the
+>    **Tokenwalla** account (`973395062366160`): `booking_confirmation_link` and `priority_booking_confirmation` are both **Active – Quality
+>    pending** and both **Utility**, so the family sentence stays. Left, in the Railway shell and Variables (a session may not touch either):
+>    `send_test_whatsapp <mobile> --template booking_confirmation_link`, then `--template priority_booking_confirmation`; then set
+>    `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK=booking_confirmation_link` and `WHATSAPP_TEMPLATE_PRIORITY_CONFIRM=priority_booking_confirmation`.
+>    Both default to empty (`settings.py`), and #164 does nothing until they are set.
+> 3. **Google (Vishnu): a first look 2026-10-27, read-only, shows it is working; two things are still his.** *Seen:* `/doctors/hindupur` and
+>    `/doctor/12` are indexed (URL inspection; the city page crawled 2026-10-25 22:58, found through the sitemap); Sitemaps reads **35**,
+>    Success, last read 25 Oct; 7-day Performance 15 clicks, 83 impressions, position 6.4; the new Business Profile description is live and
+>    the panel reads 5.0 from 4 reviews and 214 views (203 on 10-25); a signed-in Chrome search puts TokenWalla at **#9** for "doctor
+>    appointment hindupur" and **#6** for "hindupur doctor appointments" (not on page 1 on 10-25; one signed-in reader, so encouraging, not
+>    proof). *Still open:* the apex is still a **307** (`curl -I https://tokenwalla.com/`, Vercel → Domains → Edit → 308); the phone
+>    (072869 95933) and the SMS chat link are still "pending, taking longer than expected" (**Contact support** is Vishnu's). The Pages
+>    report said "last update 23 Oct" (13 indexed, 6 not), so the 2026-11-01 look still stands. *Unexplained:* Search Console's Review
+>    snippets shows "1 valid item" on `/doctor/12`, yet the live HTML has no `aggregateRating` (`curl`, 2026-10-27); probably an old crawl, not checked.
+> 4. **Vishnu's (carried):** look at the book-ahead picker and date strip, the live city question and the missing *Add walk-in* button
 >    (items 1 and 4 of the block below).
-> 3. **Vishnu's, small:** "mark the app's CI check required" probably cannot be done: GitHub's API refuses branch protection on the app repo
+> 5. **Vishnu's, small:** "mark the app's CI check required" probably cannot be done: GitHub's API refuses branch protection on the app repo
 >    without Pro or a public repo. Look at Settings → Branches once, then upgrade, make the repo public, or drop the item.
-> 4. **Then the rest of the blocks below,** unchanged: slices 5 to 7 (7 can be dropped), the hi/te/kn reader, "a few questions", the small
->    things, and the Google items (apex 308, Business Profile, hospital links, the 2026-11-01 look).
+> 6. **Then the rest of the blocks below,** unchanged: slices 5 to 7 (7 can be dropped), the hi/te/kn reader, "a few questions", the small
+>    things, and the Google items still open in the evening block (hospital links, the 2026-11-01 look; the apex and the Business Profile
+>    are item 3 above).
 
 > 🟢 **2026-10-27 (earlier): slice 4, the walk-in removal and the city question are merged and live (web #200, #202, #203; app #74, #75); nothing is open on the website repo.**
 > No payment or booking contract changed: slice 4 adds a nullable `max_days_ahead` and a `too_far` reason on responses that already
@@ -5505,7 +5525,7 @@ patient-only guard (pinned in `roleGating.scan.test.ts`). 372 app jest.
   `Hero.js`) while the list shows however many hospitals are live. The
   website's stat isn't clickable (app only, as Vishnu chose).
 
-### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — LIVE but **inert** (web #164 → `d8e4505`); **both templates In review at Meta since 2026-10-16**
+### 49. WhatsApp: priority confirmation + a "Book again" link 🟡 — LIVE but **inert** (web #164 → `d8e4505`); **both templates Active at Meta (read 2026-10-27); the Railway switch-on is Vishnu's**
 
 Vishnu's ask, scoped 2026-10-16. He chose:
 - **Priority:** the patient only gets a PRIORITY confirmation to show at
@@ -5528,6 +5548,11 @@ nothing to mirror in the app.
   `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK` / `WHATSAPP_TEMPLATE_PRIORITY_CONFIRM`
   on Railway (steps in §19–20). If review moves either to Marketing, edit out
   the family sentence and resubmit; don't accept Marketing.
+- **Both Active, read 2026-10-27:** WhatsApp Manager, Tokenwalla account
+  (`973395062366160`, not the Test account): `booking_confirmation_link` and
+  `priority_booking_confirmation` read **Active – Quality pending**, category
+  **Utility**, last edited 16 Oct. Nothing was resubmitted. The test-send and the
+  two Railway variables above are still to do, and they are Vishnu's.
 - **Reach:** §20 fires only once a hospital sells priority (item 46: none
   does yet). §19 reaches every patient who books.
 
@@ -5936,6 +5961,13 @@ upload did not attach).
   TokenWalla is not on page 1 for "doctor appointment hindupur" or "hindupur doctor
   appointments"; the brand search "Tokenwalla" works (site links, a doctor page,
   the Google panel: 5.0 from 4 reviews, 203 views, 64 saw it in search last month).
+- **First look, 2026-10-27 (read-only, Vishnu's Chrome):** `/doctors/hindupur`
+  and `/doctor/12` are indexed; the sitemap reads 35 and was last read 25 Oct;
+  TokenWalla is now **#9** for "doctor appointment hindupur" and **#6** for
+  "hindupur doctor appointments" (signed in, one reader); the new Business Profile
+  description is live (214 views). **Not fixed:** the apex is still a 307; the
+  phone and SMS-chat edits are still pending. The other 23 doctor URLs were not
+  inspected. Details and the open questions: Now item 3.
 
 ### 56. The home page, a visible city button, and a sign-up popup 🟢 — LIVE on the website 2026-10-26 (web #196 → `928edb6`, #197 → `712cf15`); the app halves merged (#72 → `bf45d49`, #73 → `7346e05`), in no build yet
 

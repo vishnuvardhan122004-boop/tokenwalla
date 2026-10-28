@@ -14,7 +14,7 @@ Newest entry on top. Update the **Status** columns as things land.
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
 - **Last updated:** 2026-10-27 (end of day). **The free reschedule obeys the cutoff and the booking window: web #205, merged and live.** No migration, no
-  `/api/payment/*` change; one new refusal (a 400 `{message}`) on `PATCH /api/bookings/reschedule/<id>/`, which the app already shows.
+  `/api/payment/*` change; one new refusal (a 400 `{message}`) on `PATCH /api/bookings/reschedule/<id>/`, which the app already shows. Read-only checks of the Meta templates and of Google followed (the last six rows).
 
   | Change | What it fixed / added | Proof |
   |---|---|---|
@@ -25,6 +25,12 @@ Newest entry on top. Update the **Status** columns as things land.
   | found | the app's free-reschedule screen (`components/RescheduleModal.tsx`) shows `e.response.data.message` and returns to slot choice, so the new 400 needs no app change | read, 2026-10-27 |
   | found | `git switch -c X origin/main` makes `X` track `origin/main`, so a bare `git push` would aim at `main`; the push used `X:X`, which reset the upstream | `git rev-parse --abbrev-ref @{u}` → `origin/fix/free-reschedule-window` |
   | found | the Codex review bot answered "usage limits reached" on #204 and #205 and reviewed neither; Vercel's preview comment was the only other bot output | the Auto-fix events; no findings to act on |
+  | checked | WhatsApp Manager, Tokenwalla account (`973395062366160`): `booking_confirmation_link` and `priority_booking_confirmation` are both **Active – Quality pending** and both **Utility** (last edited 16 Oct), so ROADMAP item 49 is unblocked. The list has 20 rows; I read the status of the first 14 (all Active – Quality pending, `doctor_arrived` among them) and the last 6 were cut off in the read. Nothing submitted or edited | one `javascript_tool` read over the table rows in Vishnu's Chrome, 2026-10-27; the test-send and the two Railway variables are Vishnu's (ROADMAP Now item 2) |
+  | found | the WhatsApp Manager URL with `waba_id=` opened the **Test** account; `business_id=1035728055459576&asset_id=973395062366160` opens Tokenwalla | the first load listed the Test account's templates, seen from the account picker, then reloaded |
+  | checked | Search Console (domain property): `/doctors/hindupur` and `/doctor/12` indexed (the city page crawled 2026-10-25 22:58, found through the sitemap); Sitemaps 35 pages, Success, last read 25 Oct; 7-day Performance 15 clicks, 83 impressions, position 6.4; the Pages report says "last update 23 Oct" (13 indexed, 6 not: 4 redirect, 2 alternate canonical). Nothing submitted or requested | report pages and URL inspection, read-only, 2026-10-27; ROADMAP Now item 3 |
+  | checked | Google search, signed in on Vishnu's Chrome: TokenWalla is **#9** for "doctor appointment hindupur" and **#6** for "hindupur doctor appointments" (on 10-25: not on page 1); Business Profile: the new description is live, 5.0 from 4 reviews, 214 views (203 on 10-25) | results read off the page, 2026-10-27; one signed-in reader, so encouraging, not proof |
+  | found | still open: the apex `tokenwalla.com` answers 307; the Business Profile phone and the SMS chat link are still "taking longer than expected" (Contact support is Vishnu's) | `curl -I https://tokenwalla.com/` → `HTTP/2 307`, `location: https://www.tokenwalla.com/`; the editor's Contact tab |
+  | found | Search Console shows "Review snippets: 1 valid item" on `/doctor/12`, yet the live HTML has no `aggregateRating` and `src/` has none | `curl` and `grep`, 2026-10-27; probably an old crawl, the crawl date was not read |
 
 - **Previously:** 2026-10-27 (earlier). **Slice 4 (book-ahead), the "Add walk-in" removal and the city question: all merged and live on the website, the
   app halves merged.** Six PRs between 09:28 and 13:42 UTC on 2026-10-26 that no wrap recorded; this entry is that wrap. No payment or booking contract changed.
