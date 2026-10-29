@@ -254,8 +254,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (880 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (353). Web re-measured 2026-10-29 on
+`cd backend && python manage.py test` (882 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (353). Backend re-measured 2026-10-30 on
+`fix/otp-cooldown-eviction` off `main` `1b609e7`: +2 for the atomic OTP
+cooldown claim (`users/tests_otp_cooldown_race.py`), web unchanged (no JS
+touched). Before that, web re-measured 2026-10-29 on
 `feat/clinic-qr-poster` off `main` `66979e2`: +11 for the clinic QR poster page
 (`Poster.test.js` +8, `Hdashboard.poster.test.js` +3), backend unchanged (no
 Python touched). Before that, backend re-measured 2026-10-27 on
