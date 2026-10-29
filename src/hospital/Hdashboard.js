@@ -1390,6 +1390,10 @@ const Hdashboard = () => {
                     onClick={() => setScanImportOpen(true)}>
                     <i className="bi bi-upload me-1" />Import from file
                   </button>
+                  <a className="btn btn-outline-secondary btn-sm" href={`/poster/scan/${hospital.id}`}
+                    target="_blank" rel="noopener noreferrer" title="Print a poster for the wall" aria-label="Poster">
+                    <i className="bi bi-qr-code me-1" />Poster
+                  </a>
                   <button
                     className="btn btn-primary btn-sm"
                     onClick={() => setScanForm({
@@ -2278,6 +2282,7 @@ const Hdashboard = () => {
                                 : doc.available ? <><i className="bi bi-check-circle me-1" />Available</> : <><i className="bi bi-x-circle me-1" />Unavailable</>
                               }
                             </button>
+                            <a className="btn btn-sm btn-outline-secondary" href={`/poster/doctor/${doc.id}`} target="_blank" rel="noopener noreferrer" title="Print a poster for the wall" aria-label="Poster"><i className="bi bi-qr-code" /></a>
                             <button className="btn btn-sm btn-outline-primary" onClick={() => openEditForm(doc)} title="Edit doctor" aria-label="Edit doctor"><i className="bi bi-pencil" /></button>
                             <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(doc.id)} title="Delete doctor" aria-label="Delete doctor"><i className="bi bi-trash" /></button>
                           </div>

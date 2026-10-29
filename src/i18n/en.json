@@ -351,5 +351,15 @@
     "refundPolicy": "Refund Policy",
     "rights": "© {{year}} TokenWalla. All rights reserved.",
     "tagline": "Built with ❤ for better healthcare"
+  },
+  "poster": {
+    "tagline": "Scan to book. Skip the queue.",
+    "orVisit": "Or visit",
+    "print": "Print poster",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "whatsapp": "Share on WhatsApp",
+    "shareText": "Book your token on Tokenwalla",
+    "notFound": "We couldn't find this page."
   }
 }

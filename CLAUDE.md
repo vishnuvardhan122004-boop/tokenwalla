@@ -255,7 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (880 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (342). Backend re-measured 2026-10-27 on
+react-scripts test --watchAll=false` (353). Web re-measured 2026-10-29 on
+`feat/clinic-qr-poster` off `main` `66979e2`: +11 for the clinic QR poster page
+(`Poster.test.js` +8, `Hdashboard.poster.test.js` +3), backend unchanged (no
+Python touched). Before that, backend re-measured 2026-10-27 on
 `fix/free-reschedule-window` off `main` `4a09270`: +7 for the free reschedule's
 date rules (`bookings/tests_free_reschedule.py`), web unchanged (no JS touched).
 Before that, web re-measured 2026-10-26 on
