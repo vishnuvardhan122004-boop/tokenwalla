@@ -634,6 +634,14 @@ class RequestOTPView(APIView):
         if session_id is None:
             return Response({'message': 'Failed to send OTP. Try again.'}, status=500)
 
+        # Who asked, not just whom we texted. This endpoint is public, so a number
+        # gets texted by whoever typed it (a typo, a prank) and send_otp's own line
+        # carries only the last four digits. %r escapes newlines, so a crafted
+        # User-Agent cannot forge a log line.
+        logger.info('OTP requested for mobile ...%s from %s ua=%r',
+                    mobile[-4:], OTPRateThrottle().get_ident(request),
+                    request.META.get('HTTP_USER_AGENT', '')[:80])
+
         return Response({'message': 'OTP sent.'})
 
 
