@@ -7,7 +7,19 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-28 (docs only). **Railway's October security incident is now item 57,
+- **Last updated:** 2026-10-29 (end of day). **The clinic QR poster (item 58) is LIVE and the app mirror of book-ahead
+  (item 53 slice 8) is built.** Web **#209** (`655c96d`: the Railway notice, the misuse checks, the specs for items 58 and 59) and **#210**
+  (`6f90f65`: `/poster/doctor/:id` and `/poster/scan/:id`) merged on 2026-10-29 (09:43 and 09:58 UTC). The live API's `/health/` says
+  `6f90f65d`, and `https://www.tokenwalla.com/poster/doctor/12` renders the poster on the real site. App **#76** (`45288c1`, the Poster
+  screen) merged 10:06 UTC and is in no build; app **#77** (a *Book ahead* choice on the doctor form and the test editor, and date strips
+  that stop at the provider's window) is **open, CI green, mergeable**. No backend change, no migration, nothing on `/api/payment/*`.
+  Counts: backend **880** (2 skipped), web **353** (57 suites); app jest **613** (61 suites) on `main`, **619** (62) on #77's branch alone,
+  about **634** (65) once both are in (not run together). **Found today:** the patient doctor page already had a share menu, on the web and in
+  the app, so item 58's spec was wrong to ask for one; Railway emailed us on 2026-10-22 to rotate everything and nothing is logged as rotated;
+  Razorpay, GitHub and Meta show nothing odd in the 20 to 22 Oct window (2factor and Cloudinary left unread on Vishnu's say-so); the Gmail
+  connector's login has expired. **Not seen:** a poster printed on paper and scanned by a phone, the app's poster or date strips on a device,
+  the hi/te/kn wording by a native reader.
+- **Previously:** 2026-10-28 (docs only). **Railway's October security incident is now item 57,
   first in Now.** Railway's status page (2026-10-27) and its preliminary report say an attacker was
   inside its systems from 2026-10-20 13:58 UTC to 2026-10-22 03:32 UTC and pulled environment
   variables from about 1.85% of workspaces, decrypting a subset. **Whether TokenWalla's workspace is
@@ -974,7 +986,41 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🔴 **2026-10-28 (latest): Railway had a security incident (item 57). It outranks everything below, and every step of it is Vishnu's.**
+> 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: merge app #77, then item 59's four questions.**
+> The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`, app #76 merged and in no build). App #77, the book-ahead mirror, is open with CI
+> green. No `/api/payment/*` change and no migration anywhere today.
+>
+> **What's left, in order:**
+> 1. **Item 57, Vishnu: rotate.** Razorpay, then the database, then `SECRET_KEY` (signs everyone out: a quiet hour), then the rest, one variable
+>    per change with a WORKLOG line each. Nothing is logged yet, and Railway's email is dated 2026-10-22. Two GitHub tidy-ups sit with it: confirm
+>    the "sony laptop" token (20 Oct) is his, and remove the Render GitHub App (Render is gone). A session can only prepare these, never do them.
+> 2. **Merge app #77 (Vishnu).** CI green, mergeable. It ships with November's first store build, with #72 to #76, after a `preview` build.
+> 3. **Item 59 (self check-in): Vishnu answers four questions, then a session builds it.** Default ON or OFF per hospital; geofence yes or no;
+>    how a number with no account joins (the sign-up popup, or an OTP-only path that makes a password-less account); which Hindupur hospital
+>    pilots it. The page it reuses is live. Spec: item 59 below.
+> 4. **Put one poster on one wall (Vishnu).** Dashboard → *Poster* on a doctor card → Print, then scan it with a phone. This is what item 58 is
+>    for, and it has never been done on paper. Demand (item 7) is still the real constraint.
+> 5. **Item 49 switch-on and the Google items** are unchanged and Vishnu's (two `send_test_whatsapp` runs, then two Railway variables; the apex
+>    308; Business Profile support; the 2026-11-01 Search Console look).
+> 6. **For a session, when asked:** November app build prep (below), the small web fixes, the Footer check from the dropped booking chat
+>    (item 40), slices 5 to 7 of item 53, and item 58's open points.
+>
+> **November app build prep (a session, one PR each, `preview` build first):** drop the unused microphone permission (`RECORD_AUDIO` comes from
+> the `expo-camera` plugin's default: `recordAudioAndroid: false` in `app.json`); make `npm run lint` `expo lint .`; dependency drift (`expo`
+> 54.0.37, `expo-constants` 18.0.14, `axios` 1.15 → 1.20, `nanoid`). **Say the month's number before cutting one:** the app's
+> `RELEASING.md` heading line still reads "October 2026: 3 of 2 used (vc44, vc45, vc50)", but the paragraphs under it count to six (vc51, vc52 and
+> 1.7.0 / vc53 are the 4th to 6th), so October is six and November starts at zero. Fix the heading when the November row goes in.
+>
+> **Why this order:** unchanged in kind (money and security first, then what stands between built work and patients, then the one feature
+> waiting on answers rather than code). Today's change: slice 8 and the poster are built, so nothing is waiting on a session except what Vishnu
+> decides, merges or puts on a wall.
+>
+> **Small things found today, none urgent:** `services/logout.cleanup.test.ts` in the app failed once under load ("logout's unregister joins a
+> refresh already in flight", 2 calls where 1 was expected) and passed 3 of 3 alone and in two clean full runs; the app checkout carries a stale
+> `.claude/worktrees/city-intent/` copy that `expo lint .` scans (17 warnings, none ours); the Gmail connector's login has expired (reconnect it in
+> connector settings); the Razorpay dashboard is left in **Test mode** (as found), so the Live view needs the toggle.
+
+> 🔴 **2026-10-28 (earlier; the order above supersedes it): Railway had a security incident (item 57). It outranks everything below, and every step of it is Vishnu's.**
 > No code and no API changed. A session may set `PASS_ENABLED` on Railway and nothing else (`CLAUDE.md`), and rotating any of these
 > restarts the service, so a session can only prepare, never do.
 >
@@ -986,7 +1032,7 @@ the things that can lose money or break a live booking come first.
 >    variables"), not a statement about our workspace in particular, so whether we are among the 1.85% is still unknown; the advice is the same
 >    either way. Railway posts a status update daily at about 16:00 UTC.
 > 2. **Rotate, in item 57's order: Razorpay, then the database, then `SECRET_KEY`,** one variable per change, a WORKLOG line for each.
-> 3. **Then the rest of Now below, unchanged,** starting with item 53 slice 8.
+> 3. **Then the rest of Now below, unchanged,** ~~starting with item 53 slice 8~~ (built 2026-10-29: app #77, open).
 > 4. **Looked at 2026-10-29 in Vishnu's Chrome, read-only, nothing saved:** the city question opens on the live home page ("What are you looking
 >    for in Hindupur?": Doctor / Scan or test / Hospital); a signed-in hospital's queue has no *Add walk-in* button; the doctor form has the
 >    *Book ahead* picker (No limit, then Today and tomorrow only, then the next 2 to 6 days). **Not seen:** the picker on the test editor, the
@@ -1004,7 +1050,7 @@ the things that can lose money or break a live booking come first.
 > No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
 >
 > **What's left, in order:**
-> 1. **Item 53 slice 8: the app mirror of slice 4 (a session; the app repo at `~/Desktop/app/Tokenwalla`, its own PR off app `main`).** The app
+> 1. ~~**Item 53 slice 8**~~ ✅ **BUILT 2026-10-29: app #77 (open, CI green, mergeable).** As written then: **the app mirror of slice 4 (a session; the app repo at `~/Desktop/app/Tokenwalla`, its own PR off app `main`).** The app
 >    does not mention `max_days_ahead` anywhere, so this is a whole feature there. **Half 1, the hospital forms:** a `BookingWindowPicker.tsx`
 >    that mirrors the website's `src/hospital/BookingWindowPicker.js` (blank = "No limit (next 7 days)", then 1 to 6 as "Today and tomorrow
 >    only" / "Today and the next N days"; `MAX_DAYS_AHEAD = 6`), put into `app/(hospital)/(tabs)/dashboard.tsx` (the doctor form) and
@@ -1046,7 +1092,7 @@ the things that can lose money or break a live booking come first.
 > 2. ~~**Still open, Vishnu's:** `APP_LATEST_VERSION=1.7.0` on Railway; merge app #71~~ ✅ both done 2026-10-27 (`/api/app-version/` →
 >    `1.7.0`; app #71 merged 13:38 UTC). What is left of it: mark the app's CI check required, which may not be possible (see the block above).
 > 3. **For a session, in this order:** (a) ~~the free reschedule does not check `too_far` or `too_soon`~~ ✅ fixed 2026-10-27,
->    web #205 → `3fce885`; (b) item 53 slice 8, the app mirror of slice 4 (the two
+>    web #205 → `3fce885`; (b) ~~item 53 slice 8~~ ✅ built 2026-10-29 (app #77, open), the app mirror of slice 4 (the two
 >    hospital forms), which rides November's first build; (c) slices 5 to 7 when he wants them (7, home collection, can be dropped).
 > 4. **Good to know:** installed apps (vc53 and earlier) still show *Add walk-in* until the November build carries app #74.
 >    `POST /api/bookings/walk-in/` stays on purpose, so the button still works there.
@@ -5784,7 +5830,7 @@ What the map found, so nobody re-derives it:
 | 5 | **Test timing:** "same days and hours for all my tests"; `Scan.report_ready_hours`; enforce a test's days at booking; make optional timing clear in the form | additive | |
 | 6 | **Location:** "Near me" sorts by distance, a centre lists the areas it serves, and the Profile address/pin gets whatever is hard to find (ask him what) | additive | |
 | 7 | **Home collection v1:** per-test "home eligible" flag, address typed at booking, cash to the collector, address on the centre dashboard. No Razorpay change; push + dashboard first, WhatsApp needs a Meta template | additive | |
-| 8 | **App mirror** of each slice: a separate app PR merged to app `main`, shipping in the next build (2 a month) | n/a | **Slices 1, 2a, 2b and 3 done**: app #66 and #68, in app 1.7.0 / vc53 (2026-10-24). Slices 4 to 7 follow as they land on the website |
+| 8 | **App mirror** of each slice: a separate app PR merged to app `main`, shipping in the next build (2 a month) | n/a | **Slices 1, 2a, 2b and 3 done**: app #66 and #68, in app 1.7.0 / vc53 (2026-10-24). **Slice 4's mirror (the app's "slice 8") is app #77, open, CI green (2026-10-29)**; 5 to 7 follow as they land on the website |
 
 Defaults picked (he can veto): a preset **replaces** the slot list; "9 AM–9 PM"
 is start times 9:00 AM through 8:30 PM (24 slots, 9 PM is closing); "1 day
@@ -6174,7 +6220,7 @@ after the incident: web #205 merged 2026-10-27 14:00 UTC and `/health/` then ser
 **Done when** every rotation above has its WORKLOG line, the misuse checks have been read, and
 Railway's final report has been read for anything new (source access, the CI credentials).
 
-### 58. Clinic QR poster and share link 🟡 — SPEC ONLY, nothing built (asked for 2026-10-29; web first, app mirror in the next build)
+### 58. Clinic QR poster and share link 🟢 — LIVE 2026-10-29 (web #210 → `6f90f65`); app #76 merged, in no build; what is left is one poster on one wall
 
 **Why.** Demand is the constraint (item 7). Razorpay, live, read 2026-10-29: 18 payments in three months, from about four phone numbers, the
 commonest being the account's own phone. A Hindupur clinic already has patients in the room; a printed *Scan to book* on its wall, and a link a
@@ -6208,7 +6254,26 @@ QR the desk can show on screen; printing stays a web job. A Share button on the 
 
 **Done when** a Hindupur clinic has a printed poster on its wall that opens the right doctor's page on a real phone.
 
-### 59. Self check-in QR at reception 🟡 — SPEC ONLY, nothing built; reuses item 58's poster page
+**Built 2026-10-29, and where it differs from the spec above.**
+- **Web #210 (`6f90f65`, live):** `/poster/doctor/:id` and `/poster/scan/:id` (`src/componets/Poster.js`), a **Poster** button on each doctor card
+  and on a centre's tests list, and Print, Copy link and Share on WhatsApp on the page itself. **No Share button was added to the patient
+  doctor page: it already had one** (WhatsApp, Facebook, Instagram, copy link), on the web and in the app, so the spec was wrong to ask for it.
+  The spec said `navigator.share`; the page uses a `wa.me` link and the clipboard, as the doctor page does. The QR carries `?src=poster` and
+  **nothing reads it** (Vishnu's choice: leave it unread in v1). A `[TEST]` hospital's doctor gets no poster, and poster pages are
+  `noindex, nofollow`. Web **353** (+11: `Poster.test.js` 8, `Hdashboard.poster.test.js` 3).
+- **App #76 (`45288c1`, merged, in no build):** not "a Share link action" but a **Poster screen** (`components/PosterModal.tsx`): name, QR,
+  tagline, **Share poster** (a PNG through the share sheet the token and receipt use, which is how a phone "prints") and **Share link**, opened
+  from a doctor card and from the tests list. JS only: the QR, view-shot and expo-sharing were already in the app. Four `pt_*` strings in four
+  languages. App jest **613** (+15).
+- **Seen:** the live poster for a real doctor (Chrome, 2026-10-29); the app on Expo web at desktop and 375 px against a stub API. **Not seen:**
+  paper, a phone scanning it, the app on a device, Share poster's capture on Android.
+
+**Still open on this item:** (a) counting what a poster brings in: leave `?src=poster` unread and watch visits to `/doctor/<id>`, or carry
+`src` through create-order (an additive optional key on a money path: its own slice, Vishnu's call); (b) a hospital-wide poster needs a hospital
+page on the web first (the app has one); (c) a native reader for the hi/te/kn strings; (d) **Vishnu puts one poster on one Hindupur clinic's
+wall**, which is what the item exists for.
+
+### 59. Self check-in QR at reception 🟡 — SPEC ONLY, nothing built; waits on Vishnu's four answers; item 58's poster page, which it reuses, is LIVE
 
 **Why.** The front-desk *Add walk-in* button (item 50) was removed 2026-10-26 because it **confused staff** (Vishnu, 2026-10-29). The pitch
 behind it, a token in seconds with no queue at the counter, still stands. This moves the work to the patient, so **staff do nothing at all.**
@@ -6576,7 +6641,14 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-27** (latest) — **the free reschedule obeys the cutoff and the booking
+- **2026-10-29** (latest) — **the clinic QR poster is live, the book-ahead mirror is built, and Railway's notice was found.** Web **#210**
+  (`6f90f65`, live; `/health/` → `6f90f65d`): `/poster/doctor/:id` and `/poster/scan/:id`, a Poster button on each doctor card and on a
+  centre's tests list, web 342 → **353**, no backend change. Web **#209** (`655c96d`): item 57's discovery that Railway emailed us on
+  2026-10-22, the GitHub, Meta and Razorpay misuse reads (nothing odd), the specs for items 58 and 59, and item 40 dropped. App **#76**
+  (`45288c1`, in no build): the Poster screen, jest 598 → **613**. App **#77** (open, CI green): a *Book ahead* choice on the doctor form and the
+  test editor and date strips that stop at the provider's window, jest → **619** on its branch. Nothing on `/api/payment/*`, no migration.
+  Seen on the live site, in Chrome, and on Expo web against a stub API; **not** on paper, a phone scanning it, or a device. See items 57, 58, 59.
+- **2026-10-27** — **the free reschedule obeys the cutoff and the booking
   window.** Web **#205** (`3fce885`, merged 14:00 UTC; live, `/health/` → `3fce885a`):
   `check_slot_timing` in `bookings/capacity.py` holds the `too_soon` and `too_far` rules
   once, and both `check_slot_available` and `RescheduleBookingView` call it, so a flagged
