@@ -979,10 +979,26 @@ the things that can lose money or break a live booking come first.
 > restarts the service, so a session can only prepare, never do.
 >
 > **What's left, in order:**
-> 1. **Find out if we were hit.** Look for any Railway email or dashboard notice saying whether our workspace is among the affected ones
->    (the report does not say how Railway tells customers; none has been looked for). Railway posts a status update daily at about 16:00 UTC.
+> 1. ~~**Find out if we were hit.**~~ **Railway emailed Vishnu on 2026-10-22 and told us to rotate everything; no rotation is logged yet.** Found
+>    2026-10-29 in Vishnu's Gmail, read in Chrome with nothing clicked: "Urgent: Railway Security Disclosure - Rotate Credentials" from
+>    `support@railway.app`, Thu 22 Oct 05:48, six days before item 57 was written. It is a general disclosure ("may have accessed encrypted
+>    environment variables and, for some of them, obtained the decrypted contents"; "immediately revoke and reissue all environment
+>    variables"), not a statement about our workspace in particular, so whether we are among the 1.85% is still unknown; the advice is the same
+>    either way. Railway posts a status update daily at about 16:00 UTC.
 > 2. **Rotate, in item 57's order: Razorpay, then the database, then `SECRET_KEY`,** one variable per change, a WORKLOG line for each.
 > 3. **Then the rest of Now below, unchanged,** starting with item 53 slice 8.
+> 4. **Looked at 2026-10-29 in Vishnu's Chrome, read-only, nothing saved:** the city question opens on the live home page ("What are you looking
+>    for in Hindupur?": Doctor / Scan or test / Hospital); a signed-in hospital's queue has no *Add walk-in* button; the doctor form has the
+>    *Book ahead* picker (No limit, then Today and tomorrow only, then the next 2 to 6 days). **Not seen:** the picker on the test editor, the
+>    patient date strip, a booking refused by it, or any of this on a phone.
+> 5. **Misuse checks, 2026-10-29: GitHub, Meta and Razorpay read, nothing odd** (Meta: 5 sent and 0 delivered on 20 to 22 Oct; Razorpay: no
+>    payment, refund or webhook in that window, one live key from 12 May that has never been rotated). **2factor and Cloudinary are still
+>    unread:** that Chrome is not signed in to them. Two small things from GitHub are in item 57 (a "sony laptop" token to confirm, the Render
+>    app to remove). **Nothing odd does not lower the rotation's priority:** a quiet window says nobody used the keys, not that nobody has them.
+> 6. **Product direction, decided 2026-10-29 (Vishnu; nothing built):** specs for **item 58** (clinic QR poster and share link) and **item 59**
+>    (self check-in QR) are written after item 57; build 58 first, web first, and the app mirror rides November's first build. **Item 40
+>    (booking chat) is dropped.** Vishnu said to leave 2factor and Cloudinary unread. Both new items are ranked by one question, "does it
+>    add bookings?", because item 7 (demand) is still the real constraint.
 
 > 🟢 **2026-10-27 (end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
 > No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
@@ -5261,7 +5277,7 @@ merge changes nothing for live traffic. **After merge:** `/health/` shows the
 merge SHA and still `num_proxies: 2`, and `/api/payment/pass/` still says
 `enabled: true`.
 
-### 40. `feat/booking-chat`: a whole feature on a branch with no PR 🟡 — Vishnu decides
+### ~~40. `feat/booking-chat`: a whole feature on a branch with no PR~~ ❌ DROPPED 2026-10-29 — Vishnu's call
 
 **Found 2026-10-10 by the pending-work inventory.** `origin/feat/booking-chat`
 is 9 commits from 2026-10-04: 35 files, +3,566/−50. It adds patient ↔ hospital
@@ -5278,6 +5294,11 @@ collides with `main`'s `0014_whatsapplog_centre_cancellation`. **Vishnu's
 call:** revive it (as sliced PRs, migrations renumbered, `/ship` on each), or
 drop it. If dropped, first check whether `main`'s hospital-nav work (web
 #129, item 29) already covers the Footer fix, and cherry-pick it if not.
+
+**Decided 2026-10-29: drop it.** Vishnu answered "Drop it" when asked. Nothing was deleted: `origin/feat/booking-chat` still exists, and
+removing it is his say-so. **Still open, small:** the Footer fix (`62c81ff`). `src/componets/Footer.js` on `main` has no role check (it
+shows the *Hospital Login* link and nothing that hides patient links from a hospital account), so the bug the fix names may still be
+there; check it in a browser as a hospital, then cherry-pick `62c81ff` as its own PR if it is.
 
 ### ~~41. ROADMAP status drift found 2026-10-10~~ ✅ 2026-10-17 — CLOSED (web #170 + #171, app #62)
 
@@ -6092,7 +6113,8 @@ before the incident; check GitHub audit logs and app access; check registry audi
 restored, signups are paused, updates are daily at about 16:00 UTC. Railway believes the attacker wanted
 AI-provider keys; none appears among the variables `settings.py` and the backend read.
 
-**What we do not know.** Whether our workspace is among the affected (no notice has been looked for);
+**What we do not know.** Whether our workspace is among the affected (Railway's own email of 2026-10-22 is a general disclosure and says
+nothing about us in particular);
 whether the database has a public TCP proxy; and what the Railway variables hold now. This list comes
 from the code (the names `config()` and `os.environ` read), not from the dashboard, and nothing was
 read from Railway.
@@ -6132,8 +6154,103 @@ did not make); 2factor (a balance that fell faster than bookings explain); Cloud
 (the repo's audit log, and the Railway app under installed GitHub Apps). Railway deploys still work
 after the incident: web #205 merged 2026-10-27 14:00 UTC and `/health/` then served `3fce885a`.
 
+**Misuse checks read 2026-10-29** (Vishnu's Chrome, read-only, nothing changed or entered):
+- *GitHub*, account security log from 2026-10-15 to 10-28: token events only. GitHub System regenerated tokens for the Railway, Claude and
+  ChatGPT Codex Connector apps; the user-initiated ones come from Hyderabad IPs, which fits Vishnu (Railway app 10-27 13:37 UTC, the Copilot
+  apps 10-25, the GitHub CLI 10-24). No new SSH key, app install, repo transfer or visibility change. **To confirm:** a personal access token
+  "sony laptop" with no permissions, created 10-20 13:37 UTC from a Hyderabad IP, 21 minutes before Railway's window opened (no
+  permissions means public data only). **To remove:** the Render GitHub App is still installed on the account, and Render is gone
+  (Settings → Applications → Installed GitHub Apps).
+- *Meta*, WhatsApp Manager → Insights → Message pricing, Tokenwalla account: **5 sent, 0 delivered between 20 and 22 Oct**; 16 sent, 4
+  delivered (₹0.46) from 23 to 29 Oct; 2 of the 250 business-initiated conversations used in the last 24 hours. No sign of mass sending.
+  The content of individual sends was not read.
+- *Razorpay*, Live mode (the dashboard was in Test mode when opened; Vishnu entered the OTP, and the view was switched to Live to read and
+  back to Test after): 18 payments since 31 Jul and **none between 16 and 27 Oct, so none on 20 to 22 Oct.** The last two are 28 Oct, a ₹25.37
+  UPI attempt that timed out and one captured a minute later, from a customer number that has paid before. No payment shows as refunded;
+  Refunds 22 to 29 Oct: none; disputes: none open; **webhooks: none.** **API keys: one live key, generated 12 May 2026, never
+  regenerated.** The Refunds page for 20 to 21 Oct was not read on its own; no payment in the 90-day list shows a refund.
+- *Not read:* 2factor and Cloudinary. Each showed a public page in that Chrome (not signed in) and nothing was entered.
+
 **Done when** every rotation above has its WORKLOG line, the misuse checks have been read, and
 Railway's final report has been read for anything new (source access, the CI credentials).
+
+### 58. Clinic QR poster and share link 🟡 — SPEC ONLY, nothing built (asked for 2026-10-29; web first, app mirror in the next build)
+
+**Why.** Demand is the constraint (item 7). Razorpay, live, read 2026-10-29: 18 payments in three months, from about four phone numbers, the
+commonest being the account's own phone. A Hindupur clinic already has patients in the room; a printed *Scan to book* on its wall, and a link a
+doctor can drop into a WhatsApp group, turn those patients into bookings next time with no ad spend. It also gives the pilot pitch
+(`hindupur-pilot-targets`) something to hand over.
+
+**v1, web only.**
+- A **Poster** button on each doctor card and each test centre in the hospital dashboard opens `/poster/doctor/:id` or `/poster/scan/:id`: a
+  print-friendly A4 page with the provider's name, specialty and city, a large QR to `https://www.tokenwalla.com/doctor/<id>` (or
+  `/scan-center/<id>`) with `?src=poster`, the line "Scan to book. Skip the queue.", the logo and a **Print** button (`window.print()`, a print
+  stylesheet). The QR uses `qrcode.react`, already a dependency (`src/componets/BookingQR.jsx`), so no new package and no PDF library.
+- A **Share** button there: `navigator.share` with the page link and one line of text, falling back to copying the link. The same helper
+  puts a Share button on the patient's doctor page.
+- The poster follows the UI language (the four i18n files).
+
+**Not in v1.** A hospital-wide poster (the web has no hospital page; the app has `(patient)/hospital/[id].tsx`, so the web would need one
+first); a PDF download; custom branding; booking counts per source.
+
+**Money and contract.** None. Static pages and links over existing public routes: no migration, no `/api/*` change, nothing on
+`/api/payment/*`.
+
+**Measuring it (open, Vishnu's call).** `?src=poster` is only a label unless something reads it. Cheapest: leave it unread and watch Search
+Console and Vercel for visits to `/doctor/<id>`. Better: carry `src` through create-order into the order tags so a captured payment shows where
+it came from. That is an additive optional key on `/api/payment/create-order/`, a money path, so it is its own slice.
+
+**Tests.** The poster renders the right name and URL for a doctor and a centre; the QR value equals the booking URL; an unknown id shows
+not-found; Share falls back when `navigator.share` is missing. About +8 on the web suite; backend unchanged.
+
+**App mirror (next build, `preview` first).** In the hospital dashboard, a Share link action per doctor and centre (React Native `Share`) and a
+QR the desk can show on screen; printing stays a web job. A Share button on the patient doctor page.
+
+**Done when** a Hindupur clinic has a printed poster on its wall that opens the right doctor's page on a real phone.
+
+### 59. Self check-in QR at reception 🟡 — SPEC ONLY, nothing built; reuses item 58's poster page
+
+**Why.** The front-desk *Add walk-in* button (item 50) was removed 2026-10-26 because it **confused staff** (Vishnu, 2026-10-29). The pitch
+behind it, a token in seconds with no queue at the counter, still stands. This moves the work to the patient, so **staff do nothing at all.**
+
+**Flow.** The hospital prints a "Scan to get your token" poster (item 58's page, a second QR type) with a QR to `/checkin/<hospital_id>`. The
+patient scans, picks one of today's available doctors, enters their mobile, proves it with an OTP (`/auth/otp/request/`, `/auth/otp/verify/`,
+existing), and, for a number with no account, a name. They get today's token page (`/booking-token`), the WhatsApp confirmation if they
+consent, and appear in the queue as a walk-in, like a desk token.
+
+**Reuse.** The same booking `WalkInBookingView` makes (`backend/bookings/views.py:842`): ₹0, CONFIRMED, today, `reminder_sent=True`, no Payment
+(so `run_daily_payouts` settles it at ₹0), the doctor-row lock, `max_per_slot`, the no-slot `WALK_IN_SLOT` rule, find-or-create a password-less
+patient. New: **`POST /api/bookings/self-checkin/`**, patient-authenticated, additive, hospital found from the doctor. The desk endpoint is
+untouched for installed apps.
+
+**The risk, and what limits it.** A public QR lets a stranger book a ₹0 token from their sofa. v1 limits: an OTP-verified mobile (SMS about
+₹0.25 each, under the existing per-IP and daily caps); one active self check-in per mobile per doctor per day; only while the doctor is
+`available` and the hospital has not paused it; a hospital switch **Pause self check-in** as the off switch; the desk's existing Hold and
+No-show clear a bad one. Optional: only within about 200 m of the hospital, from browser geolocation and the hospital's `latitude` and
+`longitude` (`hospitals/models.py:222`; check they are filled for the Hindupur hospitals). That is strict and fails for a patient who
+denies location.
+
+**Staff experience (the lesson of item 50).** No new buttons. A self check-in appears in **Waiting** with a small "Self check-in" tag (an
+additive nullable `source` on the booking), and the existing queue and WhatsApp flow do the rest. The one new control is the pause switch in
+Profile.
+
+**Not in v1.** Paid check-in; scans and tests (doctors only, as item 50); geofence on by default; kiosks.
+
+**Money and contract.** No payment path touched. Additive only: one endpoint and one nullable `source` column (a migration safe to run
+before the code); the booking object gains a `source` key that installed apps ignore.
+
+**Tests (written first).** No OTP login, 401. One per mobile per doctor per day. `slot_full`, an unavailable doctor and a paused hospital are
+refused. It creates a ₹0 CONFIRMED booking with no Payment and settles at ₹0 in `run_daily_payouts`. A new mobile gets a password-less account; a
+blocked, hospital or admin number is refused. It fires WhatsApp on a background thread, so patch `bookings.views._whatsapp_async`.
+
+**App mirror (next build).** Patients use the browser page the QR opens, so no patient-app work. The hospital app shows the "Self check-in"
+tag and the pause switch.
+
+**Open questions for Vishnu.** Default ON or OFF per hospital; geofence yes or no; how a number with no account joins (reuse the sign-up
+popup, name then OTP then password, three steps, or a new OTP-only path that makes a password-less account the way the desk did; `RegisterView`
+wants a password today); which Hindupur hospital pilots it first.
+
+**Done when** one Hindupur hospital has run it for a week and the number of self check-in tokens has been read off its dashboard.
 
 ## Next
 
