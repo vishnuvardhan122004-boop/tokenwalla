@@ -991,6 +991,9 @@ the things that can lose money or break a live booking come first.
 >    for in Hindupur?": Doctor / Scan or test / Hospital); a signed-in hospital's queue has no *Add walk-in* button; the doctor form has the
 >    *Book ahead* picker (No limit, then Today and tomorrow only, then the next 2 to 6 days). **Not seen:** the picker on the test editor, the
 >    patient date strip, a booking refused by it, or any of this on a phone.
+> 5. **Misuse checks, 2026-10-29: GitHub and Meta read, nothing odd** (Meta: 5 sent and 0 delivered on 20 to 22 Oct). **Razorpay, 2factor and
+>    Cloudinary are still unread:** that Chrome is not signed in to them. Two small things from GitHub are in item 57 (a "sony laptop"
+>    token to confirm, the Render app to remove).
 
 > 🟢 **2026-10-27 (end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
 > No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
@@ -6140,6 +6143,19 @@ quietly fail. Not secrets, leave alone: `PASS_ENABLED`, `NUM_PROXIES`, `APP_*`, 
 did not make); 2factor (a balance that fell faster than bookings explain); Cloudinary (usage); GitHub
 (the repo's audit log, and the Railway app under installed GitHub Apps). Railway deploys still work
 after the incident: web #205 merged 2026-10-27 14:00 UTC and `/health/` then served `3fce885a`.
+
+**Misuse checks read 2026-10-29** (Vishnu's Chrome, read-only, nothing changed or entered):
+- *GitHub*, account security log from 2026-10-15 to 10-28: token events only. GitHub System regenerated tokens for the Railway, Claude and
+  ChatGPT Codex Connector apps; the user-initiated ones come from Hyderabad IPs, which fits Vishnu (Railway app 10-27 13:37 UTC, the Copilot
+  apps 10-25, the GitHub CLI 10-24). No new SSH key, app install, repo transfer or visibility change. **To confirm:** a personal access token
+  "sony laptop" with no permissions, created 10-20 13:37 UTC from a Hyderabad IP, 21 minutes before Railway's window opened (no
+  permissions means public data only). **To remove:** the Render GitHub App is still installed on the account, and Render is gone
+  (Settings → Applications → Installed GitHub Apps).
+- *Meta*, WhatsApp Manager → Insights → Message pricing, Tokenwalla account: **5 sent, 0 delivered between 20 and 22 Oct**; 16 sent, 4
+  delivered (₹0.46) from 23 to 29 Oct; 2 of the 250 business-initiated conversations used in the last 24 hours. No sign of mass sending.
+  The content of individual sends was not read.
+- *Not read:* Razorpay, 2factor and Cloudinary. Each showed a login page in that Chrome and nothing was entered. Razorpay is the one that
+  matters: refunds and API activity since 2026-10-20, and the API Keys page.
 
 **Done when** every rotation above has its WORKLOG line, the misuse checks have been read, and
 Railway's final report has been read for anything new (source access, the CI credentials).
