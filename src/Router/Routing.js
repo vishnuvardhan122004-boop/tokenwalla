@@ -17,6 +17,7 @@ const Profilecreate    = lazy(() => import('../componets/profilecreate'));
 const DoctorDetails    = lazy(() => import('../componets/DoctorsDetails'));
 const CityDoctors      = lazy(() => import('../componets/CityDoctors'));
 const ScanCenterDetails = lazy(() => import('../componets/ScanCenterDetails'));
+const Poster           = lazy(() => import('../componets/Poster'));
 const Payment          = lazy(() => import('../componets/Payment'));
 const BookingToken     = lazy(() => import('../componets/BookingToken'));
 const Terms            = lazy(() => import('../componets/Terms'));
@@ -177,6 +178,8 @@ const Routing = () => (
       <Route path="/doctor/:id"    element={<DoctorDetails />} />
       <Route path="/doctors/:city" element={<CityDoctors />} />
       <Route path="/scan-center/:id" element={<ScanCenterDetails />} />
+      <Route path="/poster/doctor/:id" element={<Poster kind="doctor" />} />
+      <Route path="/poster/scan/:id"   element={<Poster kind="scan" />} />
       <Route path="/login"         element={<Login />} />
       <Route path="/profilecreate" element={<Profilecreate />} />
       <Route path="/terms"         element={<Terms />} />
