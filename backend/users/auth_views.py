@@ -622,7 +622,12 @@ class RequestOTPView(APIView):
         # 6-digit code from a CSPRNG (100000–999999). Wider space + the
         # per-code attempt cap in verify_otp defeats brute-forcing.
         otp        = str(secrets.randbelow(900000) + 100000)
-        cache.set(f'otp_limit:{mobile}', True, timeout=60)
+        # add(), not set(): the get() above and this write are separate steps, so
+        # two taps landing together both passed the check and both texted — and
+        # the later session overwrites the earlier, so the first SMS to arrive
+        # carries a code that no longer verifies.
+        if not cache.add(f'otp_limit:{mobile}', True, timeout=60):
+            return Response({'message': 'Wait 60 seconds before requesting again.'}, status=429)
         cache.delete(f'otp_attempts:{mobile}')  # fresh code → reset the counter
         session_id = send_otp(mobile, otp, via=via)
 

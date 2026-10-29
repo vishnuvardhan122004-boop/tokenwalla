@@ -127,6 +127,12 @@ else:
             'BACKEND':  'django.core.cache.backends.db.DatabaseCache',
             'LOCATION': 'tw_cache_table',
             'TIMEOUT':  300,
+            # Django's default is 300. Past it, DatabaseCache culls by cache_key
+            # ORDER, not age — and `otp_limit:` / `otp_session:` sort ahead of
+            # every `throttle_` key, so ~300 live rows (a burst of distinct
+            # clients is enough) delete the OTP cooldown (another SMS goes out)
+            # and the issued code (the one just sent no longer verifies) first.
+            'OPTIONS':  {'MAX_ENTRIES': 5000},
         }
     }
 
