@@ -979,10 +979,18 @@ the things that can lose money or break a live booking come first.
 > restarts the service, so a session can only prepare, never do.
 >
 > **What's left, in order:**
-> 1. **Find out if we were hit.** Look for any Railway email or dashboard notice saying whether our workspace is among the affected ones
->    (the report does not say how Railway tells customers; none has been looked for). Railway posts a status update daily at about 16:00 UTC.
+> 1. ~~**Find out if we were hit.**~~ **Railway emailed Vishnu on 2026-10-22 and told us to rotate everything; no rotation is logged yet.** Found
+>    2026-10-29 in Vishnu's Gmail, read in Chrome with nothing clicked: "Urgent: Railway Security Disclosure - Rotate Credentials" from
+>    `support@railway.app`, Thu 22 Oct 05:48, six days before item 57 was written. It is a general disclosure ("may have accessed encrypted
+>    environment variables and, for some of them, obtained the decrypted contents"; "immediately revoke and reissue all environment
+>    variables"), not a statement about our workspace in particular, so whether we are among the 1.85% is still unknown; the advice is the same
+>    either way. Railway posts a status update daily at about 16:00 UTC.
 > 2. **Rotate, in item 57's order: Razorpay, then the database, then `SECRET_KEY`,** one variable per change, a WORKLOG line for each.
 > 3. **Then the rest of Now below, unchanged,** starting with item 53 slice 8.
+> 4. **Looked at 2026-10-29 in Vishnu's Chrome, read-only, nothing saved:** the city question opens on the live home page ("What are you looking
+>    for in Hindupur?": Doctor / Scan or test / Hospital); a signed-in hospital's queue has no *Add walk-in* button; the doctor form has the
+>    *Book ahead* picker (No limit, then Today and tomorrow only, then the next 2 to 6 days). **Not seen:** the picker on the test editor, the
+>    patient date strip, a booking refused by it, or any of this on a phone.
 
 > 🟢 **2026-10-27 (end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
 > No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
@@ -6092,7 +6100,8 @@ before the incident; check GitHub audit logs and app access; check registry audi
 restored, signups are paused, updates are daily at about 16:00 UTC. Railway believes the attacker wanted
 AI-provider keys; none appears among the variables `settings.py` and the backend read.
 
-**What we do not know.** Whether our workspace is among the affected (no notice has been looked for);
+**What we do not know.** Whether our workspace is among the affected (Railway's own email of 2026-10-22 is a general disclosure and says
+nothing about us in particular);
 whether the database has a public TCP proxy; and what the Railway variables hold now. This list comes
 from the code (the names `config()` and `os.environ` read), not from the dashboard, and nothing was
 read from Railway.
