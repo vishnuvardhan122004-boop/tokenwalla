@@ -3,10 +3,10 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
-- **Branch (2026-10-29):** website `main` tip **`6f90f65`** (web #210, after #209 `655c96d`, #208 `66979e2`, #207 `a6508e1` and #206 `ac232b5`). **Live on
-  Railway** (`/health/` → `6f90f65d` on 2026-10-29) and on the website (`https://www.tokenwalla.com/poster/doctor/12` renders the poster). App `main`
-  **`45288c1`** (app #76, the Poster screen, on top of #71 `3acb786`): five code merges past **vc53 / 1.7.0** (#72 to #76), all in the next build.
-  **Do NOT delete** `develop`, which deploys to staging.
+- **Branch (2026-10-29):** website `main` tip **`d02822e`** (web #211, the first wrap, after #210 `6f90f65`, #209 `655c96d`, #208 `66979e2`, #207 `a6508e1` and
+  #206 `ac232b5`). **Live on Railway** (`/health/` → `d02822ea` on 2026-10-29; #210 was `6f90f65d`) and on the website (`https://www.tokenwalla.com/poster/doctor/12`
+  renders the poster). App `main` **`0f30760`** (app #77, book-ahead, on top of #76 `45288c1` and #71 `3acb786`): six code merges past **vc53 / 1.7.0** (#72
+  to #77), all in the next build. **Do NOT delete** `develop`, which deploys to staging.
 - **Branch (2026-10-27, before this):** website `main` tip **`3fce885`** (web #205, after #204 `4a09270`, #203 `14baacc`, #202 `8a0e04f`, #201 `f5aace8`, #200 `eb11985` and #199
   `586b75c`). **Live on Railway** (`/health/` → `3fce885a` on 2026-10-27, about two minutes after the 14:00 UTC merge). Vercel: the bundle was last read
   at `main.8296ce4e.js` (the city question in, "Add walk-in" out; 2026-10-27) and not re-read after #205, which changed no JavaScript; its own preview
@@ -14,21 +14,23 @@ Newest entry on top. Update the **Status** columns as things land.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`6f90f65`** (this wrap's docs PR lands on top); app `main` **`45288c1`**. **Open: app #77** (book-ahead,
-  CI green, mergeable) and this wrap's docs PR; nothing else in either repo. Merged since the last wrap: web #206 (docs), #207, #208, #209, #210 and
-  app #76. Run `gh pr list` before assuming anything.
+- **Latest commit at last update:** website `main` **`d02822e`** (this second wrap's docs PR lands on top); app `main` **`0f30760`**. **Nothing is open in
+  either repo** apart from that docs PR. Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
+  `gh pr list` before assuming anything.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built (app #77, open), and
+- **Last updated:** 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
+  This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 
   | Change | What it fixed / added | Proof |
   |---|---|---|
   | web #210 → `6f90f65` (merged 09:58 UTC, **live**) | ROADMAP 58: `/poster/doctor/:id` and `/poster/scan/:id` (`src/componets/Poster.js`): a print-friendly A4 page with the provider's name, a QR to the production booking page (`?src=poster`, unread) and "Scan to book. Skip the queue.", plus Print, Copy link and Share on WhatsApp; a Poster button on each doctor card and on a centre's tests list; strings in en/hi/te/kn; `[TEST]` hospitals get none; `noindex` | `Poster.test.js` +8 and `Hdashboard.poster.test.js` +3, written first (red); web **353** in 57 suites (342 before); backend **880** OK, 2 skipped, `-v 2` 0 `graph.facebook.com` lines; `makemigrations --check` clean; live `/health/` → `6f90f65d`; live `/poster/doctor/12` rendered in Chrome |
   | web #209 → `655c96d` (09:43 UTC) | item 57: Railway emailed us 2026-10-22 (found in Gmail); misuse reads of GitHub, Meta and Razorpay; specs for items 58 and 59; item 40 (booking chat) dropped | docs only; sources below |
   | app #76 → `45288c1` (10:06 UTC; in no build) | the Poster screen (`components/PosterModal.tsx`): QR, **Share poster** (PNG via the share sheet) and **Share link**; entered from a doctor card and the tests list; JS only | jest **613** in 61 suites (598 before, +15); `tsc` clean; `expo lint .` 0 errors; `expo export --platform android` bundles; seen on Expo web at desktop and 375 px against a stub API |
-  | app #77 (**open**, CI green, mergeable) | ROADMAP 53 slice 8: a *Book ahead* choice (No limit, 1 to 6 days) on the doctor form and the test editor (blank sent: `''` / `null`), and the doctor page's and centre page's date strips stop at the window | jest **619** in 62 suites on its branch (+21: `bookingWindow` 5, picker 6, forms 6, strips 4), two clean full runs; `tsc`, lint and export clean; Expo web: saved window shown on both forms, a 2-day doctor shows exactly 3 days |
+  | web #211 → `d02822e` (merged 10:34 UTC; docs only) | the first wrap of the day: ROADMAP, WORKLOG | docs only; live `/health/` → `d02822ea` |
+  | app #77 → `0f30760` (merged after #211; in no build) | ROADMAP 53 slice 8: a *Book ahead* choice (No limit, 1 to 6 days) on the doctor form and the test editor (blank sent: `''` / `null`), and the doctor page's and centre page's date strips stop at the window | jest **619** in 62 suites on its branch (+21: `bookingWindow` 5, picker 6, forms 6, strips 4), two clean full runs; `tsc`, lint and export clean; Expo web: saved window shown on both forms, a 2-day doctor shows exactly 3 days; **on the merged app `main` (`0f30760`): jest 634 in 65 suites, `tsc` clean** |
   | found | the patient doctor page already had a share menu on the web (`DoctorsDetails.js`) and in the app (`doctor/[id].tsx`), so item 58's "Share button on the doctor page" was a wrong spec; the poster page carries its own buttons | grep, 2026-10-29 |
   | found | **Razorpay**: the dashboard opened in Test mode; in Live mode there are 18 payments since 31 Jul (none 16 to 27 Oct), no refunds, no disputes, no webhooks, one live key generated 12 May; mode restored to Test | read in Vishnu's Chrome after he entered the OTP; nothing changed |
   | found | **GitHub** security log 15 to 28 Oct: token events only; a no-permission token "sony laptop" created 20 Oct 13:37 UTC to confirm; the Render GitHub App is still installed | read-only |
