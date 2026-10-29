@@ -991,9 +991,10 @@ the things that can lose money or break a live booking come first.
 >    for in Hindupur?": Doctor / Scan or test / Hospital); a signed-in hospital's queue has no *Add walk-in* button; the doctor form has the
 >    *Book ahead* picker (No limit, then Today and tomorrow only, then the next 2 to 6 days). **Not seen:** the picker on the test editor, the
 >    patient date strip, a booking refused by it, or any of this on a phone.
-> 5. **Misuse checks, 2026-10-29: GitHub and Meta read, nothing odd** (Meta: 5 sent and 0 delivered on 20 to 22 Oct). **Razorpay, 2factor and
->    Cloudinary are still unread:** that Chrome is not signed in to them. Two small things from GitHub are in item 57 (a "sony laptop"
->    token to confirm, the Render app to remove).
+> 5. **Misuse checks, 2026-10-29: GitHub, Meta and Razorpay read, nothing odd** (Meta: 5 sent and 0 delivered on 20 to 22 Oct; Razorpay: no
+>    payment, refund or webhook in that window, one live key from 12 May that has never been rotated). **2factor and Cloudinary are still
+>    unread:** that Chrome is not signed in to them. Two small things from GitHub are in item 57 (a "sony laptop" token to confirm, the Render
+>    app to remove). **Nothing odd does not lower the rotation's priority:** a quiet window says nobody used the keys, not that nobody has them.
 
 > 🟢 **2026-10-27 (end of day): the free reschedule is fixed and live (web #205 → `3fce885`); nothing is open in either repo; `APP_LATEST_VERSION` is 1.7.0.**
 > No change on `/api/payment/*`. One new refusal on `PATCH /api/bookings/reschedule/<id>/`: a 400 `{message}`, which the app already shows.
@@ -6154,8 +6155,12 @@ after the incident: web #205 merged 2026-10-27 14:00 UTC and `/health/` then ser
 - *Meta*, WhatsApp Manager → Insights → Message pricing, Tokenwalla account: **5 sent, 0 delivered between 20 and 22 Oct**; 16 sent, 4
   delivered (₹0.46) from 23 to 29 Oct; 2 of the 250 business-initiated conversations used in the last 24 hours. No sign of mass sending.
   The content of individual sends was not read.
-- *Not read:* Razorpay, 2factor and Cloudinary. Each showed a login page in that Chrome and nothing was entered. Razorpay is the one that
-  matters: refunds and API activity since 2026-10-20, and the API Keys page.
+- *Razorpay*, Live mode (the dashboard was in Test mode when opened; Vishnu entered the OTP, and the view was switched to Live to read and
+  back to Test after): 18 payments since 31 Jul and **none between 16 and 27 Oct, so none on 20 to 22 Oct.** The last two are 28 Oct, a ₹25.37
+  UPI attempt that timed out and one captured a minute later, from a customer number that has paid before. No payment shows as refunded;
+  Refunds 22 to 29 Oct: none; disputes: none open; **webhooks: none.** **API keys: one live key, generated 12 May 2026, never
+  regenerated.** The Refunds page for 20 to 21 Oct was not read on its own; no payment in the 90-day list shows a refund.
+- *Not read:* 2factor and Cloudinary. Each showed a public page in that Chrome (not signed in) and nothing was entered.
 
 **Done when** every rotation above has its WORKLOG line, the misuse checks have been read, and
 Railway's final report has been read for anything new (source access, the CI credentials).
