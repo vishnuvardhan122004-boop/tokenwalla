@@ -82,6 +82,16 @@ def client_ip(request):
     return None if getattr(addr, 'scope_id', None) else str(addr)
 
 
+def requester(request):
+    """Who is calling, for a log line: the IP and a short User-Agent.
+
+    %r escapes newlines, so a crafted header cannot forge a log line. The mobile
+    number in these lines is only ever the last four digits, so without this a
+    burst against one account could not be traced to a caller.
+    """
+    return '%s ua=%r' % (client_ip(request), request.META.get('HTTP_USER_AGENT', '')[:80])
+
+
 def issue_tokens(user, request):
     """The refresh token for a login. A hospital's also opens a LoginSession."""
     refresh = RefreshToken.for_user(user)

@@ -9,7 +9,7 @@ from django.utils.dateparse import parse_date
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from users.sessions import issue_tokens, revoke_sessions
+from users.sessions import issue_tokens, requester, revoke_sessions
 
 from tokenwalla.utils import check_password_strength, is_valid_landline
 # One counter for both logins — a partner account and a patient account are the
@@ -310,7 +310,8 @@ class HospitalLoginView(APIView):
         otp_ok = _verify_otp(mobile, password)
 
         if not password_ok and not otp_ok:
-            logger.warning('Failed hospital login for mobile ending ...%s', mobile[-4:])
+            logger.warning('Failed hospital login for mobile ending ...%s from %s',
+                           mobile[-4:], requester(request))
             if not unlocked:
                 return Response(
                     {'message': 'Too many failed password attempts. Log in with an '

@@ -17,7 +17,7 @@ from rest_framework_simplejwt.tokens import RefreshToken, UntypedToken
 from rest_framework_simplejwt.exceptions import TokenError
 
 from .models import RateCounter
-from .sessions import SID, issue_tokens, revoke_sessions, sign_out_everywhere
+from .sessions import SID, issue_tokens, requester, revoke_sessions, sign_out_everywhere
 from .serializers import RegisterSerializer, UserSerializer
 from tokenwalla.permissions import IsAdmin
 from tokenwalla.utils import check_password_strength
@@ -467,7 +467,8 @@ class LoginView(APIView):
         otp_ok      = verify_otp(mobile, password, register_failure=False)
 
         if not password_ok and not otp_ok:
-            logger.warning('Failed login attempt for mobile ending ...%s', mobile[-4:])
+            logger.warning('Failed login attempt for mobile ending ...%s from %s',
+                           mobile[-4:], requester(request))
             if not unlocked:
                 return Response(
                     {'message': 'Too many failed password attempts. Log in with an '
@@ -636,11 +637,8 @@ class RequestOTPView(APIView):
 
         # Who asked, not just whom we texted. This endpoint is public, so a number
         # gets texted by whoever typed it (a typo, a prank) and send_otp's own line
-        # carries only the last four digits. %r escapes newlines, so a crafted
-        # User-Agent cannot forge a log line.
-        logger.info('OTP requested for mobile ...%s from %s ua=%r',
-                    mobile[-4:], OTPRateThrottle().get_ident(request),
-                    request.META.get('HTTP_USER_AGENT', '')[:80])
+        # carries only the last four digits.
+        logger.info('OTP requested for mobile ...%s from %s', mobile[-4:], requester(request))
 
         return Response({'message': 'OTP sent.'})
 
