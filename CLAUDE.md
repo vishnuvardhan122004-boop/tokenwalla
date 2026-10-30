@@ -254,9 +254,12 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (885 tests, 2 skipped) and `CI=true npx
+`cd backend && python manage.py test` (888 tests, 2 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (353). Backend re-measured 2026-10-30 on
-`chore/otp-request-log-ip` off `main` `0d61ade`: +3 for the requester IP and
+`chore/failed-login-requester-log` off `main` `142a2e0`: +3 for the requester
+IP and User-Agent on the patient and hospital failed-login lines
+(`users/tests_otp_request_log.py`), web unchanged (no JS touched). Before
+that, on `chore/otp-request-log-ip` off `main` `0d61ade`: +3 for the requester IP and
 User-Agent on the OTP-sent log line (`users/tests_otp_request_log.py`), web
 unchanged (no JS touched). Before that, on
 `fix/otp-cooldown-eviction` off `main` `1b609e7`: +2 for the atomic OTP
