@@ -179,9 +179,8 @@ and the `action` variable. Keep the response key `action: 'created'` so the shap
 **Order matters:** keep the key check *first*, so someone without the key learns nothing (not even whether an admin exists).
 Keep `AdminSetupRateThrottle` as it is.
 
-**Decision taken in the plan:** the endpoint refuses once *any* admin exists. More admins are added by the existing superuser
-at `/secure-admin-tw/`. If Vishnu wants the web page kept for adding a second admin, drop only the first check. The
-second (never modify an existing row) is not optional.
+**Decided by Vishnu, 2026-11-07:** the endpoint refuses once *any* admin exists. More admins are added by the existing
+superuser at `/secure-admin-tw/`. Build both checks.
 
 ### Tests: add to `AdminSetupTests` in `backend/tokenwalla/tests_security.py` (line 306)
 

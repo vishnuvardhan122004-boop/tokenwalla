@@ -987,17 +987,22 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🔴 **2026-11-07: a full security review is done and specced as items 62–65.** Nothing was built. Each item has a spec Sonnet builds from, with the tests.
+>
+> **Vishnu's list. Only these need you; everything else is a session's job:**
+> 1. **Now, 2 min: delete `ADMIN_SETUP_KEY` on Railway.** Item 57 says it may have leaked, and until item 62 merges it can take over your admin login.
+> 2. **Item 57: rotate the rest** (Razorpay keys, then the database password, then `SECRET_KEY`, which signs everyone out). Open since 2026-10-22.
+> 3. **2 min: Django admin → Doctors → sort by fee.** Fix any fee below 0 (item 64).
+> 4. **Optional, 10 min:** search the Railway logs for `oversold_refund OK`. For each payment id, check in the admin whether a booking also has
+>    that payment id. Any match is item 63a's double payout already happening; tell the next session.
+> 5. **Merge each PR once CI is green** (merging is the deploy). Read its "behaviour changes" lines first. No app release is needed for any of them.
+>
+> **Run order for sessions, one PR each:** 62 → 63a → 65a → 63b → 63c → 64a → 64b → 65b → 65c → 65d.
+> Decided 2026-11-07: admin setup is disabled once an admin exists; "unavailable" blocks today only; the absence refund is closed (63c fix 8).
+
 > 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: item 59's four questions. Nothing is open in either repo.**
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
 > in no build. No `/api/payment/*` change and no migration anywhere today.
->
-> **2026-11-07: item 62 (auth hardening) is ready for a session, spec in `ACTIVE_TASK.md`.** Two 🔴: login lets anyone guess an OTP
-> without limit, and `create-admin` can take over existing accounts, Vishnu's included, for whoever holds `ADMIN_SETUP_KEY` (see item 57).
-> Build it before anything else a session would pick up.
-> **Then item 63 (money-path races), three PRs: 63a first.** One payment can be both booked and fully refunded (reproduced), a
-> hospital can no-show a future booking, and a cancel racing a Complete refunds a completed visit. 63a can run in parallel with 62.
-> **Then item 64 (provider settings), two PRs.** A doctor's fee can be saved negative and checkout undercharges (reproduced); full online
-> collection can be switched on with no payout account; payout account changes aren't flagged on the Payouts screen.
 >
 > **What's left, in order:**
 > 1. **Item 57, Vishnu: rotate.** Razorpay, then the database, then `SECRET_KEY` (signs everyone out: a quiet hour), then the rest, one variable
@@ -6493,7 +6498,7 @@ Read `CLAUDE.md` first: every money rule and all four test traps apply. Patch ev
 |---|---|---|---|
 | 63a | `fix/verify-refund-claim` | 1 | yes, one new table (additive) |
 | 63b | `fix/booking-status-guards` | 2, 3 | none |
-| 63c | `fix/booking-small-guards` | 4, 5, 6, 7 | none |
+| 63c | `fix/booking-small-guards` | 4, 5, 6, 7, 8 | none |
 
 63a is the only one someone can exploit for money today, so it comes first. It touches different files from item 62 (`users/`, `hospitals/views.py`),
 so the two can run in parallel sessions. Expect a merge conflict in `CLAUDE.md`'s test-count line and in this file, nothing else.
@@ -6685,14 +6690,21 @@ doesn't prove it.
 
 ---
 
-#### Not building — questions for Vishnu (put them in the PR descriptions)
+#### Decided by Vishnu, 2026-11-07
 
-- **The absence refund keeps the patient's money.** `AbsenceRefundView` / `refunds.record_absence_refund` claws the doctor's fee back
-  through a negative ledger row, but nothing refunds the patient. TokenWalla then holds a consultation fee for a visit that didn't happen,
-  which `CLAUDE.md` says we never do. No web screen calls it, only the API. Should it also refund the patient, or should the endpoint be
-  closed?
-- **Should "unavailable" block future dates too?** The toggle never resets itself, so a doctor switched off weeks ago stays bookable for
-  tomorrow. Fix 4 only covers today.
+- **"Unavailable" blocks today only.** Fix 4 stays as written. Future dates stay bookable: a hospital closes a future date with the
+  per-day *On leave* button (item 61).
+- **The absence refund is closed** → Fix 8 below, in PR 63c.
+
+**Fix 8 🟡 (PR 63c): close the absence refund.** `AbsenceRefundView` (`bookings/views.py:480`) claws a doctor's fee back with a negative
+ledger row, but nothing refunds the patient, so TokenWalla would keep a consultation fee for a visit that didn't happen. No web screen
+calls it.
+- **The change:** keep the route, so an old client gets a message and not a 404, but make `post` return 410
+  `{message: 'This action is no longer available. Contact TokenWalla support if a doctor missed a visit.'}` after the existing access check,
+  and write nothing.
+- **Leave alone:** `refunds.record_absence_refund` and the `ABSENCE_REFUND` ledger reason. Existing rows are still read by the payout
+  summary and `run_daily_payouts`, and `payments/tests_payments.py` calls the function directly.
+- **Tests:** a POST as the owning hospital → 410 and no `DoctorLedger` row; another hospital → still 403.
 
 #### When each PR merges
 
@@ -6858,6 +6870,151 @@ Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reac
 #### When each PR merges
 
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
+
+### 65. Out-of-date libraries, notifications, website hardening 🟠 — SPEC READY 2026-11-07, nothing built
+
+Found 2026-11-07 by the last part of the security review: `backend/notifications/`, the React website (`src/`, `public/`, `vercel.json`)
+and a vulnerability scan of both dependency trees (`pip-audit -r backend/requirements.txt`, `npm audit --package-lock-only --omit=dev`).
+That finishes the review: items 62 to 65 cover everything it found. Read `CLAUDE.md` first.
+
+**Four PRs, each its own branch off `main`, each through `/ship`.** 65a goes early (it's cheap and closes many published advisories). The rest
+go after item 64 (see the run order in Now).
+
+| PR | Branch | What | Migration |
+|---|---|---|---|
+| 65a | `chore/backend-security-patches` | patch-level library bumps | none expected |
+| 65b | `chore/backend-library-upgrades` | minor/major library bumps | maybe (third-party); see below |
+| 65c | `chore/web-security-patches` | axios + react-router bumps | n/a |
+| 65d | `fix/notify-and-link-guards` | fixes 1 to 3 below | none |
+
+No PR changes an API shape. No mobile app change is needed for any of them.
+
+---
+
+#### PR 65a 🟠 — patch-level backend upgrades (lowest risk, do it early)
+
+The pins in `backend/requirements.txt` are about 18 months behind their security releases. pip-audit, 2026-11-07:
+
+| Package | Pinned | Bump to | Why it's safe |
+|---|---|---|---|
+| `Django` | 5.2.1 | latest **5.2.x** (5.2.19 on 2026-11-07) | 67 advisories, **all** fixed within 5.2 (by 5.2.17). Same LTS series, patch releases only. **Not** 6.x. |
+| `requests` | 2.32.3 | latest 2.x (≥ 2.33.0) | 4 advisories |
+| `urllib3` | 2.3.0 | latest 2.x (≥ 2.8.0) | 14 advisories |
+| `idna` | 3.10 | ≥ 3.15 | 2 advisories |
+| `certifi` | 2025.1.31 | latest | CA bundle refresh |
+| `sqlparse` | 0.5.3 | ≥ 0.6.0 | 10 advisories; Django only uses it to format SQL |
+
+Steps:
+1. Bump only these lines.
+2. `pip install -r backend/requirements.txt` in a clean venv.
+3. Full backend suite: the count must match `CLAUDE.md`.
+4. `makemigrations --check`.
+5. `pip-audit -r backend/requirements.txt`: paste the before/after summary into the PR.
+6. Read the Django 5.2.2 → 5.2.x release notes for anything marked *backwards incompatible* and list what you found, even if it's "none".
+
+The test-count line in `CLAUDE.md` doesn't change unless tests were added. Say so.
+
+#### PR 65b 🟡 — minor/major backend upgrades (after 64)
+
+None of these has a fix inside its current series, so each one moves up a series:
+
+| Package | Pinned | Bump to | Advisories |
+|---|---|---|---|
+| `djangorestframework` | 3.16.0 | latest 3.x | 5 |
+| `djangorestframework_simplejwt` | 5.4.0 | latest 5.x (≥ 5.5.1) | 2 |
+| `PyJWT` | 2.10.1 | latest 2.x | 22 |
+| `pillow` | 11.1.0 | latest | 69 |
+
+Pillow matters most: it decodes the images hospitals upload (doctor photos go through DRF's `ImageField`, and item 64b adds the same check
+for hospital photos).
+
+Steps, as 65a, plus:
+- **Third-party migrations:** check whether `simplejwt` (its `token_blacklist` app) brings a new migration. If it does, **stop and describe it
+  in the PR** (table, columns, whether it rewrites rows). Don't hand-edit it. Railway runs it on deploy, so Vishnu has to know before merging.
+- **Re-run the token tests on their own:** `users/tests_sessions.py`, `users/tests_logout.py`, `tokenwalla/tests_security.py`. That's
+  sign-in, refresh, sign-out and the blacklist, which is exactly what a simplejwt or PyJWT bump can break.
+- **Upload tests:** run `hospitals/tests_photo_gallery.py`, `scans/tests_reports.py` and any test that saves an image. Confirm Pillow still
+  decodes PNG/JPEG/WEBP.
+- If any upgrade breaks something that isn't a one-line fix, drop that package from this PR, ship the rest, and say why.
+
+#### PR 65c 🟡 — website library bumps
+
+| Package | Lockfile now | Bump to | Advisory |
+|---|---|---|---|
+| `axios` | 1.15.0 | latest 1.x | prototype-pollution gadget in `validateStatus` merging; NO_PROXY bypass |
+| `react-router` | 7.14.1 | latest 7.x | its high advisories (turbo-stream, `__manifest`) are for server rendering, which this static site doesn't use; bump anyway |
+
+Steps:
+1. `npm install axios@^1 react-router@^7`. The lockfile changes; nothing else should.
+2. `CI=true npx react-scripts test --watchAll=false` must stay at the count in `CLAUDE.md`.
+3. `npm run build` must succeed.
+4. `npm audit --package-lock-only --omit=dev`: before/after in the PR.
+
+**Leave `react-scripts` alone.** Its 50-odd advisories are all in build tooling (webpack, jest, babel, svgo) that never ships to a browser.
+Moving off Create React App is its own project, not a security fix.
+
+---
+
+#### PR 65d — three small guards
+
+**Fix 1 🟡: a rejected hospital's devices keep getting pushes that name patients.**
+- `HospitalApproveView`'s reject branch (`hospitals/views.py:763`) sets `user.is_active = False` but leaves the hospital's `DeviceToken`
+  rows. `push_to_hospital` → `_hospital_user_ids` (`notifications/push.py:79`) doesn't look at `is_active`.
+- So cancellations and new bookings for a rejected or suspended hospital still push patient names to its tablets.
+- Its tokens are already refused on use (401), so it's only the pushes.
+
+The change:
+- in the reject branch, call `users.sessions.revoke_sessions(user)`, which ends its sessions and deletes its hospital `DeviceToken` rows;
+- in `_hospital_user_ids`, add `is_active=True`.
+
+Tests: reject a hospital that has a registered device → no `DeviceToken` left; `push_to_hospital` for it sends nothing (patch
+`notifications.push._send` and assert it isn't called with that token).
+
+**Fix 2 🟢: `register-device` accepts any string and any role.**
+- `RegisterDeviceView` (`notifications/views.py:29`) stores whatever `token` it's sent, and `role='hospital'` from a patient account. That's
+  harmless today, because hospital pushes also filter on the user's role.
+- It also lets any signed-in user take over someone else's Expo token by sending it.
+
+The change:
+- refuse a token that doesn't match `^Expo(nent)?PushToken\[[^\]]+\]$` with 400 `{message: 'Invalid push token.'}`;
+- store `role='hospital'` only when `request.user.role == 'hospital'`, otherwise `'patient'`.
+
+The app only ever sends Expo tokens. Check the app repo's registration call if you can reach it, and say what you saw.
+
+Tests: a junk token → 400; a patient sending role hospital → stored as patient; a valid token → 200, as before.
+
+**Fix 3 🟢: hospital social links are stored unchecked.**
+- `HospitalDetailView.patch` (`hospitals/views.py:432`) saves `instagram`, `youtube` and `facebook` as raw strings.
+- The public doctor and centre pages render them as `<a href>` (`src/componets/ProviderAboutPanel.js:123-125`, `src/hospital/Hprofile.js:723-725`).
+- A `javascript:` link would be a stored XSS on tokenwalla.com, where the login tokens live in `localStorage`.
+- **React 19 (lockfile 19.2.5) blocks `javascript:` URLs, so it can't fire today.** One downgrade would reopen it, so the backend should
+  refuse it.
+
+The change:
+- for those three fields, blank is allowed;
+- a value with no scheme gets `https://` put in front (so `instagram.com/x` still works);
+- anything whose scheme isn't `http` or `https` → 400 `{message: 'Enter a full web link, e.g. https://instagram.com/yourpage.'}`;
+- keep the 400 before anything else in the request is saved;
+- don't touch existing rows.
+
+Tests: `javascript:alert(1)` → 400 and nothing saved; `instagram.com/x` → saved as `https://instagram.com/x`; blank → saved blank.
+
+---
+
+#### Not building (noted, with reasons)
+
+- **Tighter Content-Security-Policy.** `vercel.json` allows `'unsafe-inline'` and `'unsafe-eval'` in `script-src`, which weakens the
+  defence against any future XSS. Removing them needs someone to watch Razorpay Checkout open on a Vercel preview, and CRA needs
+  `INLINE_RUNTIME_CHUNK=false`. Worth doing later, as its own item, when someone can check the payment page in a browser.
+- **Login tokens in `localStorage`.** This is the usual single-page-app trade-off, and moving to cookies is a project. Fix 3 and React 19 cover
+  the realistic way they could be stolen.
+- **Pushes sent inside the request** (`CallNextView`, `NoShowView`, `HoldBookingView`, the QR scan, cancel). Each Expo call can take up to 10s
+  if Expo is slow, which only makes those buttons slow. Moving them to a thread adds the test-isolation hazard (`CLAUDE.md` trap 1). Leave
+  it unless it's seen in practice.
+
+#### When each PR merges
+
+Bump `CLAUDE.md`'s test-count line in the same PR if tests were added. Add a WORKLOG line. Strike the PR here.
 
 ## Next
 
