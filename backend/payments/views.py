@@ -90,6 +90,32 @@ def _refuse_non_booking_role(request):
         status=403)
 
 
+def _closed_for_booking(provider, date_val, *, is_scan):
+    """Why a NEW booking can't be made with this provider right now, or None.
+
+    ROADMAP 64c. Neither money path looked at these, so a patient could pay for:
+      * a provider at a facility that isn't 'active' (pending, rejected) —
+        listings already hide those (ROADMAP 21), but checkout didn't check;
+      * a doctor marked unavailable, for TODAY. The switch is labelled
+        "Available today" and only alerts and frees today's bookings when it is
+        turned off, so a booking for today made after it got neither. Future
+        dates stay bookable (decided by Vishnu 2026-11-07): a hospital closes a
+        future day with the per-day On leave button;
+      * a scan marked unavailable (create-order already refused that; verify
+        did not, so one switched off mid-checkout was still booked).
+    New bookings only — never the paid or free reschedule of an existing one.
+    """
+    if is_scan:
+        if provider.center.status != 'active' or not provider.available:
+            return 'This test is not available right now.'
+        return None
+    if provider.hospital.status != 'active':
+        return 'This doctor is not available right now.'
+    if not provider.available and str(date_val) == str(timezone.localdate()):
+        return f'{provider.name} is not available today. Please pick another date.'
+    return None
+
+
 # A retried /verify/ that finds the payment already refunded has no live
 # SlotUnavailable to quote, only the reason code stored on the claim.
 _REPLAY_MESSAGE = 'This appointment could not be booked.'
@@ -518,6 +544,11 @@ class CreateOrderView(APIView):
             # take money against a row that cannot be served.
             return Response({'message': 'This scan is not bookable.'}, status=400)
 
+        # A centre that isn't active (pending, rejected) is hidden from every
+        # listing; refuse here too rather than take money for it (ROADMAP 64c).
+        if scan.center.status != 'active':
+            return Response({'message': 'Scan not found.'}, status=404)
+
         if not scan.available:
             return Response({'message': 'This scan is not available right now.'}, status=409)
 
@@ -572,8 +603,13 @@ class CreateOrderView(APIView):
         """
         from doctors.models import Doctor
         try:
-            doctor = Doctor.objects.get(pk=doctor_id)
+            doctor = Doctor.objects.select_related('hospital').get(pk=doctor_id)
         except (Doctor.DoesNotExist, ValueError, TypeError):
+            return Response({'message': 'Doctor not found.'}, status=404)
+
+        # ROADMAP 64c: a doctor at a facility that isn't active is hidden from
+        # every listing, so to the patient it doesn't exist.
+        if doctor.hospital.status != 'active':
             return Response({'message': 'Doctor not found.'}, status=404)
 
         # Reject a full or expired slot BEFORE any money moves. `date`/`slot`
@@ -591,6 +627,13 @@ class CreateOrderView(APIView):
 
         date_val = str(request.data.get('date', '') or '').strip()
         slot_val = str(request.data.get('slot', '') or '').strip()
+        # Away today (ROADMAP 64c). Only checkable when the client sends the
+        # date; an older client that doesn't is caught after capture in
+        # _handle_new_booking and refunded.
+        if date_val:
+            closed = _closed_for_booking(doctor, date_val, is_scan=False)
+            if closed:
+                return Response({'message': closed}, status=409)
         if date_val and slot_val:
             try:
                 check_slot_available(doctor, date_val, slot_val, priority=priority)
@@ -684,7 +727,12 @@ class VerifyPaymentView(APIView):
         # 'booking' dict carries context for BOTH plans:
         #   new booking  → { doctorId, date, slot }
         #   reschedule   → { bookingId / booking_id, date, slot }
-        booking_data = request.data.get('booking', {})
+        # Not an object (a string, a list) used to raise 500 further down — on
+        # /verify/ that's AFTER capture, with no booking and no refund
+        # (ROADMAP 64c). Treat it as empty: the handlers then refuse it with a 400.
+        booking_data = request.data.get('booking')
+        if not isinstance(booking_data, dict):
+            booking_data = {}
 
         if not order_id:
             return Response({'success': False, 'message': 'Missing order_id.'}, status=400)
@@ -883,8 +931,8 @@ class VerifyPaymentView(APIView):
         if not doctor_id and not scan_id:
             return Response({'success': False, 'message': 'doctorId is required.'}, status=400)
 
-        date_val = booking_data.get('date', '').strip()
-        slot_val = booking_data.get('slot', '').strip()
+        date_val = str(booking_data.get('date') or '').strip()
+        slot_val = str(booking_data.get('slot') or '').strip()
         if not date_val or not slot_val:
             return Response({'success': False, 'message': 'Date and slot are required.'}, status=400)
 
@@ -939,6 +987,13 @@ class VerifyPaymentView(APIView):
                     provider = check_slot_available_locked(provider.id, date_val, slot_val,
                                                            priority=priority)
                     hospital = provider.hospital
+
+                # On the row just locked: a provider that closed between
+                # checkout and capture (facility deactivated, doctor marked away
+                # for today, scan switched off) is refunded like a full slot.
+                closed = _closed_for_booking(provider, date_val, is_scan=is_scan)
+                if closed:
+                    raise SlotUnavailable(closed, reason='unavailable')
 
                 # Spend the credit under a row lock, and re-check what the
                 # cheap is_active() read said outside the transaction — two
@@ -1199,8 +1254,8 @@ class VerifyPaymentView(APIView):
             booking_data.get('booking_id')
             or booking_data.get('bookingId')
         )
-        new_date = booking_data.get('date', '').strip()
-        new_slot = booking_data.get('slot', '').strip()
+        new_date = str(booking_data.get('date') or '').strip()
+        new_slot = str(booking_data.get('slot') or '').strip()
 
         if not booking_id:
             return Response(
@@ -1391,6 +1446,8 @@ class RedeemPassView(VerifyPaymentView):
                             status=400)
 
         booking_data = request.data.get('booking', request.data) or {}
+        if not isinstance(booking_data, dict):
+            booking_data = {}
         doctor_id    = booking_data.get('doctorId') or booking_data.get('doctor_id')
         if not doctor_id:
             return Response({'success': False, 'message': 'doctorId is required.'}, status=400)
@@ -1799,6 +1856,18 @@ class MarkPayoutPaidView(APIView):
 
         reference = str(request.data.get('reference', '') or '').strip()[:100]
 
+        expected = None
+        raw_expected = request.data.get('expected_amount')
+        if raw_expected not in (None, ''):
+            from decimal import InvalidOperation
+            try:
+                expected = Decimal(str(raw_expected))
+                if not expected.is_finite():
+                    raise InvalidOperation
+                expected = expected.quantize(Decimal('0.01'))
+            except (InvalidOperation, ValueError, TypeError):
+                return Response({'message': 'expected_amount must be a number.'}, status=400)
+
         with transaction.atomic():
             rows = list(
                 DoctorLedger.objects
@@ -1808,6 +1877,18 @@ class MarkPayoutPaidView(APIView):
             total = sum((r.amount for r in rows), Decimal('0'))
             if not rows or total <= 0:
                 return Response({'message': 'This provider has no pending payout.'}, status=400)
+
+            # ROADMAP 64c: the rows are summed at click time, so a ledger row
+            # run_daily_payouts wrote AFTER the admin opened the screen (and
+            # wired the amount it showed) would be marked paid without being
+            # paid. The screen sends what it showed; a mismatch is refused, as
+            # MarkIncentivesPaidView already does. Optional, so a caller that
+            # doesn't send it behaves exactly as before.
+            if expected is not None and total.quantize(Decimal('0.01')) != expected:
+                return Response(
+                    {'message': 'The amount owed has changed. Reload and check it again.',
+                     'current_amount': str(total.quantize(Decimal('0.01')))},
+                    status=409)
 
             mode = choose_mode(target) or PayoutBatch.OTHER
             idem = f'manual_{idem_key}_{timezone.now():%Y%m%d%H%M%S}'

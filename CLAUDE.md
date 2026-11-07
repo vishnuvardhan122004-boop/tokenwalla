@@ -255,8 +255,14 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1033 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (407). Backend re-measured 2026-11-07 on
+`cd backend && python manage.py test` (1051 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (410). Both re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `a643352`: backend +18 for ROADMAP 64c
+(`payments/tests_checkout_guards.py`: no booking a doctor away today or a provider at an inactive
+facility, mark-paid refuses a changed amount, malformed verify bodies are 400s;
+`bookings/tests_reschedule_absence_guards.py`: the absence refund is closed, and one Postgres-only
+free-reschedule race test, skipped in CI — hence 3 skipped) and web +3 (`Payouts.markPaid.test.js`).
+Before that, backend re-measured 2026-11-07 on
 `claude/vibrant-keller-xiv73a` off `main` `7af5a1d`: +11 for ROADMAP 64b
 (`bookings/tests_status_date_guards.py`: no-show and complete can't run ahead of the booking, and a
 cancel racing a staff Complete ends cancelled with one refund; `payments/tests_pass.py`
