@@ -994,6 +994,8 @@ the things that can lose money or break a live booking come first.
 > **2026-11-07: item 62 (auth hardening) is ready for a session, spec in `ACTIVE_TASK.md`.** Two 🔴: login lets anyone guess an OTP
 > without limit, and `create-admin` can take over existing accounts, Vishnu's included, for whoever holds `ADMIN_SETUP_KEY` (see item 57).
 > Build it before anything else a session would pick up.
+> **Then item 63 (money-path races), three PRs: 63a first.** One payment can be both booked and fully refunded (reproduced), a
+> hospital can no-show a future booking, and a cancel racing a Complete refunds a completed visit. 63a can run in parallel with 62.
 >
 > **What's left, in order:**
 > 1. **Item 57, Vishnu: rotate.** Razorpay, then the database, then `SECRET_KEY` (signs everyone out: a quiet hour), then the rest, one variable
@@ -6474,6 +6476,226 @@ its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three c
 
 Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
 login messages (the login pages depend on it).
+
+### 63. Money-path races and guards: payments and bookings 🔴 — SPEC READY 2026-11-07, nothing built
+
+Found 2026-11-07 by a review of `backend/payments/` and `backend/bookings/` (doctors, hospitals beyond login, scans, notifications and the
+web frontend are still **not** reviewed). Findings 1 to 4 were **reproduced on `main` `41fd151`** with a throwaway test (since deleted).
+Read `CLAUDE.md` first: every money rule and all four test traps apply. Patch every notification thread the tests reach
+(`payments.views._dispatch_booking_notifications`, `bookings.views._whatsapp_async`), and finish with
+`manage.py test -v 2` showing zero `graph.facebook.com` lines.
+
+**Three PRs, in this order. Each is its own branch off `main` and goes through `/ship`. Don't merge them into one.**
+
+| PR | Branch | Fixes | Migration |
+|---|---|---|---|
+| 63a | `fix/verify-refund-claim` | 1 | yes, one new table (additive) |
+| 63b | `fix/booking-status-guards` | 2, 3 | none |
+| 63c | `fix/booking-small-guards` | 4, 5, 6, 7 | none |
+
+63a is the only one someone can exploit for money today, so it comes first. It touches different files from item 62 (`users/`, `hospitals/views.py`),
+so the two can run in parallel sessions. Expect a merge conflict in `CLAUDE.md`'s test-count line and in this file, nothing else.
+
+**API contract (all three PRs):** no response shape changes, no new status values, and no new fields required from the
+mobile app. Every new refusal uses a shape the endpoint already returns: `{message}` with 400/409 on `/api/bookings/*`, and
+`{success: false, refunded, message}` on `/verify/`. Say so in each PR description, because `/ship` checks it.
+
+---
+
+#### PR 63a — Fix 1 🔴: one payment can end up both booked AND fully refunded
+
+**The bug.** Two concurrent `POST /api/payment/verify/` calls for the same `order_id`: A with an invalid slot (`"slot": "11:59 PM"`), B with
+a valid one. Both pass the duplicate check at `payments/views.py:688` before either commits. B creates the booking. A raises
+`SlotUnavailable` and `_refund_unfulfillable_booking` (`payments/views.py:93`) refunds the **full** captured amount, without checking
+whether this payment got a booking. That refund is recorded only in the log, never in `Refund`. So `run_daily_payouts` (which only skips
+bookings that have a `Refund` row) still ledgers the doctor's full fee once the visit completes. For a `FULL` doctor, each attempt costs
+TokenWalla the consultation fee plus the gateway fee. Reproduced: B → 200 with a booking, A → refunded ₹225.37, booking CONFIRMED.
+
+**The fix: a claim row both paths must win.** Add `payments.PaymentClaim` (migration `0018`, new table only):
+
+```python
+class PaymentClaim(models.Model):
+    """Which outcome a captured payment got: a booking, or a refund because no
+    booking could be made. Exactly one, enforced by the unique payment_id."""
+    BOOKING, REFUND = 'BOOKING', 'REFUND'
+    payment_id = models.CharField(max_length=100, unique=True)
+    order_id   = models.CharField(max_length=100, blank=True, default='')
+    kind       = models.CharField(max_length=10, choices=[(BOOKING, 'Booking'), (REFUND, 'Refund')])
+    user       = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    reason     = models.CharField(max_length=30, blank=True, default='')
+    razorpay_refund_id = models.CharField(max_length=100, blank=True, default='')
+    created    = models.DateTimeField(auto_now_add=True)
+```
+
+Register it read-only in `payments/admin.py`. It also turns the log-only `oversold_refund` lines into rows you can reconcile.
+
+1. **Booking side** (`_handle_new_booking`, the `with transaction.atomic():` at `payments/views.py:835`): when `payment_id` is non-blank, make
+   the **first** statement in the block `PaymentClaim.objects.create(payment_id=..., order_id=..., kind=BOOKING, user=request.user,
+   amount=breakdown['final_amount'])`. The blank-`payment_id` path (`RedeemPassView`) creates no claim.
+2. **Refund side** (`_refund_unfulfillable_booking`): open one `transaction.atomic()`. Inside it, create the claim with
+   `kind=REFUND, reason=reason.reason, amount=amount` (it needs `order_id` passed in; add the argument at the three call sites), or on
+   conflict re-read it with `select_for_update()`. Then make the Razorpay call inside that same block, holding the row, just as
+   `process_cancellation_refund` holds the Payment row. Two bad-slot verifies then queue behind each other instead of both calling Razorpay.
+   Catch a Razorpay error inside the block so the claim is kept (without a refund id) for the retry.
+   - **If the create raises `IntegrityError`** because a claim exists: re-read it. `kind == BOOKING` → return
+     `_idempotent_booking_response(Booking...get(payment_id=...))` and refund nothing. `kind == REFUND` with a `razorpay_refund_id` → return
+     the existing "refunded" response and don't call Razorpay again. `kind == REFUND` without one (an earlier attempt failed) → go on to
+     refund.
+   - **Before refunding**, call `find_existing_refund(payment_id)` and adopt any id it returns, exactly as `process_cancellation_refund` does.
+   - **After a successful refund**, save `razorpay_refund_id` on the claim. Keep the existing log lines and response shapes as they are.
+3. **The `IntegrityError` handler** (`payments/views.py:1053`): it already returns the idempotent response when a Booking exists. Add: else,
+   if a `REFUND` claim exists for this `payment_id`, return the same "refunded" response the refund path gives (409, `refunded: True`,
+   message from the claim's reason). Only after that fall through to the generic 409.
+4. **Leave the up-front duplicate check at line 688.** It's still the fast path for an ordinary retry.
+
+**Tests:** new `payments/tests_verify_claim.py`, with fixtures copied from `payments/tests_integration.py` `WorldMixin`/`VerifyNewBookingTests`.
+1. **The race, refund first.** Patch `payments.views.refund_payment` with a side effect that, on its first call, posts the *valid-slot*
+   verify for the same order and records that response, then returns `{'id': 'rfnd_x'}`. Post the invalid-slot verify. Assert:
+   - the inner (valid) verify did **not** create a booking, and got the refunded 409;
+   - exactly one `refund_payment` call;
+   - one `PaymentClaim(kind=REFUND)`;
+   - no `Booking` for the payment id.
+
+   **Run it against the current `main` first and confirm it fails** (today it creates the booking). The probe that found this used exactly this
+   interleaving.
+2. **The race, booking first.** Create a `PaymentClaim(kind=BOOKING)` and its Booking. Call the invalid-slot verify with the duplicate check
+   bypassed (patch `Booking.objects.filter(payment_id=...)` or call `_refund_unfulfillable_booking` directly). Assert no `refund_payment`
+   call and the idempotent booking response.
+3. **A retried bad-slot verify refunds once.** Post the invalid-slot verify twice: one `refund_payment` call, and the same
+   `refunded: True` response both times.
+4. **A refund that failed is retried.** First call raises, second succeeds → a second `refund_payment` call, and the claim ends with the
+   refund id.
+5. Everything in `payments/tests_payments.py`, `tests_pass.py` and `tests_integration.py` stays green unchanged.
+
+---
+
+#### PR 63b — Fixes 2 and 3: status changes that move money
+
+**Fix 2 🔴: a hospital can mark a future booking no-show or completed.** `NoShowView` (`bookings/views.py:273`) and `CompleteBookingView`
+(`:247`) check no date. Reproduced: a booking dated three days out → no-show → 200. After that the patient can't cancel, so gets no refund,
+and `run_daily_payouts` ledgers the full fee to the provider (it pays out both `COMPLETED` and `NO_SHOW`).
+
+Add a helper in `bookings/views.py` and call it in both views after the access check, before `_claim_transition`:
+- **Complete:** refuse with 400 `{'message': "This booking is for <date> — it can't be completed before that day."}` when
+  `booking.date > timezone.localdate()`. Completing early on the same day stays allowed (the doctor ran ahead).
+- **No-show:** refuse with 400 when `booking.date > today`. Also refuse when `booking.date == today`, the status is `CONFIRMED`, and
+  `booking.scheduled_datetime` is not None and still in the future: "The <slot> slot hasn't started yet." `IN_PROGRESS` and `ON_HOLD`
+  bookings on the day stay allowed (the patient was in the queue), and so does a slot that doesn't parse (`'Walk-in'`) on the day.
+- Don't touch `CallNextView`, the QR scan or the crons (`mark_daily_no_shows` already filters `date__lt=today`).
+
+Tests in a new `bookings/tests_status_date_guards.py`. Compute every date from `timezone.localdate()` (trap 2) and pin the clock for the
+same-day cases (trap 3). Patch `bookings.views._whatsapp_async`. Cases:
+- future no-show → 400; future complete → 400. **Both red on the current code.**
+- today, CONFIRMED, slot not started → 400; today, slot started → 200.
+- today, ON_HOLD → 200; yesterday → 200 for both.
+
+Grep the web tests (`src/**/Hdashboard*.test.js`) for a no-show or complete on a future date. If one exists, it's asserting the bug:
+change it and say so.
+
+**Fix 3 🟠: cancelling while staff mark the visit done refunds a completed visit.** `CancelBookingView` (`bookings/views.py:398`) refunds
+first and changes the status afterwards. Staff pressing Complete during the roughly one-second Razorpay call wins the status. Reproduced:
+- the patient gets a 70% refund on a COMPLETED booking;
+- the patient is told "This booking has already been cancelled";
+- the doctor is never ledgered, because the payout job skips refunded bookings.
+
+The comment on `_claim_transition` says this case is fixed. It isn't.
+
+Fix: make the status change and the refund **one transaction, status first**:
+
+```python
+try:
+    with transaction.atomic():
+        claimed = (Booking.objects.filter(pk=booking.pk, status='CONFIRMED')
+                   .update(status=Booking.CANCELLED))
+        if not claimed:
+            return Response({'message': 'This booking has already been cancelled.'}, status=400)
+        _, refund_info = process_cancellation_refund(booking)   # booking.status in memory is still CONFIRMED
+except RefundNotAllowed as exc: ...   # unchanged
+except Exception as exc: ...          # unchanged 502; the rollback puts the booking back to CONFIRMED
+booking.status = Booking.CANCELLED
+```
+
+**Why it works.** On Postgres the conditional UPDATE row-locks the booking until commit, so staff's own conditional UPDATE waits, then
+matches nothing and gets its existing 409. A Razorpay failure rolls the status back, so the "never cancelled without a refund" rule holds.
+A refund that reached Razorpay before a rollback is adopted on retry by `find_existing_refund`, which `process_cancellation_refund`
+already does.
+
+Don't call `_claim_transition` here: it sets `booking.status = CANCELLED` in memory, and `process_cancellation_refund` would then raise
+`RefundNotAllowed`. Keep the pass settlement and notifications after the block, unchanged. Rewrite the `_claim_transition` docstring
+paragraph that describes this race so it says what actually guards it now.
+
+**Lock order:** this takes Booking, then Payment (inside `process_cancellation_refund`). Grep `select_for_update` across `backend/` and
+confirm nothing takes Payment, then Booking. If something does, stop and report it rather than guessing.
+
+Tests in `bookings/tests_status_date_guards.py` or a new `bookings/tests_cancel_race.py`. Patch
+`payments.razorpay_utils.refund_payment` with a side effect that runs staff Complete on the same booking, and
+`payments.razorpay_utils.find_existing_refund` → `''`. Assert:
+- the cancel → 200;
+- the inner Complete → 409;
+- the booking ends CANCELLED with one `Refund` row.
+
+**Red on the current code** (it ends COMPLETED). Also: the refund raising → 502, booking still CONFIRMED, no `Refund` row. An existing test
+may already cover this; keep it green.
+
+---
+
+#### PR 63c — Fixes 4 to 7: smaller guards
+
+**Fix 4 🟠: bookings for a doctor who is away today, or at a hospital that isn't active.**
+- `Doctor.available` is a sticky toggle that the site labels "Available today". Switching it off flags and notifies **today's** bookings
+  only (`doctors/views.py:37`).
+- Neither `_create_booking_order` (`payments/views.py:490`) nor `_handle_new_booking` checks it. A booking for today made after the toggle
+  goes through (reproduced, 200) and gets neither the alert nor the free reschedule.
+- Neither checks the hospital's `status` either, which listings already filter to `'active'` (ROADMAP 21).
+
+Fix, in new-booking paths only (not `check_slot_available`, which the paid reschedule also uses):
+- **`_create_booking_order`:**
+  - `doctor.hospital.status != 'active'` → 404 "Doctor not found.";
+  - the requested `date` is today and `not doctor.available` → 409 `{message: '<name> is not available today. Please pick another date.'}`.
+- **`_handle_new_booking`**, after the `check_slot_available_locked` / `check_scan_slot_available_locked` call, on the locked row:
+  - the same two doctor checks → raise `SlotUnavailable(..., reason='unavailable')`, which reaches the existing refund path (409);
+  - for scans, `not provider.available` or `provider.center.status != 'active'` → the same.
+
+  This covers `RedeemPassView` too.
+- **Don't** refuse future dates for an unavailable doctor. Whether the toggle should block them is a question for Vishnu (below).
+
+Tests: today plus unavailable → create-order 409 and verify refunded; tomorrow plus unavailable → books; pending hospital → 404;
+unavailable scan at verify → refunded.
+
+**Fix 5 🟡: mark-paid can mark rows nobody paid.** `MarkPayoutPaidView` (`payments/views.py:1638`) batches every unbatched ledger row at click
+time, so a row `run_daily_payouts` wrote after the admin opened the screen is marked paid without being paid. `MarkIncentivesPaidView` already
+guards against this. Mirror it: accept an **optional** `expected_amount`. When it's present and differs from the locked total → 409
+`{message: 'The amount owed has changed. Reload and check it again.', current_amount}`. Absent → today's behaviour, so nothing else
+breaks. In `src/ADMIN/Payouts.js` send `expected_amount: row.amount`, as the incentives call does at line 75. Tests: mismatch → 409 and
+no batch created; match → 200; absent → 200. Plus a web test that the request carries the amount.
+
+**Fix 6 🟡: the free reschedule can overfill a slot.** `RescheduleBookingView` (`bookings/views.py:558`) row-locks only the bookings already
+in the target slot, so two concurrent moves into a one-seat-left slot both pass. Inside its `transaction.atomic()`, first lock the provider
+row: `Doctor.objects.select_for_update().get(pk=booking.doctor_id)` or the Scan equivalent, the way `check_slot_available_locked` does.
+Then count as now. A true-concurrency test needs Postgres: add one `skipUnless`'d like the existing ones, and say in the PR that CI
+doesn't prove it.
+
+**Fix 7 🟡: a malformed body crashes verify after the money is taken.** `booking_data.get('date', '').strip()` (`payments/views.py:810`,
+`:1094`; the same in `RescheduleBookingView` at `bookings/views.py:530`) raises a 500 when `date` or `slot` isn't a string, or when
+`booking` isn't an object. On `/verify/` that happens after capture, with no booking and no refund. Use `str(x or '').strip()`, and
+`booking_data = request.data.get('booking') if isinstance(..., dict) else {}`. Tests: `"date": 20261110` and `"booking": "x"` → 400, not 500.
+
+---
+
+#### Not building — questions for Vishnu (put them in the PR descriptions)
+
+- **The absence refund keeps the patient's money.** `AbsenceRefundView` / `refunds.record_absence_refund` claws the doctor's fee back
+  through a negative ledger row, but nothing refunds the patient. TokenWalla then holds a consultation fee for a visit that didn't happen,
+  which `CLAUDE.md` says we never do. No web screen calls it, only the API. Should it also refund the patient, or should the endpoint be
+  closed?
+- **Should "unavailable" block future dates too?** The toggle never resets itself, so a doctor switched off weeks ago stays bookable for
+  tomorrow. Fix 4 only covers today.
+
+#### When each PR merges
+
+Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 63a's migration is additive (a new table), so
+Railway can run it before the code.
 
 ## Next
 
