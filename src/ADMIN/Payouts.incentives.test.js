@@ -101,3 +101,18 @@ test('a 409 shows the server\'s message and reloads the list', async () => {
   await waitFor(() =>
     expect(API.get.mock.calls.filter(([u]) => u === '/payment/incentives/pending/').length).toBe(2));
 });
+
+test('shows the hospital\'s payout cycle and next date, and flags one that is due', async () => {
+  setup([
+    { ...ROW, frequency: 'WEEKLY', frequency_days: 7, next_payout_date: '2026-11-14', due: true },
+    { ...ROW, hospital_id: 4, hospital_name: 'Rainbow', frequency: 'MONTHLY', frequency_days: 30,
+      next_payout_date: '2026-12-01', due: false },
+  ]);
+  const s = await section();
+  const apollo = within((await s.findByText('Apollo')).closest('tr'));
+  expect(apollo.getByText(/weekly/i)).toBeInTheDocument();
+  expect(apollo.getByText(/due/i)).toBeInTheDocument();
+  const rainbow = within(s.getByText('Rainbow').closest('tr'));
+  expect(rainbow.getByText(/monthly/i)).toBeInTheDocument();
+  expect(rainbow.queryByText(/^due$/i)).not.toBeInTheDocument();
+});
