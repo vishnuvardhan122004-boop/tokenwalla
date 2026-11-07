@@ -43,6 +43,7 @@ there to stop.
 | Flag | Off means |
 |---|---|
 | `PASS_ENABLED` | the Appointment Pass stops selling and stops redeeming |
+| `STAFF_INCENTIVE_ENABLED` | no new incentive is earned; bookings completed while off are recorded at ₹0 |
 
 Every time, all four:
 
