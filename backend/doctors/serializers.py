@@ -125,6 +125,27 @@ class DoctorSerializer(serializers.ModelSerializer):
             )
         return value
 
+    # ROADMAP 65a. `fee` is a plain IntegerField with no minimum, so a typo
+    # like -200 saved, and checkout then charged less than TokenWalla's own
+    # service fee: fee -20 priced a FULL booking at 5.37, with platform fee and
+    # GST recorded that were never collected and -20 ledgered to the doctor.
+    # Same wording as ScanSerializer.validate_price. 0 stays allowed (free
+    # consultations are real); no upper limit is imposed.
+    def validate_fee(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError('Fee cannot be negative.')
+        return value
+
+    def validate_max_per_slot(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError('Patients per slot cannot be negative.')
+        return value
+
+    def validate_experience(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError('Experience cannot be negative.')
+        return value
+
     def validate(self, attrs):
         # Merge over the instance so a PATCH that touches neither number still
         # validates against the resulting state, not just what was sent.
@@ -166,6 +187,23 @@ class DoctorSerializer(serializers.ModelSerializer):
             elif switching_on and (inst is None or choose_mode(payout_target(inst)) is None):
                 errors["priority_fee"] = ("Add payout details (UPI or bank) in Payments "
                                           "before turning on priority booking.")
+
+        # FULL collection holds the consultation fee until a manual payout, so
+        # — like priority above — it needs somewhere to send it (ROADMAP 65a;
+        # CLAUDE.md: never collect a fee online with no payout account on
+        # file). Checked only when switching ON, so a doctor already at FULL
+        # keeps saving unrelated edits. A new doctor can't have payout details
+        # yet, so it is created SERVICE_ONLY and switched in Payments.
+        if attrs.get("payment_collection_mode") == Doctor.COLLECT_FULL:
+            from payments.payout_utils import choose_mode, payout_target
+            if inst is None:
+                errors["payment_collection_mode"] = (
+                    "Save the doctor first, then turn on online fee collection in Payments.")
+            elif (inst.payment_collection_mode != Doctor.COLLECT_FULL
+                  and choose_mode(payout_target(inst)) is None):
+                errors["payment_collection_mode"] = (
+                    "Add payout details (UPI or bank) in Payments before collecting "
+                    "the fee online.")
         if errors:
             raise serializers.ValidationError(errors)
 
@@ -297,6 +335,27 @@ class DoctorPaymentDetailsSerializer(serializers.ModelSerializer):
         to_hospital = attrs.get(
             "payout_to_hospital",
             getattr(inst, "payout_to_hospital", False) if inst else False)
+
+        # Switching FULL collection ON needs a payout account that exists after
+        # THIS save (ROADMAP 65a) — src/hospital/HPayments.js sends the mode and
+        # the details in one PUT, so check the merged values, not the instance.
+        # A doctor already at FULL is not re-checked here.
+        mode = attrs.get("payment_collection_mode",
+                         getattr(inst, "payment_collection_mode", "") if inst else "")
+        already_full = bool(inst) and inst.payment_collection_mode == Doctor.COLLECT_FULL
+        if mode == Doctor.COLLECT_FULL and not already_full:
+            from payments.payout_utils import choose_mode
+            if to_hospital:
+                has_account = bool(inst and inst.hospital_id and choose_mode(inst.hospital))
+            else:
+                has_account = bool((upi or "").strip()
+                                   or ((acct or "").strip() and (ifsc or "").strip()))
+            if not has_account:
+                raise serializers.ValidationError({
+                    "payment_collection_mode": (
+                        "Add payout details (UPI or bank) in Payments before collecting "
+                        "the fee online."),
+                })
 
         # Salaried doctor: paid into the HOSPITAL's account, so this doctor's own
         # instrument is never read. Demanding it would block the save on a field

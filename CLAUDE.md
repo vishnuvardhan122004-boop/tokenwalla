@@ -255,8 +255,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1051 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (410). Both re-measured 2026-11-07 on
+`cd backend && python manage.py test` (1069 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (410). Backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `dc80498`: +18 for ROADMAP 65a
+(`doctors/tests_fee_validation.py`: no negative fee, slot size or experience, checkout refuses a
+fee already saved negative, FULL collection needs a payout account on the doctor form and the
+Payments screen; `scans/tests_full_needs_payout.py`: the same for scans), web unchanged (no JS touched).
+Before that, both re-measured 2026-11-07 on
 `claude/vibrant-keller-xiv73a` off `main` `a643352`: backend +18 for ROADMAP 64c
 (`payments/tests_checkout_guards.py`: no booking a doctor away today or a provider at an inactive
 facility, mark-paid refuses a changed amount, malformed verify bodies are 400s;

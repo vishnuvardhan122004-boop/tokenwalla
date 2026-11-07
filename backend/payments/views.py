@@ -612,6 +612,17 @@ class CreateOrderView(APIView):
         if doctor.hospital.status != 'active':
             return Response({'message': 'Doctor not found.'}, status=404)
 
+        # ROADMAP 65a: a fee saved negative before the serializer refused it
+        # would price the checkout below TokenWalla's own service fee. Refuse
+        # here — the only place a fee becomes an order — never after capture.
+        if (doctor.fee or 0) < 0:
+            logger.error('Checkout refused: doctor %s has a negative fee (%s).',
+                         doctor.id, doctor.fee)
+            return Response(
+                {'message': "This doctor's fee isn't set up correctly. Please contact "
+                            "the hospital."},
+                status=400)
+
         # Reject a full or expired slot BEFORE any money moves. `date`/`slot`
         # are optional so older clients (the mobile app ships on its own
         # release cycle) keep working unchanged — they just fall through to the

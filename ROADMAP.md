@@ -6558,7 +6558,7 @@ its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three c
 Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
 login messages (the login pages depend on it).
 
-### 64. Money-path races and guards: payments and bookings 🔴 — 64a MERGED (#225), 64b MERGED (#228) 2026-11-07; 64c BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged
+### 64. Money-path races and guards: payments and bookings ✅ — DONE 2026-11-07: 64a (#225), 64b (#228), 64c (#229) merged
 
 Found 2026-11-07 by a review of `backend/payments/` and `backend/bookings/` (doctors, hospitals beyond login, scans, notifications and the
 web frontend are still **not** reviewed). Findings 1 to 4 were **reproduced on `main` `41fd151`** with a throwaway test (since deleted).
@@ -6785,7 +6785,7 @@ calls it.
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 64a's migration is additive (a new table), so
 Railway can run it before the code.
 
-### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — SPEC READY 2026-11-07, nothing built
+### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — 65a BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged; 65b not started
 
 Found 2026-11-07 by a review of `backend/doctors/`, `backend/hospitals/` and `backend/scans/`. Fixes 1 and 2 were **reproduced on `main`
 `41fd151`** with a throwaway test (since deleted). Fixes 3 and 4 are from reading the code. Read `CLAUDE.md` first. Still not reviewed:
