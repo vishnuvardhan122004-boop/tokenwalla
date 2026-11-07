@@ -144,3 +144,18 @@ class Doctor(models.Model):
 
     def __str__(self):
         return f"{self.name} — {self.specialization}"
+
+class DoctorLeave(models.Model):
+    """A single day a doctor is away. The day is closed to new bookings and
+    reschedules (bookings.capacity.check_slot_timing); patients already booked
+    are flagged for a free reschedule when it is created. One row per day."""
+    doctor     = models.ForeignKey(Doctor, on_delete=models.CASCADE, related_name='leaves')
+    date       = models.DateField()
+    # Shown to patients in the push and on their booking.
+    reason     = models.CharField(max_length=120, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['doctor', 'date'], name='unique_doctor_leave_day'),
+        ]

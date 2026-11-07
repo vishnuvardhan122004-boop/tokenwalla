@@ -255,8 +255,12 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (926 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (371). Both re-measured 2026-11-07 on
+`cd backend && python manage.py test` (944 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (379). Both re-measured 2026-11-07 on
+`feat/doctor-leave-day` off `main` `448181f`: backend +18 for a doctor's leave day
+(`doctors/tests_leave.py`: the endpoint, the day closed to booking and both reschedules, only that date flagged)
+and web +8 (the On leave modal and chips in `Hdashboard.leave.test.js`, the patient-side text in
+`DoctorsDetails.leave.test.js` and `MyBookings.leave.test.js`). Before that, on
 `feat/staff-incentive` off `main` `1f7f8b5`: backend +38 (`payments/tests_staff_incentive.py`)
 and web +18 (the dashboard card, the Payments payee fields, the admin Staff incentives
 section) for the staff incentive, ROADMAP 60. Before that, backend re-measured 2026-10-30 on

@@ -815,7 +815,7 @@ export default function MyBookings() {
                     {/* ── DOCTOR-UNAVAILABLE BANNER ── */}
                     {booking.status === 'CONFIRMED' && booking.free_reschedule && (
                       <div className="mb-unavail-banner">
-                        <i className="bi bi-exclamation-triangle me-1" />{providerLabel(booking.doctor_name, booking.provider_kind)} is unavailable. Reschedule below at no charge.
+                        <i className="bi bi-exclamation-triangle me-1" />{providerLabel(booking.doctor_name, booking.provider_kind)} is unavailable{booking.leave_reason ? ` (${booking.leave_reason})` : ''}. Reschedule below at no charge.
                       </div>
                     )}
 

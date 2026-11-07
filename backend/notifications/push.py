@@ -117,7 +117,7 @@ def push_to_hospital(hospital_id, title, body, data=None):
 
 # ── Event helpers used by the views ──────────────────────────────────────────
 
-def push_doctor_unavailable(booking):
+def push_doctor_unavailable(booking, reason=''):
     """Patient alert when the doctor is marked unavailable — offers a free reschedule.
 
     The `data.screen` deep-links to my-bookings; `reschedule: 'free'` tells the
@@ -130,6 +130,7 @@ def push_doctor_unavailable(booking):
             body=(
                 f'{booking.provider_name} is unavailable on {booking.date}. '
                 f'Tap to reschedule token {booking.token} for FREE.'
+                + (f' Reason: {reason}' if reason else '')
             ),
             data={
                 'screen': 'my-bookings',

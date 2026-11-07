@@ -303,6 +303,7 @@
     "slotsLeft_one": "{{count}} बचा",
     "slotsLeft_other": "{{count}} बचे",
     "tooSoonTitle": "अब बुक करने में बहुत देर हो चुकी है",
+    "onLeave": "डॉक्टर अवकाश पर हैं",
     "fullTitle": "यह स्लॉट पूरी तरह बुक है",
     "slotsRemaining_one": "{{count}} जगह बची है",
     "slotsRemaining_other": "{{count}} जगहें बची हैं",

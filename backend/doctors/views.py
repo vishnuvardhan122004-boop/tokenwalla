@@ -8,7 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from .models import DELAY_REASONS, Doctor
+from .models import DELAY_REASONS, Doctor, DoctorLeave
 from .serializers import DoctorSerializer
 from hospitals.models import (
     Hospital, in_segment, exclude_test_hospitals, show_test_hospitals_to,
@@ -34,12 +34,15 @@ def _empty_totals():
     }
 
 
-def _notify_doctor_unavailable(doctor_id):
+def _notify_doctor_unavailable(doctor_id, date=None, reason=''):
     """Flag today's active bookings for a just-unavailable doctor as eligible for
     a free reschedule, and notify each patient (push + WhatsApp) off-thread.
 
     Runs in a background thread so the availability toggle responds instantly and
     slow external APIs (push/WhatsApp) can never block or fail it. Best-effort.
+
+    `date` defaults to today (the availability toggle); a DoctorLeave passes its
+    own day and optional `reason`, which only decorates the push.
     """
     def _run():
         from django.db import connection
@@ -48,7 +51,7 @@ def _notify_doctor_unavailable(doctor_id):
         from notifications.push import push_doctor_unavailable
         from notifications.whatsapp import send_doctor_unavailable
         try:
-            today = timezone.localdate()
+            today = date or timezone.localdate()
             affected = list(
                 Booking.objects
                 .filter(doctor_id=doctor_id, date=today, status__in=['CONFIRMED', 'ON_HOLD'])
@@ -62,7 +65,7 @@ def _notify_doctor_unavailable(doctor_id):
             for b in affected:
                 b.free_reschedule = True
                 try:
-                    push_doctor_unavailable(b)
+                    push_doctor_unavailable(b, reason)
                 except Exception as exc:
                     logger.warning('doctor_unavailable push failed for booking %s: %s', b.id, exc)
                 try:
@@ -311,6 +314,9 @@ class DoctorViewSet(viewsets.ModelViewSet):
         # Beyond max_days_ahead nothing is bookable. Marked `full` as well so an
         # installed app, which has never heard of `too_far`, greys the slots out.
         too_far = not within_booking_window(doctor, date)
+        # A leave day is closed the same way (full + on_leave) for old clients.
+        leave = DoctorLeave.objects.filter(doctor=doctor, date=date).first()
+        on_leave = leave is not None
         result = {}
         for slot in (doctor.slots or []):
             booked = booked_map.get(slot, 0)
@@ -321,8 +327,10 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 'max': doctor.max_per_slot,
                 'too_soon': too_soon,
                 'too_far': too_far,
-                'full': capacity_full or too_soon or too_far,
-                'priority_left': 0 if (capacity_full or too_soon or too_far or not doctor.priority_fee)
+                'on_leave': on_leave,
+                'leave_reason': leave.reason if leave else '',
+                'full': capacity_full or too_soon or too_far or on_leave,
+                'priority_left': 0 if (capacity_full or too_soon or too_far or on_leave or not doctor.priority_fee)
                                  else max(0, doctor.priority_per_slot - priority_map.get(slot, 0)),
             }
         return Response(result)
@@ -938,6 +946,62 @@ class DoctorViewSet(viewsets.ModelViewSet):
         if was_available and not serializer.instance.available:
             _notify_doctor_unavailable(instance.id)
         return Response(serializer.data)
+
+    @action(
+        detail=True,
+        methods=['post', 'delete'],
+        url_path='leave',
+        permission_classes=[IsAuthenticated, IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin],
+    )
+    def leave(self, request, pk=None):
+        """
+        POST   /api/doctors/<id>/leave/            { "date": "YYYY-MM-DD", "reason": "" }
+        DELETE /api/doctors/<id>/leave/?date=YYYY-MM-DD
+
+        Closes ONE day for this doctor (today or later, inside max_days_ahead):
+        nobody can book or reschedule onto it, and patients already booked that
+        day get the free-reschedule flag + push + WhatsApp. Posting a day that
+        is already closed changes nothing and notifies nobody. DELETE reopens
+        the day; it does not clear free_reschedule on bookings already flagged,
+        because those patients were told. Returns { date, reason, affected }.
+        """
+        from django.utils import timezone
+        from bookings.models import Booking
+
+        doctor = self.get_object()  # runs object-level owner/admin permission
+        raw = request.data.get('date') if request.method == 'POST' else request.query_params.get('date')
+        try:
+            day = datetime.strptime(str(raw or '').strip(), '%Y-%m-%d').date()
+        except ValueError:
+            return Response({'message': 'date is required (YYYY-MM-DD).'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if request.method == 'DELETE':
+            DoctorLeave.objects.filter(doctor=doctor, date=day).delete()
+            logger.info('Doctor %s leave on %s removed by user %s', doctor.id, day, request.user.id)
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        if day < timezone.localdate():
+            return Response({'message': 'That date has already passed.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if not within_booking_window(doctor, day.isoformat()):
+            return Response({'message': f'That date is past how far ahead patients can book '
+                                        f'({doctor.max_days_ahead} days).'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        reason = str(request.data.get('reason', '') or '').strip()
+        if len(reason) > 120:
+            return Response({'message': 'reason must be 120 characters or fewer.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        row, created = DoctorLeave.objects.get_or_create(
+            doctor=doctor, date=day, defaults={'reason': reason})
+        affected = Booking.objects.filter(
+            doctor=doctor, date=day, status__in=['CONFIRMED', 'ON_HOLD']).count()
+        if created and affected:
+            _notify_doctor_unavailable(doctor.id, day, reason)
+        logger.info('Doctor %s leave on %s set by user %s — %d affected',
+                    doctor.id, day, request.user.id, affected)
+        return Response({'date': day.isoformat(), 'reason': row.reason, 'affected': affected})
 
     def destroy(self, request, *args, **kwargs):
         """
