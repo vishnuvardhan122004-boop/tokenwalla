@@ -4,6 +4,10 @@ from .sessions import (
     SessionTokenRefreshSerializer, SessionListView, SessionRevokeView,
     SessionRevokeOthersView,
 )
+from .google_auth import (
+    GoogleLoginView, GoogleLinkView,
+    HospitalGoogleIdentitiesView, HospitalGoogleIdentityView,
+)
 from .auth_views import (
     CreateAdminView, RegisterView, LoginView, LogoutView,
     MeView, RequestOTPView, VerifyOTPView,
@@ -19,6 +23,10 @@ urlpatterns = [
     path('token/refresh/',        TokenRefreshView.as_view(serializer_class=SessionTokenRefreshSerializer)),
     path('otp/request/',          RequestOTPView.as_view()),
     path('otp/verify/',           VerifyOTPView.as_view()),
+    path('google/',               GoogleLoginView.as_view()),
+    path('google/link/',          GoogleLinkView.as_view()),
+    path('google/identities/',    HospitalGoogleIdentitiesView.as_view()),
+    path('google/identities/<int:pk>/', HospitalGoogleIdentityView.as_view()),
     path('me/',                   MeView.as_view()),
     path('users/',                AllUsersView.as_view()),
     path('users/<int:pk>/block/', BlockUserView.as_view()),

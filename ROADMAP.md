@@ -987,18 +987,18 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🔴 **2026-11-07: a full security review is done and specced as items 62–65.** Nothing was built. Each item has a spec Sonnet builds from, with the tests.
+> 🔴 **2026-11-07: a full security review is done and specced as items 63–66.** Nothing was built. Each item has a spec Sonnet builds from, with the tests.
 >
 > **Vishnu's list. Only these need you; everything else is a session's job:**
-> 1. **Now, 2 min: delete `ADMIN_SETUP_KEY` on Railway.** Item 57 says it may have leaked, and until item 62 merges it can take over your admin login.
+> 1. **Now, 2 min: delete `ADMIN_SETUP_KEY` on Railway.** Item 57 says it may have leaked, and until item 63 merges it can take over your admin login.
 > 2. **Item 57: rotate the rest** (Razorpay keys, then the database password, then `SECRET_KEY`, which signs everyone out). Open since 2026-10-22.
-> 3. **2 min: Django admin → Doctors → sort by fee.** Fix any fee below 0 (item 64).
+> 3. **2 min: Django admin → Doctors → sort by fee.** Fix any fee below 0 (item 65).
 > 4. **Optional, 10 min:** search the Railway logs for `oversold_refund OK`. For each payment id, check in the admin whether a booking also has
->    that payment id. Any match is item 63a's double payout already happening; tell the next session.
+>    that payment id. Any match is item 64a's double payout already happening; tell the next session.
 > 5. **Merge each PR once CI is green** (merging is the deploy). Read its "behaviour changes" lines first. No app release is needed for any of them.
 >
-> **Run order for sessions, one PR each:** 62 → 63a → 65a → 63b → 63c → 64a → 64b → 65b → 65c → 65d.
-> Decided 2026-11-07: admin setup is disabled once an admin exists; "unavailable" blocks today only; the absence refund is closed (63c fix 8).
+> **Run order for sessions, one PR each:** 63 → 64a → 66a → 64b → 64c → 65a → 65b → 66b → 66c → 66d.
+> Decided 2026-11-07: admin setup is disabled once an admin exists; "unavailable" blocks today only; the absence refund is closed (64c fix 8).
 
 > 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: item 59's four questions. Nothing is open in either repo.**
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
@@ -6466,7 +6466,81 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 
 **Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
 
-### 62. Auth hardening: the login OTP oracle and the admin setup key 🔴 — SPEC READY 2026-11-07, nothing built; full spec in `ACTIVE_TASK.md`
+### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slice 1 MERGED 2026-11-07 (#219 → `05bd8cb`); slice 2 (hospital staff) BUILT on `claude/festive-gates-vsq7s5`; slice 3 (the app) next
+
+**Decisions (Vishnu, 2026-11-07).**
+1. **Patients and hospital staff**, in that order. Admin login stays as it is.
+2. **The mobile stays the account.** After a first Google sign-in the patient types a mobile and proves it with the usual
+   OTP. That number's existing account gets the Google account linked to it, or a new patient account is created on it.
+   After that, Google alone signs them in. Nothing is ever matched on email (a User's email was never verified).
+3. **Hospital staff link from inside the dashboard, and a hospital can have many links.** While signed in normally, the hospital
+   adds staff Google accounts; each can be removed. An email match never grants access.
+4. **Three PRs:** (1) backend + website for patients, (2) hospital staff, (3) the app (`tokenwalla.app`), each its own slice.
+5. The Web OAuth client was created 2026-11-07 in the existing project `tokenwalla-a681c` (also the app's Firebase project): client ID
+   `772828281271-4d2013582j15vtnj330ae4rhemvnqo1e.apps.googleusercontent.com`. `docs/GOOGLE_SIGNIN_SETUP.md` is the guide for the rest.
+
+**Slice 1: patients, backend + website (this PR).**
+- `users.GoogleIdentity` (`sub` unique, `user` FK, `email`, `created_at`, `last_used_at`). Additive migration `0005`. It is an FK,
+  not one-to-one, so slice 2 can hang several staff off one hospital User.
+- `POST /api/auth/google/ {credential}` verifies the ID token with `google-auth` (signature, `iss`, `exp`, `aud` ∈
+  `GOOGLE_OAUTH_CLIENT_IDS`). A linked `sub` signs in, with the same response shape as `/auth/login/`. An unknown one returns
+  `{needs_mobile, link_token, name, email}`; the `link_token` is signed and lasts 10 minutes.
+- `POST /api/auth/google/link/ {link_token, mobile, otp_token}`: the `otp_token` is **required** here (a new endpoint, so no legacy
+  client). It refuses a blocked number, a hospital number and an admin number. A new account has an unusable password, so it signs in
+  with Google or an OTP, and Forgot Password sets one.
+- Admin account delete also deletes the person's Google links. The admin has a read-only **Google identities** list, where deleting a
+  row unlinks it.
+- Web: `GoogleSignIn` (Google's own button) on `/login` and `/profilecreate`, plus `GoogleMobilePrompt` (mobile → OTP). Both are
+  hidden while `REACT_APP_GOOGLE_CLIENT_ID` is unset. The CSP in `vercel.json` allows `accounts.google.com/gsi/`.
+- **Off until** Vishnu sets `GOOGLE_OAUTH_CLIENT_IDS` (Railway) and `REACT_APP_GOOGLE_CLIENT_ID` (Vercel, then a fresh build). Both
+  hold the same public Web client ID. Neither is a session's to set.
+- `/privacy` now says it (what we collect, who we share with, the third-party table; "Last updated: November 2026"). Vishnu set both
+  variables 2026-11-07, so the button appears on the first build after this merges.
+
+**Slice 2: hospital staff (built 2026-11-07).** Decided with Vishnu: (1) **adding** a link needs the hospital signed in AND an OTP sent to the
+hospital's own mobile; (2) **removing** a link signs out the devices that Google account opened; (3) a **password reset removes every link**.
+- `users.LoginSession.google_identity` (nullable FK, `SET_NULL`; additive migration `0006`) records which link opened a session.
+  `issue_tokens(user, request, google_identity=None)`.
+- `GET / POST /api/auth/google/identities/` and `DELETE /api/auth/google/identities/<id>/`, **role `hospital` only** (an admin is
+  refused, though `IsHospitalStaff` would let one in). POST takes `{credential, otp_token}`: the OTP is for `request.user.mobile`, never a number
+  the caller names, and is required. At most 10 links; adding one already on this hospital is idempotent; one on another account is a 409.
+- `/api/auth/google/` signs a linked hospital user in through `issue_tokens`, so the device shows in Signed-in devices, and applies the
+  password login's status gate (`hospitals.views.hospital_status_block`: pending, rejected, not active) and its payload
+  (`hospital_user_payload`), both extracted from `HospitalLoginView` and shared. A blocked user or a missing hospital row is a 403.
+- The hospital reset (`/hospitals/reset-password/` and `/auth/reset-password/` for a hospital user) deletes the links, after it revokes the sessions.
+  A patient's reset keeps the patient's link.
+- An unknown Google account on the hospital login page is told how to get linked; it is never offered a patient sign-up. The patient link flow
+  refuses a hospital number and says where to go.
+- Web: `GoogleButton` (Google's button, extracted), `GoogleSignIn audience="hospital"` on `/Hlogin`, and `hospital/GoogleStaffSignIn` on
+  the profile (OTP → pick Google account; list; Remove with a sign-out warning). A hospital-linked account used on the PATIENT page still
+  lands on `/Hdashboard`; a patient account used on `/Hlogin` is not stored as a hospital session.
+- **Not in the app yet:** installed apps keep the password login. The app needs slice 3 for any Google button.
+- Open: a **mobile change** (`PATCH /hospitals/<id>/` with an OTP) does not touch the links. Add it to the reset's cleanup if Vishnu wants a
+  number change to cut staff access too.
+
+**Slice 3: the app (`tokenwalla.app`) — BUILT 2026-11-07, app PR #82, not merged, in no build.** Android only (every release is an Android
+bundle); iOS waits for its own OAuth client and the plugin's `iosUrlScheme`.
+- One **Continue with Google** button on the shared login screen and on register, for patients and hospital staff: the server returns the
+  `/auth/login/` shape and `finishLogin` routes by role. A new Google account gets a bottom sheet (mobile, OTP, then `/auth/google/link/`);
+  no SMS until Send OTP. Strings in en, hi, te, kn.
+- `@react-native-google-signin/google-signin` **16.2.0** (pinned; 17.0.0 is brand new). It is a **native change**, so it ships only in the
+  next production build, and can't be tried in Expo Go. `RELEASING.md` in the app repo carries a note so the releaser sees it. Merging ships nothing.
+- `services/googleAuth.ts` loads the module lazily (Expo Go and older builds show no button), asks Google for the **Web** client ID, and
+  forgets the account afterwards so a shared tablet gets the picker. `/auth/google/` and `/auth/google/link/` are public in `api.ts`,
+  matched exactly so `/auth/google/identities/` keeps its token.
+- **Vishnu, before it works on a device:** create an **Android OAuth client** in project `tokenwalla-a681c` (package
+  `com.vishnu2004.Tokenwalla`) with the **SHA-1** of the EAS keystore and of the Play app-signing key. No new Railway value is expected: with
+  `webClientId` set, Google issues the ID token to the **Web** client, which `GOOGLE_OAUTH_CLIENT_IDS` already holds. **Confirm on the first
+  device test:** if `/auth/google/` answers 401 for a token the picker did return, the audience differs, and the Android client ID goes into
+  `GOOGLE_OAUTH_CLIENT_IDS` (comma separated).
+- Not done: staff **managing** their links in the app (the website's Profile → Google sign-in is the only place); the app's hospital
+  profile would call `/auth/google/identities/…`. Next app slice if wanted.
+- Open: the Hindi, Telugu and Kannada wording was written without a native reader (Telugu is the pilot language).
+
+**Not doing:** Google on the admin login, matching accounts by email, Google-only accounts without a mobile, a Google "unlink"
+button for patients (the admin can unlink; to be added if anyone asks).
+
+### 63. Auth hardening: the login OTP oracle and the admin setup key 🔴 — SPEC READY 2026-11-07, nothing built; full spec in `ACTIVE_TASK.md`
 
 Found 2026-11-07 by a security review that covered **only** the auth layer (settings, routing, permissions, `users/`, hospital
 login). Payments, bookings, doctors, hospitals, scans, notifications and the web frontend were **not** reviewed; finishing that is
@@ -6484,7 +6558,7 @@ its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three c
 Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
 login messages (the login pages depend on it).
 
-### 63. Money-path races and guards: payments and bookings 🔴 — SPEC READY 2026-11-07, nothing built
+### 64. Money-path races and guards: payments and bookings 🔴 — SPEC READY 2026-11-07, nothing built
 
 Found 2026-11-07 by a review of `backend/payments/` and `backend/bookings/` (doctors, hospitals beyond login, scans, notifications and the
 web frontend are still **not** reviewed). Findings 1 to 4 were **reproduced on `main` `41fd151`** with a throwaway test (since deleted).
@@ -6496,11 +6570,11 @@ Read `CLAUDE.md` first: every money rule and all four test traps apply. Patch ev
 
 | PR | Branch | Fixes | Migration |
 |---|---|---|---|
-| 63a | `fix/verify-refund-claim` | 1 | yes, one new table (additive) |
-| 63b | `fix/booking-status-guards` | 2, 3 | none |
-| 63c | `fix/booking-small-guards` | 4, 5, 6, 7, 8 | none |
+| 64a | `fix/verify-refund-claim` | 1 | yes, one new table (additive) |
+| 64b | `fix/booking-status-guards` | 2, 3 | none |
+| 64c | `fix/booking-small-guards` | 4, 5, 6, 7, 8 | none |
 
-63a is the only one someone can exploit for money today, so it comes first. It touches different files from item 62 (`users/`, `hospitals/views.py`),
+64a is the only one someone can exploit for money today, so it comes first. It touches different files from item 63 (`users/`, `hospitals/views.py`),
 so the two can run in parallel sessions. Expect a merge conflict in `CLAUDE.md`'s test-count line and in this file, nothing else.
 
 **API contract (all three PRs):** no response shape changes, no new status values, and no new fields required from the
@@ -6509,7 +6583,7 @@ mobile app. Every new refusal uses a shape the endpoint already returns: `{messa
 
 ---
 
-#### PR 63a — Fix 1 🔴: one payment can end up both booked AND fully refunded
+#### PR 64a — Fix 1 🔴: one payment can end up both booked AND fully refunded
 
 **The bug.** Two concurrent `POST /api/payment/verify/` calls for the same `order_id`: A with an invalid slot (`"slot": "11:59 PM"`), B with
 a valid one. Both pass the duplicate check at `payments/views.py:688` before either commits. B creates the booking. A raises
@@ -6577,7 +6651,7 @@ Register it read-only in `payments/admin.py`. It also turns the log-only `overso
 
 ---
 
-#### PR 63b — Fixes 2 and 3: status changes that move money
+#### PR 64b — Fixes 2 and 3: status changes that move money
 
 **Fix 2 🔴: a hospital can mark a future booking no-show or completed.** `NoShowView` (`bookings/views.py:273`) and `CompleteBookingView`
 (`:247`) check no date. Reproduced: a booking dated three days out → no-show → 200. After that the patient can't cancel, so gets no refund,
@@ -6647,7 +6721,7 @@ may already cover this; keep it green.
 
 ---
 
-#### PR 63c — Fixes 4 to 7: smaller guards
+#### PR 64c — Fixes 4 to 7: smaller guards
 
 **Fix 4 🟠: bookings for a doctor who is away today, or at a hospital that isn't active.**
 - `Doctor.available` is a sticky toggle that the site labels "Available today". Switching it off flags and notifies **today's** bookings
@@ -6694,9 +6768,9 @@ doesn't prove it.
 
 - **"Unavailable" blocks today only.** Fix 4 stays as written. Future dates stay bookable: a hospital closes a future date with the
   per-day *On leave* button (item 61).
-- **The absence refund is closed** → Fix 8 below, in PR 63c.
+- **The absence refund is closed** → Fix 8 below, in PR 64c.
 
-**Fix 8 🟡 (PR 63c): close the absence refund.** `AbsenceRefundView` (`bookings/views.py:480`) claws a doctor's fee back with a negative
+**Fix 8 🟡 (PR 64c): close the absence refund.** `AbsenceRefundView` (`bookings/views.py:480`) claws a doctor's fee back with a negative
 ledger row, but nothing refunds the patient, so TokenWalla would keep a consultation fee for a visit that didn't happen. No web screen
 calls it.
 - **The change:** keep the route, so an old client gets a message and not a 404, but make `post` return 410
@@ -6708,22 +6782,22 @@ calls it.
 
 #### When each PR merges
 
-Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 63a's migration is additive (a new table), so
+Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 64a's migration is additive (a new table), so
 Railway can run it before the code.
 
-### 64. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — SPEC READY 2026-11-07, nothing built
+### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — SPEC READY 2026-11-07, nothing built
 
 Found 2026-11-07 by a review of `backend/doctors/`, `backend/hospitals/` and `backend/scans/`. Fixes 1 and 2 were **reproduced on `main`
 `41fd151`** with a throwaway test (since deleted). Fixes 3 and 4 are from reading the code. Read `CLAUDE.md` first. Still not reviewed:
 `notifications/` and the React website.
 
-**Two PRs, each its own branch off `main`, each through `/ship`.** Build them after item 62 and 63a. They don't touch the same code, but
+**Two PRs, each its own branch off `main`, each through `/ship`.** Build them after item 63 and 64a. They don't touch the same code, but
 `CLAUDE.md`'s test-count line and this file will conflict if they run at the same time.
 
 | PR | Branch | Fixes | Migration |
 |---|---|---|---|
-| 64a | `fix/provider-fee-guards` | 1, 2 | none |
-| 64b | `fix/payout-change-flag-and-uploads` | 3, 4 | yes, two nullable columns (additive) |
+| 65a | `fix/provider-fee-guards` | 1, 2 | none |
+| 65b | `fix/payout-change-flag-and-uploads` | 3, 4 | yes, two nullable columns (additive) |
 
 **API contract:** no response shape changes. Every new refusal uses the shape its endpoint already returns:
 `{message: 'Validation failed', errors: {...}}` with 400 on the doctor and scan forms and the payment-details endpoints, `{message}` elsewhere.
@@ -6732,7 +6806,7 @@ The admin payouts list gains one additive key. The mobile app's hospital screens
 
 ---
 
-#### PR 64a — Fix 1 🟠: a doctor's fee can be negative, and checkout then undercharges
+#### PR 65a — Fix 1 🟠: a doctor's fee can be negative, and checkout then undercharges
 
 **The bug.** `Doctor.fee` is an `IntegerField` (`doctors/models.py:40`) and `DoctorSerializer` has no minimum. Scans do have one:
 `ScanSerializer.validate_price` (`scans/serializers.py:122`). Reproduced: a hospital `PATCH /api/doctors/<id>/` with
@@ -6787,14 +6861,14 @@ Rules for all three:
 
 ---
 
-#### PR 64b — Fix 3 🟡: payout account changes go unnoticed
+#### PR 65b — Fix 3 🟡: payout account changes go unnoticed
 
 **The bug.** You pay by hand from what `/Adashboard/payouts` shows. A hospital can change where money goes, silently, at any time:
 - a doctor's UPI, bank or `payout_to_hospital` (via `/api/doctors/<id>/payment-details/`);
 - its own UPI or bank (via `/api/hospitals/<pk>/payment-details/`).
 
 The staff-incentive UPI is already timestamped and flagged (`incentive_upi_changed_at`, set in `HospitalPaymentDetailsView.put`, shown as
-"⚠ changed" in `src/ADMIN/Payouts.js:332`). Payout accounts get nothing. A stolen hospital login (item 62) turns into money exactly this
+"⚠ changed" in `src/ADMIN/Payouts.js:332`). Payout accounts get nothing. A stolen hospital login (item 63) turns into money exactly this
 way.
 
 **The change.**
@@ -6865,33 +6939,33 @@ Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reac
   as the download view already does. That's its own item if Vishnu wants it.
 - **A hospital can rename itself after approval.** It could take a well-known name. That's a trust question for Vishnu, not a bug.
 - **`/api/auth/login/` issues tokens to a rejected hospital.** The tokens are refused on use (401, inactive account), so this is harmless,
-  but the login should refuse up front. Small, and best folded into item 62's follow-up.
+  but the login should refuse up front. Small, and best folded into item 63's follow-up.
 
 #### When each PR merges
 
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
 
-### 65. Out-of-date libraries, notifications, website hardening 🟠 — SPEC READY 2026-11-07, nothing built
+### 66. Out-of-date libraries, notifications, website hardening 🟠 — SPEC READY 2026-11-07, nothing built
 
 Found 2026-11-07 by the last part of the security review: `backend/notifications/`, the React website (`src/`, `public/`, `vercel.json`)
 and a vulnerability scan of both dependency trees (`pip-audit -r backend/requirements.txt`, `npm audit --package-lock-only --omit=dev`).
-That finishes the review: items 62 to 65 cover everything it found. Read `CLAUDE.md` first.
+That finishes the review: items 63 to 66 cover everything it found. Read `CLAUDE.md` first.
 
-**Four PRs, each its own branch off `main`, each through `/ship`.** 65a goes early (it's cheap and closes many published advisories). The rest
-go after item 64 (see the run order in Now).
+**Four PRs, each its own branch off `main`, each through `/ship`.** 66a goes early (it's cheap and closes many published advisories). The rest
+go after item 65 (see the run order in Now).
 
 | PR | Branch | What | Migration |
 |---|---|---|---|
-| 65a | `chore/backend-security-patches` | patch-level library bumps | none expected |
-| 65b | `chore/backend-library-upgrades` | minor/major library bumps | maybe (third-party); see below |
-| 65c | `chore/web-security-patches` | axios + react-router bumps | n/a |
-| 65d | `fix/notify-and-link-guards` | fixes 1 to 3 below | none |
+| 66a | `chore/backend-security-patches` | patch-level library bumps | none expected |
+| 66b | `chore/backend-library-upgrades` | minor/major library bumps | maybe (third-party); see below |
+| 66c | `chore/web-security-patches` | axios + react-router bumps | n/a |
+| 66d | `fix/notify-and-link-guards` | fixes 1 to 3 below | none |
 
 No PR changes an API shape. No mobile app change is needed for any of them.
 
 ---
 
-#### PR 65a 🟠 — patch-level backend upgrades (lowest risk, do it early)
+#### PR 66a 🟠 — patch-level backend upgrades (lowest risk, do it early)
 
 The pins in `backend/requirements.txt` are about 18 months behind their security releases. pip-audit, 2026-11-07:
 
@@ -6914,7 +6988,7 @@ Steps:
 
 The test-count line in `CLAUDE.md` doesn't change unless tests were added. Say so.
 
-#### PR 65b 🟡 — minor/major backend upgrades (after 64)
+#### PR 66b 🟡 — minor/major backend upgrades (after 65)
 
 None of these has a fix inside its current series, so each one moves up a series:
 
@@ -6925,10 +6999,10 @@ None of these has a fix inside its current series, so each one moves up a series
 | `PyJWT` | 2.10.1 | latest 2.x | 22 |
 | `pillow` | 11.1.0 | latest | 69 |
 
-Pillow matters most: it decodes the images hospitals upload (doctor photos go through DRF's `ImageField`, and item 64b adds the same check
+Pillow matters most: it decodes the images hospitals upload (doctor photos go through DRF's `ImageField`, and item 65b adds the same check
 for hospital photos).
 
-Steps, as 65a, plus:
+Steps, as 66a, plus:
 - **Third-party migrations:** check whether `simplejwt` (its `token_blacklist` app) brings a new migration. If it does, **stop and describe it
   in the PR** (table, columns, whether it rewrites rows). Don't hand-edit it. Railway runs it on deploy, so Vishnu has to know before merging.
 - **Re-run the token tests on their own:** `users/tests_sessions.py`, `users/tests_logout.py`, `tokenwalla/tests_security.py`. That's
@@ -6937,7 +7011,7 @@ Steps, as 65a, plus:
   decodes PNG/JPEG/WEBP.
 - If any upgrade breaks something that isn't a one-line fix, drop that package from this PR, ship the rest, and say why.
 
-#### PR 65c 🟡 — website library bumps
+#### PR 66c 🟡 — website library bumps
 
 | Package | Lockfile now | Bump to | Advisory |
 |---|---|---|---|
@@ -6955,7 +7029,7 @@ Moving off Create React App is its own project, not a security fix.
 
 ---
 
-#### PR 65d — three small guards
+#### PR 66d — three small guards
 
 **Fix 1 🟡: a rejected hospital's devices keep getting pushes that name patients.**
 - `HospitalApproveView`'s reject branch (`hospitals/views.py:763`) sets `user.is_active = False` but leaves the hospital's `DeviceToken`

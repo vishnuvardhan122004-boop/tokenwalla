@@ -693,6 +693,9 @@ class ResetPasswordView(APIView):
         # A reset is what you do when the password leaked: every device signs in
         # again with the new one. (Only a hospital has sessions to end.)
         revoke_sessions(user)
+        if user.role == 'hospital':
+            # See HospitalResetPasswordView: a reset also unlinks Google.
+            user.google_identities.all().delete()
         clear_otp_proof(mobile)
         # Whoever got here proved they own the number via OTP, which is a
         # stronger signal than the successful password login that already
@@ -880,6 +883,11 @@ class DeleteUserView(APIView):
             # reports) for an account that no longer exists, and the app can't
             # unregister: its token is dead. Same reason revoke_sessions does it.
             user.device_tokens.all().delete()
+            # Or "Continue with Google" would still find the scrubbed row (the
+            # status check refuses it, but the link is identifying data too),
+            # and the person couldn't re-link that Google account when they
+            # sign up again.
+            user.google_identities.all().delete()
 
         logger.info('User %s deleted/anonymised (by admin %s)', pk, request.user.id)
         return Response({'message': 'Patient account deleted.'})

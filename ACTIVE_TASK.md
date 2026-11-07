@@ -1,8 +1,8 @@
 # ACTIVE TASK SPECIFICATION
 
-**Status**: READY — not started
+**Status**: IN PROGRESS (2026-11-07)
 **Date**: 2026-11-07
-**ROADMAP**: item 62
+**ROADMAP**: item 63
 **Source**: security review of the auth layer, 2026-11-07 (session `claude/vibrant-keller-xiv73a`)
 **Owner**: the next build session
 
@@ -26,10 +26,8 @@ three commits** (one per fix), so any one can be reverted alone.
 doctors, hospitals (beyond login), scans, notifications and the React frontend were **not reviewed**. Do not describe this PR
 as "the security audit" or "all issues fixed". It fixes the five things found in the part that was read.
 
-Branch: `fix/auth-otp-cap-admin-setup`, cut from `origin/main`. Then bring this file and ROADMAP item 62 across from
-`origin/claude/vibrant-keller-xiv73a`, so the PR carries its own spec:
-`git checkout origin/claude/vibrant-keller-xiv73a -- ACTIVE_TASK.md ROADMAP.md`. Do this before `main` moves on. If `main`
-has changed `ROADMAP.md` since, copy item 62 and its Now line across by hand instead.
+Branch: built on `claude/vibrant-keller-xiv73a` (the session's branch: `main` plus this spec), merged with `main` `46f296e` first.
+Renumbered 2026-11-07 from item 62 to **63**, because `main`'s item 62 is now Continue with Google.
 
 ---
 
@@ -258,4 +256,4 @@ Admin user, `force_authenticate`.
 7. `/ship`, then open the PR. The description says: the three fixes, the behaviour change under Fix 1, the 409s under Fix 2,
    "no migration, no `/api/payment/*` or `/api/bookings/*` change, no app change", the two NOT-changed items, and **that the
    rest of the codebase has not been reviewed**.
-8. `/wrap`: mark item 62 done in ROADMAP, a WORKLOG line, and set this file's Status to COMPLETED with the merge SHA.
+8. `/wrap`: mark item 63 done in ROADMAP, a WORKLOG line, and set this file's Status to COMPLETED with the merge SHA.

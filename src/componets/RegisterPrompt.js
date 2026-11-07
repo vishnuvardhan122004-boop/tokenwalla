@@ -109,7 +109,7 @@ export default function RegisterPrompt({ mobile, onClose, onRegistered }) {
 
   return createPortal(
     <>
-      <style>{css}</style>
+      <style>{rpCSS}</style>
       <div className="rp-overlay">
         <div className="rp-card" role="dialog" aria-modal="true" aria-labelledby="rp-title">
           <button type="button" className="rp-close" onClick={onClose} aria-label="Close">
@@ -201,7 +201,8 @@ export default function RegisterPrompt({ mobile, onClose, onRegistered }) {
   );
 }
 
-const css = `
+// Also styles GoogleMobilePrompt, which shares this popup's look.
+export const rpCSS = `
   .rp-overlay {
     position: fixed; inset: 0; z-index: 3000;
     display: flex; align-items: center; justify-content: center; padding: 16px;

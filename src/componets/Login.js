@@ -6,6 +6,7 @@ import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
 import useOtpCooldown from './useOtpCooldown';
 import RegisterPrompt from './RegisterPrompt';
+import GoogleSignIn from './GoogleSignIn';
 import SEO from './SEO';
 
 export default function Login() {
@@ -90,7 +91,8 @@ export default function Login() {
     localStorage.setItem('access',  data.access);
     localStorage.setItem('refresh', data.refresh);
     localStorage.setItem('user',    JSON.stringify(data.user));
-    navigate('/alldoctor');
+    // Staff who use Continue with Google here still belong on their dashboard.
+    navigate(data.user?.role === 'hospital' ? '/Hdashboard' : '/alldoctor');
   };
 
   // Closing the popup lands back on the number, in case it was a typo.
@@ -240,7 +242,9 @@ export default function Login() {
 
           <div className="auth-divider">or</div>
 
-          <div className="auth-switch">
+          <GoogleSignIn onSignedIn={finishLogin} />
+
+          <div className="auth-switch" style={{ marginTop: 16 }}>
             Don't have an account? <Link to="/profilecreate">Create one free →</Link>
           </div>
 

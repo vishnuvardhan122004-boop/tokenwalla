@@ -6,6 +6,7 @@ import { normaliseIfsc } from "../services/payout";
 import useOtpCooldown from "../componets/useOtpCooldown";
 import LocationSearch from "../componets/LocationSearch";
 import SignedInDevices from "./SignedInDevices";
+import GoogleStaffSignIn from "./GoogleStaffSignIn";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
 const LocationPicker = lazy(() => import("../componets/LocationPicker"));
@@ -887,6 +888,8 @@ const Hprofile = () => {
             </button>
           ))}
         </div>
+
+        <GoogleStaffSignIn showToast={showToast} />
 
         <SignedInDevices showToast={showToast} />
 

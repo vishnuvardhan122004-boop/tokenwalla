@@ -24,6 +24,14 @@ pillow==11.1.0
 # ── Auth / Config ─────────────────────────────────────────────────────────────
 python-decouple==3.8
 PyJWT==2.10.1
+# Verifies Google ID tokens for "Continue with Google" (users/google_auth.py):
+# signature against Google's published keys, issuer, audience and expiry.
+# The four below it are its own dependencies, pinned like the rest.
+google-auth==2.40.3
+cachetools==5.5.2
+pyasn1==0.6.1
+pyasn1-modules==0.4.2
+rsa==4.9.1
 
 # ── Payments ──────────────────────────────────────────────────────────────────
 # Razorpay Payment Gateway SDK (patient checkout). Doctor payouts are manual —

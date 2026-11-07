@@ -3,6 +3,39 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-07 (late) — Continue with Google, slice 3 (ROADMAP 62): the app.** App PR **#82** (`feat/google-signin`), **not merged, in no build**.
+  Nothing changed on the website or the API. Android only. A **native change** (`@react-native-google-signin/google-signin` 16.2.0), so it
+  ships only in the next production build; merging it ships nothing. App count, measured: jest **687** in 70 suites, `tsc` and `npx expo lint .`
+  clean, `expo export --platform android` bundles; `expo-doctor` 16 of 18 (the two misses are `exp.host` lookups the sandbox can't make).
+  **Not run:** a native build or a real Google sign-in on a device. Needs an Android OAuth client with the SHA-1s (`docs/GOOGLE_SIGNIN_SETUP.md` §6).
+  Slices 1 and 2 are live (#219, #221). November production releases: none yet counted (vc54 / 1.8.0 was built 2026-10-29 and is **pending upload**).
+
+- **2026-11-07 (later) — Continue with Google, slice 2 (ROADMAP 62): hospital staff.** Branch `claude/festive-gates-vsq7s5`, restarted from `main` `05bd8cb`
+  (slice 1, #219, was merged). **Built and tested, not merged.** No production change from the session and no new variable. Decided with Vishnu:
+  adding a link needs sign-in plus an OTP to the hospital mobile; removing one signs out the devices it opened; a password reset removes every link.
+  Migration `users.0006` adds one **nullable** column (`LoginSession.google_identity`), safe to run before the code. API: additive (new
+  `/api/auth/google/identities/…`; `/api/auth/google/` now also signs a linked hospital in). Nothing on `/api/payment/*` or `/api/bookings/*`.
+
+  | Change | Proof |
+  |---|---|
+  | `HospitalGoogleIdentitiesView` / `HospitalGoogleIdentityView` (hospital role only), hospital branch of `/auth/google/`, `hospital_status_block` and `hospital_user_payload` extracted from `HospitalLoginView`, resets unlink | `users/tests_google_hospital.py` 34; backend **1004** OK, 2 skipped (970 before); `-v 2` 0 `graph.facebook.com` lines; `makemigrations --check` clean; the 208 existing hospitals + users tests unchanged by the extraction |
+  | Web: `GoogleButton` extracted, Google on `/Hlogin`, the profile's Google sign-in card, role-aware landing | `GoogleStaffSignIn.test.js`, `Hlogin.google.test.js`, +1 in `GoogleSignIn.test.js`; web **407** in 66 suites (389 before); `npm run build` compiles |
+  | open | a hospital **mobile change** does not unlink Google; the installed app has no Google button until slice 3 | ROADMAP 62 |
+
+- **2026-11-07 — Continue with Google, slice 1 (ROADMAP 62): patients, backend + website.** Branch `claude/festive-gates-vsq7s5`
+  off `main` `41fd151`. **Built and tested, not merged, and switched off.** Nothing happens until Vishnu creates the Google OAuth
+  Web client (`docs/GOOGLE_SIGNIN_SETUP.md`) and sets `GOOGLE_OAUTH_CLIENT_IDS` (Railway) and `REACT_APP_GOOGLE_CLIENT_ID`
+  (Vercel). No production change was made from the session. The new endpoints are `/api/auth/google/` and
+  `/api/auth/google/link/`. They are additive: nothing on `/api/payment/*` or `/api/bookings/*` changed. Migration `users.0005` adds
+  one table and nothing else. New dependency: `google-auth==2.40.3` (+ `cachetools`, `pyasn1`, `pyasn1-modules`, `rsa`, pinned).
+
+  | Change | Proof |
+  |---|---|
+  | `users.GoogleIdentity` + `users/google_auth.py`: Google ID token → signed in if linked; else mobile + OTP links it to that number's account (or creates a patient). Never matched on email; refuses hospital/admin/blocked numbers; `otp_token` required | `users/tests_google_auth.py` 26; backend **970** OK, 2 skipped (944 before); `-v 2` 0 `graph.facebook.com` lines; `makemigrations --check` clean |
+  | Website: `GoogleSignIn` + `GoogleMobilePrompt` on `/login` and `/profilecreate`, hidden without `REACT_APP_GOOGLE_CLIENT_ID`; `vercel.json` CSP allows `accounts.google.com/gsi/` | `GoogleSignIn.test.js` 10; web **389** in 64 suites (379 before); `npm run build` compiles |
+  | Admin delete also removes Google links; read-only admin list of links | test in `tests_google_auth.py` |
+  | found | the production guard fired on ROADMAP prose containing the words for a website deploy (a known false positive: it matches command text); the edit was made with the file editor, and no deploy happened |
+
 - **Branch (2026-10-29):** website `main` tip **`d02822e`** (web #211, the first wrap, after #210 `6f90f65`, #209 `655c96d`, #208 `66979e2`, #207 `a6508e1` and
   #206 `ac232b5`). **Live on Railway** (`/health/` → `d02822ea` on 2026-10-29; #210 was `6f90f65d`) and on the website (`https://www.tokenwalla.com/poster/doctor/12`
   renders the poster). App `main` **`0f30760`** (app #77, book-ahead, on top of #76 `45288c1` and #71 `3acb786`): six code merges past **vc53 / 1.7.0** (#72

@@ -280,7 +280,7 @@ const Privacy = () => {
             <h1 className="pp-hero-title">Privacy Policy</h1>
             <div className="pp-hero-meta">
               <span className="pp-hero-date">
-                <i className="bi bi-calendar-event me-1" />Last updated: May 2026
+                <i className="bi bi-calendar-event me-1" />Last updated: November 2026
               </span>
             </div>
           </div>
@@ -339,6 +339,7 @@ const Privacy = () => {
             <p>We collect only the minimum data required to provide the TokenWalla service. This includes:</p>
             <ul className="pp-list">
               <li><span className="pp-list-dot" /><span><strong>Account data:</strong> Your full name and mobile number (used as your login identifier).</span></li>
+              <li><span className="pp-list-dot" /><span><strong>Google sign-in data (only if you choose "Continue with Google"):</strong> Your name, email address and Google account ID, received from Google. We use them only to sign you in and link that Google account to your TokenWalla account. We still ask for and verify your mobile number, because your token updates are sent there. We never receive your Google password, contacts, or any other Google data.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Booking data:</strong> Doctor appointments, chosen date and time slots, hospital name, token numbers, and booking status.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Payment data:</strong> Razorpay order IDs and payment transaction IDs only. We never store, process, or transmit your card number, CVV, UPI PIN, or net banking credentials. All payment processing is handled entirely by Razorpay.</span></li>
               <li><span className="pp-list-dot" /><span><strong>OTP verification data:</strong> Your mobile number is used to send a one-time password via our OTP provider (2Factor.in) for identity verification. OTPs expire within 5 minutes and are never stored after verification.</span></li>
@@ -384,6 +385,7 @@ const Privacy = () => {
               <li><span className="pp-list-dot" /><span><strong>With the hospital you booked:</strong> Your name, mobile number, appointment date, slot, and token are shared with the hospital staff to manage your visit.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With Razorpay:</strong> Payment transaction data is shared with Razorpay to process and verify your payment. Razorpay is PCI DSS Level 1 certified.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With 2Factor.in:</strong> Your mobile number is shared solely to deliver OTP messages. No other data is shared.</span></li>
+              <li><span className="pp-list-dot" /><span><strong>With Google:</strong> When you use "Continue with Google", Google tells us that you signed in and shares your name, email and account ID with us. We send Google nothing about your bookings or health.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With Cloudinary:</strong> Hospital and doctor profile images are stored on Cloudinary's CDN. No patient personal data is shared with Cloudinary.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With legal authorities:</strong> If required by law, court order, or a regulatory authority in India, we may be required to disclose your information.</span></li>
             </ul>
@@ -399,7 +401,7 @@ const Privacy = () => {
               </div>
             </div>
             <ul className="pp-list">
-              <li><span className="pp-list-dot" /><span><strong>Account data</strong> (name, mobile): Retained for as long as your account is active, plus 30 days after account deletion to allow for any disputes.</span></li>
+              <li><span className="pp-list-dot" /><span><strong>Account data</strong> (name, mobile, and your Google email and account ID if you linked Google): Retained for as long as your account is active, plus 30 days after account deletion to allow for any disputes.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Booking history:</strong> Retained for 24 months from the date of each appointment to support refund claims, dispute resolution, and legal compliance.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Payment transaction IDs:</strong> Retained for 5 years as required by Indian financial regulations.</span></li>
               <li><span className="pp-list-dot" /><span><strong>OTP data:</strong> Automatically deleted within 5 minutes of generation, regardless of whether verification was completed.</span></li>
@@ -486,6 +488,12 @@ const Privacy = () => {
                     <td>OTP / SMS delivery</td>
                     <td>Mobile number only</td>
                     <td><a href="https://2factor.in/privacy-policy/" target="_blank" rel="noopener noreferrer">2factor.in/privacy-policy</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Google</strong></td>
+                    <td>"Continue with Google" sign-in (optional)</td>
+                    <td>Receives your Google sign-in request; shares your name, email and Google account ID with us</td>
+                    <td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">policies.google.com/privacy</a></td>
                   </tr>
                   <tr>
                     <td><strong>Cloudinary</strong></td>
