@@ -255,10 +255,14 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (970 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (389). Both re-measured 2026-11-07 on
-`claude/festive-gates-vsq7s5` off `main` `41fd151`: backend +26 for Continue with
-Google, ROADMAP 62 (`users/tests_google_auth.py`: the ID-token gate, mobile + OTP
+`cd backend && python manage.py test` (1004 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (407). Both re-measured 2026-11-07 on
+`claude/festive-gates-vsq7s5` off `main` `05bd8cb`: backend +34 for Continue with
+Google for hospital staff, ROADMAP 62 slice 2 (`users/tests_google_hospital.py`: adding a
+link with the OTP, signing in, removing signs devices out, a reset unlinks) and web +18
+(`GoogleStaffSignIn.test.js`, `Hlogin.google.test.js`, one more in `GoogleSignIn.test.js`).
+Before that, both on `main` `41fd151`: backend +26 for Continue with
+Google for patients, slice 1 (`users/tests_google_auth.py`: the ID-token gate, mobile + OTP
 linking, the refusals) and web +10 (`GoogleSignIn.test.js`: the button, the
 add-your-mobile popup). Before that, both on
 `feat/doctor-leave-day` off `main` `448181f`: backend +18 for a doctor's leave day

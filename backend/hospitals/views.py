@@ -255,6 +255,71 @@ class HospitalRegisterView(APIView):
         )
 
 
+def hospital_status_block(hospital):
+    """The refusal Response for a hospital that may not sign in yet, else None.
+
+    Shared by the password login and Google sign-in so the two can never
+    disagree about who is let in."""
+    # Block non-active hospitals
+    if hospital.status == 'pending':
+        return Response(
+            {
+                'message': (
+                    'Your hospital registration is under review. '
+                    'You will be notified once an admin approves your account.'
+                )
+            },
+            status=403,
+        )
+    if hospital.status == 'rejected':
+        return Response(
+            {
+                'message': (
+                    'Your hospital registration was not approved. '
+                    'Please contact support at tokentraq@gmail.com.'
+                )
+            },
+            status=403,
+        )
+    if hospital.status != 'active':
+        return Response(
+            {'message': 'Hospital account is not active. Contact admin.'},
+            status=403,
+        )
+    return None
+
+
+def hospital_user_payload(user, hospital):
+    """The `user` object a hospital login returns (shared with Google sign-in)."""
+    return {
+        'id': user.id,
+        'name': user.first_name or user.username,
+        'mobile': user.mobile,
+        'role': 'hospital',
+        'status': getattr(user, 'status', 'active'),
+        'hospital': {
+            'id': hospital.id,
+            'name': hospital.name,
+            # `kind` is the identity (the badge, the labels). The
+            # dashboard reads `segments` to decide which provider tabs
+            # to show — a hybrid has more than one. Both are additive:
+            # a client that ignores them behaves exactly as before.
+            'kind': hospital.kind,
+            'segments': hospital.active_segments,
+            # Includes PENDING, so Profile can show "awaiting approval"
+            # against a capability instead of silently showing it off.
+            'capabilities': {
+                seg: getattr(hospital, f)
+                for seg, f in Hospital.SEGMENT_FIELD.items()
+            },
+            'city': hospital.city,
+            'address': hospital.address,
+            'mobile': hospital.mobile,
+            'status': hospital.status,
+        },
+    }
+
+
 class HospitalLoginView(APIView):
     """Public — authenticate a hospital account, return JWT tokens."""
     permission_classes = [AllowAny]
@@ -274,32 +339,9 @@ class HospitalLoginView(APIView):
         except Hospital.DoesNotExist:
             return Response({'message': 'Invalid credentials.'}, status=401)
 
-        # Block non-active hospitals
-        if hospital.status == 'pending':
-            return Response(
-                {
-                    'message': (
-                        'Your hospital registration is under review. '
-                        'You will be notified once an admin approves your account.'
-                    )
-                },
-                status=403,
-            )
-        if hospital.status == 'rejected':
-            return Response(
-                {
-                    'message': (
-                        'Your hospital registration was not approved. '
-                        'Please contact support at tokentraq@gmail.com.'
-                    )
-                },
-                status=403,
-            )
-        if hospital.status != 'active':
-            return Response(
-                {'message': 'Hospital account is not active. Contact admin.'},
-                status=403,
-            )
+        blocked = hospital_status_block(hospital)
+        if blocked:
+            return blocked
 
         # Same password brute-force cap as the patient login, and the same
         # shared counter — see users.auth_views.login_password_allowed. A
@@ -355,33 +397,7 @@ class HospitalLoginView(APIView):
 
         refresh = issue_tokens(user, request)
         return Response({
-            'user': {
-                'id': user.id,
-                'name': user.first_name or user.username,
-                'mobile': user.mobile,
-                'role': 'hospital',
-                'status': getattr(user, 'status', 'active'),
-                'hospital': {
-                    'id': hospital.id,
-                    'name': hospital.name,
-                    # `kind` is the identity (the badge, the labels). The
-                    # dashboard reads `segments` to decide which provider tabs
-                    # to show — a hybrid has more than one. Both are additive:
-                    # a client that ignores them behaves exactly as before.
-                    'kind': hospital.kind,
-                    'segments': hospital.active_segments,
-                    # Includes PENDING, so Profile can show "awaiting approval"
-                    # against a capability instead of silently showing it off.
-                    'capabilities': {
-                        seg: getattr(hospital, f)
-                        for seg, f in Hospital.SEGMENT_FIELD.items()
-                    },
-                    'city': hospital.city,
-                    'address': hospital.address,
-                    'mobile': hospital.mobile,
-                    'status': hospital.status,
-                },
-            },
+            'user': hospital_user_payload(user, hospital),
             'access': str(refresh.access_token),
             'refresh': str(refresh),
         })
@@ -695,6 +711,10 @@ class HospitalResetPasswordView(APIView):
             user.save(update_fields=['password'])
             # Every signed-in device signs in again with the new password.
             revoke_sessions(user)
+            # And every linked Google account is unlinked: a reset is what you do
+            # when access must be cut, and a link would let a former staff member
+            # straight back in. The owner re-adds the people who should keep it.
+            user.google_identities.all().delete()
         except User.DoesNotExist:
             pass
 

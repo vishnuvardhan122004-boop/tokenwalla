@@ -6453,7 +6453,7 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 
 **Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
 
-### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slice 1 BUILT 2026-11-07 on `claude/festive-gates-vsq7s5`; off until Vishnu sets two variables
+### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slice 1 MERGED 2026-11-07 (#219 → `05bd8cb`); slice 2 (hospital staff) BUILT on `claude/festive-gates-vsq7s5`; slice 3 (the app) next
 
 **Decisions (Vishnu, 2026-11-07).**
 1. **Patients and hospital staff**, in that order. Admin login stays as it is.
@@ -6484,12 +6484,26 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 - `/privacy` now says it (what we collect, who we share with, the third-party table; "Last updated: November 2026"). Vishnu set both
   variables 2026-11-07, so the button appears on the first build after this merges.
 
-**Slice 2: hospital staff (next).** A "Google sign-in" card in the hospital dashboard (beside Signed-in devices): **Link my
-Google account** runs the same button against a new authenticated `POST /api/hospitals/google/link/`, which needs a hospital token.
-It lists the hospital's links and removes them. `/api/auth/google/` then lets a hospital-linked `sub` in through
-`issue_tokens` (a LoginSession, so the device shows in Signed-in devices) and refuses a hospital that isn't `active`, the same
-checks as `HospitalLoginView`. Open question for Vishnu: should removing a link also sign out that person's devices? Today a
-session doesn't record which Google account opened it.
+**Slice 2: hospital staff (built 2026-11-07).** Decided with Vishnu: (1) **adding** a link needs the hospital signed in AND an OTP sent to the
+hospital's own mobile; (2) **removing** a link signs out the devices that Google account opened; (3) a **password reset removes every link**.
+- `users.LoginSession.google_identity` (nullable FK, `SET_NULL`; additive migration `0006`) records which link opened a session.
+  `issue_tokens(user, request, google_identity=None)`.
+- `GET / POST /api/auth/google/identities/` and `DELETE /api/auth/google/identities/<id>/`, **role `hospital` only** (an admin is
+  refused, though `IsHospitalStaff` would let one in). POST takes `{credential, otp_token}`: the OTP is for `request.user.mobile`, never a number
+  the caller names, and is required. At most 10 links; adding one already on this hospital is idempotent; one on another account is a 409.
+- `/api/auth/google/` signs a linked hospital user in through `issue_tokens`, so the device shows in Signed-in devices, and applies the
+  password login's status gate (`hospitals.views.hospital_status_block`: pending, rejected, not active) and its payload
+  (`hospital_user_payload`), both extracted from `HospitalLoginView` and shared. A blocked user or a missing hospital row is a 403.
+- The hospital reset (`/hospitals/reset-password/` and `/auth/reset-password/` for a hospital user) deletes the links, after it revokes the sessions.
+  A patient's reset keeps the patient's link.
+- An unknown Google account on the hospital login page is told how to get linked; it is never offered a patient sign-up. The patient link flow
+  refuses a hospital number and says where to go.
+- Web: `GoogleButton` (Google's button, extracted), `GoogleSignIn audience="hospital"` on `/Hlogin`, and `hospital/GoogleStaffSignIn` on
+  the profile (OTP → pick Google account; list; Remove with a sign-out warning). A hospital-linked account used on the PATIENT page still
+  lands on `/Hdashboard`; a patient account used on `/Hlogin` is not stored as a hospital session.
+- **Not in the app yet:** installed apps keep the password login. The app needs slice 3 for any Google button.
+- Open: a **mobile change** (`PATCH /hospitals/<id>/` with an OTP) does not touch the links. Add it to the reset's cleanup if Vishnu wants a
+  number change to cut staff access too.
 
 **Slice 3: the app (`tokenwalla.app`).** Android and iOS OAuth clients (the SHA-1 of the Play signing key; the bundle ID), added
 to `GOOGLE_OAUTH_CLIENT_IDS`. A native Google sign-in module needs a **development build**, not Expo Go. The app uses the same two

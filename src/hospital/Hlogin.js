@@ -5,6 +5,7 @@ import { tenDigitMobile } from '../services/phone';
 import { authCSS } from '../componets/authStyles';
 import useAuthKeyboard from '../componets/useAuthKeyboard';
 import useOtpCooldown from '../componets/useOtpCooldown';
+import GoogleSignIn from '../componets/GoogleSignIn';
 
 export default function Hlogin() {
   const navigate = useNavigate();
@@ -213,7 +214,24 @@ export default function Hlogin() {
 
           <div className="auth-divider">or</div>
 
-          <div className="auth-switch">
+          <GoogleSignIn
+            audience="hospital"
+            onSignedIn={(data) => {
+              // A patient's Google account used on the hospital page is not a
+              // hospital session: don't store it as one.
+              if (data.user?.role !== 'hospital') {
+                setError('That Google account is a patient account. Use Patient Login instead.');
+                return;
+              }
+              localStorage.clear();
+              localStorage.setItem('access',  data.access);
+              localStorage.setItem('refresh', data.refresh);
+              localStorage.setItem('user',    JSON.stringify(data.user));
+              navigate('/Hdashboard');
+            }}
+          />
+
+          <div className="auth-switch" style={{ marginTop: 16 }}>
             New hospital? <Link to="/Husercreate">Register here →</Link>
           </div>
           <div className="auth-switch" style={{ marginTop: 6 }}>

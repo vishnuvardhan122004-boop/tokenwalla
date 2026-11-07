@@ -301,7 +301,7 @@ export default function Profilecreate() {
             localStorage.setItem('access',  data.access);
             localStorage.setItem('refresh', data.refresh);
             localStorage.setItem('user',    JSON.stringify(data.user));
-            navigate('/alldoctor');
+            navigate(data.user?.role === 'hospital' ? '/Hdashboard' : '/alldoctor');
             window.location.reload();
           }} />
           <div className="auth-switch" style={{ marginTop: 16 }}>
