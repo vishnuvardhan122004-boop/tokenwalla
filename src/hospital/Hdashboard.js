@@ -4,6 +4,7 @@ import API from "../services/api";
 import { logoutUser } from "../services/api";
 import QRScanner from './QRScanner';
 import HPayments from './HPayments';
+import StaffIncentiveCard from './StaffIncentiveCard';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
@@ -1183,6 +1184,7 @@ const Hdashboard = () => {
         {/* ── Queue Tab ── */}
         {activeTab === "queue" && (
           <>
+            <StaffIncentiveCard hospitalId={hospital?.id} onAddPayee={() => setActiveTab("payments")} />
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
             <div className="mb-3 tw-dayfilter">
