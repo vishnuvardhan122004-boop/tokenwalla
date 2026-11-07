@@ -308,6 +308,9 @@ test('the toast wording', () => {
 
 // ── more than the server takes in one request (300) ──────────────────────────
 const BIG = Array.from({ length: 301 }, (_, i) => mk(i + 1, `Test ${i + 1}`, 100));
+// Rendering and ticking 301 cards can pass Jest's 5s default on a slow CI
+// runner (failed that way on #218's run, docs-only). Applies to the whole file.
+jest.setTimeout(30000);
 
 test('over 300 selected: an edit goes up in batches of 300 and the toast counts them all', async () => {
   setup(BIG);
