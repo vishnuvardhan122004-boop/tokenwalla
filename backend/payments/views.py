@@ -46,7 +46,7 @@ from tokenwalla.permissions import IsAdmin
 # Shared, single-source-of-truth Razorpay PG helpers (see payments/razorpay_utils.py).
 from payments.razorpay_utils import (
     create_order, confirm_order_paid, plan_for_amount, VALID_PLAN_AMOUNTS,
-    refund_payment,
+    refund_payment, find_existing_refund,
 )
 # Server-side fee math — the client is never trusted for booking amounts.
 from payments.fees import (
@@ -90,7 +90,32 @@ def _refuse_non_booking_role(request):
         status=403)
 
 
-def _refund_unfulfillable_booking(*, payment_id, amount_inr, breakdown, reason, user_id):
+# A retried /verify/ that finds the payment already refunded has no live
+# SlotUnavailable to quote, only the reason code stored on the claim.
+_REPLAY_MESSAGE = 'This appointment could not be booked.'
+
+
+def _refund_status(reason_code):
+    # An unknown slot already returned 400 before the refund path existed (it
+    # just kept the money, which was the bug). Keep that status so installed
+    # mobile clients see exactly what they saw before — only the refund is new.
+    # The same goes for a provider deleted mid-checkout, which was a 404. The
+    # genuinely new conditions, full and too-soon, get 409.
+    return {'invalid_slot': 400, 'provider_gone': 404}.get(reason_code, 409)
+
+
+def _refunded_response(message, amount, status_code):
+    return Response({
+        'success': False,
+        'refunded': True,
+        'message': (
+            f'{message} Your payment of ₹{amount} has been refunded '
+            f'in full — it should reach your account in 5–7 working days.'
+        ),
+    }, status=status_code)
+
+
+def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown, reason, user_id):
     """Refund a captured payment for a booking we could not create.
 
     Reached only when the slot filled between checkout opening and the payment
@@ -104,51 +129,101 @@ def _refund_unfulfillable_booking(*, payment_id, amount_inr, breakdown, reason, 
     so TokenWalla absorbs that loss rather than passing it on. The amounts are
     small and the alternative is charging someone for our own defect.
 
-    Recorded in the log rather than the database: Payment requires a Booking,
-    and no Booking exists. Grep `oversold_refund` to reconcile against
-    Razorpay.
+    ONE OUTCOME PER PAYMENT (ROADMAP 64a). This used to refund without asking
+    whether the payment had a booking, so two /verify/ calls for one order —
+    one with a slot that fails, one with a slot that works — could leave it
+    booked AND fully refunded, with the doctor still ledgered for the visit.
+    It now claims the payment first (PaymentClaim, unique payment_id) and makes
+    the Razorpay call holding that row, the way process_cancellation_refund
+    holds the Payment row:
+      * a BOOKING claim already there → the other request booked it; serve that
+        booking and refund nothing;
+      * a REFUND claim with a refund id → already refunded; say so again,
+        without a second gateway call;
+      * a REFUND claim without one → an earlier attempt failed; ask the gateway
+        what it already holds (a timeout can hide a refund that went through),
+        and refund only if it holds nothing.
+    The claim row is also the database record of the refund; the
+    `oversold_refund` log lines stay for grepping.
     """
+    from payments.models import PaymentClaim
+
     amount = breakdown['final_amount'] if breakdown else amount_inr
-    # An unknown slot already returned 400 before this change (it just kept the
-    # money, which was the bug). Keep that status so installed mobile clients
-    # see exactly what they saw before — only the refund is new. The same goes
-    # for a provider deleted mid-checkout, which was a 404. The genuinely new
-    # conditions, full and too-soon, get 409.
-    status_code = {'invalid_slot': 400, 'provider_gone': 404}.get(reason.reason, 409)
-    try:
-        result = refund_payment(
-            payment_id, amount, payment_id,
-            note=f'TokenWalla: slot unavailable ({reason.reason})',
-        )
-        logger.error(
-            'oversold_refund OK payment_id=%s amount=%s user=%s reason=%s refund_id=%s',
-            payment_id, amount, user_id, reason.reason, result.get('id'),
-        )
-        return Response({
-            'success': False,
-            'refunded': True,
-            'message': (
-                f'{reason.message} Your payment of ₹{amount} has been refunded '
-                f'in full — it should reach your account in 5–7 working days.'
-            ),
-        }, status=status_code)
-    except Exception as exc:
-        # The gateway call failed. The money is still ours and the patient has
-        # nothing. This must be loud: it needs a human to refund by hand.
-        logger.error(
-            'oversold_refund FAILED payment_id=%s amount=%s user=%s reason=%s err=%s '
-            '— REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD',
-            payment_id, amount, user_id, reason.reason, exc,
-        )
-        return Response({
-            'success': False,
-            'refunded': False,
-            'message': (
-                f'{reason.message} Your payment could not be reversed '
-                f'automatically — our team has been alerted and will refund you '
-                f'within 24 hours.'
-            ),
-        }, status=status_code)
+    status_code = _refund_status(reason.reason)
+
+    with transaction.atomic():
+        retry = False
+        try:
+            with transaction.atomic():
+                claim = PaymentClaim.objects.create(
+                    payment_id=payment_id, order_id=order_id or '',
+                    kind=PaymentClaim.REFUND, user_id=user_id,
+                    amount=amount, reason=reason.reason,
+                )
+        except IntegrityError:
+            claim = PaymentClaim.objects.select_for_update().get(payment_id=payment_id)
+            if claim.kind == PaymentClaim.BOOKING:
+                existing = (Booking.objects.select_related('doctor', 'hospital')
+                            .filter(payment_id=payment_id).first())
+                if existing:
+                    logger.warning('oversold_refund SKIPPED payment_id=%s: it already '
+                                   'has booking %s.', payment_id, existing.id)
+                    return _idempotent_booking_response(existing)
+                # A BOOKING claim commits only with its Booking, so this should
+                # not happen. Refunding on top of a claimed booking is the bug
+                # this guards against, so refuse and leave it to a human.
+                logger.error('oversold_refund REFUSED payment_id=%s: a BOOKING claim '
+                             'exists with no booking — CHECK BY HAND.', payment_id)
+                return Response({'success': False,
+                                 'message': 'Booking conflict. Please contact support.'},
+                                status=409)
+            if claim.razorpay_refund_id:
+                return _refunded_response(reason.message, claim.amount,
+                                          _refund_status(claim.reason))
+            retry = True
+            amount = claim.amount
+
+        try:
+            # Only a retry can have a refund in flight from an earlier attempt;
+            # a first attempt just created the claim, so the gateway holds none.
+            refund_id = find_existing_refund(payment_id) if retry else ''
+            if refund_id:
+                logger.warning('oversold_refund ADOPTED payment_id=%s refund_id=%s — an '
+                               'earlier attempt reached the gateway.', payment_id, refund_id)
+            else:
+                result = refund_payment(
+                    payment_id, amount, payment_id,
+                    note=f'TokenWalla: slot unavailable ({reason.reason})',
+                )
+                refund_id = (result or {}).get('id', '') or ''
+        except Exception as exc:
+            # The gateway call failed. The money is still ours and the patient
+            # has nothing. This must be loud: it needs a human to refund by
+            # hand, or the patient's next retry of /verify/ to try again. The
+            # claim is kept, without a refund id, so that retry refunds.
+            logger.error(
+                'oversold_refund FAILED payment_id=%s amount=%s user=%s reason=%s err=%s '
+                '— REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD',
+                payment_id, amount, user_id, reason.reason, exc,
+            )
+            return Response({
+                'success': False,
+                'refunded': False,
+                'message': (
+                    f'{reason.message} Your payment could not be reversed '
+                    f'automatically — our team has been alerted and will refund you '
+                    f'within 24 hours.'
+                ),
+            }, status=status_code)
+
+        claim.razorpay_refund_id = refund_id
+        claim.save(update_fields=['razorpay_refund_id'])
+
+    logger.error(
+        'oversold_refund OK payment_id=%s amount=%s user=%s reason=%s refund_id=%s',
+        payment_id, amount, user_id, reason.reason, refund_id,
+    )
+    return _refunded_response(reason.message, amount, status_code)
 
 
 def _serialize_breakdown(b):
@@ -765,6 +840,7 @@ class VerifyPaymentView(APIView):
             if appointment_pass is None:
                 return _refund_unfulfillable_booking(
                     payment_id=payment_id,
+                    order_id=order_id,
                     amount_inr=int(round(float(amount_rupees))),
                     breakdown=breakdown,
                     reason=PassUnavailable('Your Appointment Pass has no visits left.'),
@@ -795,7 +871,7 @@ class VerifyPaymentView(APIView):
         holding credits for a visit they never got, or short one they paid for.
         """
         from doctors.models import Doctor
-        from payments.models import AppointmentPass, Payment
+        from payments.models import AppointmentPass, Payment, PaymentClaim
         from scans.models import Scan
 
         # One handler for both providers. Duplicating it would mean two copies
@@ -833,6 +909,20 @@ class VerifyPaymentView(APIView):
                 hospital = provider.hospital
 
             with transaction.atomic():
+                # One outcome per payment (ROADMAP 64a): claim it for a booking
+                # before anything else. If a concurrent request already claimed
+                # it — for a booking, or for a refund because its slot failed —
+                # this raises IntegrityError and the handler below serves that
+                # outcome instead. The claim rolls back with everything else if
+                # the booking can't be made, so the refund path can claim it.
+                # A ₹0 pass redemption captured nothing, so it claims nothing.
+                if payment_id:
+                    PaymentClaim.objects.create(
+                        payment_id=payment_id, order_id=order_id or '',
+                        kind=PaymentClaim.BOOKING, user=request.user,
+                        amount=breakdown['final_amount'] if breakdown else amount_inr,
+                    )
+
                 # Capacity backstop. The money is already captured by the time
                 # we get here, so this is the last line of defence against
                 # overselling a slot — and the only one that survives a race.
@@ -1012,7 +1102,8 @@ class VerifyPaymentView(APIView):
                                  'message': 'Scan not found.' if is_scan else 'Doctor not found.'},
                                 status=404)
             return _refund_unfulfillable_booking(
-                payment_id=payment_id, amount_inr=amount_inr, breakdown=breakdown,
+                payment_id=payment_id, order_id=order_id, amount_inr=amount_inr,
+                breakdown=breakdown,
                 reason=SlotUnavailable(
                     f'This {noun} was removed by the hospital before your booking '
                     f'could be completed.', reason='provider_gone'),
@@ -1029,8 +1120,8 @@ class VerifyPaymentView(APIView):
             # to be gone (spent elsewhere, expired, voided) by the time it ran.
             # The patient paid — give it back, same as an oversold slot.
             return _refund_unfulfillable_booking(
-                payment_id=payment_id, amount_inr=amount_inr, breakdown=breakdown,
-                reason=exc, user_id=request.user.id,
+                payment_id=payment_id, order_id=order_id, amount_inr=amount_inr,
+                breakdown=breakdown, reason=exc, user_id=request.user.id,
             )
         except SlotUnavailable as exc:
             # A pass redemption captured nothing, so there is nothing to give
@@ -1045,6 +1136,7 @@ class VerifyPaymentView(APIView):
             # so refund and say so plainly.
             return _refund_unfulfillable_booking(
                 payment_id=payment_id,
+                order_id=order_id,
                 amount_inr=amount_inr,
                 breakdown=breakdown,
                 reason=exc,
@@ -1063,6 +1155,22 @@ class VerifyPaymentView(APIView):
                             'returning already-created booking %s.',
                             payment_id, existing.id)
                 return _idempotent_booking_response(existing)
+            # Or a concurrent request found its slot unavailable and claimed
+            # the payment for a refund (ROADMAP 64a). This payment gets that
+            # refund, never a booking on top of it. The refund path serves an
+            # already-refunded claim without a second gateway call, and retries
+            # one whose refund failed.
+            refund_claim = (PaymentClaim.objects
+                            .filter(payment_id=payment_id, kind=PaymentClaim.REFUND)
+                            .first()) if payment_id else None
+            if refund_claim:
+                return _refund_unfulfillable_booking(
+                    payment_id=payment_id, order_id=order_id,
+                    amount_inr=amount_inr, breakdown=breakdown,
+                    reason=SlotUnavailable(_REPLAY_MESSAGE,
+                                           reason=refund_claim.reason or 'full'),
+                    user_id=request.user.id,
+                )
             logger.error('Booking IntegrityError: %s', exc)
             return Response({'success': False, 'message': 'Booking conflict. Please try again.'}, status=409)
         except RuntimeError as exc:

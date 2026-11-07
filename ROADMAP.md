@@ -6558,7 +6558,7 @@ its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three c
 Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
 login messages (the login pages depend on it).
 
-### 64. Money-path races and guards: payments and bookings 🔴 — SPEC READY 2026-11-07, nothing built
+### 64. Money-path races and guards: payments and bookings 🔴 — 64a BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged; 64b and 64c not started
 
 Found 2026-11-07 by a review of `backend/payments/` and `backend/bookings/` (doctors, hospitals beyond login, scans, notifications and the
 web frontend are still **not** reviewed). Findings 1 to 4 were **reproduced on `main` `41fd151`** with a throwaway test (since deleted).
@@ -6570,7 +6570,7 @@ Read `CLAUDE.md` first: every money rule and all four test traps apply. Patch ev
 
 | PR | Branch | Fixes | Migration |
 |---|---|---|---|
-| 64a | `fix/verify-refund-claim` | 1 | yes, one new table (additive) |
+| 64a | `claude/vibrant-keller-xiv73a` (built 2026-11-07) | 1 | yes, `payments/0018_paymentclaim` — one new table (additive) |
 | 64b | `fix/booking-status-guards` | 2, 3 | none |
 | 64c | `fix/booking-small-guards` | 4, 5, 6, 7, 8 | none |
 
