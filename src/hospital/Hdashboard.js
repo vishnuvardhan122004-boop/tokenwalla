@@ -168,6 +168,10 @@ const Hdashboard = () => {
   const [toggling,             setToggling]             = useState(new Set());
   const [delaySaving,          setDelaySaving]          = useState(new Set());
   const [delayDraft,           setDelayDraft]           = useState({});
+  const [leaveFor,             setLeaveFor]             = useState(null);   // doctor the "On leave" modal is open for
+  const [leaveDate,            setLeaveDate]            = useState("");
+  const [leaveReason,          setLeaveReason]          = useState("");
+  const [leaveSaving,          setLeaveSaving]          = useState(false);
   const [toast,                setToast]                = useState(null);
 
   const showToast = (msg, type = "success", ms = 3000) => {
@@ -623,6 +627,40 @@ const Hdashboard = () => {
     );
   });
 
+  // One closed day (ROADMAP 61). The server notifies the patients booked that
+  // day; the reason is optional and shown to them.
+  const openLeave = (doctor) => { setLeaveFor(doctor); setLeaveDate(""); setLeaveReason(""); };
+  const saveLeave = async () => {
+    setLeaveSaving(true);
+    try {
+      const { data } = await API.post(`/doctors/${leaveFor.id}/leave/`,
+        { date: leaveDate, reason: leaveReason.trim() });
+      setDoctors(prev => prev.map(d => d.id === leaveFor.id ? {
+        ...d,
+        leave_dates: [...(d.leave_dates || []).filter(l => l.date !== data.date), { date: data.date, reason: data.reason }]
+          .sort((a, b) => a.date.localeCompare(b.date)),
+      } : d));
+      setLeaveFor(null);
+      showToast(data.affected > 0
+        ? `${data.affected} patient${data.affected === 1 ? "" : "s"} notified`
+        : "Leave saved. No patients were booked that day.");
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to save leave.", "error");
+    } finally {
+      setLeaveSaving(false);
+    }
+  };
+  const removeLeave = async (doctor, date) => {
+    try {
+      await API.delete(`/doctors/${doctor.id}/leave/`, { params: { date } });
+      setDoctors(prev => prev.map(d => d.id === doctor.id
+        ? { ...d, leave_dates: (d.leave_dates || []).filter(l => l.date !== date) } : d));
+      showToast("Day reopened.");
+    } catch (err) {
+      showToast(err?.response?.data?.message || "Failed to reopen the day.", "error");
+    }
+  };
+
   // Unlike Clear (silent, for a mistaken tap), this tells today's patients the
   // doctor is in. The server no-ops when no delay is active.
   const markDoctorArrived = (doctor) => withDelaySaving(doctor.id, async () => {
@@ -900,6 +938,38 @@ const Hdashboard = () => {
           animation: "fadeInToast 0.3s ease",
         }}>
           {toast.msg}
+        </div>
+      )}
+      {leaveFor && (
+        <div role="dialog" aria-label="Doctor on leave" style={{
+          position: "fixed", inset: 0, zIndex: 9998, background: "rgba(0,0,0,0.45)",
+          display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+        }}>
+          <div className="card shadow border-0 p-4" style={{ width: "100%", maxWidth: 420 }}>
+            <h6 className="fw-bold mb-3"><i className="bi bi-calendar-x me-1" />{providerLabel(leaveFor.name, 'DOCTOR')} on leave</h6>
+            <label className="form-label small fw-semibold" htmlFor="hd-leave-date">Date</label>
+            <input id="hd-leave-date" type="date" className="form-control mb-3"
+              min={toYMD(new Date())}
+              max={leaveFor.max_days_ahead != null
+                ? toYMD(new Date(Date.now() + leaveFor.max_days_ahead * 86400000)) : undefined}
+              value={leaveDate} onChange={e => setLeaveDate(e.target.value)} />
+            <label className="form-label small fw-semibold" htmlFor="hd-leave-reason">
+              Reason <span className="text-muted fw-normal">(optional)</span>
+            </label>
+            <input id="hd-leave-reason" type="text" className="form-control" placeholder="e.g. Out of station"
+              value={leaveReason} onChange={e => setLeaveReason(e.target.value)} />
+            <small className={leaveReason.length > 120 ? "text-danger" : "text-muted"}>{leaveReason.length}/120</small>
+            <p className="small text-muted mt-2 mb-3">
+              Patients booked that day get a WhatsApp + app alert and a free reschedule.
+            </p>
+            <div className="d-flex gap-2 justify-content-end">
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setLeaveFor(null)} disabled={leaveSaving}>Cancel</button>
+              <button type="button" className="btn btn-sm btn-warning" onClick={saveLeave}
+                disabled={leaveSaving || !leaveDate || leaveReason.length > 120}>
+                {leaveSaving ? "Saving…" : "Save leave"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
       <style>{`
@@ -2029,6 +2099,11 @@ const Hdashboard = () => {
                           {formData.available ? <><i className="bi bi-check-circle me-1" />Available</> : <><i className="bi bi-x-circle me-1" />Unavailable</>}
                         </label>
                       </div>
+                      {editDoctor && (
+                        <button type="button" className="btn btn-sm btn-outline-warning mt-2" onClick={() => openLeave(editDoctor)}>
+                          <i className="bi bi-calendar-x me-1" />On leave…
+                        </button>
+                      )}
                     </div>
 
                     {/* Days Selector */}
@@ -2271,6 +2346,18 @@ const Hdashboard = () => {
                                 Clear
                               </button>
                             </div>
+                          </div>
+                          <div className="mb-3">
+                            <button type="button" className="btn btn-sm btn-outline-warning" onClick={() => openLeave(doc)}>
+                              <i className="bi bi-calendar-x me-1" />On leave…
+                            </button>
+                            {(doc.leave_dates || []).map(l => (
+                              <span key={l.date} className="badge bg-warning-subtle text-warning-emphasis border ms-1" title={l.reason}>
+                                {l.date}{l.reason ? ` · ${l.reason}` : ""}
+                                <button type="button" className="btn-close ms-1" style={{ fontSize: 8 }}
+                                  aria-label={`Reopen ${l.date}`} onClick={() => removeLeave(doc, l.date)} />
+                              </span>
+                            ))}
                           </div>
                           <div className="d-flex gap-2">
                             <button

@@ -147,6 +147,9 @@ export default function DoctorDetails() {
     fetchAvailability(doctor.id, selectedDate);
   }, [doctor, selectedDate, fetchAvailability]);
 
+  // Every slot of a leave day carries the flag, so any one of them will do.
+  const leaveInfo = Object.values(slotAvail).find(i => i.on_leave);
+
   const handleDateChange = (date) => {
     setSelectedDate(date);
     setSelectedSlot('');   // clear selected slot when date changes
@@ -1148,6 +1151,10 @@ export default function DoctorDetails() {
                     ) : (
                       <div className="dd-no-slots">{t('doctorDetails.contactToVisit')}</div>
                     )}
+                  </div>
+                ) : leaveInfo ? (
+                  <div className="dd-no-slots">
+                    <i className="bi bi-calendar-x me-1" />{t('doctorDetails.onLeave')}{leaveInfo.leave_reason ? ` — ${leaveInfo.leave_reason}` : ''}
                   </div>
                 ) : (
                   <div className={availLoading ? 'dd-slots-loading' : ''}>

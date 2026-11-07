@@ -303,6 +303,7 @@
     "slotsLeft_one": "{{count}} మిగిలి ఉంది",
     "slotsLeft_other": "{{count}} మిగిలి ఉన్నాయి",
     "tooSoonTitle": "ఈ స్లాట్‌ను బుక్ చేసే సమయం దాటిపోయింది",
+    "onLeave": "డాక్టర్ సెలవులో ఉన్నారు",
     "fullTitle": "ఈ స్లాట్ పూర్తిగా బుక్ అయింది",
     "slotsRemaining_one": "{{count}} స్థానం మిగిలి ఉంది",
     "slotsRemaining_other": "{{count}} స్థానాలు మిగిలి ఉన్నాయి",

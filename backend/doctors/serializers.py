@@ -14,6 +14,8 @@ class DoctorSerializer(serializers.ModelSerializer):
     # Patient-facing text ('in surgery'), '' when no delay is active or none was
     # given. Read-only; set through the set-delay action, never the edit form.
     delay_reason = serializers.SerializerMethodField()
+    # Upcoming days off, [{date, reason}]. Read-only; set through the leave action.
+    leave_dates = serializers.SerializerMethodField()
 
     hospital_name     = serializers.CharField(source="hospital.name",     read_only=True)
     hospital_location = serializers.CharField(source="hospital.location", read_only=True)
@@ -74,7 +76,7 @@ class DoctorSerializer(serializers.ModelSerializer):
             "image_url", "hospital_image_url",
             "hospital", "hospital_name", "hospital_location", "hospital_address", "city",
             "running_delay_minutes", "delay_updated_at", "delay_reason",
-            "instructions",
+            "instructions", "leave_dates",
         ]
         extra_kwargs = {
             "image":          {"required": False, "allow_null": True, "write_only": False},
@@ -179,6 +181,11 @@ class DoctorSerializer(serializers.ModelSerializer):
         if obj.running_delay_minutes <= 0:
             return ''
         return DELAY_REASONS.get(obj.running_delay_reason, '')
+
+    def get_leave_dates(self, obj):
+        from django.utils import timezone
+        return [{'date': l.date.isoformat(), 'reason': l.reason}
+                for l in obj.leaves.filter(date__gte=timezone.localdate()).order_by('date')]
 
     def get_image_url(self, obj):
         if obj.image:

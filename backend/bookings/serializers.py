@@ -31,6 +31,8 @@ class BookingSerializer(serializers.ModelSerializer):
     # `uses_pass` alone is not enough to write it.
     pass_role     = serializers.SerializerMethodField()
     queue_position = serializers.SerializerMethodField()
+    # Why the doctor is away on this booking's date ("" when it is not a leave day).
+    leave_reason  = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -42,7 +44,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'hospital', 'hospital_name', 'hospital_mobile',
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
             'booked_for_name', 'booked_for_mobile', 'is_for_other',
-            'uses_pass', 'pass_role', 'is_priority', 'instructions',
+            'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
         ]
         read_only_fields = ['is_priority', 'instructions']
 
@@ -60,6 +62,13 @@ class BookingSerializer(serializers.ModelSerializer):
             return None
         ap = obj.appointment_pass
         return 'purchase' if ap and ap.source_booking_id == obj.id else 'redeemed'
+
+    def get_leave_reason(self, obj):
+        if obj.doctor_id is None or not obj.free_reschedule:
+            return ''
+        from doctors.models import DoctorLeave
+        row = DoctorLeave.objects.filter(doctor_id=obj.doctor_id, date=obj.date).first()
+        return row.reason if row else ''
 
     def get_queue_position(self, obj):
         """

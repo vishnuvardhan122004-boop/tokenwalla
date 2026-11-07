@@ -6409,6 +6409,50 @@ changes nothing in code. Which Hindupur hospital hears about it first.
 
 **Done when** one hospital's front desk has entered a UPI, the flag is on, and the first incentive has been marked paid with a UTR.
 
+### 61. Doctor on leave for a day: close it, tell the patients, free reschedule 🟡 — PLANNED 2026-11-07, building on `feat/doctor-leave-day`
+
+**Why.** The Unavailable switch (card toggle and Edit Doctor form) already flags **today's** CONFIRMED/ON_HOLD bookings `free_reschedule`
+and sends push + the approved `doctor_unavailable` WhatsApp (`doctors.views._notify_doctor_unavailable`). It has two gaps: it only works
+for today, and it closes the doctor for **every** date until someone switches it back. A hospital that knows on Monday that the doctor is
+away on Thursday has no way to say so.
+
+**Decisions (Vishnu, 2026-11-07).**
+1. **One date at a time,** today or later. No date ranges (a week off is several taps).
+2. **Patients get a free reschedule only.** No refund path, and no money code touched.
+3. **An optional short reason** ("Out of station"), shown in the push and on the patient's booking. WhatsApp keeps the approved template
+   unchanged (its `{{4}}` is already the date), so no Meta submission. No free-text broadcast.
+4. **Website + backend first.** The API is additive, so installed apps keep working. The app's hospital dashboard follows in a release batch.
+
+**Backend.**
+- New model `doctors.DoctorLeave`: `doctor` FK, `date`, `reason` CharField(max 120, blank), `created_at`; unique on `(doctor, date)`.
+  Additive migration only.
+- `POST /api/doctors/<id>/leave/` `{date, reason}` (owner hospital or admin, same permission as `set-delay`). It refuses a past date, a
+  date past `max_days_ahead`, and a reason over 120 characters. `get_or_create`, so posting the same day twice doesn't re-notify. Returns
+  `{date, reason, affected}`.
+- `DELETE /api/doctors/<id>/leave/?date=YYYY-MM-DD` reopens the day. It does **not** clear `free_reschedule` on bookings already flagged,
+  because those patients were already told.
+- `_notify_doctor_unavailable(doctor_id, date=None, reason='')`: defaults to today, so both existing callers are unchanged. Still the
+  same background thread, and tests still patch it (CLAUDE.md trap 1).
+- `push_doctor_unavailable(booking, reason='')`: appends the reason to the body when given.
+- **Block the day in one place:** `bookings.capacity.check_slot_timing` raises `SlotUnavailable(reason='on_leave')` for a doctor with a
+  `DoctorLeave` on that date. That covers new bookings, the paid reschedule and the free reschedule (so nobody gets rescheduled *into*
+  a leave day). Scans have no leave and are untouched.
+- `slot-availability` gains `on_leave: bool` and `leave_reason`. `DoctorSerializer` gains `leave_dates`: upcoming `[{date, reason}]`.
+  `BookingSerializer` gains `leave_reason` (the reason when the booking's date is a leave day, else ""). All additive keys.
+
+**Web.**
+- `src/HOSPITAL/Hdashboard.js`: an **"On leave…"** button on each doctor card and inside the Edit Doctor modal. Both open one small modal:
+  a date input (`min` today, `max` the booking window), an optional reason, and the note "Patients booked that day get a WhatsApp + app
+  alert and a free reschedule". After saving, toast "N patient(s) notified". The card lists upcoming leave days with a × to reopen one.
+- `src/componets/DoctorsDetails.js`: a leave day shows "Doctor on leave — <reason>" instead of slots.
+- `src/componets/MyBookings.js`: the existing free-reschedule banner shows the reason when there is one.
+
+**Tests.** Backend: create/duplicate/past/too-far/permission, the booking + both reschedule paths refused on a leave day, only that
+date's bookings flagged, delete reopens. Patch `doctors.views._notify_doctor_unavailable`. Web: the modal, the toast, the leave chip, the
+patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
+
+**Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

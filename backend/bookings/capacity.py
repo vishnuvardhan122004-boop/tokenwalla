@@ -23,7 +23,9 @@ import logging
 
 from django.db import transaction
 
-from tokenwalla.utils import cutoff_hours_for, is_slot_bookable, within_booking_window
+from tokenwalla.utils import (
+    cutoff_hours_for, is_slot_bookable, parse_slot_datetime, within_booking_window,
+)
 
 logger = logging.getLogger('tokenwalla')
 
@@ -38,7 +40,7 @@ class SlotUnavailable(Exception):
     def __init__(self, message, *, reason):
         super().__init__(message)
         self.message = message
-        self.reason = reason        # 'full' | 'too_soon' | 'too_far' | 'invalid_slot' | 'priority_full' | 'provider_gone' (raised by payments.views)
+        self.reason = reason        # 'full' | 'too_soon' | 'too_far' | 'invalid_slot' | 'on_leave' | 'priority_full' | 'provider_gone' (raised by payments.views)
 
 
 def provider_filter(provider):
@@ -102,6 +104,15 @@ def check_slot_timing(provider, date_val, slot_val):
     row-locked capacity count, shares the rule and the wording.
     """
     noun = _provider_noun(provider)
+
+    if noun == 'doctor':
+        from doctors.models import DoctorLeave
+        when = parse_slot_datetime(date_val, '12:00 AM')
+        if when is not None and DoctorLeave.objects.filter(
+                doctor_id=provider.id, date=when.date()).exists():
+            raise SlotUnavailable(
+                'The doctor is on leave on this date. Please pick another date.',
+                reason='on_leave')
 
     if not is_slot_bookable(date_val, slot_val, cutoff_hours_for(provider)):
         raise SlotUnavailable(
