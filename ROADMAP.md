@@ -6481,8 +6481,8 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
   hidden while `REACT_APP_GOOGLE_CLIENT_ID` is unset. The CSP in `vercel.json` allows `accounts.google.com/gsi/`.
 - **Off until** Vishnu sets `GOOGLE_OAUTH_CLIENT_IDS` (Railway) and `REACT_APP_GOOGLE_CLIENT_ID` (Vercel, then a fresh build). Both
   hold the same public Web client ID. Neither is a session's to set.
-- Open for Vishnu: add a line about Google sign-in (name, email, Google account id; used only to sign in) to `/privacy` before
-  switching it on.
+- `/privacy` now says it (what we collect, who we share with, the third-party table; "Last updated: November 2026"). Vishnu set both
+  variables 2026-11-07, so the button appears on the first build after this merges.
 
 **Slice 2: hospital staff (next).** A "Google sign-in" card in the hospital dashboard (beside Signed-in devices): **Link my
 Google account** runs the same button against a new authenticated `POST /api/hospitals/google/link/`, which needs a hospital token.
