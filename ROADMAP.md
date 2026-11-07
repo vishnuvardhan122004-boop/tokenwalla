@@ -6319,6 +6319,96 @@ wants a password today); which Hindupur hospital pilots it first.
 
 **Done when** one Hindupur hospital has run it for a week and the number of self check-in tokens has been read off its dashboard.
 
+### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — SPEC ONLY, nothing built; decided with Vishnu 2026-11-07
+
+**Why.** Demand is the bottleneck (4 lifetime bookings). The front desk talks to every patient and decides whether they hear the word
+"TokenWalla". ₹4.75 a booking gives them a reason to send patients to the app instead of the paper register.
+
+**The money, honestly.** A standard booking settles about ₹24.76 (₹25.37 charged, minus about ₹0.61 Razorpay fee), but **₹3.87 of that is
+GST owed to the government**. The real margin is about **₹20.89**, and after the incentive about **₹16.14**. TokenWalla pays this out of its
+own revenue. It is never billed to or deducted from a hospital or doctor, and the patient's price and receipt do not change. Not tax advice:
+commission paid to one person above ₹20,000 a year may need TDS (194H). At ₹4.75 that is about 4,200 bookings a year from one hospital, so not
+yet, but check with the CA before it gets close.
+
+**Decisions (Vishnu, 2026-11-07).**
+1. **Payee: one staff person per hospital.** The hospital enters their name and UPI. There are no staff logins and no per-staff attribution.
+2. **Eligible: paid and COMPLETED only.** All of these must hold: `Booking.status == COMPLETED`, a `Payment` with `status == PAID` and
+   `platform_fee > 0`, and no `Refund`. That leaves out pass redemptions (₹0 to us), free walk-in and self check-in tokens (no Payment),
+   cancellations and no-shows. **Doctors and scans both count**, since the rule is "we earned a service fee".
+3. **Paid manually,** like doctor payouts. The hospital dashboard shows the running total. Vishnu pays from the Slice account and marks it
+   paid with the UTR.
+4. **Behind a flag, `STAFF_INCENTIVE_ENABLED`, default False.** Off really means stop: no back-fill when it is turned on again (see below).
+   Adding it to CLAUDE.md's flag table is **its own commit**, per the rule there.
+
+**Backend.**
+- `payments/fees.py`: `STAFF_INCENTIVE = Decimal('4.75')` and `STAFF_INCENTIVE_FROM = date(...)`, the merge date, so the first run doesn't
+  reach back over history. The amount is a server constant, never read from a request, and not set per hospital.
+- `settings.py`: `STAFF_INCENTIVE_ENABLED = config(..., default=False, cast=bool)`, the same pattern as `PASS_ENABLED`.
+- New model **`payments.StaffIncentive`**: `hospital` FK, `booking` **OneToOneField** (this is the idempotency: one row per booking, ever),
+  `amount` Decimal, `paid_at` null, `utr` blank, `created_at`. **Do not reuse `DoctorLedger`.** Its mark-paid flips
+  `doctor_payout_status`, so a mixed row would settle a doctor's booking or pay incentive money into the hospital's account.
+- `Hospital`: add `incentive_name`, `incentive_upi`, both blank by default, and `incentive_upi_changed_at` (nullable). They are served
+  **only** through the existing owner-or-admin `payment-details` endpoint (`HospitalPaymentDetailsSerializer`, additive keys), never on the
+  public hospital serializers. Validate the UPI format (`name@handle`). When the UPI changes, stamp `incentive_upi_changed_at` and log it
+  with the requester's IP and User-Agent, the way the failed-login lines do.
+- `run_daily_payouts`: a new `_ledger_staff_incentives()` step. It finds eligible bookings dated on or after `STAFF_INCENTIVE_FROM` with no
+  `StaffIncentive` row and creates one per booking (`get_or_create` on `booking`). The amount is `STAFF_INCENTIVE` if the flag is on, else
+  **₹0**. The ₹0 row marks the booking as handled, so turning the flag on later never pays for bookings completed while it was off, and
+  the audit trail shows the flag was off. It writes no row for a hospital with no `incentive_upi` yet; those bookings wait and are
+  picked up once the UPI is entered, which is fair, because the staff person did the work.
+- `GET /api/hospitals/<pk>/incentive/`, owner hospital or admin (`_is_owner_or_admin`): `{enabled, per_booking, month_count,
+  month_amount, unpaid_amount, paid_total, payee_set}`. It lists no individual bookings.
+- `GET /api/payment/incentives/pending/` (`IsAuthenticated, IsAdmin`): per hospital, the unpaid amount (`amount > 0, paid_at IS NULL`,
+  booking still has no refund), the count, the payee name and UPI, and `incentive_upi_changed_at`.
+- `POST /api/payment/incentives/mark-paid/` (admin): `{hospital_id, utr, expected_amount}`. Inside `transaction.atomic()` with
+  `select_for_update()`, re-sum the unpaid rows. If the sum ≠ `expected_amount`, refuse with 409 so a stale screen never stamps money it
+  didn't show. Then stamp `paid_at` and `utr` on exactly those rows. A blank `utr` is refused.
+
+**Web.**
+- `src/hospital/HPayments.js`: a "Staff incentive" block with the name and UPI fields, explained as "₹4.75 to this person for every paid
+  booking your patients complete".
+- `src/hospital/Hdashboard.js`: one card, "Staff incentive: ₹X this month (N bookings) · ₹Y waiting to be paid". It is hidden when the flag
+  is off, and when the payee isn't set it says "Add a UPI in Payments to start earning".
+- `src/ADMIN/Payouts.js`: a second section, "Staff incentives", with one row per hospital and a Mark paid button that takes a UTR. It shows
+  a ⚠ when `incentive_upi_changed_at` is within 7 days.
+
+**Security: what can go wrong and what stops it.**
+- *Staff book for themselves to farm it.* Each eligible booking costs the payer at least ₹25.37 to earn ₹4.75, so it's a loss. A pass is
+  ₹35 for one eligible visit, since the redeem visit has `platform_fee = 0`, so that's a loss too.
+- *Staff create free tokens.* Walk-in (`POST /api/bookings/walk-in/` is still live for installed apps), self check-in and pass
+  redemptions have no paid service fee, so they are excluded by rule 2. **This is the one rule that must never loosen.**
+- *Staff mark a no-show COMPLETED.* That is still a real, captured, non-refundable payment, so the worst case is ₹4.75 on a booking we
+  were paid ₹20.89 for. Accepted.
+- *Someone with the shared hospital password redirects the UPI.* Payout is manual, and Vishnu sees the payee and a recent-change ⚠ before
+  paying. The change is logged with IP and UA, and the field is never public.
+- *Double payment.* The OneToOne on `booking`, mark-paid under `select_for_update()`, and the `expected_amount` check.
+- *Refund after ledgering.* A refunded booking is never ledgered or counted as unpaid. If the money was already paid out, we eat ₹4.75 and
+  claw back nothing.
+- *Client sends an amount.* No endpoint accepts one. `expected_amount` is only compared, never written.
+
+**Migration.** One new table, plus three blank or nullable columns on `Hospital`. Additive only, and safe to run before the code.
+
+**Contract.** Nothing changes on `/api/payment/*` booking or verify shapes. The `payment-details` response gains three keys, and there are
+three new endpoints. Installed apps ignore all of it.
+
+**Tests (written first; no `threading.Thread` is added, compute dates from `timezone.localdate()`).** A paid COMPLETED booking gets
+exactly one ₹4.75 row, and a second run writes nothing. CANCELLED, NO_SHOW, refunded, pass-redeemed (`platform_fee = 0`), walk-in (no
+Payment) and pre-`FROM` bookings get no row. With the flag off, the row is ₹0 and turning the flag on doesn't change it. A hospital with no
+UPI gets no row until one is set. The hospital endpoint refuses another hospital (403), and its totals are right across a month boundary.
+Pending and mark-paid refuse non-admins. Mark-paid refuses a blank UTR and an `expected_amount` mismatch (409), and stamps only unpaid
+rows. A bad UPI format gets 400, and a UPI change stamps `incentive_upi_changed_at`. The public hospital serializer doesn't expose the
+incentive fields.
+
+**Not in v1.** Several staff per hospital, referral QRs per person, WhatsApp to staff when paid, automatic payout (never; see "Doctor
+payouts are MANUAL"), and per-hospital amounts.
+
+**App mirror (next build, optional).** The hospital app's dashboard card and payee fields. The website is enough to start.
+
+**Open questions for Vishnu.** The `STAFF_INCENTIVE_FROM` date (default: the merge day). How often you'll pay, weekly or monthly; this
+changes nothing in code. Which Hindupur hospital hears about it first.
+
+**Done when** one hospital's front desk has entered a UPI, the flag is on, and the first incentive has been marked paid with a UTR.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
