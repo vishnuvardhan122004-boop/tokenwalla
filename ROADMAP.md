@@ -6945,7 +6945,7 @@ Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reac
 
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
 
-### 66. Out-of-date libraries, notifications, website hardening 🟠 — SPEC READY 2026-11-07, nothing built
+### 66. Out-of-date libraries, notifications, website hardening 🟠 — 66a BUILT 2026-11-07 on `chore/backend-security-patches`, not merged; 66b–66d not started
 
 Found 2026-11-07 by the last part of the security review: `backend/notifications/`, the React website (`src/`, `public/`, `vercel.json`)
 and a vulnerability scan of both dependency trees (`pip-audit -r backend/requirements.txt`, `npm audit --package-lock-only --omit=dev`).
@@ -6977,6 +6977,7 @@ The pins in `backend/requirements.txt` are about 18 months behind their security
 | `idna` | 3.10 | ≥ 3.15 | 2 advisories |
 | `certifi` | 2025.1.31 | latest | CA bundle refresh |
 | `sqlparse` | 0.5.3 | ≥ 0.6.0 | 10 advisories; Django only uses it to format SQL |
+| `pyasn1` | 0.6.1 | 0.6.5 | **added when built:** 14 advisories, all fixed in 0.6.x; arrived with Continue with Google (item 62), after this spec was written |
 
 Steps:
 1. Bump only these lines.
