@@ -998,7 +998,8 @@ class HospitalIncentiveView(APIView):
         from django.conf import settings
         from django.db.models import Count, Sum
         from payments.fees import STAFF_INCENTIVE
-        from payments.incentive_utils import earned_incentives, unpaid_incentives
+        from payments.incentive_utils import (
+            cycle_days, earned_incentives, next_payout, unpaid_incentives)
         from payments.models import StaffIncentive
 
         try:
@@ -1020,6 +1021,18 @@ class HospitalIncentiveView(APIView):
         def money(v):
             return str((v or Decimal('0')).quantize(Decimal('0.01')))
 
+        # Day by day (last 30 days, by visit date) and payment by payment. Counts
+        # and totals only: no booking, patient or token ever leaves this view.
+        daily = (earned_incentives()
+                 .filter(hospital=hospital, booking__date__gt=timezone.localdate() - timedelta(days=30))
+                 .order_by().values('booking__date')
+                 .annotate(n=Count('id'), total=Sum('amount')).order_by('-booking__date'))
+        payments = (StaffIncentive.objects
+                    .filter(hospital=hospital, paid_at__isnull=False)
+                    .order_by().values('paid_at', 'utr')
+                    .annotate(n=Count('id'), total=Sum('amount')).order_by('-paid_at')[:12])
+        next_date, due = next_payout(hospital)
+
         return Response({
             'enabled':       bool(settings.STAFF_INCENTIVE_ENABLED),
             'per_booking':   str(STAFF_INCENTIVE),
@@ -1028,4 +1041,12 @@ class HospitalIncentiveView(APIView):
             'unpaid_amount': money(unpaid['total']),
             'paid_total':    money(paid['total']),
             'payee_set':     bool((hospital.incentive_upi or '').strip()),
+            'payee_name':    hospital.incentive_name,
+            'frequency':        hospital.incentive_frequency,
+            'frequency_days':   cycle_days(hospital),
+            'next_payout_date': str(next_date) if next_date else None,
+            'daily': [{'date': str(d['booking__date']), 'count': d['n'], 'amount': money(d['total'])}
+                      for d in daily],
+            'payments': [{'paid_at': p['paid_at'], 'utr': p['utr'], 'count': p['n'],
+                          'amount': money(p['total'])} for p in payments],
         })

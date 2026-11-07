@@ -1764,7 +1764,7 @@ class PendingIncentivesView(APIView):
         from decimal import Decimal
         from django.db.models import Count, Sum
         from hospitals.models import Hospital
-        from payments.incentive_utils import unpaid_incentives
+        from payments.incentive_utils import cycle_days, next_payout, unpaid_incentives
 
         totals = (unpaid_incentives().order_by()
                   .values('hospital_id').annotate(n=Count('id'), total=Sum('amount')))
@@ -1772,6 +1772,7 @@ class PendingIncentivesView(APIView):
         rows = []
         for t in totals:
             h = hospitals[t['hospital_id']]
+            next_date, due = next_payout(h)
             rows.append({
                 'hospital_id':    h.id,
                 'hospital_name':  h.name,
@@ -1780,6 +1781,10 @@ class PendingIncentivesView(APIView):
                 'payee_name':     h.incentive_name,
                 'payee_upi':      h.incentive_upi,
                 'upi_changed_at': h.incentive_upi_changed_at,
+                'frequency':        h.incentive_frequency,
+                'frequency_days':   cycle_days(h),
+                'next_payout_date': str(next_date) if next_date else None,
+                'due':              due,
             })
         rows.sort(key=lambda r: r['hospital_name'])
         return Response({'incentives': rows})
@@ -1835,6 +1840,15 @@ class MarkIncentivesPaidView(APIView):
 
         logger.info('Staff incentive: hospital %s paid ₹%s (%s rows, utr=%s)',
                     hospital.id, total, len(rows), utr)
+
+        # Tell the staff person, best-effort and after the commit. Inline rather
+        # than on a thread (the sender's own timeout bounds it): a failed or slow
+        # WhatsApp must never fail or undo a payment that already happened.
+        try:
+            from notifications.whatsapp import send_staff_incentive_paid
+            send_staff_incentive_paid(hospital, total, len(rows), utr)
+        except Exception as exc:
+            logger.warning('Staff incentive WhatsApp failed for hospital %s: %s', hospital.id, exc)
         return Response({'success': True, 'hospital_id': hospital.id,
                          'amount_paid': str(total), 'count': len(rows)})
 
