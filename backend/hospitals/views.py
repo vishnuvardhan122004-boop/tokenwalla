@@ -2,6 +2,7 @@ import logging
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password, check_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -10,6 +11,7 @@ from django.utils.dateparse import parse_date
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework import serializers as drf_serializers
 from users.sessions import issue_tokens, requester, revoke_sessions
 
 from tokenwalla.utils import check_password_strength, is_valid_landline
@@ -34,6 +36,36 @@ def _is_owner_or_admin(user, hospital):
     is_owner = getattr(user, 'role', None) == 'hospital' and str(getattr(user, 'last_name', '')) == str(hospital.id)
     is_admin = getattr(user, 'role', None) == 'admin' or user.is_staff
     return is_owner or is_admin
+
+
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+
+def _image_error(upload):
+    """Why this hospital image upload is refused, or None (ROADMAP 65b).
+
+    The gallery, banner and logo used to be saved straight from request.FILES:
+    a model save runs no validation, so any file of any size was stored. This
+    decodes it with Pillow — the same check doctor images get through
+    DoctorSerializer's ImageField — and caps it at 10 MB (the website already
+    stops at 5 MB in the browser). HEIC isn't decodable without a plugin; the
+    website's accept="image/*" makes iPhones send JPEG, and a HEIC that did
+    arrive could not be shown by a browser anyway.
+    """
+    if (getattr(upload, 'size', 0) or 0) > MAX_IMAGE_BYTES:
+        return 'Image too large (maximum 10 MB).'
+    try:
+        drf_serializers.ImageField().run_validation(upload)
+    except (drf_serializers.ValidationError, DjangoValidationError):
+        # DRF's ImageField delegates the decode to Django's forms.ImageField,
+        # which raises Django's ValidationError, not DRF's.
+        return 'Upload a JPG, PNG or WEBP image.'
+    finally:
+        try:
+            upload.seek(0)      # Pillow read it; the storage write starts from 0
+        except Exception:
+            pass
+    return None
 
 
 def _hidden_from(user, hospital):
@@ -447,6 +479,15 @@ class HospitalDetailView(APIView):
         if not (is_owner or is_admin):
             return Response({'message': 'You can only edit your own hospital.'}, status=403)
 
+        # Check any new banner/logo FIRST: the replacement below deletes the
+        # old file from storage, so a refused upload must stop before that
+        # (and before any other field in this request is applied).
+        for key in ('image', 'logo'):
+            if key in request.FILES:
+                err = _image_error(request.FILES[key])
+                if err:
+                    return Response({'message': err}, status=400)
+
         for field in ('name', 'city', 'address', 'location', 'instagram', 'youtube',
                       'facebook', 'description', 'announcement', 'open_time', 'close_time'):
             if field in request.data:
@@ -581,6 +622,9 @@ class HospitalPhotoView(APIView):
             return Response({'message': 'No image provided.'}, status=400)
         if hospital.photos.count() >= 12:
             return Response({'message': 'Gallery limit reached (12 photos).'}, status=400)
+        err = _image_error(img)
+        if err:
+            return Response({'message': err}, status=400)
         photo = HospitalPhoto.objects.create(hospital=hospital, image=img)
         return Response({'id': photo.id, 'url': (photo.image.url if photo.image else '')}, status=201)
 
@@ -652,6 +696,14 @@ class HospitalPaymentDetailsView(APIView):
         if serializer.validated_data.get('incentive_upi', old_upi) != old_upi:
             stamp['incentive_upi_changed_at'] = timezone.now()
             logger.info('Incentive UPI changed for hospital %s by %s',
+                        hospital.id, requester(request))
+        # The same for the payout account itself (ROADMAP 65b): the Payouts
+        # screen flags a recent change before money is wired to it.
+        if any(serializer.validated_data.get(f, getattr(hospital, f)) != getattr(hospital, f)
+               for f in ('payment_method', 'upi_vpa', 'bank_account_number', 'ifsc',
+                         'account_holder_name')):
+            stamp['payout_details_changed_at'] = timezone.now()
+            logger.info('Payout details changed for hospital %s by %s',
                         hospital.id, requester(request))
         serializer.save(**stamp)
         logger.info('Payout details updated for hospital %s', hospital.id)

@@ -6785,7 +6785,7 @@ calls it.
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 64a's migration is additive (a new table), so
 Railway can run it before the code.
 
-### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — 65a BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged; 65b not started
+### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — 65a MERGED 2026-11-07 (#230); 65b BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged
 
 Found 2026-11-07 by a review of `backend/doctors/`, `backend/hospitals/` and `backend/scans/`. Fixes 1 and 2 were **reproduced on `main`
 `41fd151`** with a throwaway test (since deleted). Fixes 3 and 4 are from reading the code. Read `CLAUDE.md` first. Still not reviewed:
