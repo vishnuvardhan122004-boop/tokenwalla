@@ -3,6 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-07 (late) — Continue with Google, slice 3 (ROADMAP 62): the app.** App PR **#82** (`feat/google-signin`), **not merged, in no build**.
+  Nothing changed on the website or the API. Android only. A **native change** (`@react-native-google-signin/google-signin` 16.2.0), so it
+  ships only in the next production build; merging it ships nothing. App count, measured: jest **687** in 70 suites, `tsc` and `npx expo lint .`
+  clean, `expo export --platform android` bundles; `expo-doctor` 16 of 18 (the two misses are `exp.host` lookups the sandbox can't make).
+  **Not run:** a native build or a real Google sign-in on a device. Needs an Android OAuth client with the SHA-1s (`docs/GOOGLE_SIGNIN_SETUP.md` §6).
+  Slices 1 and 2 are live (#219, #221). November production releases: none yet counted (vc54 / 1.8.0 was built 2026-10-29 and is **pending upload**).
+
 - **2026-11-07 (later) — Continue with Google, slice 2 (ROADMAP 62): hospital staff.** Branch `claude/festive-gates-vsq7s5`, restarted from `main` `05bd8cb`
   (slice 1, #219, was merged). **Built and tested, not merged.** No production change from the session and no new variable. Decided with Vishnu:
   adding a link needs sign-in plus an OTP to the hospital mobile; removing one signs out the devices it opened; a password reset removes every link.

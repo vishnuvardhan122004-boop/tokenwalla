@@ -94,16 +94,31 @@ Good to know:
 - A Google account that isn't linked is told how to get linked; it never creates a hospital.
 - The installed app has no Google button yet (slice 3), so staff still use the password there.
 
-## 6. Later: the app (ROADMAP 62, slice 3)
+## 6. The app (ROADMAP 62, slice 3): one more client in the same project
 
-The app needs two more OAuth clients in the same project:
+The code is built (app PR #82). It is a **native change**, so it reaches users only
+in the next production build, and you try it on a `development` or `preview`
+build (never `production`, which spends a versionCode).
 
-- **Android**: package `com.vishnu2004.Tokenwalla`, plus the **SHA-1** of the
-  signing key. Use the *Play app signing* key from Play Console → Setup → App
-  signing, and also the EAS upload/development key if you want Google sign-in
-  in dev builds (`eas credentials`).
-- **iOS**: the app's bundle ID from `app.json`.
+Create an **Android** OAuth client in the same Google Cloud project:
 
-Their client IDs are added to Railway's `GOOGLE_OAUTH_CLIENT_IDS` (comma
-separated, after the Web one). The app calls the same two endpoints as the
-website.
+1. **APIs & Services → Credentials → Create credentials → OAuth client ID**,
+   type **Android**, name `TokenWalla Android`.
+2. **Package name:** `com.vishnu2004.Tokenwalla`
+3. **SHA-1 certificate fingerprint.** You need one client per signing key, or
+   one client with the fingerprint of each key you test with:
+   - the **EAS keystore**: run `eas credentials`, pick Android, and read the SHA-1;
+   - the **Play app-signing key**: Play Console → Setup → App signing →
+     *App signing key certificate* → SHA-1.
+   Without a matching SHA-1 the picker fails with `DEVELOPER_ERROR`.
+
+You do **not** need to copy the Android client ID anywhere. The app asks Google
+for the **Web** client ID (it is in the app's `app.json`), so the token Google
+issues is for the Web client, which Railway's `GOOGLE_OAUTH_CLIENT_IDS` already
+holds. **Check on the first device test:** if signing in fails with a 401 after
+the Google picker succeeded, the token's audience differs from what the backend
+accepts. Then add the Android client ID to `GOOGLE_OAUTH_CLIENT_IDS` (comma
+separated, after the Web one).
+
+**iOS** is not built. When there is an iOS build it needs its own OAuth client
+(the bundle ID from `app.json`) and the plugin's `iosUrlScheme`.
