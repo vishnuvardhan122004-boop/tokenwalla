@@ -6,7 +6,7 @@ const inr = (v) => "₹" + Number(v || 0).toLocaleString("en-IN", { minimumFract
 // The hospital's running staff-incentive total (ROADMAP 60). Renders nothing
 // while the flag is off or if the totals can't be read: the card is an extra, so
 // it must never show a number it isn't sure of.
-const StaffIncentiveCard = ({ hospitalId, onAddPayee }) => {
+const StaffIncentiveCard = ({ hospitalId, onOpen }) => {
   const [t, setT] = useState(null);
 
   useEffect(() => {
@@ -27,10 +27,13 @@ const StaffIncentiveCard = ({ hospitalId, onAddPayee }) => {
         <span>
           Staff incentive: {inr(t.month_amount)} this month ({t.month_count} booking{t.month_count === 1 ? "" : "s"})
           {" · "}{inr(t.unpaid_amount)} waiting to be paid
+          {" "}<button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
+            See details
+          </button>
         </span>
       ) : (
         <span>
-          Staff incentive: <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onAddPayee}>
+          Staff incentive: <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
             Add a UPI in Payments to start earning
           </button>
         </span>

@@ -5,6 +5,8 @@ import API from '../services/api';
 // TokenWalla's own bank account / UPI, then mark it paid here so the ledger
 // stops showing it as outstanding.
 
+const CYCLE_LABEL = { WEEKLY: 'Weekly', FIFTEEN_DAYS: 'Every 15 days', MONTHLY: 'Monthly' };
+
 const CSV_COLS = ['Recipient', 'Mode', 'UPI ID', 'Account Number', 'IFSC', 'Amount', 'Remarks'];
 
 // A name a doctor typed themselves lands in a file a human opens in Excel, so
@@ -314,6 +316,7 @@ const Payouts = () => {
                   <th>Hospital</th>
                   <th>Payee</th>
                   <th>UPI</th>
+                  <th>Cycle</th>
                   <th>Bookings</th>
                   <th>Amount Due</th>
                   <th />
@@ -321,7 +324,7 @@ const Payouts = () => {
               </thead>
               <tbody>
                 {incentives.length === 0 && (
-                  <tr><td colSpan={6} className="po-empty">Nothing owed</td></tr>
+                  <tr><td colSpan={7} className="po-empty">Nothing owed</td></tr>
                 )}
                 {incentives.map(r => (
                   <tr key={r.hospital_id}>
@@ -335,6 +338,15 @@ const Payouts = () => {
                           ⚠ changed {new Date(r.upi_changed_at).toLocaleDateString('en-IN')}
                         </span>
                       )}
+                    </td>
+                    <td data-label="Cycle">
+                      {CYCLE_LABEL[r.frequency] || r.frequency}
+                      {r.next_payout_date && (
+                        <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>
+                          next {new Date(`${r.next_payout_date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        </div>
+                      )}
+                      {r.due && <span className="po-badge" style={{ marginTop: 4 }}>Due</span>}
                     </td>
                     <td data-label="Bookings">{r.count}</td>
                     <td className="po-amount" data-label="Amount Due">₹{Number(r.amount).toFixed(2)}</td>
