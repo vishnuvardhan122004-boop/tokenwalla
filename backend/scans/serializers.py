@@ -124,6 +124,30 @@ class ScanSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Price cannot be negative.')
         return value
 
+    def validate(self, attrs):
+        """FULL collection needs the centre's payout account (ROADMAP 65a).
+
+        FULL means TokenWalla holds the scan price until a manual payout, so a
+        centre with no UPI or bank on file must not switch it on (CLAUDE.md:
+        never collect a fee online with no payout account). Only when switching
+        ON, so a scan already at FULL keeps saving unrelated edits — the same
+        rule as the doctor's priority and collection checks.
+        """
+        attrs = super().validate(attrs)
+        from scans.models import Scan
+        inst = self.instance
+        if (attrs.get('payment_collection_mode') == Scan.COLLECT_FULL
+                and (inst is None or inst.payment_collection_mode != Scan.COLLECT_FULL)):
+            from payments.payout_utils import choose_mode
+            centre = attrs.get('center') or (inst.center if inst else None)
+            if centre is None or choose_mode(centre) is None:
+                raise serializers.ValidationError({
+                    'payment_collection_mode': (
+                        'Add payout details (UPI or bank) in Payments before collecting '
+                        'the full price online.'),
+                })
+        return attrs
+
     def validate_name(self, value):
         v = (value or '').strip()
         if not v:
