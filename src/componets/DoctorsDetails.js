@@ -178,6 +178,7 @@ export default function DoctorDetails() {
         // Landline-only clinics exist — send whichever number they can be reached on.
         doctorMobile: doctor.mobile || doctor.landline,
         hospital:     doctor.hospital_name,
+        hospitalMobile: doctor.hospital_mobile,
         date:         selectedDate,
         slot:         selectedSlot,
         // Consultation fee (₹) — the checkout adds platform + gateway + GST on

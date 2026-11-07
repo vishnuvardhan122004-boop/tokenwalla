@@ -19,6 +19,7 @@ class DoctorSerializer(serializers.ModelSerializer):
 
     hospital_name     = serializers.CharField(source="hospital.name",     read_only=True)
     hospital_location = serializers.CharField(source="hospital.location", read_only=True)
+    hospital_mobile   = serializers.CharField(source="hospital.mobile",   read_only=True)
     hospital_address  = serializers.CharField(source="hospital.address",  read_only=True)
 
     # Read-only fields for returning full Cloudinary URLs
@@ -74,7 +75,7 @@ class DoctorSerializer(serializers.ModelSerializer):
             "payment_collection_mode", "fee_breakdown",
             "image", "hospital_image",
             "image_url", "hospital_image_url",
-            "hospital", "hospital_name", "hospital_location", "hospital_address", "city",
+            "hospital", "hospital_name", "hospital_mobile", "hospital_location", "hospital_address", "city",
             "running_delay_minutes", "delay_updated_at", "delay_reason",
             "instructions", "leave_dates",
         ]
