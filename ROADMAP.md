@@ -6558,7 +6558,7 @@ its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three c
 Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
 login messages (the login pages depend on it).
 
-### 64. Money-path races and guards: payments and bookings 🔴 — 64a MERGED 2026-11-07 (#225); 64b BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged; 64c not started
+### 64. Money-path races and guards: payments and bookings 🔴 — 64a MERGED (#225), 64b MERGED (#228) 2026-11-07; 64c BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged
 
 Found 2026-11-07 by a review of `backend/payments/` and `backend/bookings/` (doctors, hospitals beyond login, scans, notifications and the
 web frontend are still **not** reviewed). Findings 1 to 4 were **reproduced on `main` `41fd151`** with a throwaway test (since deleted).

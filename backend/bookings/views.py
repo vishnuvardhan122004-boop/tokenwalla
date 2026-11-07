@@ -18,7 +18,7 @@ from .utils import queue_sort_key
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
 from payments.refunds import (
-    process_cancellation_refund, record_absence_refund, RefundNotAllowed,
+    process_cancellation_refund, RefundNotAllowed,
 )
 from payments.pass_utils import on_booking_cancelled
 from notifications.push import (
@@ -545,13 +545,20 @@ class AbsenceRefundView(APIView):
         if user_hospital_id != booking.hospital_id and request.user.role != 'admin':
             return Response({'message': 'Access denied.'}, status=403)
 
-        try:
-            _, info = record_absence_refund(booking)
-        except RefundNotAllowed as exc:
-            return Response({'message': str(exc)}, status=400)
-
-        logger.info('Absence refund recorded for booking %s by user %s', pk, request.user.id)
-        return Response({'message': 'Absence adjustment recorded.', 'adjustment': info})
+        # CLOSED (ROADMAP 64c, decided by Vishnu 2026-11-07). This clawed the
+        # doctor's fee back with a negative ledger row but refunded the patient
+        # nothing, so TokenWalla would have kept a consultation fee for a visit
+        # that never happened. No web screen calls it. The route stays, so an
+        # old client gets this message rather than a 404, and nothing is
+        # written. refunds.record_absence_refund and the ABSENCE_REFUND reason
+        # stay: existing rows are still read by the payout summary and the
+        # payout job. A real missed visit is handled by TokenWalla support.
+        logger.warning('Absence refund refused (endpoint closed) for booking %s by user %s',
+                       pk, request.user.id)
+        return Response(
+            {'message': 'This action is no longer available. Contact TokenWalla support '
+                        'if a doctor missed a visit.'},
+            status=410)
 
 
 # ── Reschedule booking (FREE path) ────────────────────────────────────────────
@@ -580,8 +587,9 @@ class RescheduleBookingView(APIView):
                 status=403
             )
 
-        new_date = request.data.get('date', '').strip()
-        new_slot = request.data.get('slot', '').strip()
+        # str(...) first: a non-string date or slot raised a 500 (ROADMAP 64c).
+        new_date = str(request.data.get('date') or '').strip()
+        new_slot = str(request.data.get('slot') or '').strip()
 
         if not new_date:
             return Response({'message': 'Date is required.'}, status=400)
@@ -609,6 +617,16 @@ class RescheduleBookingView(APIView):
         # simultaneous reschedules can't both slip past a nearly-full slot.
         # Exclude this booking itself so re-picking its current slot is a no-op.
         with transaction.atomic():
+            # Lock the provider row first (ROADMAP 64c), as
+            # check_slot_available_locked does. Locking only the bookings
+            # already in the slot can't stop two concurrent moves into the last
+            # seat: each counts the same rows, neither sees the other's insert.
+            if booking.is_scan:
+                from scans.models import Scan
+                Scan.objects.select_for_update().get(pk=booking.scan_id)
+            else:
+                from doctors.models import Doctor
+                Doctor.objects.select_for_update().get(pk=booking.doctor_id)
             booked = (
                 Booking.objects
                 .select_for_update()

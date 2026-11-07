@@ -118,9 +118,14 @@ const Payouts = () => {
     try {
       // A scanning-centre row has no doctor_id — send whichever id it carries.
       // The endpoint requires exactly one and refuses both.
+      // expected_amount is what this screen SHOWED and what was wired. The
+      // server re-sums the ledger under a lock and refuses (409) if a row was
+      // added since, so it never marks paid money that wasn't sent
+      // (ROADMAP 64c) — the same rule as the incentives call above.
       await API.post('/payment/payouts/mark-paid/', {
         ...(row.center_id ? { center_id: row.center_id } : { doctor_id: row.doctor_id }),
         reference: reference.trim(),
+        expected_amount: row.pending_amount,
       });
       fetchPending();
     } catch (err) {
