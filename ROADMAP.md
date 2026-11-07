@@ -6463,7 +6463,8 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 3. **Hospital staff link from inside the dashboard, and a hospital can have many links.** While signed in normally, the hospital
    adds staff Google accounts; each can be removed. An email match never grants access.
 4. **Three PRs:** (1) backend + website for patients, (2) hospital staff, (3) the app (`tokenwalla.app`), each its own slice.
-5. Vishnu has no Google OAuth clients yet: `docs/GOOGLE_SIGNIN_SETUP.md` is the step-by-step guide.
+5. The Web OAuth client was created 2026-11-07 in the existing project `tokenwalla-a681c` (also the app's Firebase project): client ID
+   `772828281271-4d2013582j15vtnj330ae4rhemvnqo1e.apps.googleusercontent.com`. `docs/GOOGLE_SIGNIN_SETUP.md` is the guide for the rest.
 
 **Slice 1: patients, backend + website (this PR).**
 - `users.GoogleIdentity` (`sub` unique, `user` FK, `email`, `created_at`, `last_used_at`). Additive migration `0005`. It is an FK,

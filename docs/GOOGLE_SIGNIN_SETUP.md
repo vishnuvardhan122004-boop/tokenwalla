@@ -8,6 +8,11 @@ Everything here is a click in Google Cloud Console, Railway or Vercel. None of
 it is something a session may do: a Railway variable outside CLAUDE.md's
 feature-flag table is a flat no from a session.
 
+> **Done 2026-11-07:** the Web client `TokenWalla web` was created in the existing Google Cloud / Firebase project
+> `tokenwalla-a681c` (the one the app's push notifications use; nothing else in it was changed). Its client ID is
+> `772828281271-4d2013582j15vtnj330ae4rhemvnqo1e.apps.googleusercontent.com`. A client ID is public, not a secret. Steps 1 and 2
+> below are what was done there; step 3 is still to do.
+
 ## 1. Google Cloud project and consent screen (once)
 
 1. Open <https://console.cloud.google.com/> with the Google account that should
