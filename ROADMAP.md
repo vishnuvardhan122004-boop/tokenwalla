@@ -987,6 +987,10 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-08 (night): `feat/doctor-photo-viewer` holds 4 unpushed commits** (photo viewer, mobile UI fixes, admin booking cards `6bb9043`, hospital number on the token `18bf814`), no PR.
+> Open: decide hospital `mobile` vs `landline` for the token (mobile is the staff login identity); add a test for the "Hospital Contact" row; the token reopened from My Bookings still lacks it.
+> Open the PR (CI runs the tests), Vishnu merges. The ordering below is unchanged.
+
 > 🟡 **2026-11-08 (addendum): mobile UI audit started.** Public pages are clean at 375px; hospital dashboard got three fixes (`8971038`, local, unpushed, on
 > `feat/doctor-photo-viewer` with the photo-viewer commit). **Still to audit at phone width:** the hospital dashboard with real data (patient cards, queue buttons, Add Doctor
 > form, Payments rows), `/my-bookings`, `/payment`, `/booking-token`, and the admin pages. Local recipe: `tokenwalla-api-e2e` + `tokenwalla-web-localapi`, test hospital mobile

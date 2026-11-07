@@ -3,6 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (evening) — Hospital's number on the booking token.** Branch `feat/doctor-photo-viewer`, commit `18bf814`, **local only, not pushed, no PR.**
+  `DoctorSerializer` gains read-only `hospital_mobile` (additive; no `/api/payment/*` or `/api/bookings/*` change, no migration). `DoctorsDetails` -> `Payment` -> `BookingToken`
+  carry it as router state and the token shows a tap-to-call "Hospital Contact" row above "Doctor Contact" (hidden when blank). Proof: web suites for BookingToken/Payment/DoctorsDetails
+  pass (37). **Not checked:** a browser; the `doctors` backend run's result (output was cut off); **no new test** for the row. Gap: a token reopened from My Bookings (no router state)
+  has no hospital number. Privacy call open: `Hospital.mobile` is also the staff login identity and is now shown to every booking patient; the landline is the alternative.
+  Branch also carries `6bb9043` (admin booking counts / slot / phone cards) from earlier today, not logged here.
+
 - **2026-11-08 (later) — Mobile UI audit; hospital dashboard button/logo fixes.** Branch `feat/doctor-photo-viewer`, commit `8971038`, **local only, not pushed, no PR.**
   Public pages (15 routes) at 375px: no sideways scroll, nothing to fix. Hospital dashboard (Queue, Doctors, Payments, Scanner tabs, empty state): no overflow, three fixes.
   (1) `theme.css` had `.btn > .bi:only-child { margin-right:0 !important }`; a text node is not a sibling, so it stripped the icon/label gap from **every** icon+text
