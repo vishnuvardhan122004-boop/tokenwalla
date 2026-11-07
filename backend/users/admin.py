@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import RateCounter, User
+from .models import GoogleIdentity, RateCounter, User
 from .sessions import sign_out_everywhere
 
 
@@ -24,6 +24,24 @@ class RateCounterAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+@admin.register(GoogleIdentity)
+class GoogleIdentityAdmin(admin.ModelAdmin):
+    """Which Google accounts can sign in as which user. Deleting a row unlinks
+    it (the person can still sign in by OTP, and re-link by proving the mobile
+    again). No add or edit: a link is only made by someone holding both the
+    Google account and the mobile's OTP, never typed in by staff."""
+    list_display    = ('user', 'email', 'created_at', 'last_used_at')
+    search_fields   = ('user__mobile', 'email')
+    readonly_fields = ('sub', 'user', 'email', 'created_at', 'last_used_at')
+    ordering        = ('-created_at',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):

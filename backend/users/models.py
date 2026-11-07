@@ -132,3 +132,28 @@ class LoginSession(models.Model):
 
     def __str__(self):
         return f'{self.user_id} · {self.device or "unknown device"}'
+
+
+class GoogleIdentity(models.Model):
+    """A Google account that may sign in as `user`.
+
+    Keyed on Google's `sub` (the account's permanent id), never on the email:
+    Google lets an address change hands, and the `email` on a TokenWalla User was
+    never verified by anyone. A row exists only once the person has also proved
+    the account's mobile with an OTP (users/google_auth.py), so "signed in with
+    Google" can never reach an account whose number they don't hold.
+
+    A ForeignKey, not one-to-one, because a hospital is one shared login that
+    several staff will each link their own Google account to (ROADMAP, the
+    hospital slice). Patients only in the first slice.
+    """
+    sub          = models.CharField(max_length=255, unique=True)
+    user         = models.ForeignKey(User, on_delete=models.CASCADE, related_name='google_identities')
+    # Display only ("Signed in as rahul@gmail.com"), and only when Google says
+    # it is verified. Nothing looks a user up by it.
+    email        = models.EmailField(blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'{self.user_id} · {self.email or self.sub}'

@@ -3,6 +3,20 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-07 — Continue with Google, slice 1 (ROADMAP 62): patients, backend + website.** Branch `claude/festive-gates-vsq7s5`
+  off `main` `41fd151`. **Built and tested, not merged, and switched off.** Nothing happens until Vishnu creates the Google OAuth
+  Web client (`docs/GOOGLE_SIGNIN_SETUP.md`) and sets `GOOGLE_OAUTH_CLIENT_IDS` (Railway) and `REACT_APP_GOOGLE_CLIENT_ID`
+  (Vercel). No production change was made from the session. The new endpoints are `/api/auth/google/` and
+  `/api/auth/google/link/`. They are additive: nothing on `/api/payment/*` or `/api/bookings/*` changed. Migration `users.0005` adds
+  one table and nothing else. New dependency: `google-auth==2.40.3` (+ `cachetools`, `pyasn1`, `pyasn1-modules`, `rsa`, pinned).
+
+  | Change | Proof |
+  |---|---|
+  | `users.GoogleIdentity` + `users/google_auth.py`: Google ID token → signed in if linked; else mobile + OTP links it to that number's account (or creates a patient). Never matched on email; refuses hospital/admin/blocked numbers; `otp_token` required | `users/tests_google_auth.py` 26; backend **970** OK, 2 skipped (944 before); `-v 2` 0 `graph.facebook.com` lines; `makemigrations --check` clean |
+  | Website: `GoogleSignIn` + `GoogleMobilePrompt` on `/login` and `/profilecreate`, hidden without `REACT_APP_GOOGLE_CLIENT_ID`; `vercel.json` CSP allows `accounts.google.com/gsi/` | `GoogleSignIn.test.js` 10; web **389** in 64 suites (379 before); `npm run build` compiles |
+  | Admin delete also removes Google links; read-only admin list of links | test in `tests_google_auth.py` |
+  | found | the production guard fired on ROADMAP prose containing the words for a website deploy (a known false positive: it matches command text); the edit was made with the file editor, and no deploy happened |
+
 - **Branch (2026-10-29):** website `main` tip **`d02822e`** (web #211, the first wrap, after #210 `6f90f65`, #209 `655c96d`, #208 `66979e2`, #207 `a6508e1` and
   #206 `ac232b5`). **Live on Railway** (`/health/` → `d02822ea` on 2026-10-29; #210 was `6f90f65d`) and on the website (`https://www.tokenwalla.com/poster/doctor/12`
   renders the poster). App `main` **`0f30760`** (app #77, book-ahead, on top of #76 `45288c1` and #71 `3acb786`): six code merges past **vc53 / 1.7.0** (#72
