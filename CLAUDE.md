@@ -255,8 +255,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1022 tests, 2 skipped) and `CI=true npx
+`cd backend && python manage.py test` (1033 tests, 2 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (407). Backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `7af5a1d`: +11 for ROADMAP 64b
+(`bookings/tests_status_date_guards.py`: no-show and complete can't run ahead of the booking, and a
+cancel racing a staff Complete ends cancelled with one refund; `payments/tests_pass.py`
+`ConcurrentCancelTests` re-modelled for the status-first cancel, +1), web unchanged (no JS touched).
+Before that, backend re-measured 2026-11-07 on
 `claude/vibrant-keller-xiv73a` off `main` `ec0d863`: +6 for one outcome per payment, ROADMAP 64a
 (`payments/tests_verify_claim.py`: a payment is booked or refunded, never both; a retried or failed
 refund calls the gateway once), web unchanged (no JS touched). Before that, backend re-measured 2026-11-07 on

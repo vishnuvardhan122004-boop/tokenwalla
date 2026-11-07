@@ -80,12 +80,15 @@ def _claim_transition(booking, expected, new_status, **extra_fields):
     The interleaving that matters is a patient cancelling while staff act on the
     same booking. `process_cancellation_refund` holds a synchronous Razorpay
     call inside its lock (deliberately — see refunds.py), so a cancel is in
-    flight for a second or more. Without this, a Complete landing in that window
-    wrote COMPLETED unconditionally: the refund still went out, the booking read
-    COMPLETED, the patient was told the cancel had failed, no pass credit came
-    back, and run_daily_payouts then skipped the booking forever because of its
-    `.exclude(payment__refunds__isnull=False)` guard — so the doctor was never
-    ledgered for a visit the hospital had marked done.
+    flight for a second or more. This guard alone did NOT cover it, because the
+    cancel used to refund first and change the status afterwards: a Complete in
+    that window still matched CONFIRMED and won, the refund went out on a
+    COMPLETED visit, the patient was told the cancel had failed, and
+    run_daily_payouts skipped the booking forever (its
+    `.exclude(payment__refunds__isnull=False)` guard), so the doctor was never
+    ledgered. Since ROADMAP 64b the cancel flips the status FIRST, in the same
+    transaction as the refund (see CancelBookingView): the staff UPDATE here
+    then waits on that row and matches nothing.
 
     `extra_fields` rides the same conditional UPDATE (e.g. `called_at=...` when
     landing on IN_PROGRESS) so it is written iff this call actually won the race.
@@ -105,6 +108,38 @@ def _get_user_hospital_id(user):
         return int(user.last_name)
     except (ValueError, TypeError, AttributeError):
         return None
+
+
+def _too_early(booking, action):
+    """400 for a staff Complete / No-show that runs ahead of the booking, else None.
+
+    ROADMAP 64b. Either status takes away the patient's cancel, and with it
+    their refund, and run_daily_payouts pays the provider in full for both
+    COMPLETED and NO_SHOW — so marking next week's booking either way was the
+    provider keeping a patient's fee for a visit that hadn't happened yet.
+      * Neither is allowed before the booking's date.
+      * A no-show is also refused for a CONFIRMED booking whose slot hasn't
+        started yet today: they aren't late, the slot isn't here. A held or
+        called patient (ON_HOLD / IN_PROGRESS) was in the queue, so staff may
+        give up on them; and a slot that doesn't parse ('Walk-in') can't be
+        checked, so it stays allowed on the day.
+    Completing early on the day stays allowed: the doctor ran ahead.
+    """
+    today = timezone.localdate()
+    if booking.date > today:
+        verb = 'completed' if action == 'complete' else 'marked no-show'
+        return Response(
+            {'message': f"This booking is for {booking.date:%d %b %Y} — it can't be "
+                        f"{verb} before that day."},
+            status=400)
+    if action == 'no_show' and booking.date == today and booking.status == 'CONFIRMED':
+        start = booking.scheduled_datetime
+        if start is not None and start > timezone.now():
+            return Response(
+                {'message': f"The {booking.slot} slot hasn't started yet. Mark a no-show "
+                            f"once the patient is actually late."},
+                status=400)
+    return None
 
 
 # ── Patient: own bookings only ────────────────────────────────────────────────
@@ -260,6 +295,10 @@ class CompleteBookingView(APIView):
                 status=400
             )
 
+        early = _too_early(booking, 'complete')
+        if early:
+            return early
+
         if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), 'COMPLETED'):
             return Response(
                 {'message': 'This booking was updated by someone else. Refresh and try again.'},
@@ -298,6 +337,10 @@ class NoShowView(APIView):
                 {'message': f'Cannot mark a booking with status "{booking.status}" as no-show.'},
                 status=400
             )
+
+        early = _too_early(booking, 'no_show')
+        if early:
+            return early
 
         if not _claim_transition(booking, sources, Booking.NO_SHOW):
             return Response(
@@ -407,11 +450,39 @@ class CancelBookingView(APIView):
                 status=400
             )
 
-        # Issue the tiered refund BEFORE flipping to CANCELLED. If the gateway
-        # refund fails we abort so the booking is never cancelled without the
-        # patient being refunded — they can retry.
+        # Change the status and issue the refund in ONE transaction, status
+        # first (ROADMAP 64b). This used to refund first and flip the status
+        # afterwards, so staff pressing Complete during the Razorpay call won
+        # the status: the patient got a refund on a COMPLETED visit, was told
+        # the booking "has already been cancelled", and run_daily_payouts —
+        # which skips refunded bookings — never ledgered the doctor.
+        #
+        # The conditional UPDATE is the guard, and on Postgres it also
+        # row-locks the booking until commit: a staff Complete / Call / No-show
+        # (each a conditional UPDATE through _claim_transition) waits, then
+        # matches nothing and gets its own 409. A double-submitted cancel is
+        # the same: exactly one caller matches status='CONFIRMED', so the pass
+        # credit is restored and the notifications go out once.
+        #
+        # If the gateway refund fails, the exception rolls the status back to
+        # CONFIRMED, so a booking is still never cancelled without its refund —
+        # the patient can retry. A refund that reached Razorpay before the
+        # rollback is adopted on that retry (process_cancellation_refund asks
+        # find_existing_refund first). Lock order: Booking, then Payment;
+        # nothing takes them the other way round.
+        #
+        # Not _claim_transition: it sets booking.status = CANCELLED in memory,
+        # and process_cancellation_refund would then refuse the booking as
+        # already terminal. The in-memory status changes after the commit.
         try:
-            _, refund_info = process_cancellation_refund(booking)
+            with transaction.atomic():
+                claimed = (Booking.objects
+                           .filter(pk=booking.pk, status='CONFIRMED')
+                           .update(status=Booking.CANCELLED))
+                if not claimed:
+                    return Response(
+                        {'message': 'This booking has already been cancelled.'}, status=400)
+                _, refund_info = process_cancellation_refund(booking)
         except RefundNotAllowed as exc:
             return Response({'message': str(exc)}, status=400)
         except Exception as exc:
@@ -420,25 +491,7 @@ class CancelBookingView(APIView):
                 {'message': 'Could not process the refund. Please try again.'},
                 status=502,
             )
-
-        # Claim the CONFIRMED -> CANCELLED transition atomically. The status
-        # check at the top of this method is an unlocked read, so a
-        # double-submitted cancel gets TWO requests past it, and everything
-        # below here would then run twice.
-        #
-        # The refund above is already safe (it locks the Payment row and
-        # re-checks under it), but the pass restore is not: a redeemed visit is
-        # a ₹0 booking with no Payment to lock, so nothing serialised the two
-        # callers and `used_bookings -= 1` ran twice — handing the patient back
-        # two credits for one cancelled visit. The notifications would have gone
-        # out twice as well.
-        #
-        # A conditional UPDATE is the whole guard: exactly one caller matches
-        # status='CONFIRMED' and gets a rowcount of 1; the loser gets 0 and
-        # stops here, having changed nothing.
-        if not _claim_transition(booking, ('CONFIRMED',), Booking.CANCELLED):
-            return Response(
-                {'message': 'This booking has already been cancelled.'}, status=400)
+        booking.status = Booking.CANCELLED
         logger.info('Booking %s cancelled by user %s (refund: %s)', pk, request.user.id, refund_info)
 
         # Settle the Appointment Pass, if one is involved: a cancelled visit

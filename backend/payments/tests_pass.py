@@ -851,8 +851,10 @@ class ConcurrentCancelTests(TestCase):
     and `used_bookings -= 1` ran twice, handing back a free visit.
 
     True concurrency needs Postgres and is skipUnless'd elsewhere, so the
-    interleaving is simulated: the other racer is made to win DURING the refund
-    call, which is exactly the window the conditional UPDATE now closes.
+    interleaving is simulated. Since ROADMAP 64b the cancel flips the status
+    before its refund call, in one transaction, so the remaining window is
+    between the unlocked read and the conditional UPDATE (first test), and a
+    racer arriving during the refund call finds nothing to flip (second).
     """
 
     def setUp(self):
@@ -882,24 +884,57 @@ class ConcurrentCancelTests(TestCase):
 
     @mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
     def test_the_loser_of_a_concurrent_cancel_restores_nothing(self):
-        def _other_racer_wins(booking):
-            # Simulates the concurrent request committing its CANCELLED flip
-            # while this one is still inside the refund call.
-            Booking.objects.filter(pk=booking.pk).update(status=Booking.CANCELLED)
-            self.ap.used_bookings = 1     # its restore already happened
-            self.ap.save(update_fields=['used_bookings'])
-            return None, {'refunded': False, 'reason': 'no_paid_payment'}
+        # Since ROADMAP 64b the cancel flips the status BEFORE the refund call,
+        # in one transaction, so the window is now between the unlocked status
+        # read and the conditional UPDATE: both requests read CONFIRMED, the
+        # other one commits its flip (and its credit restore) first, and this
+        # one's UPDATE matches nothing. (Before 64b the refund ran first and
+        # this test made the other racer win DURING that call — a window the
+        # status-first order no longer has; see the next test.)
+        from django.shortcuts import get_object_or_404 as real_get
 
-        with mock.patch('bookings.views.process_cancellation_refund',
-                        side_effect=_other_racer_wins):
+        def _stale_read_then_other_racer_wins(*args, **kwargs):
+            stale = real_get(*args, **kwargs)          # this request read CONFIRMED
+            Booking.objects.filter(pk=stale.pk).update(status=Booking.CANCELLED)
+            self.ap.used_bookings = 1                  # the winner's restore happened
+            self.ap.save(update_fields=['used_bookings'])
+            return stale
+
+        with mock.patch('bookings.views.get_object_or_404',
+                        side_effect=_stale_read_then_other_racer_wins), \
+             mock.patch('bookings.views.process_cancellation_refund') as refund:
             res = self.client.patch(f'/api/bookings/cancel/{self.booking.id}/')
 
         self.assertEqual(res.status_code, 400, res.content)
+        refund.assert_not_called()
         self.ap.refresh_from_db()
         self.assertEqual(
             self.ap.used_bookings, 1,
             'the losing request restored a second credit — one cancelled visit '
             'handed back two free visits')
+
+    @mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
+    def test_a_racer_arriving_during_the_refund_call_finds_nothing_to_flip(self):
+        # The pre-64b window, closed: by the time the refund runs, this request
+        # has already flipped the row, so another cancel's conditional UPDATE
+        # (or a staff Complete) matches nothing. On Postgres it also waits on
+        # this request's row lock first.
+        racer = {}
+
+        def _racer_tries_during_refund(booking):
+            racer['rows'] = (Booking.objects
+                             .filter(pk=booking.pk, status=Booking.CONFIRMED)
+                             .update(status=Booking.CANCELLED))
+            return None, {'refunded': False, 'reason': 'no_paid_payment'}
+
+        with mock.patch('bookings.views.process_cancellation_refund',
+                        side_effect=_racer_tries_during_refund):
+            res = self.client.patch(f'/api/bookings/cancel/{self.booking.id}/')
+
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(racer['rows'], 0)
+        self.ap.refresh_from_db()
+        self.assertEqual(self.ap.used_bookings, 1)      # restored exactly once
 
     @mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
     def test_an_uncontended_cancel_still_restores_exactly_one(self):
