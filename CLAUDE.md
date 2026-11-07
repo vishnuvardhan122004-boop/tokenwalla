@@ -255,8 +255,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1004 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (407). Both re-measured 2026-11-07 on
+`cd backend && python manage.py test` (1016 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (407). Backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` after merging `main` `46f296e`: +12 for auth hardening, ROADMAP 63
+(`users/tests_login_otp_cap.py`: a wrong code through either login spends an OTP attempt, and the
+user list's `page_size`; four more in `tokenwalla/tests_security.py` `AdminSetupTests`: create-admin
+never touches an existing account and stops once an admin exists), web unchanged (no JS touched).
+Before that, both re-measured 2026-11-07 on
 `claude/festive-gates-vsq7s5` off `main` `05bd8cb`: backend +34 for Continue with
 Google for hospital staff, ROADMAP 62 slice 2 (`users/tests_google_hospital.py`: adding a
 link with the OTP, signing in, removing signs devices out, a reset unlinks) and web +18
