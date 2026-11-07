@@ -987,6 +987,28 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-07 (end of day): Continue with Google (item 62) is live on the website for patients and hospital staff; the app half is built and waits
+> on Vishnu. Read this block first; the older blocks below are history.**
+> Web #219, #221 and docs #222 are merged (`46f296e` on `main`). App **#82** (`feat/google-signin`) is open, CI green, **not merged, in no build**.
+> Nothing on `/api/payment/*` or `/api/bookings/*`; migrations `users.0005` and `0006` are additive and already ran.
+>
+> **What's left, in order:**
+> 1. **Vishnu: test the hospital flow on the live site.** `/Hlogin` → Profile → **Google sign-in** → add a Google account (OTP to the hospital
+>    mobile) → private window → Continue with Google on `/Hlogin` → dashboard → remove it → that device is signed out. **Patient sign-in is confirmed
+>    working live (2026-11-07).** The hospital path has only been tested in code and a stubbed browser.
+> 2. **Vishnu: create the Android OAuth client** in project `tokenwalla-a681c`: package `com.vishnu2004.Tokenwalla` plus the SHA-1 of the EAS keystore
+>    (`eas credentials`) and of the Play app-signing key. Steps: `docs/GOOGLE_SIGNIN_SETUP.md` §6. Without it the picker fails with `DEVELOPER_ERROR`.
+> 3. **Vishnu: merge app #82, then try it on a `development` or `preview` build** (never `production`: it spends a versionCode). It is a **native
+>    change**, so it reaches users only in the next production build. November has **0 counted releases**; vc54 / 1.8.0 is built and **pending upload**.
+>    **First device test:** if `/auth/google/` answers 401 after the picker succeeded, add the Android client ID to `GOOGLE_OAUTH_CLIENT_IDS`.
+> 4. **Decide:** should a hospital **mobile change** also remove its Google links, as a password reset does? (Item 62, "Open".)
+> 5. **Next slice if wanted:** staff managing their Google links **inside the app** (the hospital profile calling `/auth/google/identities/…`); iOS
+>    needs its own OAuth client and the plugin's `iosUrlScheme`. Have a native reader check the hi, te and kn strings (Telugu is the pilot).
+> 6. Still open from before, unchanged: **item 57 (Railway rotation, all Vishnu's)**, item 59's four questions, and one poster on one wall.
+>
+> **Gotcha that cost time today:** `GOOGLE_OAUTH_CLIENT_IDS` on Railway was not reaching the running API at first, so the site said "Google sign-in is not
+> available right now" (the backend's 503). The name must be exactly `…_IDS`, on the production API service, and **deployed**. Fixed by Vishnu.
+
 > 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: item 59's four questions. Nothing is open in either repo.**
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
 > in no build. No `/api/payment/*` change and no migration anywhere today.
@@ -6453,7 +6475,7 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 
 **Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
 
-### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slice 1 MERGED 2026-11-07 (#219 → `05bd8cb`); slice 2 (hospital staff) BUILT on `claude/festive-gates-vsq7s5`; slice 3 (the app) next
+### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slices 1 and 2 LIVE (#219 → `05bd8cb`, #221 → `28aa87f`); slice 3 (the app) BUILT, app PR #82 open and green, waits on Vishnu
 
 **Decisions (Vishnu, 2026-11-07).**
 1. **Patients and hospital staff**, in that order. Admin login stays as it is.
@@ -6851,7 +6873,13 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
-- **2026-10-29** (latest) — **the clinic QR poster is live, the book-ahead mirror is built, and Railway's notice was found.** Web **#210**
+- **2026-11-07** (latest) — **Continue with Google, slices 1 and 2, are live; slice 3 (the app) is built.** Web **#219** (`05bd8cb`): patients, via mobile + OTP
+  linking (`users.GoogleIdentity`, `/api/auth/google/` and `/link/`), backend 944 → 970, web 379 → 389. Web **#221** (`28aa87f`): hospital staff, linked from
+  Profile with an OTP to the hospital mobile, removing a link signs out its devices, a password reset removes every link (`users.0006`, `/api/auth/google/identities/`),
+  backend → **1004**, web → **407**. Docs **#222** (`46f296e`). App **#82** (open, green, in no build): one button on the shared login and register screens,
+  native `@react-native-google-signin/google-signin` 16.2.0, jest → **687**. Patient sign-in confirmed on the live site; hospital sign-in and any device test **not yet**.
+  Nothing on `/api/payment/*`, no destructive migration. See item 62.
+- **2026-10-29** — **the clinic QR poster is live, the book-ahead mirror is built, and Railway's notice was found.** Web **#210**
   (`6f90f65`, live; `/health/` → `6f90f65d`): `/poster/doctor/:id` and `/poster/scan/:id`, a Poster button on each doctor card and on a
   centre's tests list, web 342 → **353**, no backend change. Web **#209** (`655c96d`): item 57's discovery that Railway emailed us on
   2026-10-22, the GitHub, Meta and Razorpay misuse reads (nothing odd), the specs for items 58 and 59, and item 40 dropped. App **#76**

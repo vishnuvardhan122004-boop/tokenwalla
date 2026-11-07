@@ -3,6 +3,12 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **Latest commit (2026-11-07 wrap):** website `main` **`46f296e`** (docs #222, after #221 `28aa87f` and #219 `05bd8cb`); this wrap's docs PR lands on top. App `main`
+  **`f752bb7`** (#81, doctor leave); app **#82** open, green, **not merged**. **Do NOT delete** `develop`, which deploys to staging.
+- **Last updated:** 2026-11-07 (end of day). **Continue with Google is live on the website for patients and hospital staff; the app half is built (app #82).**
+  Patient sign-in was confirmed working on the live site; the hospital path and any device test are still Vishnu's. One production hiccup: `GOOGLE_OAUTH_CLIENT_IDS` on
+  Railway first did not reach the API ("Google sign-in is not available right now" = the backend's 503); Vishnu fixed the variable and it works.
+
 - **2026-11-07 (late) — Continue with Google, slice 3 (ROADMAP 62): the app.** App PR **#82** (`feat/google-signin`), **not merged, in no build**.
   Nothing changed on the website or the API. Android only. A **native change** (`@react-native-google-signin/google-signin` 16.2.0), so it
   ships only in the next production build; merging it ships nothing. App count, measured: jest **687** in 70 suites, `tsc` and `npx expo lint .`
