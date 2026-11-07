@@ -98,6 +98,18 @@ const Overview = ({ pendingCount }) => {
         .ov-empty  { text-align:center; padding:48px 20px; color:#94A3B8; font-size:14px; }
         @media(max-width:900px){ .ov-grid{grid-template-columns:repeat(2,1fr);} }
         @media(max-width:500px){ .ov-grid{grid-template-columns:1fr 1fr;} }
+        @media(max-width:767.98px){
+          .ov-table-wrap { background:none; border:none; border-radius:0; overflow:visible; }
+          .ov-table-head { padding:0 0 12px; border:none; }
+          table.ov-table thead { display:none; }
+          table.ov-table, table.ov-table tbody, table.ov-table tr, table.ov-table td { display:block; }
+          table.ov-table tr { background:#fff; border:1px solid #B5D4F4; border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+          table.ov-table td { padding:5px 0; border:none; text-align:right; }
+          table.ov-table tr:hover td { background:none; }
+          table.ov-table td[data-label] { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+          table.ov-table td[data-label]::before { content:attr(data-label); font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#94A3B8; text-align:left; }
+          table.ov-table td.ov-main { text-align:left; padding-bottom:8px; }
+        }
       `}</style>
 
       <div className="ov-heading">
@@ -156,7 +168,7 @@ const Overview = ({ pendingCount }) => {
               <thead>
                 <tr>
                   <th>Token</th><th>Patient</th><th>Doctor</th>
-                  <th>Date</th><th>₹</th><th>Status</th>
+                  <th>Date</th><th>Slot</th><th>₹</th><th>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -164,12 +176,13 @@ const Overview = ({ pendingCount }) => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
                   return (
                     <tr key={b.id}>
-                      <td><span className="ov-token">{b.token}</span></td>
-                      <td style={{ fontWeight: 500 }}>{b.patient_name || b.user_name || '—'}</td>
-                      <td style={{ color: '#64748B' }}>{b.doctor_name || '—'}</td>
-                      <td style={{ color: '#64748B' }}>{b.date || '—'}</td>
-                      <td style={{ fontWeight: 600 }}>₹{b.amount || 0}</td>
-                      <td>
+                      <td className="ov-main"><span className="ov-token">{b.token}</span></td>
+                      <td data-label="Patient" style={{ fontWeight: 500 }}>{b.patient_name || b.user_name || '—'}</td>
+                      <td data-label="Doctor" style={{ color: '#64748B' }}>{b.doctor_name || '—'}</td>
+                      <td data-label="Date" style={{ color: '#64748B' }}>{b.date || '—'}</td>
+                      <td data-label="Slot" style={{ color: '#64748B' }}>{b.slot || '—'}</td>
+                      <td data-label="₹" style={{ fontWeight: 600 }}>₹{b.amount || 0}</td>
+                      <td data-label="Status">
                         <span className="ov-badge" style={{ background: st.bg, color: st.text, borderColor: st.border }}>
                           {st.label}
                         </span>
