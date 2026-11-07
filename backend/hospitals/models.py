@@ -290,6 +290,20 @@ class Hospital(models.Model):
     incentive_name           = models.CharField(max_length=100, blank=True, default='')
     incentive_upi            = models.CharField(max_length=100, blank=True, default='')
     incentive_upi_changed_at = models.DateTimeField(null=True, blank=True)
+    # Where the "you've been paid" WhatsApp goes (blank = no message), and how
+    # often the hospital expects to be paid. The cycle is a promise shown on
+    # the dashboard and a "due" flag on the admin page: payment stays manual.
+    incentive_phone = models.CharField(max_length=15, blank=True, default='')
+    INCENTIVE_WEEKLY       = 'WEEKLY'
+    INCENTIVE_FIFTEEN_DAYS = 'FIFTEEN_DAYS'
+    INCENTIVE_MONTHLY      = 'MONTHLY'
+    INCENTIVE_FREQUENCY_CHOICES = [
+        (INCENTIVE_WEEKLY,       'Weekly'),
+        (INCENTIVE_FIFTEEN_DAYS, 'Every 15 days'),
+        (INCENTIVE_MONTHLY,      'Monthly'),
+    ]
+    incentive_frequency = models.CharField(
+        max_length=12, choices=INCENTIVE_FREQUENCY_CHOICES, default=INCENTIVE_MONTHLY)
 
     created  = models.DateTimeField(auto_now_add=True)
 

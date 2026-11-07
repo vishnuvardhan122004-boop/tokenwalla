@@ -486,6 +486,10 @@ WHATSAPP_TEMPLATE_SCAN_REPORT    = config('WHATSAPP_TEMPLATE_SCAN_REPORT', defau
 # a real failure, not the expected unapproved state.
 WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING = config('WHATSAPP_TEMPLATE_CENTRE_NEW_BOOKING', default='centre_new_booking')
 WHATSAPP_TEMPLATE_CENTRE_PAYOUT  = config('WHATSAPP_TEMPLATE_CENTRE_PAYOUT', default='centre_payout')
+# "You've been paid" to a hospital's staff-incentive payee (WHATSAPP_TEMPLATES.md §18).
+# NOT approved by Meta until Vishnu submits it: until then a send logs a `failed`
+# WhatsAppLog row and the payment itself is unaffected.
+WHATSAPP_TEMPLATE_STAFF_INCENTIVE = config('WHATSAPP_TEMPLATE_STAFF_INCENTIVE', default='staff_incentive_paid')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')
 WHATSAPP_TEMPLATE_CENTRE_CANCELLED = config('WHATSAPP_TEMPLATE_CENTRE_CANCELLED', default='centre_cancellation')
 # The 3-days-before Appointment Pass nudge — WHATSAPP_TEMPLATES.md section 15.
