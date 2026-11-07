@@ -71,6 +71,15 @@ test('a server refusal is shown, not swallowed', async () => {
   expect(onSignedIn).not.toHaveBeenCalled();
 });
 
+test('on the hospital page an unknown account gets a message, never the sign-up popup', async () => {
+  API.post.mockResolvedValueOnce({ data: { needs_mobile: true, link_token: 'LINK', name: 'Rahul', email: 'r@gmail.com' } });
+  render(<GoogleSignIn audience="hospital" onSignedIn={jest.fn()} />);
+  await waitFor(() => expect(renderButton).toHaveBeenCalled());
+  await act(async () => { await googleCallback({ credential: 'google.id.token' }); });
+  expect(await screen.findByRole('alert')).toHaveTextContent('isn\'t linked to a hospital yet');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
 describe('a new Google account', () => {
   function serve({ verified = true, linkError } = {}) {
     API.post.mockImplementation((url, body) => {

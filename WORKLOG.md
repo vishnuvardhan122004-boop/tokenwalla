@@ -3,6 +3,18 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-07 (later) — Continue with Google, slice 2 (ROADMAP 62): hospital staff.** Branch `claude/festive-gates-vsq7s5`, restarted from `main` `05bd8cb`
+  (slice 1, #219, was merged). **Built and tested, not merged.** No production change from the session and no new variable. Decided with Vishnu:
+  adding a link needs sign-in plus an OTP to the hospital mobile; removing one signs out the devices it opened; a password reset removes every link.
+  Migration `users.0006` adds one **nullable** column (`LoginSession.google_identity`), safe to run before the code. API: additive (new
+  `/api/auth/google/identities/…`; `/api/auth/google/` now also signs a linked hospital in). Nothing on `/api/payment/*` or `/api/bookings/*`.
+
+  | Change | Proof |
+  |---|---|
+  | `HospitalGoogleIdentitiesView` / `HospitalGoogleIdentityView` (hospital role only), hospital branch of `/auth/google/`, `hospital_status_block` and `hospital_user_payload` extracted from `HospitalLoginView`, resets unlink | `users/tests_google_hospital.py` 34; backend **1004** OK, 2 skipped (970 before); `-v 2` 0 `graph.facebook.com` lines; `makemigrations --check` clean; the 208 existing hospitals + users tests unchanged by the extraction |
+  | Web: `GoogleButton` extracted, Google on `/Hlogin`, the profile's Google sign-in card, role-aware landing | `GoogleStaffSignIn.test.js`, `Hlogin.google.test.js`, +1 in `GoogleSignIn.test.js`; web **407** in 66 suites (389 before); `npm run build` compiles |
+  | open | a hospital **mobile change** does not unlink Google; the installed app has no Google button until slice 3 | ROADMAP 62 |
+
 - **2026-11-07 — Continue with Google, slice 1 (ROADMAP 62): patients, backend + website.** Branch `claude/festive-gates-vsq7s5`
   off `main` `41fd151`. **Built and tested, not merged, and switched off.** Nothing happens until Vishnu creates the Google OAuth
   Web client (`docs/GOOGLE_SIGNIN_SETUP.md`) and sets `GOOGLE_OAUTH_CLIENT_IDS` (Railway) and `REACT_APP_GOOGLE_CLIENT_ID`

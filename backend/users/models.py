@@ -129,6 +129,11 @@ class LoginSession(models.Model):
     # session past this is gone even though nobody revoked it.
     expires_at   = models.DateTimeField()
     revoked_at   = models.DateTimeField(null=True, blank=True)
+    # The Google link this device signed in with, if it did. Removing that link
+    # signs these devices out (users/google_auth.py); a password login leaves it
+    # NULL and is never touched by that. SET_NULL so the row outlives the link.
+    google_identity = models.ForeignKey('GoogleIdentity', null=True, blank=True,
+                                        on_delete=models.SET_NULL, related_name='sessions')
 
     def __str__(self):
         return f'{self.user_id} · {self.device or "unknown device"}'

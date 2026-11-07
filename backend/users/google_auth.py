@@ -21,9 +21,25 @@ is a second way INTO an account, not a different kind of account:
 Nothing is ever matched on email. The `email` on a User was never verified, and
 "a Google account with that address" is not proof of owning a TokenWalla account.
 
-Patients only for now. A hospital or admin number is refused at step 2, and a
-Google account somehow linked to one is refused at step 1. Hospital staff are
-the next slice (linked from inside the dashboard, many per hospital).
+Patients create accounts this way. A hospital or admin number is refused at
+step 2: hospital staff are linked from INSIDE the dashboard instead (below), and
+an admin never signs in with Google.
+
+Hospital staff (ROADMAP 62 slice 2). A hospital is one shared login, so several
+staff may each link their own Google account to it:
+
+  GET    /api/auth/google/identities/        the hospital's links
+  POST   /api/auth/google/identities/        { credential, otp_token }
+  DELETE /api/auth/google/identities/<id>/   remove one
+
+Adding needs the hospital to be signed in AND an OTP sent to the hospital's own
+mobile (otp_token), so an unlocked tablet alone cannot add a permanent way in.
+Removing a link signs out the devices that Google account opened (the session
+remembers which link it used). A password reset removes every link
+(hospitals.views / users.auth_views), because a reset is what you do when access
+must be cut. /api/auth/google/ then signs a linked hospital account in through
+issue_tokens (so the device shows in Signed-in devices) and applies the same
+status gate as the password login.
 
 Mobile app: the same two endpoints. The app's Android/iOS client IDs go into
 GOOGLE_OAUTH_CLIENT_IDS next to the Web one. Nothing here is website-specific.
@@ -38,15 +54,15 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from .auth_views import check_otp_proof, clear_otp_proof
-from .models import GoogleIdentity
+from .models import GoogleIdentity, LoginSession
 from .serializers import UserSerializer
-from .sessions import issue_tokens, requester
+from .sessions import issue_tokens, requester, revoke_sessions
 
 logger = logging.getLogger('tokenwalla')
 User = get_user_model()
@@ -111,6 +127,32 @@ def _signed_in(user, request, status=200, **extra):
     }, status=status)
 
 
+def _hospital_signed_in(user, identity, request):
+    """Sign a hospital in through a linked Google account.
+
+    Same gate as HospitalLoginView (its status check, shared), and the same
+    payload and session: the device appears in Signed-in devices, tagged with
+    the Google link so removing the link can sign it out."""
+    from hospitals.models import Hospital
+    from hospitals.views import hospital_status_block, hospital_user_payload
+
+    try:
+        hospital = Hospital.objects.get(pk=int(user.last_name))
+    except (Hospital.DoesNotExist, ValueError):
+        return Response({'message': 'Hospital account not found. Contact support.'}, status=403)
+    blocked = hospital_status_block(hospital)
+    if blocked:
+        return blocked
+
+    GoogleIdentity.objects.filter(pk=identity.pk).update(last_used_at=timezone.now())
+    refresh = issue_tokens(user, request, google_identity=identity)
+    return Response({
+        'user':    hospital_user_payload(user, hospital),
+        'access':  str(refresh.access_token),
+        'refresh': str(refresh),
+    })
+
+
 class GoogleLoginView(APIView):
     permission_classes = [AllowAny]
     throttle_classes   = [GoogleAuthRateThrottle]
@@ -144,10 +186,10 @@ class GoogleLoginView(APIView):
         user = identity.user
         if getattr(user, 'status', 'active') != 'active':
             return _blocked()
+        if user.role == 'hospital':
+            return _hospital_signed_in(user, identity, request)
         if user.role != 'patient':
-            # Can't be created by this module today; refuse rather than mint a
-            # hospital token without the hospital login's own checks.
-            return Response({'message': 'Use the hospital login for this account.'}, status=403)
+            return Response({'message': 'Use the admin login for this account.'}, status=403)
 
         GoogleIdentity.objects.filter(pk=identity.pk).update(last_used_at=timezone.now())
         return _signed_in(user, request)
@@ -213,8 +255,9 @@ class GoogleLinkView(APIView):
                             return _blocked()
                         if user.role != 'patient':
                             return Response(
-                                {'message': 'This number belongs to a hospital account. '
-                                            'Use Hospital Login instead.'},
+                                {'message': 'This number belongs to a hospital account. Sign in '
+                                            'at Hospital Login, then add Google under '
+                                            'Profile → Google sign-in.'},
                                 status=403,
                             )
                     GoogleIdentity.objects.create(sub=sub, user=user, email=google.get('email', ''))
@@ -227,3 +270,105 @@ class GoogleLinkView(APIView):
         logger.info('Google account %s user %s (mobile ...%s) from %s',
                     'created' if created else 'linked to', user.pk, mobile[-4:], requester(request))
         return _signed_in(user, request, status=201 if created else 200, created=created)
+
+
+# ── Hospital staff: manage the Google accounts linked to this hospital ────────
+
+# A hospital is a small team. The cap stops a runaway loop or a hostile device
+# from piling links on, and is far above any real clinic.
+MAX_HOSPITAL_GOOGLE_LINKS = 10
+
+
+class IsHospitalOwner(BasePermission):
+    """role == 'hospital' only. IsHospitalStaff also lets admins in, and an admin
+    must never link a Google account to a hospital's login."""
+    message = 'Hospital access required.'
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated
+                    and getattr(request.user, 'role', None) == 'hospital')
+
+
+def _identity_row(i):
+    return {'id': i.pk, 'email': i.email, 'created_at': i.created_at,
+            'last_used_at': i.last_used_at}
+
+
+class HospitalGoogleIdentitiesView(APIView):
+    permission_classes = [IsAuthenticated, IsHospitalOwner]
+
+    def get(self, request):
+        rows = GoogleIdentity.objects.filter(user=request.user).order_by('created_at')
+        return Response([_identity_row(i) for i in rows])
+
+    def post(self, request):
+        if not settings.GOOGLE_OAUTH_CLIENT_IDS:
+            return _not_configured()
+        credential = str(request.data.get('credential', '')).strip()
+        otp_token  = str(request.data.get('otp_token', '')).strip()
+        if not credential:
+            return Response({'message': 'Google credential is required.'}, status=400)
+        # The OTP goes to the hospital's registered mobile, never to a number the
+        # caller names: this is what proves it is the owner, not just a signed-in
+        # device. Required, not optional (a new endpoint has no legacy client).
+        mobile = request.user.mobile
+        if not otp_token or not check_otp_proof(mobile, otp_token):
+            return Response(
+                {'message': 'Please verify the OTP sent to the hospital mobile first.'},
+                status=400,
+            )
+        try:
+            claims = verify_google_credential(credential)
+        except GoogleTokenInvalid:
+            return Response({'message': 'Google sign-in failed. Please try again.'}, status=401)
+
+        sub   = claims['sub']
+        email = claims.get('email', '') if claims.get('email_verified') else ''
+        try:
+            with transaction.atomic():
+                # Serialise this hospital's adds, so two at once can't both pass the cap.
+                User.objects.select_for_update().get(pk=request.user.pk)
+                existing = GoogleIdentity.objects.filter(sub=sub).first()
+                if existing is not None:
+                    if existing.user_id == request.user.pk:
+                        return Response(_identity_row(existing))      # already added: idempotent
+                    return Response(
+                        {'message': 'This Google account is already linked to a '
+                                    'different TokenWalla account.'},
+                        status=409,
+                    )
+                if GoogleIdentity.objects.filter(user=request.user).count() >= MAX_HOSPITAL_GOOGLE_LINKS:
+                    return Response(
+                        {'message': f'You can link at most {MAX_HOSPITAL_GOOGLE_LINKS} Google accounts. '
+                                    f'Remove one first.'},
+                        status=400,
+                    )
+                identity = GoogleIdentity.objects.create(sub=sub, user=request.user, email=email)
+        except IntegrityError:
+            return Response({'message': 'Please try again.'}, status=409)
+
+        clear_otp_proof(mobile)
+        logger.info('Google account linked to hospital user %s from %s',
+                    request.user.pk, requester(request))
+        return Response(_identity_row(identity), status=201)
+
+
+class HospitalGoogleIdentityView(APIView):
+    permission_classes = [IsAuthenticated, IsHospitalOwner]
+
+    def delete(self, request, pk):
+        identity = GoogleIdentity.objects.filter(pk=pk, user=request.user).first()
+        if identity is None:
+            return Response({'message': 'Google account not found.'}, status=404)
+        with transaction.atomic():
+            # Sign out what this Google account opened first (and stop those
+            # devices' pushes: revoke_sessions does both), then drop the link.
+            sids = list(LoginSession.objects
+                        .filter(google_identity=identity, revoked_at__isnull=True)
+                        .values_list('pk', flat=True))
+            for sid in sids:
+                revoke_sessions(request.user, only=sid)
+            identity.delete()
+        logger.info('Google link %s removed from hospital user %s (%s device(s) signed out)',
+                    pk, request.user.pk, len(sids))
+        return Response({'removed': True, 'signed_out': len(sids)})

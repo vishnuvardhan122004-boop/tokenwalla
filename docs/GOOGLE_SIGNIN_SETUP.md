@@ -79,7 +79,22 @@ with their mobile + OTP: every Google account is linked to a verified number.
    `origin_mismatch` error means the address bar's origin isn't in step 2's
    list.
 
-## 5. Later: the app (ROADMAP 62, slice 3)
+## 5. Hospital staff (ROADMAP 62, slice 2): nothing more to set up
+
+It uses the same Web client and the same two variables. No new Google Cloud step.
+
+To give a staff member Google sign-in, the **hospital** (not you) does this:
+1. Sign in at `/Hlogin` with the hospital mobile and password, open **Profile**, and find **Google sign-in**.
+2. Tap **Add a Google account**. An OTP is texted to the hospital's own mobile; enter it.
+3. Pick the staff member's Google account. They can now use **Continue with Google** on `/Hlogin`.
+
+Good to know:
+- **Removing** an account signs out the devices it opened. Devices signed in with the password are not touched.
+- **Resetting the hospital password** removes *every* linked account, so staff must be added again.
+- A Google account that isn't linked is told how to get linked; it never creates a hospital.
+- The installed app has no Google button yet (slice 3), so staff still use the password there.
+
+## 6. Later: the app (ROADMAP 62, slice 3)
 
 The app needs two more OAuth clients in the same project:
 

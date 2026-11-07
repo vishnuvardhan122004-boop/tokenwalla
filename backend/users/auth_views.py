@@ -693,6 +693,9 @@ class ResetPasswordView(APIView):
         # A reset is what you do when the password leaked: every device signs in
         # again with the new one. (Only a hospital has sessions to end.)
         revoke_sessions(user)
+        if user.role == 'hospital':
+            # See HospitalResetPasswordView: a reset also unlinks Google.
+            user.google_identities.all().delete()
         clear_otp_proof(mobile)
         # Whoever got here proved they own the number via OTP, which is a
         # stronger signal than the successful password login that already

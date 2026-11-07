@@ -91,7 +91,8 @@ export default function Login() {
     localStorage.setItem('access',  data.access);
     localStorage.setItem('refresh', data.refresh);
     localStorage.setItem('user',    JSON.stringify(data.user));
-    navigate('/alldoctor');
+    // Staff who use Continue with Google here still belong on their dashboard.
+    navigate(data.user?.role === 'hospital' ? '/Hdashboard' : '/alldoctor');
   };
 
   // Closing the popup lands back on the number, in case it was a typo.

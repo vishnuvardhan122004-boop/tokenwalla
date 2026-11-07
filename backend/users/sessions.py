@@ -92,13 +92,17 @@ def requester(request):
     return '%s ua=%r' % (client_ip(request), request.META.get('HTTP_USER_AGENT', '')[:80])
 
 
-def issue_tokens(user, request):
-    """The refresh token for a login. A hospital's also opens a LoginSession."""
+def issue_tokens(user, request, google_identity=None):
+    """The refresh token for a login. A hospital's also opens a LoginSession.
+
+    `google_identity` records which Google link a hospital device signed in
+    with, so removing that link can sign it out."""
     refresh = RefreshToken.for_user(user)
     if user.role == 'hospital':
         session = LoginSession.objects.create(
             user=user, device=device_label(request), ip=client_ip(request),
             expires_at=timezone.now() + api_settings.REFRESH_TOKEN_LIFETIME,
+            google_identity=google_identity,
         )
         # Set on the refresh token before .access_token is read, so the pair
         # both carry it; rotation keeps custom claims, so every later pair does.
