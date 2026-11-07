@@ -6325,7 +6325,29 @@ wants a password today); which Hindupur hospital pilots it first.
 
 **Done when** one Hindupur hospital has run it for a week and the number of self check-in tokens has been read off its dashboard.
 
-### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — SPEC ONLY, nothing built; decided with Vishnu 2026-11-07
+### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — v1 LIVE 2026-11-07 (web #216 → `448181f`), flag OFF; the follow-up (payout cycle, staff phone, WhatsApp when paid) is **stranded on a branch with no PR**; app #80 merged, in no build
+
+**Where it stands (wrap 2026-11-07).**
+- **Live, switched off.** #216 merged 10:25 UTC: `StaffIncentive` (one row per booking), the payee fields on `payment-details`, the
+  `run_daily_payouts` step, `GET /api/hospitals/<pk>/incentive/`, admin pending + mark-paid (locked re-sum, 409 on a stale amount, UTR
+  required), the web card / payee fields / Payouts section. Migrations `hospitals/0017` and `payments/0017`, additive. `STAFF_INCENTIVE_ENABLED`
+  defaults False and has NOT been set on Railway. It is in CLAUDE.md's flag table.
+- **Stranded: four commits on `origin/feat/staff-incentive` after the squash merge, with no PR** (`4a6cfc9`, `896372b`, `0e2f89e`, `2f14a94`):
+  a payout cycle (`incentive_frequency`: weekly / 15 days / monthly, next-payout date, a "due" flag), a staff WhatsApp number
+  (`incentive_phone`), a richer staff dashboard (`StaffIncentiveDashboard.js`), and a "you've been paid" WhatsApp sent inline from mark-paid.
+  It adds migrations `hospitals/0018_staff_incentive_contact` and `notifications/0016_staff_incentive_contact`.
+  `origin/main..branch` lists the landed commits too (squash), so diff from `5f529cc`, not from main.
+- **App #80 already depends on it.** It writes `incentive_phone` / `incentive_frequency` and shows the next payout. Against today's API those
+  keys are silently ignored (DRF drops unknown fields), so the app would appear to save and nothing would stick. **Land the stranded backend
+  before app #80 goes into a production build.**
+- **Known gap, unfixed.** With the flag off, a hospital with no `incentive_upi` gets no row. If it later adds a UPI and the flag is on,
+  bookings completed while the flag was off get paid. Fix: in `_ledger_staff_incentives`, skip no-UPI hospitals only when the flag is on, so
+  the off state still writes ₹0 rows. One condition and one test.
+- **WhatsApp template** `staff_incentive_paid` (WHATSAPP_TEMPLATES.md §18) was submitted by Vishnu; approval not yet seen. Until then a send
+  logs `failed` and the payment is unaffected.
+- **Turning it on** is Vishnu's call, in a session, through the CLAUDE.md flag procedure (read, show old → new, go-ahead, WORKLOG).
+
+**The original spec, as agreed:**
 
 **Why.** Demand is the bottleneck (4 lifetime bookings). The front desk talks to every patient and decides whether they hear the word
 "TokenWalla". ₹4.75 a booking gives them a reason to send patients to the app instead of the paper register.
