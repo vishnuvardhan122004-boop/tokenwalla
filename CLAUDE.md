@@ -255,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1016 tests, 2 skipped) and `CI=true npx
+`cd backend && python manage.py test` (1022 tests, 2 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (407). Backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `ec0d863`: +6 for one outcome per payment, ROADMAP 64a
+(`payments/tests_verify_claim.py`: a payment is booked or refunded, never both; a retried or failed
+refund calls the gateway once), web unchanged (no JS touched). Before that, backend re-measured 2026-11-07 on
 `claude/vibrant-keller-xiv73a` after merging `main` `46f296e`: +12 for auth hardening, ROADMAP 63
 (`users/tests_login_otp_cap.py`: a wrong code through either login spends an OTP attempt, and the
 user list's `page_size`; four more in `tokenwalla/tests_security.py` `AdminSetupTests`: create-admin
