@@ -114,3 +114,13 @@ test('the staff phone is saved, and a bad one is refused before sending', async 
   await waitFor(() => expect(API.put).toHaveBeenCalledWith('/hospitals/1/payment-details/',
     expect.objectContaining({ incentive_phone: '9876543210' })));
 });
+
+test('a phone error appears under the phone box and not under the UPI box', async () => {
+  setup();
+  await userEvent.type(await screen.findByLabelText(/staff whatsapp number/i), '12345');
+  await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
+  const msg = await screen.findByText(/10-digit mobile number/i);
+  expect(screen.getByLabelText(/staff whatsapp number/i)).toHaveClass('is-invalid');
+  expect(screen.getByLabelText(/staff upi id/i)).not.toHaveClass('is-invalid');
+  expect(msg.previousSibling).toBe(screen.getByLabelText(/staff whatsapp number/i));
+});

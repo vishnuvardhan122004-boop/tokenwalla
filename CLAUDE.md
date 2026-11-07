@@ -256,9 +256,9 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (949 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (381). Both re-measured 2026-11-07 on
+react-scripts test --watchAll=false` (382). Both re-measured 2026-11-07 on
 `feat/staff-incentive` off `main` `1f7f8b5`: backend +61 (`payments/tests_staff_incentive.py`)
-and web +28 (the dashboard card and dashboard page, the Payments payee fields and payout
+and web +29 (the dashboard card and dashboard page, the Payments payee fields and payout
 cycle buttons, the admin Staff incentives section) for the staff incentive, ROADMAP 60. Before that, backend re-measured 2026-10-30 on
 `chore/failed-login-requester-log` off `main` `142a2e0`: +3 for the requester
 IP and User-Agent on the patient and hospital failed-login lines
