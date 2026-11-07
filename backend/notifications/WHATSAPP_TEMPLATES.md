@@ -967,14 +967,14 @@ Your token is {{3}}. Thank you for your patience.
 
 ---
 
-## 18. `staff_incentive_paid`  🟡 NOT SUBMITTED (written 2026-11-07, ROADMAP 60)
+## 18. `staff_incentive_paid`  🟡 Submitted by Vishnu 2026-11-07 (approval not yet seen; ROADMAP 60)
 
 Sent to a hospital's **staff-incentive payee** (`Hospital.incentive_phone`) when
 admin staff mark that hospital's incentive paid. Sender:
 `notifications.whatsapp.send_staff_incentive_paid(hospital, amount, count, utr)`,
 called by `MarkIncentivesPaidView`. No phone on file means nothing is sent.
 
-Until this is approved a send logs a `failed` `WhatsAppLog` row
+Vishnu added it in WhatsApp Manager himself on 2026-11-07; a session has not seen it there, so confirm the exact name, language and body match this section, and that its status is Active, before turning the flag on. Until it is approved a send logs a `failed` `WhatsAppLog` row
 (`event_type='staff_incentive_paid'`, Meta error `132001`) and the payment itself
 is unaffected: the sender runs after the commit and is wrapped.
 
