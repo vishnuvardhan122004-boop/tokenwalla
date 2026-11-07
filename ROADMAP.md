@@ -996,6 +996,8 @@ the things that can lose money or break a live booking come first.
 > Build it before anything else a session would pick up.
 > **Then item 63 (money-path races), three PRs: 63a first.** One payment can be both booked and fully refunded (reproduced), a
 > hospital can no-show a future booking, and a cancel racing a Complete refunds a completed visit. 63a can run in parallel with 62.
+> **Then item 64 (provider settings), two PRs.** A doctor's fee can be saved negative and checkout undercharges (reproduced); full online
+> collection can be switched on with no payout account; payout account changes aren't flagged on the Payouts screen.
 >
 > **What's left, in order:**
 > 1. **Item 57, Vishnu: rotate.** Razorpay, then the database, then `SECRET_KEY` (signs everyone out: a quiet hour), then the rest, one variable
@@ -6696,6 +6698,166 @@ doesn't prove it.
 
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 63a's migration is additive (a new table), so
 Railway can run it before the code.
+
+### 64. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — SPEC READY 2026-11-07, nothing built
+
+Found 2026-11-07 by a review of `backend/doctors/`, `backend/hospitals/` and `backend/scans/`. Fixes 1 and 2 were **reproduced on `main`
+`41fd151`** with a throwaway test (since deleted). Fixes 3 and 4 are from reading the code. Read `CLAUDE.md` first. Still not reviewed:
+`notifications/` and the React website.
+
+**Two PRs, each its own branch off `main`, each through `/ship`.** Build them after item 62 and 63a. They don't touch the same code, but
+`CLAUDE.md`'s test-count line and this file will conflict if they run at the same time.
+
+| PR | Branch | Fixes | Migration |
+|---|---|---|---|
+| 64a | `fix/provider-fee-guards` | 1, 2 | none |
+| 64b | `fix/payout-change-flag-and-uploads` | 3, 4 | yes, two nullable columns (additive) |
+
+**API contract:** no response shape changes. Every new refusal uses the shape its endpoint already returns:
+`{message: 'Validation failed', errors: {...}}` with 400 on the doctor and scan forms and the payment-details endpoints, `{message}` elsewhere.
+The admin payouts list gains one additive key. The mobile app's hospital screens get the same 400s the website does, and already render
+`errors`. Say all this in each PR description.
+
+---
+
+#### PR 64a — Fix 1 🟠: a doctor's fee can be negative, and checkout then undercharges
+
+**The bug.** `Doctor.fee` is an `IntegerField` (`doctors/models.py:40`) and `DoctorSerializer` has no minimum. Scans do have one:
+`ScanSerializer.validate_price` (`scans/serializers.py:122`). Reproduced: a hospital `PATCH /api/doctors/<id>/` with
+`{fee: -20, payment_collection_mode: 'FULL'}` → 200, saved −20. The patient's checkout then priced at **₹5.37** (−20 + 20 + 1.50 + 3.87).
+What that does:
+- the `Payment` row records a platform fee, gateway fee and GST TokenWalla never collected, so the GST records are wrong;
+- the doctor's ledger gets −₹20, recovered only if they earn later.
+
+A front-desk typo is enough. Nobody has to be malicious.
+
+**The change.**
+1. **`DoctorSerializer`:** add `validate_fee` (refuse `< 0`, "Fee cannot be negative."), `validate_max_per_slot` (refuse `< 0`) and
+   `validate_experience` (refuse `< 0`), worded like `validate_price`. Don't add upper limits.
+2. **`_create_booking_order`** (`payments/views.py:490`): straight after the doctor lookup, `if doctor.fee < 0:` → 400
+   `{message: "This doctor's fee isn't set up correctly. Please contact the hospital."}` plus a `logger.error`. This catches a row
+   already saved negative before the fix. **Don't** put the check in `fees.py` or `/verify/`. Raising after capture would strand money,
+   and checkout is the only place a negative fee becomes an order.
+3. **Vishnu, by hand:** look in the Django admin (`/secure-admin-tw/` → Doctors, sort by fee) for any live doctor below 0 and fix it there.
+   A session must not touch the production database.
+
+**Tests** in a new `doctors/tests_fee_validation.py`. Patch `doctors.views._notify_doctor_unavailable` in case a test flips `available`.
+- PATCH `fee: -20` → 400 with `errors.fee`, and the fee is unchanged. **Red on the current code.**
+- PATCH `fee: 0` → 200 (free consultations are legitimate).
+- Create with `fee: -1` → 400.
+- `max_per_slot: -1` → 400, and `experience: -1` → 400.
+- Create-order for a doctor whose fee was set to −20 directly in the DB → 400, and `create_order` is never called (patch
+  `payments.views.create_order`).
+
+**Fix 2 🟡: full online collection can be switched on with no payout account.** `CLAUDE.md`: never collect a doctor's fee online with
+no payout account on file. Reproduced: `PATCH /api/doctors/<id>/ {payment_collection_mode: 'FULL'}` → 200 with no UPI or bank details.
+The priority fee already refuses this (`DoctorSerializer.validate`, around line 158). Collection mode has no such check, on any of the
+three paths that can set it:
+
+| Path | Who uses it | Fix |
+|---|---|---|
+| `DoctorSerializer.validate` (`PATCH /api/doctors/<id>/`) | the API; the website's doctor form doesn't send the field | when `attrs.get('payment_collection_mode') == FULL` and the doctor isn't FULL already (or this is a create), require `choose_mode(payout_target(inst)) is not None`; on a create, refuse FULL outright with "Save the doctor first, then turn on online fee collection in Payments." |
+| `DoctorPaymentDetailsSerializer.validate` (`/api/doctors/<id>/payment-details/`) | `src/hospital/HPayments.js` sends the mode **and** the payout details in one save | when the resulting mode is FULL and the instance isn't FULL yet, check the **merged** values: `payout_to_hospital` → `choose_mode(inst.hospital)` must not be None; otherwise the merged `upi_vpa`, or the merged `bank_account_number` and `ifsc`, must be present |
+| `ScanSerializer` (`/api/scans/`) | `src/hospital/Hdashboard.js` scan form, line 414, sends it | when switching a scan to FULL (or creating one as FULL), require `choose_mode(<the centre>) is not None` |
+
+Rules for all three:
+- **Error message:** "Add payout details (UPI or bank) in Payments before collecting the fee online." The wording matches the priority check.
+- **Only when switching ON.** A doctor or scan already at FULL without details must keep saving unrelated edits, for the same reason the
+  priority check's comment gives. The admin payouts screen already shows those rows as having no rail.
+- **For scans, this is a visible change:** a centre with no payout details picking "Collect full price online" now gets a 400 where it used
+  to save. Say so in the PR description. Grep `src/hospital/Hdashboard*.test.js` and the scan tests for a FULL save without payout details.
+  If a test asserts the old behaviour, update it and say so.
+
+**Tests** in `doctors/tests_fee_validation.py`, plus a new `scans/tests_full_needs_payout.py`:
+- each of the three paths: switch to FULL with no details → 400 (**red on the current code**); with details → 200;
+- the payment-details path with the mode and a UPI in the **same** request → 200;
+- an already-FULL doctor with no details editing `slots` → 200.
+
+---
+
+#### PR 64b — Fix 3 🟡: payout account changes go unnoticed
+
+**The bug.** You pay by hand from what `/Adashboard/payouts` shows. A hospital can change where money goes, silently, at any time:
+- a doctor's UPI, bank or `payout_to_hospital` (via `/api/doctors/<id>/payment-details/`);
+- its own UPI or bank (via `/api/hospitals/<pk>/payment-details/`).
+
+The staff-incentive UPI is already timestamped and flagged (`incentive_upi_changed_at`, set in `HospitalPaymentDetailsView.put`, shown as
+"⚠ changed" in `src/ADMIN/Payouts.js:332`). Payout accounts get nothing. A stolen hospital login (item 62) turns into money exactly this
+way.
+
+**The change.**
+1. **New columns.** Add nullable `payout_details_changed_at = models.DateTimeField(null=True, blank=True)` to `Doctor` and `Hospital`. Two
+   additive migrations, safe to run before the code.
+2. **Doctor stamp.** In `DoctorViewSet.payment_details` (`doctors/views.py:435`), before `serializer.save()`, compare the validated values
+   with the instance for `payment_method`, `upi_vpa`, `bank_account_number`, `ifsc`, `account_holder_name` and `payout_to_hospital`. If any
+   changed, also save `payout_details_changed_at=timezone.now()`, and log
+   `logger.info('Payout details changed for doctor %s by %s', doctor.id, requester(request))`. A first-time fill-in from blank counts as a
+   change: that's the moment to check it.
+3. **Hospital stamp.** In `HospitalPaymentDetailsView.put` (`hospitals/views.py:615`), the same for `payment_method`, `upi_vpa`,
+   `bank_account_number`, `ifsc` and `account_holder_name`, next to the existing incentive stamp.
+4. **The payouts list.** `_payout_row` (`payments/views.py:1540`) gains `'payout_changed_at'`: the latest of the target's stamp and, for a
+   doctor row, the doctor's own stamp (flipping `payout_to_hospital` redirects money too). ISO string or None. This is an additive key on
+   an admin-only endpoint.
+5. **`src/ADMIN/Payouts.js`.** Show the same `recentlyChanged` badge (7 days) on a payout row, with the title "These payout details were
+   changed in the last 7 days. Check them with the hospital before paying." Reuse the existing helper and CSS class.
+
+**Tests:**
+- Backend (new `payments/tests_payout_change_flag.py`):
+  - changing a doctor's UPI stamps it; saving the same values doesn't;
+  - flipping `payout_to_hospital` stamps it;
+  - a hospital's bank change stamps the hospital;
+  - the pending-payouts row carries `payout_changed_at` (the doctor's stamp, the hospital's stamp, and the latest of the two when both exist).
+- Web (`src/ADMIN/Payouts*.test.js`): the badge shows for a stamp 2 days old and not for one 10 days old.
+
+**Fix 4 🟡: hospital photo, image and logo uploads aren't checked.** `HospitalPhotoView.post` (`hospitals/views.py:554`) does
+`HospitalPhoto.objects.create(image=img)`, and `HospitalDetailView.patch` (`:480`) assigns `request.FILES['image']` / `['logo']`
+directly. Neither runs Django's or DRF's image validation (a model save doesn't), and neither has a size limit. In production Cloudinary
+rejects non-images and serves from its own domain, so this is about junk and huge files, not an attack on tokenwalla.com. Doctor
+images are fine already, because they go through `DoctorSerializer`'s `ImageField`.
+
+Add one helper in `hospitals/views.py`:
+
+```python
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+def _image_error(upload):
+    if (getattr(upload, 'size', 0) or 0) > MAX_IMAGE_BYTES:
+        return 'Image too large (maximum 10 MB).'
+    try:
+        serializers.ImageField().run_validation(upload)   # Pillow decode, same check doctor images get
+    except serializers.ValidationError:
+        return 'Upload a JPG, PNG or WEBP image.'
+    return None
+```
+
+Call it for the gallery photo and for each of `image` / `logo` before anything is assigned or deleted, and return 400 `{message}`. The old
+file must survive a refused replacement.
+
+**Check HEIC first.** Pillow without a plugin can't decode HEIC, so an iPhone photo that used to upload would now be refused. Look at the
+`accept=` on those file inputs (all in `src/hospital/Hprofile.js`) and whether any client sends HEIC. Then say in the PR what you found.
+
+**Tests:**
+- a `.txt` renamed `.jpg` → 400;
+- an 11 MB file → 400;
+- a real small PNG (build it with Pillow in the test) → 201 or 200;
+- a refused `logo` leaves the old logo in place.
+
+Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reaches Cloudinary.
+
+---
+
+#### Not building (noted from the same review)
+
+- **Scan reports reachable by URL.** Reports are stored as public-delivery Cloudinary files. Our API never hands the URL out (good), but
+  anyone holding it can open the file without a login. Hardening option: store them as `authenticated` / private and fetch server-side,
+  as the download view already does. That's its own item if Vishnu wants it.
+- **A hospital can rename itself after approval.** It could take a well-known name. That's a trust question for Vishnu, not a bug.
+- **`/api/auth/login/` issues tokens to a rejected hospital.** The tokens are refused on use (401, inactive account), so this is harmless,
+  but the login should refuse up front. Small, and best folded into item 62's follow-up.
+
+#### When each PR merges
+
+Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
 
 ## Next
 
