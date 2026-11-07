@@ -6505,9 +6505,24 @@ hospital's own mobile; (2) **removing** a link signs out the devices that Google
 - Open: a **mobile change** (`PATCH /hospitals/<id>/` with an OTP) does not touch the links. Add it to the reset's cleanup if Vishnu wants a
   number change to cut staff access too.
 
-**Slice 3: the app (`tokenwalla.app`).** Android and iOS OAuth clients (the SHA-1 of the Play signing key; the bundle ID), added
-to `GOOGLE_OAUTH_CLIENT_IDS`. A native Google sign-in module needs a **development build**, not Expo Go. The app uses the same two
-endpoints, and it ships in one of the month's two production releases.
+**Slice 3: the app (`tokenwalla.app`) — BUILT 2026-11-07, app PR #82, not merged, in no build.** Android only (every release is an Android
+bundle); iOS waits for its own OAuth client and the plugin's `iosUrlScheme`.
+- One **Continue with Google** button on the shared login screen and on register, for patients and hospital staff: the server returns the
+  `/auth/login/` shape and `finishLogin` routes by role. A new Google account gets a bottom sheet (mobile, OTP, then `/auth/google/link/`);
+  no SMS until Send OTP. Strings in en, hi, te, kn.
+- `@react-native-google-signin/google-signin` **16.2.0** (pinned; 17.0.0 is brand new). It is a **native change**, so it ships only in the
+  next production build, and can't be tried in Expo Go. `RELEASING.md` in the app repo carries a note so the releaser sees it. Merging ships nothing.
+- `services/googleAuth.ts` loads the module lazily (Expo Go and older builds show no button), asks Google for the **Web** client ID, and
+  forgets the account afterwards so a shared tablet gets the picker. `/auth/google/` and `/auth/google/link/` are public in `api.ts`,
+  matched exactly so `/auth/google/identities/` keeps its token.
+- **Vishnu, before it works on a device:** create an **Android OAuth client** in project `tokenwalla-a681c` (package
+  `com.vishnu2004.Tokenwalla`) with the **SHA-1** of the EAS keystore and of the Play app-signing key. No new Railway value is expected: with
+  `webClientId` set, Google issues the ID token to the **Web** client, which `GOOGLE_OAUTH_CLIENT_IDS` already holds. **Confirm on the first
+  device test:** if `/auth/google/` answers 401 for a token the picker did return, the audience differs, and the Android client ID goes into
+  `GOOGLE_OAUTH_CLIENT_IDS` (comma separated).
+- Not done: staff **managing** their links in the app (the website's Profile → Google sign-in is the only place); the app's hospital
+  profile would call `/auth/google/identities/…`. Next app slice if wanted.
+- Open: the Hindi, Telugu and Kannada wording was written without a native reader (Telugu is the pilot language).
 
 **Not doing:** Google on the admin login, matching accounts by email, Google-only accounts without a mobile, a Google "unlink"
 button for patients (the admin can unlink; to be added if anyone asks).
