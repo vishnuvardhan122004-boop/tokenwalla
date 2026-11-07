@@ -1,6 +1,6 @@
 # ACTIVE TASK SPECIFICATION
 
-**Status**: IN PROGRESS (2026-11-07)
+**Status**: BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged. Backend 1016 (2 skipped), was 1004; 7 of the 12 new tests red on the old code.
 **Date**: 2026-11-07
 **ROADMAP**: item 63
 **Source**: security review of the auth layer, 2026-11-07 (session `claude/vibrant-keller-xiv73a`)

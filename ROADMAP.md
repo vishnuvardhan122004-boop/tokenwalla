@@ -6540,7 +6540,7 @@ bundle); iOS waits for its own OAuth client and the plugin's `iosUrlScheme`.
 **Not doing:** Google on the admin login, matching accounts by email, Google-only accounts without a mobile, a Google "unlink"
 button for patients (the admin can unlink; to be added if anyone asks).
 
-### 63. Auth hardening: the login OTP oracle and the admin setup key 🔴 — SPEC READY 2026-11-07, nothing built; full spec in `ACTIVE_TASK.md`
+### 63. Auth hardening: the login OTP oracle and the admin setup key 🔴 — BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged; full spec in `ACTIVE_TASK.md`
 
 Found 2026-11-07 by a security review that covered **only** the auth layer (settings, routing, permissions, `users/`, hospital
 login). Payments, bookings, doctors, hospitals, scans, notifications and the web frontend were **not** reviewed; finishing that is

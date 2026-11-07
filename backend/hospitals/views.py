@@ -68,10 +68,10 @@ def _verify_otp(mobile, otp_entered):
     cycle at module load.
     """
     from users.auth_views import verify_otp as _shared_verify_otp
-    # register_failure=False: HospitalLoginView tries the submitted value as both
-    # password and OTP, so a wrong password must not consume the OTP attempt cap
-    # (else anyone knowing the mobile could burn a victim's in-flight OTP).
-    return _shared_verify_otp(mobile, otp_entered, register_failure=False)
+    # A wrong code counts toward the attempt cap, as everywhere else. This used
+    # to pass register_failure=False, which made the hospital login an unlimited
+    # OTP oracle — see verify_otp's docstring (ROADMAP 63).
+    return _shared_verify_otp(mobile, otp_entered)
 
 
 # ── Views ─────────────────────────────────────────────────────────────────────
@@ -350,7 +350,9 @@ class HospitalLoginView(APIView):
         # reception is never shut out of its own dashboard.
         unlocked = login_password_allowed(mobile)
         password_ok = unlocked and check_password(password, hospital.password)
-        otp_ok = _verify_otp(mobile, password)
+        # Only tried once the password failed, so a correct numeric password
+        # never spends an OTP attempt.
+        otp_ok = (not password_ok) and _verify_otp(mobile, password)
 
         if not password_ok and not otp_ok:
             logger.warning('Failed hospital login for mobile ending ...%s from %s',

@@ -329,6 +329,52 @@ class AdminSetupTests(TestCase):
         self.assertEqual(user.role, 'admin')
         self.assertTrue(user.is_superuser)
 
+    # ROADMAP 63 fix 2: the setup key used to get_or_create by mobile and then
+    # reset the password and grant superuser on an EXISTING row too, so anyone
+    # holding the key could take over the admin login or promote any account.
+
+    def _setup(self, mobile, password='Attacker-Pass-9931', key='super-secret-setup-key'):
+        return self.client.post('/api/auth/create-admin/', {
+            'setup_key': key, 'mobile': mobile, 'password': password, 'name': 'Mallory',
+        }, format='json')
+
+    def test_refused_once_any_admin_exists(self):
+        User.objects.create(username='9800000010', mobile='9800000010', role='admin')
+        res = self._setup('9800000011')
+        self.assertEqual(res.status_code, 409)
+        self.assertFalse(User.objects.filter(mobile='9800000011').exists())
+
+    def test_existing_patient_is_not_promoted(self):
+        patient = User.objects.create(username='9800000012', mobile='9800000012',
+                                      role='patient')
+        patient.set_password('Pat1ent-Str0ng-2026')
+        patient.save()
+
+        res = self._setup('9800000012')
+        self.assertEqual(res.status_code, 409)
+        patient.refresh_from_db()
+        self.assertEqual(patient.role, 'patient')
+        self.assertFalse(patient.is_superuser or patient.is_staff)
+        self.assertTrue(patient.check_password('Pat1ent-Str0ng-2026'))
+
+    def test_existing_admin_password_is_not_replaced(self):
+        admin = User.objects.create(username='9800000013', mobile='9800000013',
+                                    role='admin', is_staff=True, is_superuser=True)
+        admin.set_password('Orig-Adm1n-Pass-2026')
+        admin.save()
+
+        res = self._setup('9800000013')
+        self.assertEqual(res.status_code, 409)
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password('Orig-Adm1n-Pass-2026'))
+
+    def test_wrong_key_is_still_403_when_an_admin_exists(self):
+        # The key check runs first: without the key you learn nothing,
+        # not even whether an admin exists.
+        User.objects.create(username='9800000014', mobile='9800000014', role='admin')
+        res = self._setup('9800000015', key='wrong-key')
+        self.assertEqual(res.status_code, 403)
+
 
 # ── Second security review (2026-08-21) ───────────────────────────────────────
 
