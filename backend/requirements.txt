@@ -1,5 +1,5 @@
 # ── Django core ───────────────────────────────────────────────────────────────
-Django==5.2.1
+Django==5.2.19
 djangorestframework==3.16.0
 djangorestframework_simplejwt==5.4.0
 django-cors-headers==4.7.0
@@ -29,7 +29,7 @@ PyJWT==2.10.1
 # The four below it are its own dependencies, pinned like the rest.
 google-auth==2.40.3
 cachetools==5.5.2
-pyasn1==0.6.1
+pyasn1==0.6.5
 pyasn1-modules==0.4.2
 rsa==4.9.1
 
@@ -39,15 +39,15 @@ rsa==4.9.1
 razorpay==2.0.1
 
 # ── HTTP ──────────────────────────────────────────────────────────────────────
-requests==2.32.3
-urllib3==2.3.0
-certifi==2025.1.31
+requests==2.34.2
+urllib3==2.8.0
+certifi==2026.10.23
 charset-normalizer==3.4.1
-idna==3.10
+idna==3.20
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 asgiref==3.8.1
-sqlparse==0.5.3
+sqlparse==0.6.1
 python-dateutil==2.9.0.post0
 six==1.17.0
 packaging==24.2
