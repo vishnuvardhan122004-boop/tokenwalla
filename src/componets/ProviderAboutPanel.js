@@ -180,7 +180,7 @@ export default function ProviderAboutPanel({ info, title, icon = 'bi-hospital' }
  * events. What is left is a close button, a counter and two arrows for desktop,
  * where there is nothing to swipe with.
  */
-function PhotoViewer({ photos, startAt, onClose }) {
+export function PhotoViewer({ photos, startAt, onClose, alt }) {
   const { t } = useTranslation();
   const dialogRef = useRef(null);
   const stripRef  = useRef(null);
@@ -255,7 +255,7 @@ function PhotoViewer({ photos, startAt, onClose }) {
           // keeps a tap on the photo from closing it.
           <div className="plb-slide" key={p.id}
                onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-            <img src={p.url} alt={t('providerAbout.facility')} />
+            <img src={p.url} alt={alt || t('providerAbout.facility')} />
           </div>
         ))}
       </div>

@@ -3,6 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 — Doctor photos open full-screen (web + app), and the staff-incentive flag went ON.** Branch `feat/doctor-photo-viewer` in both repos,
+  **committed locally, not pushed, no PR yet.** Web: `PhotoViewer` is now exported from `ProviderAboutPanel.js` (new optional `alt`) and used on the
+  doctor's photo in `AllDoctor.js` (click stops the card `<Link>`, viewer rendered outside it) and `DoctorsDetails.js`. App: the existing
+  `components/PhotoViewer` on the photo in `doctors.tsx` and `doctor/[id].tsx`. No API or backend change. Checked: web's 5 suites touching those
+  pages pass (26 tests); app `tsc` clean, jest 662 passing (before slice 3's tests). **Not checked:** a browser or device; **no new test** for the click.
+  The `STAFF_INCENTIVE_ENABLED=True` change on Railway is Vishnu's own (see the 2026-11-08 section below); the session did not read the live value.
+
 - **2026-11-07 (late) — Continue with Google, slice 3 (ROADMAP 62): the app.** App PR **#82** (`feat/google-signin`), **not merged, in no build**.
   Nothing changed on the website or the API. Android only. A **native change** (`@react-native-google-signin/google-signin` 16.2.0), so it
   ships only in the next production build; merging it ships nothing. App count, measured: jest **687** in 70 suites, `tsc` and `npx expo lint .`
@@ -953,6 +960,15 @@ Newest entry on top. Update the **Status** columns as things land.
 - Keep entries short — one line per change, link the commit hash so it's traceable.
 
 ---
+
+## 2026-11-08 — `STAFF_INCENTIVE_ENABLED` turned ON in production
+
+Vishnu added `STAFF_INCENTIVE_ENABLED=True` to the Railway `tokenwalla` service
+himself and redeployed (reported in-session ~02:50 IST; the session did not set or
+read the variable). Prompted by the dashboard Staff incentive card not showing: it
+renders nothing while the flag is off. From now on each paid, completed booking
+earns ₹4.75 for the hospital's payee; bookings completed while it was off stay at
+₹0 (no back-fill). Direction: ON, real money. Open: payout cadence (ROADMAP 60).
 
 ## 2026-10-02 — App 1.5.0 live on the Play Store, `APP_LATEST_VERSION` retargeted, the photo viewer shipped on both
 

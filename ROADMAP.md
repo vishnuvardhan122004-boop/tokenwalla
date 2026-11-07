@@ -6851,6 +6851,11 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
+- **2026-11-08** — **Doctor photos open full-screen, web and app** (`feat/doctor-photo-viewer` in both repos, committed, **not pushed, no PR**): reuses the
+  hospital-gallery viewer on the all-doctors cards, the doctor page and the app's doctors list and details screen. No API change. Also:
+  Vishnu turned `STAFF_INCENTIVE_ENABLED` on in Railway himself (item 60); the dashboard card was hidden only because the flag was off.
+  **Left:** a new test for the photo click; the Payments tab (`HPayments.js:301`) still says "₹4.75 for every paid booking" even when the flag is off.
+
 - **2026-10-29** (latest) — **the clinic QR poster is live, the book-ahead mirror is built, and Railway's notice was found.** Web **#210**
   (`6f90f65`, live; `/health/` → `6f90f65d`): `/poster/doctor/:id` and `/poster/scan/:id`, a Poster button on each doctor card and on a
   centre's tests list, web 342 → **353**, no backend change. Web **#209** (`655c96d`): item 57's discovery that Railway emailed us on
