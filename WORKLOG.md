@@ -10,6 +10,13 @@ Newest entry on top. Update the **Status** columns as things land.
   has no hospital number. Privacy call open: `Hospital.mobile` is also the staff login identity and is now shown to every booking patient; the landline is the alternative.
   Branch also carries `6bb9043` (admin booking counts / slot / phone cards) from earlier today, not logged here.
 
+- **2026-11-08 (admin pass) — bookings per user, slot on Overview, phone cards; hospital phone on the booking token.** Branch `feat/doctor-photo-viewer`, commits
+  `6bb9043` and `18bf814`, **local only, not pushed, no PR.** `AllUsersView` annotates `booking_count` (all statuses, additive); User Management shows a Bookings column.
+  Overview's recent bookings gains Slot and the Reports-style stacked cards under 768px (Reports already had Slot). `DoctorSerializer` adds read-only `hospital_mobile`,
+  carried DoctorsDetails → Payment → BookingToken as a `tel:` link. No migration, `/api/payment/*` untouched. Proof: backend `users` 138 passing (2 skipped), web `src/ADMIN` 25 passing.
+  **Not checked:** a browser or phone width; no new test for `booking_count` or the contact line; the second commit's change was not written by this session and its tests were not run;
+  CLAUDE.md test counts not bumped.
+
 - **2026-11-08 (later) — Mobile UI audit; hospital dashboard button/logo fixes.** Branch `feat/doctor-photo-viewer`, commit `8971038`, **local only, not pushed, no PR.**
   Public pages (15 routes) at 375px: no sideways scroll, nothing to fix. Hospital dashboard (Queue, Doctors, Payments, Scanner tabs, empty state): no overflow, three fixes.
   (1) `theme.css` had `.btn > .bi:only-child { margin-right:0 !important }`; a text node is not a sibling, so it stripped the icon/label gap from **every** icon+text
@@ -70,7 +77,7 @@ Newest entry on top. Update the **Status** columns as things land.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`d02822e`** (this second wrap's docs PR lands on top); app `main` **`0f30760`**. **Nothing is open in
+- **Latest commit at last update (2026-11-08, local):** `feat/doctor-photo-viewer` `18bf814`, unpushed. Earlier: website `main` **`d02822e`** (this second wrap's docs PR lands on top); app `main` **`0f30760`**. **Nothing is open in
   either repo** apart from that docs PR. Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
   `gh pr list` before assuming anything.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last

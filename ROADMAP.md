@@ -992,7 +992,7 @@ the things that can lose money or break a live booking come first.
 > Open the PR (CI runs the tests), Vishnu merges. The ordering below is unchanged.
 
 > 🟡 **2026-11-08 (addendum): mobile UI audit started.** Public pages are clean at 375px; hospital dashboard got three fixes (`8971038`, local, unpushed, on
-> `feat/doctor-photo-viewer` with the photo-viewer commit). **Still to audit at phone width:** the hospital dashboard with real data (patient cards, queue buttons, Add Doctor
+> `feat/doctor-photo-viewer` with the photo-viewer commit). **Admin pages: Users, Reports and Overview now stack as cards (2026-11-08, unseen in a browser); Hospitals, Payouts, Support, Settings not audited.** **Still to audit at phone width:** the hospital dashboard with real data (patient cards, queue buttons, Add Doctor
 > form, Payments rows), `/my-bookings`, `/payment`, `/booking-token`, and the admin pages. Local recipe: `tokenwalla-api-e2e` + `tokenwalla-web-localapi`, test hospital mobile
 > 9000000777 in the local sqlite DB (throwaway password; reseed if lost). Never press Call/Hold/No-show locally (live WhatsApp creds).
 
@@ -6859,6 +6859,12 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-11-08 (admin pass)** — **Admin: bookings per user, slot on Overview, Overview bookings stack on phones** (`6bb9043`), and **the hospital's
+  phone shows on the booking token** (`18bf814`, tap-to-call; `hospital_mobile` added to `DoctorSerializer`). Both on `feat/doctor-photo-viewer`,
+  **local, not pushed, no PR**. `booking_count` is an additive field on `GET /auth/users/`; nothing on `/api/payment/*`, no migration.
+  **Left:** no test for `booking_count` or the hospital contact line; nothing seen in a browser or at phone width; the other admin pages (Hospitals,
+  Payouts, Support, Settings) were not audited at 375px.
 
 - **2026-11-08** — **Doctor photos open full-screen, web and app** (`feat/doctor-photo-viewer` in both repos, committed, **not pushed, no PR**): reuses the
   hospital-gallery viewer on the all-doctors cards, the doctor page and the app's doctors list and details screen. No API change. Also:
