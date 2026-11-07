@@ -987,6 +987,11 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-08 (addendum): mobile UI audit started.** Public pages are clean at 375px; hospital dashboard got three fixes (`8971038`, local, unpushed, on
+> `feat/doctor-photo-viewer` with the photo-viewer commit). **Still to audit at phone width:** the hospital dashboard with real data (patient cards, queue buttons, Add Doctor
+> form, Payments rows), `/my-bookings`, `/payment`, `/booking-token`, and the admin pages. Local recipe: `tokenwalla-api-e2e` + `tokenwalla-web-localapi`, test hospital mobile
+> 9000000777 in the local sqlite DB (throwaway password; reseed if lost). Never press Call/Hold/No-show locally (live WhatsApp creds).
+
 > 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: item 59's four questions. Nothing is open in either repo.**
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
 > in no build. No `/api/payment/*` change and no migration anywhere today.

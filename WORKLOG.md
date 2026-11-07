@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (later) — Mobile UI audit; hospital dashboard button/logo fixes.** Branch `feat/doctor-photo-viewer`, commit `8971038`, **local only, not pushed, no PR.**
+  Public pages (15 routes) at 375px: no sideways scroll, nothing to fix. Hospital dashboard (Queue, Doctors, Payments, Scanner tabs, empty state): no overflow, three fixes.
+  (1) `theme.css` had `.btn > .bi:only-child { margin-right:0 !important }`; a text node is not a sibling, so it stripped the icon/label gap from **every** icon+text
+  button site-wide. Rule removed (no icon-only button carries `me-*`). (2) Dashboard header logo was a 1408x768 image squashed into 32px wide; now a 32x32 `object-fit: cover` box.
+  (3) The doctor card's "On leave…" button is full width instead of orphaned. No API, backend or migration change. Proof: web **407** passing (one `Hdashboard.bulkSelect` test failed once
+  in the first full run, passed alone and on rerun: possibly flaky, cause not found). **Not checked:** populated screens (patient cards, Call/Hold/No-show, Add Doctor form, Payments with data),
+  admin pages, patient pages behind login, widths other than 375. Local-only side effects: ran `migrate` on `backend/db.sqlite3`, installed `google-auth` in the local venv, seeded a throwaway
+  test hospital (mobile 9000000777, id 10) in the local sqlite DB. No production touch.
+
 - **2026-11-08 — Doctor photos open full-screen (web + app), and the staff-incentive flag went ON.** Branch `feat/doctor-photo-viewer` in both repos,
   **committed locally, not pushed, no PR yet.** Web: `PhotoViewer` is now exported from `ProviderAboutPanel.js` (new optional `alt`) and used on the
   doctor's photo in `AllDoctor.js` (click stops the card `<Link>`, viewer rendered outside it) and `DoctorsDetails.js`. App: the existing
