@@ -178,6 +178,15 @@ else:
 OTP_IP_RATE                  = config('OTP_IP_RATE', default='20/minute')
 OTP_MAX_SENDS_PER_IP_PER_DAY = config('OTP_MAX_SENDS_PER_IP_PER_DAY', default=2000, cast=int)
 
+# ── Google sign-in ────────────────────────────────────────────────────────────
+# The OAuth client IDs a Google ID token may be issued to (its `aud`), comma
+# separated: the Web client the website uses, and later the Android and iOS
+# clients the app uses. These are public identifiers, not secrets — the browser
+# sees the Web one — but a token minted for anyone else's client is refused, so
+# this list IS the check. Empty (the default) turns Google sign-in off: the
+# endpoints answer 503 and the website hides its button.
+GOOGLE_OAUTH_CLIENT_IDS = config('GOOGLE_OAUTH_CLIENT_IDS', default='', cast=Csv())
+
 # ── Anonymous browse rate ─────────────────────────────────────────────────────
 # AnonRateThrottle keys on the client IP. Carrier-grade NAT in India puts a
 # whole neighbourhood behind one public address, so this bucket is shared by
@@ -322,6 +331,7 @@ REST_FRAMEWORK = {
         'otp':  OTP_IP_RATE,   # per-IP burst on OTP sends; see the block above
         'otp_verify': '30/minute',  # verifying / checking (cheap, several per flow)
         'admin_setup': '10/hour',   # /auth/create-admin/ — anti brute-force on the setup key
+        'google_auth': '30/minute', # /auth/google/ and /auth/google/link/ (verify a Google ID token)
     },
 }
 

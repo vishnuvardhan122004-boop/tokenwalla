@@ -6453,6 +6453,50 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 
 **Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
 
+### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slice 1 BUILT 2026-11-07 on `claude/festive-gates-vsq7s5`; off until Vishnu sets two variables
+
+**Decisions (Vishnu, 2026-11-07).**
+1. **Patients and hospital staff**, in that order. Admin login stays as it is.
+2. **The mobile stays the account.** After a first Google sign-in the patient types a mobile and proves it with the usual
+   OTP. That number's existing account gets the Google account linked to it, or a new patient account is created on it.
+   After that, Google alone signs them in. Nothing is ever matched on email (a User's email was never verified).
+3. **Hospital staff link from inside the dashboard, and a hospital can have many links.** While signed in normally, the hospital
+   adds staff Google accounts; each can be removed. An email match never grants access.
+4. **Three PRs:** (1) backend + website for patients, (2) hospital staff, (3) the app (`tokenwalla.app`), each its own slice.
+5. Vishnu has no Google OAuth clients yet: `docs/GOOGLE_SIGNIN_SETUP.md` is the step-by-step guide.
+
+**Slice 1: patients, backend + website (this PR).**
+- `users.GoogleIdentity` (`sub` unique, `user` FK, `email`, `created_at`, `last_used_at`). Additive migration `0005`. It is an FK,
+  not one-to-one, so slice 2 can hang several staff off one hospital User.
+- `POST /api/auth/google/ {credential}` verifies the ID token with `google-auth` (signature, `iss`, `exp`, `aud` ∈
+  `GOOGLE_OAUTH_CLIENT_IDS`). A linked `sub` signs in, with the same response shape as `/auth/login/`. An unknown one returns
+  `{needs_mobile, link_token, name, email}`; the `link_token` is signed and lasts 10 minutes.
+- `POST /api/auth/google/link/ {link_token, mobile, otp_token}`: the `otp_token` is **required** here (a new endpoint, so no legacy
+  client). It refuses a blocked number, a hospital number and an admin number. A new account has an unusable password, so it signs in
+  with Google or an OTP, and Forgot Password sets one.
+- Admin account delete also deletes the person's Google links. The admin has a read-only **Google identities** list, where deleting a
+  row unlinks it.
+- Web: `GoogleSignIn` (Google's own button) on `/login` and `/profilecreate`, plus `GoogleMobilePrompt` (mobile → OTP). Both are
+  hidden while `REACT_APP_GOOGLE_CLIENT_ID` is unset. The CSP in `vercel.json` allows `accounts.google.com/gsi/`.
+- **Off until** Vishnu sets `GOOGLE_OAUTH_CLIENT_IDS` (Railway) and `REACT_APP_GOOGLE_CLIENT_ID` (Vercel, then a fresh build). Both
+  hold the same public Web client ID. Neither is a session's to set.
+- Open for Vishnu: add a line about Google sign-in (name, email, Google account id; used only to sign in) to `/privacy` before
+  switching it on.
+
+**Slice 2: hospital staff (next).** A "Google sign-in" card in the hospital dashboard (beside Signed-in devices): **Link my
+Google account** runs the same button against a new authenticated `POST /api/hospitals/google/link/`, which needs a hospital token.
+It lists the hospital's links and removes them. `/api/auth/google/` then lets a hospital-linked `sub` in through
+`issue_tokens` (a LoginSession, so the device shows in Signed-in devices) and refuses a hospital that isn't `active`, the same
+checks as `HospitalLoginView`. Open question for Vishnu: should removing a link also sign out that person's devices? Today a
+session doesn't record which Google account opened it.
+
+**Slice 3: the app (`tokenwalla.app`).** Android and iOS OAuth clients (the SHA-1 of the Play signing key; the bundle ID), added
+to `GOOGLE_OAUTH_CLIENT_IDS`. A native Google sign-in module needs a **development build**, not Expo Go. The app uses the same two
+endpoints, and it ships in one of the month's two production releases.
+
+**Not doing:** Google on the admin login, matching accounts by email, Google-only accounts without a mobile, a Google "unlink"
+button for patients (the admin can unlink; to be added if anyone asks).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

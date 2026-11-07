@@ -18,6 +18,7 @@ const SKIP_REFRESH_PATTERNS = [
   '/auth/register/',
   '/auth/token/refresh/',
   '/auth/otp/',
+  '/auth/google/',
   '/auth/reset-password/',
   '/hospitals/login/',
   '/hospitals/register/',
