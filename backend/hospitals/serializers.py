@@ -97,13 +97,20 @@ class HospitalPaymentDetailsSerializer(serializers.ModelSerializer):
             'account_number',
             'ifsc_code',
             'payout_notes',
+            # The staff-incentive payee (ROADMAP 60). Additive keys; the stamp
+            # is set by the view when the UPI changes, never by the client.
+            'incentive_name',
+            'incentive_upi',
+            'incentive_upi_changed_at',
         ]
-        read_only_fields = ['id', 'name']
+        read_only_fields = ['id', 'name', 'incentive_upi_changed_at']
         extra_kwargs = {
             'payment_method':      {'required': False, 'allow_blank': True},
             'account_holder_name': {'required': False, 'allow_blank': True},
             'bank_name':           {'required': False, 'allow_blank': True},
             'payout_notes':        {'required': False, 'allow_blank': True},
+            'incentive_name':      {'required': False, 'allow_blank': True},
+            'incentive_upi':       {'required': False, 'allow_blank': True},
         }
 
     def validate_ifsc_code(self, value):
@@ -119,6 +126,10 @@ class HospitalPaymentDetailsSerializer(serializers.ModelSerializer):
         if v and not re.fullmatch(r'[\w.\-]{2,256}@[a-zA-Z]{2,64}', v):
             raise serializers.ValidationError('Enter a valid UPI ID (e.g. name@bank).')
         return v
+
+    def validate_incentive_upi(self, value):
+        # Same format rule as the hospital's own UPI.
+        return self.validate_upi_id(value)
 
     def validate(self, attrs):
         inst = self.instance

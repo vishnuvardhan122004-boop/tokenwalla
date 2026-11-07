@@ -13,6 +13,7 @@ here exactly match what the patient sees on the receipt and what we settle.
 
 Kept model-free (like razorpay_utils.py) so it's safe to import anywhere.
 """
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 # ── Patient-facing fee constants ──────────────────────────────────────────────
@@ -51,6 +52,16 @@ PASS_REDEEM = 'REDEEM'   # a credit is paying the service fee (service fee → �
 # charged to the patient on top and filed by TokenWalla.
 PRIORITY_FEE_MIN = 20
 PRIORITY_FEE_MAX = 200
+
+# ── Staff incentive ───────────────────────────────────────────────────────────
+# ROADMAP 60. TokenWalla pays one front-desk person per hospital this much for
+# every booking where the patient paid our service fee online and the visit was
+# COMPLETED. It comes out of OUR margin: no hospital or doctor is billed and the
+# patient's price is unchanged. A server constant — never read from a request,
+# never set per hospital. Bookings dated before STAFF_INCENTIVE_FROM (the
+# cut-over) are never ledgered, so the first run cannot reach back over history.
+STAFF_INCENTIVE      = Decimal('4.75')
+STAFF_INCENTIVE_FROM = date(2026, 11, 7)
 
 
 def _q(amount) -> Decimal:

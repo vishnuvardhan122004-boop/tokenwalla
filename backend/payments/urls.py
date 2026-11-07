@@ -3,6 +3,7 @@ from .views import (
     CreateOrderView, VerifyPaymentView, AdminReportsView, BookingReceiptView,
     PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView,
     PassView, RedeemPassView,
+    PendingIncentivesView, MarkIncentivesPaidView,
 )
 
 urlpatterns = [
@@ -16,6 +17,9 @@ urlpatterns = [
     path('pass/redeem/',        RedeemPassView.as_view()),
     path('payouts/pending/',    PendingPayoutsView.as_view()),
     path('payouts/mark-paid/',  MarkPayoutPaidView.as_view()),
+    # Staff incentive (ROADMAP 60): admin-only, manual like the doctor payouts.
+    path('incentives/pending/',   PendingIncentivesView.as_view()),
+    path('incentives/mark-paid/', MarkIncentivesPaidView.as_view()),
     # Additive, admin-only, read-only. The mobile app never calls this, so it
     # carries no API-contract risk.
     path('daily-summary/',      DailyOpsSummaryView.as_view()),

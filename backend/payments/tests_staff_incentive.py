@@ -1,0 +1,507 @@
+"""
+Staff incentive (ROADMAP 60) — ₹4.75 to one front-desk person per hospital for
+every booking where the patient paid our service fee online and the visit was
+COMPLETED. TokenWalla funds it; nobody else is billed and no patient price
+moves.
+
+What can go wrong with money here, and the test that holds it:
+
+  * an incentive earned on a booking we were not paid a service fee for
+    (walk-in, pass redemption, cancelled, no-show, refunded, unpaid),
+  * the same booking paid twice (one row per booking, a second run, mark-paid),
+  * the flag off still paying, or turning it on back-paying history,
+  * a stale admin screen stamping money it never showed,
+  * the payee's UPI leaking publicly or changing without a trace.
+
+Run:  python manage.py test payments.tests_staff_incentive
+"""
+from datetime import timedelta
+from decimal import Decimal
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from bookings.models import Booking
+from doctors.models import Doctor
+from hospitals.models import Hospital
+from payments.fees import STAFF_INCENTIVE, STAFF_INCENTIVE_FROM
+from payments.models import Payment, Refund, StaffIncentive
+from scans.models import Scan
+
+User = get_user_model()
+
+# A day that is safely on/after the cut-over whatever today's date is, so no
+# test depends on the clock (CLAUDE.md traps 2 and 3).
+DAY = STAFF_INCENTIVE_FROM + timedelta(days=1)
+UPI = 'frontdesk@okhdfc'
+
+
+def run_payouts():
+    call_command('run_daily_payouts', stdout=mock.MagicMock())
+
+
+class World:
+    n = 0
+
+    def make_world(self, *, upi=UPI):
+        self.user = User.objects.create(username='pat', mobile='9000000001', role='patient')
+        self.hospital = Hospital.objects.create(
+            name='Apollo', city='Hyd', mobile='9000000002', password='x',
+            incentive_name='Ravi', incentive_upi=upi)
+        self.other = Hospital.objects.create(
+            name='Rainbow', city='Hyd', mobile='9000000009', password='x',
+            incentive_name='Sita', incentive_upi='sita@okicici')
+        self.doctor = Doctor.objects.create(
+            hospital=self.hospital, name='Dr Rao', specialization='GP',
+            mobile='9000000003', fee=200, slots=['09:00 AM'])
+        self.owner = User.objects.create(
+            username='9000000002', mobile='9000000002', role='hospital',
+            last_name=str(self.hospital.id))
+        self.other_owner = User.objects.create(
+            username='9000000009', mobile='9000000009', role='hospital',
+            last_name=str(self.other.id))
+        self.admin = User.objects.create(username='admin', mobile='9000000000', role='admin')
+        self.api = APIClient()
+
+    def book(self, *, status='COMPLETED', date=DAY, paid=True, platform_fee='20.00',
+             pay_status=None, doctor=None, hospital=None):
+        World.n += 1
+        doctor = doctor or self.doctor
+        b = Booking.objects.create(
+            user=self.user, doctor=doctor, hospital=hospital or doctor.hospital,
+            date=date, slot='09:00 AM', token=f'T{World.n}', status=status)
+        if paid:
+            Payment.objects.create(
+                booking=b, order_id=f'o{World.n}', payment_id=f'p{World.n}', amount=25,
+                status=pay_status or Payment.PAID, platform_fee=Decimal(platform_fee),
+                gateway_fee=Decimal('1.50'), gst_amount=Decimal('3.87'),
+                final_amount=Decimal('25.37'))
+        return b
+
+    def refund(self, booking):
+        return Refund.objects.create(
+            payment=booking.payment, refund_percentage=Decimal('1.00'),
+            doctor_loss=Decimal('0'), platform_loss=Decimal('20.00'),
+            razorpay_refund_id=f'r{booking.id}')
+
+    def incentive(self, booking, amount='4.75', **kw):
+        return StaffIncentive.objects.create(
+            hospital=booking.hospital, booking=booking, amount=Decimal(amount), **kw)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# The daily step
+# ─────────────────────────────────────────────────────────────────────────────
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class LedgerStepTests(World, TestCase):
+    def setUp(self):
+        self.make_world()
+
+    def test_a_paid_completed_booking_gets_one_row_and_a_rerun_writes_nothing(self):
+        b = self.book()
+        run_payouts()
+        row = StaffIncentive.objects.get(booking=b)
+        self.assertEqual(row.amount, STAFF_INCENTIVE)
+        self.assertEqual(row.amount, Decimal('4.75'))
+        self.assertEqual(row.hospital_id, self.hospital.id)
+        self.assertIsNone(row.paid_at)
+        self.assertEqual(row.utr, '')
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.count(), 1)
+
+    def test_the_row_is_the_booking_not_a_second_one_for_the_same_booking(self):
+        b = self.book()
+        self.incentive(b)
+        with self.assertRaises(Exception):
+            StaffIncentive.objects.create(hospital=self.hospital, booking=b, amount=Decimal('4.75'))
+
+    def test_a_scan_booking_counts_and_belongs_to_the_centre(self):
+        scan = Scan.objects.create(center=self.other, name='MRI', price=2000, slots=['09:00 AM'])
+        World.n += 1
+        b = Booking.objects.create(
+            user=self.user, scan=scan, hospital=self.other, date=DAY, slot='09:00 AM',
+            token=f'T{World.n}', status='COMPLETED')
+        Payment.objects.create(
+            booking=b, order_id='os', payment_id='ps', amount=25, status=Payment.PAID,
+            platform_fee=Decimal('20.00'), final_amount=Decimal('25.37'))
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).hospital_id, self.other.id)
+
+    def test_only_a_paid_completed_unrefunded_booking_with_a_service_fee_earns(self):
+        cancelled = self.book(status='CANCELLED')
+        no_show = self.book(status='NO_SHOW')
+        still_open = self.book(status='CONFIRMED')
+        refunded = self.book()
+        self.refund(refunded)
+        pass_redeemed = self.book(platform_fee='0.00')       # service fee waived by a pass
+        walk_in = self.book(paid=False)                      # no Payment at all
+        unpaid = self.book(pay_status=Payment.CREATED)       # order made, never captured
+        failed = self.book(pay_status=Payment.FAILED)
+        before_cutover = self.book(date=STAFF_INCENTIVE_FROM - timedelta(days=1))
+        earns = self.book()
+        run_payouts()
+        self.assertEqual(
+            set(StaffIncentive.objects.values_list('booking_id', flat=True)), {earns.id})
+        for b in (cancelled, no_show, still_open, refunded, pass_redeemed, walk_in,
+                  unpaid, failed, before_cutover):
+            self.assertFalse(StaffIncentive.objects.filter(booking=b).exists(), b.status)
+
+    def test_the_cutover_day_itself_is_included(self):
+        b = self.book(date=STAFF_INCENTIVE_FROM)
+        run_payouts()
+        self.assertTrue(StaffIncentive.objects.filter(booking=b).exists())
+
+    def test_a_hospital_with_no_upi_gets_no_row_until_one_is_set(self):
+        self.hospital.incentive_upi = ''
+        self.hospital.save()
+        b = self.book()
+        run_payouts()
+        self.assertFalse(StaffIncentive.objects.exists())
+        self.hospital.incentive_upi = UPI
+        self.hospital.save()
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('4.75'))
+
+    def test_each_row_goes_to_its_own_hospital(self):
+        other_doc = Doctor.objects.create(
+            hospital=self.other, name='Dr Lee', specialization='GP',
+            mobile='9000000004', fee=200, slots=['09:00 AM'])
+        a, b = self.book(), self.book(doctor=other_doc)
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=a).hospital_id, self.hospital.id)
+        self.assertEqual(StaffIncentive.objects.get(booking=b).hospital_id, self.other.id)
+
+    def test_the_doctor_ledger_is_untouched(self):
+        from payments.models import DoctorLedger
+        self.book()
+        run_payouts()
+        # SERVICE_ONLY booking, doctor_fee 0: no ledger row, and the incentive
+        # never borrowed one.
+        self.assertFalse(DoctorLedger.objects.exists())
+        self.assertEqual(Booking.objects.get().doctor_payout_status, Booking.PAYOUT_PAID)
+
+
+class FlagOffTests(World, TestCase):
+    def setUp(self):
+        self.make_world()
+
+    def test_the_flag_defaults_to_off(self):
+        from django.conf import settings
+        self.assertFalse(settings.STAFF_INCENTIVE_ENABLED)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=False)
+    def test_off_writes_a_zero_row_and_turning_it_on_later_changes_nothing(self):
+        b = self.book()
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('0'))
+        with override_settings(STAFF_INCENTIVE_ENABLED=True):
+            run_payouts()
+            self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('0'))
+            fresh = self.book()
+            run_payouts()
+            self.assertEqual(StaffIncentive.objects.get(booking=fresh).amount, STAFF_INCENTIVE)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=False)
+    def test_off_leaves_nothing_owed(self):
+        self.book()
+        run_payouts()
+        self.api.force_authenticate(self.admin)
+        r = self.api.get('/api/payment/incentives/pending/')
+        self.assertEqual(r.json()['incentives'], [])
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# The hospital's own totals
+# ─────────────────────────────────────────────────────────────────────────────
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class HospitalIncentiveViewTests(World, TestCase):
+    def setUp(self):
+        self.make_world()
+
+    def url(self, h=None):
+        return f'/api/hospitals/{(h or self.hospital).id}/incentive/'
+
+    def test_another_hospital_is_refused_and_anonymous_is_refused(self):
+        self.assertEqual(self.api.get(self.url()).status_code, 401)
+        self.api.force_authenticate(self.other_owner)
+        self.assertEqual(self.api.get(self.url()).status_code, 403)
+
+    def test_a_patient_is_refused(self):
+        self.api.force_authenticate(self.user)
+        self.assertEqual(self.api.get(self.url()).status_code, 403)
+
+    def test_owner_and_admin_can_read(self):
+        for u in (self.owner, self.admin):
+            self.api.force_authenticate(u)
+            self.assertEqual(self.api.get(self.url()).status_code, 200)
+
+    def test_unknown_hospital_is_404(self):
+        self.api.force_authenticate(self.admin)
+        self.assertEqual(self.api.get('/api/hospitals/999999/incentive/').status_code, 404)
+
+    def test_totals_across_a_month_boundary(self):
+        today = timezone.localdate()
+        first = today.replace(day=1)
+        last_month = first - timedelta(days=1)
+        this_a = self.incentive(self.book(date=first))
+        this_b = self.incentive(self.book(date=first))
+        old_unpaid = self.incentive(self.book(date=last_month))
+        old_paid = self.incentive(self.book(date=last_month),
+                                  paid_at=timezone.now(), utr='UTR1')
+        self.incentive(self.book(date=first), amount='0.00')     # recorded while off
+        refunded = self.book(date=first)
+        self.incentive(refunded)
+        self.refund(refunded)
+        self.incentive(self.book(date=first, hospital=self.other, doctor=Doctor.objects.create(
+            hospital=self.other, name='Dr Lee', specialization='GP', mobile='9000000004',
+            fee=200, slots=['09:00 AM'])))                      # someone else's
+
+        self.api.force_authenticate(self.owner)
+        body = self.api.get(self.url()).json()
+        self.assertEqual(body['enabled'], True)
+        self.assertEqual(body['per_booking'], '4.75')
+        self.assertEqual(body['payee_set'], True)
+        self.assertEqual(body['month_count'], 2)
+        self.assertEqual(body['month_amount'], '9.50')
+        # Unpaid: both this month's rows and last month's; the ₹0 row, the
+        # refunded one and the paid one are not.
+        self.assertEqual(body['unpaid_amount'], '14.25')
+        self.assertEqual(body['paid_total'], '4.75')
+        self.assertEqual(
+            set(body), {'enabled', 'per_booking', 'month_count', 'month_amount',
+                        'unpaid_amount', 'paid_total', 'payee_set'})
+
+    def test_an_empty_hospital_reads_zero_and_reports_no_payee(self):
+        self.hospital.incentive_upi = ''
+        self.hospital.save()
+        self.api.force_authenticate(self.owner)
+        body = self.api.get(self.url()).json()
+        self.assertEqual(body['month_count'], 0)
+        self.assertEqual(body['month_amount'], '0.00')
+        self.assertEqual(body['unpaid_amount'], '0.00')
+        self.assertEqual(body['paid_total'], '0.00')
+        self.assertEqual(body['payee_set'], False)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=False)
+    def test_the_flag_state_is_reported(self):
+        self.api.force_authenticate(self.owner)
+        self.assertEqual(self.api.get(self.url()).json()['enabled'], False)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Admin: who is owed, and marking them paid
+# ─────────────────────────────────────────────────────────────────────────────
+
+class AdminIncentiveTests(World, TestCase):
+    PENDING = '/api/payment/incentives/pending/'
+    PAY = '/api/payment/incentives/mark-paid/'
+
+    def setUp(self):
+        self.make_world()
+        self.api.force_authenticate(self.admin)
+        self.r1 = self.incentive(self.book())
+        self.r2 = self.incentive(self.book())
+
+    def pay(self, **over):
+        body = {'hospital_id': self.hospital.id, 'utr': 'UTR123', 'expected_amount': '9.50'}
+        body.update(over)
+        return self.api.post(self.PAY, body, format='json')
+
+    # ── who may call ──
+    def test_non_admins_are_refused_on_both(self):
+        for who in (None, self.user, self.owner):
+            self.api.force_authenticate(who)
+            self.assertIn(self.api.get(self.PENDING).status_code, (401, 403))
+            self.assertIn(self.pay().status_code, (401, 403))
+        self.assertFalse(StaffIncentive.objects.exclude(paid_at=None).exists())
+
+    # ── pending ──
+    def test_pending_is_one_row_per_hospital_with_the_payee(self):
+        Doctor.objects.create(hospital=self.other, name='Dr Lee', specialization='GP',
+                              mobile='9000000004', fee=200, slots=['09:00 AM'])
+        self.hospital.incentive_upi_changed_at = timezone.now()
+        self.hospital.save()
+        rows = self.api.get(self.PENDING).json()['incentives']
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row['hospital_id'], self.hospital.id)
+        self.assertEqual(row['hospital_name'], 'Apollo')
+        self.assertEqual(row['count'], 2)
+        self.assertEqual(row['amount'], '9.50')
+        self.assertEqual(row['payee_name'], 'Ravi')
+        self.assertEqual(row['payee_upi'], UPI)
+        self.assertIsNotNone(row['upi_changed_at'])
+
+    def test_pending_ignores_paid_zero_and_refunded_rows(self):
+        self.incentive(self.book(), paid_at=timezone.now(), utr='OLD')
+        self.incentive(self.book(), amount='0.00')
+        gone = self.book()
+        self.incentive(gone)
+        self.refund(gone)
+        row = self.api.get(self.PENDING).json()['incentives'][0]
+        self.assertEqual((row['count'], row['amount']), (2, '9.50'))
+
+    # ── mark paid ──
+    def test_mark_paid_stamps_the_unpaid_rows_and_only_those(self):
+        old = self.incentive(self.book(), paid_at=timezone.now() - timedelta(days=9), utr='OLD')
+        zero = self.incentive(self.book(), amount='0.00')
+        refunded_b = self.book()
+        refunded = self.incentive(refunded_b)
+        self.refund(refunded_b)
+        theirs_doc = Doctor.objects.create(hospital=self.other, name='Dr Lee', specialization='GP',
+                                           mobile='9000000004', fee=200, slots=['09:00 AM'])
+        theirs = self.incentive(self.book(doctor=theirs_doc))
+        old_paid_at = old.paid_at
+
+        r = self.pay()
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['amount_paid'], '9.50')
+        for row in (self.r1, self.r2):
+            row.refresh_from_db()
+            self.assertIsNotNone(row.paid_at)
+            self.assertEqual(row.utr, 'UTR123')
+        old.refresh_from_db()
+        self.assertEqual((old.utr, old.paid_at), ('OLD', old_paid_at))
+        for row in (zero, refunded, theirs):
+            row.refresh_from_db()
+            self.assertIsNone(row.paid_at, row.id)
+            self.assertEqual(row.utr, '')
+
+    def test_paying_twice_is_refused(self):
+        self.assertEqual(self.pay().status_code, 200)
+        r = self.pay()
+        self.assertEqual(r.status_code, 400)
+
+    def test_a_blank_utr_is_refused(self):
+        for utr in ('', '   ', None):
+            self.assertEqual(self.pay(utr=utr).status_code, 400, repr(utr))
+        self.assertFalse(StaffIncentive.objects.exclude(paid_at=None).exists())
+
+    def test_a_stale_screen_gets_409_and_nothing_is_stamped(self):
+        # The page showed 9.50; a booking landed since.
+        self.incentive(self.book())
+        r = self.pay(expected_amount='9.50')
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.json()['current_amount'], '14.25')
+        self.assertFalse(StaffIncentive.objects.exclude(paid_at=None).exists())
+
+    def test_expected_amount_is_required_and_must_be_a_number(self):
+        for bad in (None, '', 'abc'):
+            self.assertEqual(self.pay(expected_amount=bad).status_code, 400, repr(bad))
+        r = self.api.post(self.PAY, {'hospital_id': self.hospital.id, 'utr': 'U'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(StaffIncentive.objects.exclude(paid_at=None).exists())
+
+    def test_the_amount_paid_is_never_taken_from_the_request(self):
+        r = self.pay(amount='500.00', total='500.00')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['amount_paid'], '9.50')
+
+    def test_unknown_hospital_is_404(self):
+        self.assertEqual(self.pay(hospital_id=999999).status_code, 404)
+
+    def test_a_hospital_with_nothing_owed_is_refused(self):
+        self.assertEqual(self.pay(hospital_id=self.other.id, expected_amount='0').status_code, 400)
+
+    def test_marking_paid_leaves_doctor_payouts_alone(self):
+        b = self.r1.booking
+        self.assertEqual(self.pay().status_code, 200)
+        b.refresh_from_db()
+        self.assertEqual(b.doctor_payout_status, Booking.PAYOUT_PENDING)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# The payee fields on payment-details
+# ─────────────────────────────────────────────────────────────────────────────
+
+class PayeeDetailsTests(World, TestCase):
+    def setUp(self):
+        self.make_world(upi='')
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_name='')
+        self.hospital.refresh_from_db()
+        self.api.force_authenticate(self.owner)
+
+    def url(self, h=None):
+        return f'/api/hospitals/{(h or self.hospital).id}/payment-details/'
+
+    def put(self, **body):
+        return self.api.put(self.url(), body, format='json', REMOTE_ADDR='203.0.113.7',
+                            HTTP_USER_AGENT='okhttp/4.12.0')
+
+    def test_the_response_gains_the_three_keys(self):
+        body = self.api.get(self.url()).json()
+        self.assertEqual(body['incentive_name'], '')
+        self.assertEqual(body['incentive_upi'], '')
+        self.assertIn('incentive_upi_changed_at', body)
+        self.assertIsNone(body['incentive_upi_changed_at'])
+
+    def test_a_bad_upi_is_a_400(self):
+        for bad in ('nope', 'a@', '@bank', 'a b@bank', 'x@y1'):
+            r = self.put(incentive_upi=bad)
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertIn('incentive_upi', r.json()['errors'])
+        self.hospital.refresh_from_db()
+        self.assertEqual(self.hospital.incentive_upi, '')
+
+    def test_a_change_stamps_the_time_and_logs_who_made_it(self):
+        with self.assertLogs('tokenwalla', level='INFO') as cm:
+            r = self.put(incentive_name='Ravi', incentive_upi=UPI)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.hospital.refresh_from_db()
+        self.assertEqual((self.hospital.incentive_name, self.hospital.incentive_upi),
+                         ('Ravi', UPI))
+        self.assertIsNotNone(self.hospital.incentive_upi_changed_at)
+        self.assertAlmostEqual(
+            self.hospital.incentive_upi_changed_at.timestamp(), timezone.now().timestamp(), delta=10)
+        line = next(m for m in cm.output if 'Incentive UPI' in m)
+        self.assertIn('203.0.113.7', line)
+        self.assertIn('okhttp/4.12.0', line)
+        self.assertNotIn(UPI, line)        # a payee's VPA does not belong in the log
+
+    def test_saving_the_same_upi_or_only_the_name_does_not_restamp(self):
+        self.put(incentive_upi=UPI)
+        self.hospital.refresh_from_db()
+        stamp = self.hospital.incentive_upi_changed_at
+        self.put(incentive_upi=UPI, incentive_name='Ravi K')
+        self.put(upi_id='apollo@okhdfc')
+        self.hospital.refresh_from_db()
+        self.assertEqual(self.hospital.incentive_upi_changed_at, stamp)
+        self.assertEqual(self.hospital.incentive_name, 'Ravi K')
+
+    def test_changing_to_a_different_upi_restamps(self):
+        self.put(incentive_upi=UPI)
+        Hospital.objects.filter(pk=self.hospital.pk).update(
+            incentive_upi_changed_at=timezone.now() - timedelta(days=30))
+        self.put(incentive_upi='someone.else@paytm')
+        self.hospital.refresh_from_db()
+        self.assertGreater(self.hospital.incentive_upi_changed_at,
+                           timezone.now() - timedelta(minutes=1))
+
+    def test_the_stamp_cannot_be_set_by_the_client(self):
+        self.put(incentive_upi_changed_at='2020-01-01T00:00:00Z')
+        self.hospital.refresh_from_db()
+        self.assertIsNone(self.hospital.incentive_upi_changed_at)
+
+    def test_another_hospital_cannot_edit_the_payee(self):
+        self.api.force_authenticate(self.other_owner)
+        r = self.put(incentive_upi=UPI)
+        self.assertEqual(r.status_code, 403)
+        self.hospital.refresh_from_db()
+        self.assertEqual(self.hospital.incentive_upi, '')
+
+    def test_the_public_hospital_endpoints_do_not_expose_the_incentive_fields(self):
+        Hospital.objects.filter(pk=self.hospital.pk).update(
+            incentive_name='Ravi Secret', incentive_upi='secretvpa@okhdfc')
+        anon = APIClient()
+        bodies = [anon.get(f'/api/hospitals/{self.hospital.id}/').content.decode(),
+                  anon.get('/api/hospitals/').content.decode()]
+        for body in bodies:
+            self.assertNotIn('incentive', body)
+            self.assertNotIn('secretvpa', body)
+            self.assertNotIn('Ravi Secret', body)
