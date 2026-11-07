@@ -7,7 +7,13 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-29 (end of day). **The clinic QR poster (item 58) is LIVE and the app mirror of book-ahead
+- **Last updated:** 2026-11-07 (end of day). **Item 61 (doctor on leave for one date) is LIVE on the web and merged in the app.** Web **#217**
+  (`41fd151`) merged 11:22 UTC, live API `/health/` → `41fd151d`; app **#81** (`f752bb7`) merged 11:23 UTC and, with app #80 (staff incentive),
+  is past **vc54 / 1.8.0** and in no build. One additive migration (`doctors/0021_doctor_leave`), additive API keys only, nothing on
+  `/api/payment/*`. Counts: backend **944** (2 skipped), web **379**, app jest **662**. Also merged since the last wrap, without one of their
+  own: web #212 to #216 (OTP cooldown fix, OTP and failed-login requester logs, item 60 staff incentive) and app #78 to #80 (vc54, staff incentive).
+  **Nobody has seen** the leave button on the live dashboard or a real future-date alert.
+- **Previously:** 2026-10-29 (end of day). **The clinic QR poster (item 58) is LIVE and the app mirror of book-ahead
   (item 53 slice 8) is built.** Web **#209** (`655c96d`: the Railway notice, the misuse checks, the specs for items 58 and 59) and **#210**
   (`6f90f65`: `/poster/doctor/:id` and `/poster/scan/:id`) merged on 2026-10-29 (09:43 and 09:58 UTC). The live API's `/health/` says
   `6f90f65d`, and `https://www.tokenwalla.com/poster/doctor/12` renders the poster on the real site. App **#76** (`45288c1`, the Poster
@@ -6409,7 +6415,15 @@ changes nothing in code. Which Hindupur hospital hears about it first.
 
 **Done when** one hospital's front desk has entered a UPI, the flag is on, and the first incentive has been marked paid with a UTR.
 
-### 61. Doctor on leave for a day: close it, tell the patients, free reschedule 🟡 — PLANNED 2026-11-07, building on `feat/doctor-leave-day`
+### ~~61. Doctor on leave for a day: close it, tell the patients, free reschedule~~ ✅ 2026-11-07 — SHIPPED: web #217 → `41fd151` LIVE (`/health/` → `41fd151d`), app #81 → `f752bb7` merged, in no build
+
+**What shipped, and how it differs from the plan below.** All of it, as written. Two app-only limits: the app picks the day from chips covering
+the next 14 days (no date-picker package; the website has no limit), and its result shows through `Alert`, so Expo web shows nothing. The
+migration `doctors/0021_doctor_leave` is a new table only. **Not seen:** the button on the live dashboard, a real push/WhatsApp for a
+future date, the app screens on a device. Counts on the branches: backend **944** (+18, `doctors/tests_leave.py`), web **379** (+8), app jest
+**662** (+13).
+
+**The plan as agreed:**
 
 **Why.** The Unavailable switch (card toggle and Edit Doctor form) already flags **today's** CONFIRMED/ON_HOLD bookings `free_reschedule`
 and sends push + the approved `doctor_unavailable` WhatsApp (`doctors.views._notify_doctor_unavailable`). It has two gaps: it only works

@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **Last updated:** 2026-11-07 (end of day). Website `main` **`41fd151`** (web #217), **live** (`/health/` → `41fd151d`); app `main` **`f752bb7`** (app #81).
+  **Latest commit at this update:** those two, plus this wrap's docs PR on top. Nothing else open; run `gh pr list` before assuming.
+
+  | Change | What it fixed / added | Proof |
+  |---|---|---|
+  | web #217 → `41fd151` (merged 11:22 UTC, **live**) | ROADMAP 61: an **On leave…** button on each doctor card and in Edit Doctor closes one date (`DoctorLeave`, migration `0021`, create-table only); `check_slot_timing` refuses it (`on_leave`) for booking and both reschedules; that day's patients get `free_reschedule` + push + WhatsApp (approved template) with an optional reason; leave chips with × to reopen; patient pages show the reason | backend **944** (+18, `doctors/tests_leave.py`), web **379** (+8); `-v 2` 0 `graph.facebook.com`; `makemigrations --check` clean; CI 4/4 green |
+  | app #81 → `f752bb7` (merged 11:23 UTC; in no build) | the same in the app: dashboard button + modal (day chips, 14 days), leave chips, doctor-page notice, My Bookings reason; `dr_on_leave` in en/hi/te/kn | jest **662** (+13); `tsc`, `expo lint .`, `expo export --platform android` clean |
+  | found | the old Unavailable switch already did notify + free reschedule, but only for today and it closed every date; item 61 fills that gap | read 2026-11-07 |
+
 - **Branch (2026-10-29):** website `main` tip **`d02822e`** (web #211, the first wrap, after #210 `6f90f65`, #209 `655c96d`, #208 `66979e2`, #207 `a6508e1` and
   #206 `ac232b5`). **Live on Railway** (`/health/` → `d02822ea` on 2026-10-29; #210 was `6f90f65d`) and on the website (`https://www.tokenwalla.com/poster/doctor/12`
   renders the poster). App `main` **`0f30760`** (app #77, book-ahead, on top of #76 `45288c1` and #71 `3acb786`): six code merges past **vc53 / 1.7.0** (#72
