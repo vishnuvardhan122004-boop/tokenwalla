@@ -275,6 +275,15 @@ const Payouts = () => {
                       {r.mode
                         ? <span className="po-badge">{r.mode}</span>
                         : <span className="po-badge none">No details on file</span>}
+                      {/* ROADMAP 65b: money is wired by hand from here, so an
+                          account the hospital changed this week is flagged
+                          before anyone pays it — same rule as the incentive UPI. */}
+                      {recentlyChanged(r.payout_changed_at) && (
+                        <span className="po-badge none" style={{ marginLeft: 8 }}
+                              title="These payout details were changed in the last 7 days. Check them with the hospital before paying.">
+                          ⚠ changed {new Date(r.payout_changed_at).toLocaleDateString('en-IN')}
+                        </span>
+                      )}
                       {r.mode === 'UPI' && r.upi_vpa && (
                         <div className="po-acct" title="Click to copy" onClick={() => copy(r.upi_vpa)}>
                           {r.upi_vpa}

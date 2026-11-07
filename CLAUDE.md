@@ -255,8 +255,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1069 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (410). Backend re-measured 2026-11-07 on
+`cd backend && python manage.py test` (1083 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (411). Both re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `3bbc846`: backend +14 for ROADMAP 65b
+(`payments/tests_payout_change_flag.py`: payout account changes are stamped and reach the Payouts
+row; `hospitals/tests_image_uploads.py`: hospital gallery, banner and logo must decode as images,
+max 10 MB) and web +1 (`Payouts.changedBadge.test.js`). `hospitals/tests_photo_gallery.py`'s
+`a_photo` now builds a real PNG. Before that, backend re-measured 2026-11-07 on
 `claude/vibrant-keller-xiv73a` off `main` `dc80498`: +18 for ROADMAP 65a
 (`doctors/tests_fee_validation.py`: no negative fee, slot size or experience, checkout refuses a
 fee already saved negative, FULL collection needs a payout account on the doctor form and the

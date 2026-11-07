@@ -1714,7 +1714,7 @@ class BookingReceiptView(APIView):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _payout_row(provider_name, hospital_name, target, pay_to, amount, *,
-                doctor_id=None, center_id=None):
+                doctor_id=None, center_id=None, doctor=None):
     """One row of the admin payouts table.
 
     `target` is whoever the money is actually wired to — a Doctor, the hospital
@@ -1729,6 +1729,14 @@ def _payout_row(provider_name, hospital_name, target, pay_to, amount, *,
     from payments.payout_utils import choose_mode
 
     mode = choose_mode(target)
+    # When the account this row pays into last changed (ROADMAP 65b): the
+    # target's own stamp and, for a doctor row, the doctor's — flipping
+    # payout_to_hospital redirects the money too. The screen flags it for 7
+    # days so a swapped account is checked before money is wired to it.
+    stamps = [getattr(target, 'payout_details_changed_at', None),
+              getattr(doctor, 'payout_details_changed_at', None) if doctor else None]
+    stamps = [t for t in stamps if t]
+    changed_at = max(stamps).isoformat() if stamps else None
     return {
         'payee_key':      f'center:{center_id}' if center_id else f'doctor:{doctor_id}',
         'doctor_id':      doctor_id,
@@ -1748,6 +1756,7 @@ def _payout_row(provider_name, hospital_name, target, pay_to, amount, *,
         'account_number': (target.bank_account_number or '').strip() if mode == 'IMPS' else '',
         'ifsc':           (target.ifsc or '').strip() if mode == 'IMPS' else '',
         'pending_amount': str(amount.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
+        'payout_changed_at': changed_at,
     }
 
 
@@ -1791,6 +1800,7 @@ class PendingPayoutsView(APIView):
                 'hospital' if target is not doctor else 'doctor',
                 amount,
                 doctor_id=doctor.id,
+                doctor=doctor,
             ))
 
         # A scanning centre is its own payout target: Hospital already carries
