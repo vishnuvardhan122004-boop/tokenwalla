@@ -991,6 +991,10 @@ the things that can lose money or break a live booking come first.
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
 > in no build. No `/api/payment/*` change and no migration anywhere today.
 >
+> **2026-11-07: item 62 (auth hardening) is ready for a session, spec in `ACTIVE_TASK.md`.** Two 🔴: login lets anyone guess an OTP
+> without limit, and `create-admin` can take over existing accounts, Vishnu's included, for whoever holds `ADMIN_SETUP_KEY` (see item 57).
+> Build it before anything else a session would pick up.
+>
 > **What's left, in order:**
 > 1. **Item 57, Vishnu: rotate.** Razorpay, then the database, then `SECRET_KEY` (signs everyone out: a quiet hour), then the rest, one variable
 >    per change with a WORKLOG line each. Nothing is logged yet, and Railway's email is dated 2026-10-22. Two GitHub tidy-ups sit with it: confirm
@@ -6452,6 +6456,24 @@ date's bookings flagged, delete reopens. Patch `doctors.views._notify_doctor_una
 patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 
 **Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
+
+### 62. Auth hardening: the login OTP oracle and the admin setup key 🔴 — SPEC READY 2026-11-07, nothing built; full spec in `ACTIVE_TASK.md`
+
+Found 2026-11-07 by a security review that covered **only** the auth layer (settings, routing, permissions, `users/`, hospital
+login). Payments, bookings, doctors, hospitals, scans, notifications and the web frontend were **not** reviewed; finishing that is
+its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three commits, no migration, no `/api/payment/*` or
+`/api/bookings/*` change, no app change.
+
+1. 🔴 **Login is an unlimited OTP oracle.** `LoginView` and `HospitalLoginView` check the password field as an OTP with
+   `register_failure=False`, so wrong codes never hit `OTP_MAX_ATTEMPTS`, and the password lockout doesn't cover the OTP check.
+   About 1,500 guesses per IP per code against 900k codes. Fix: check the OTP only when the password failed, and count it.
+2. 🔴 **`/auth/create-admin/` resets and promotes existing accounts** (`get_or_create`, then a new password and superuser). Anyone
+   holding `ADMIN_SETUP_KEY` (item 57: possibly exposed) can take over Vishnu's admin login. Fix: 409 once an admin exists or the
+   mobile has an account. **Vishnu, separately: delete `ADMIN_SETUP_KEY` on Railway** (item 57 step 4).
+3. 🟡 `GET /auth/users/?page_size=` → 500 on non-numbers, no ceiling. Fix: parse safely, clamp to 1..500 (the admin pages ask for 500).
+
+Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
+login messages (the login pages depend on it).
 
 ## Next
 
