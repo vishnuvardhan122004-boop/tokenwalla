@@ -46,6 +46,48 @@ const Payouts = () => {
 
   useEffect(fetchPending, [fetchPending]);
 
+  // ── Staff incentives (ROADMAP 60): one row per hospital, paid by hand ──────
+  const [incentives, setIncentives] = useState([]);
+  const [payingInc,  setPayingInc]  = useState(null);   // hospital_id being marked paid
+
+  const fetchIncentives = useCallback(() => {
+    API.get('/payment/incentives/pending/')
+      .then(({ data }) => setIncentives(data.incentives || []))
+      .catch(() => setError('Failed to load staff incentives.'));
+  }, []);
+
+  useEffect(fetchIncentives, [fetchIncentives]);
+
+  const markIncentivePaid = async (row) => {
+    const ok = window.confirm(
+      `Confirm you have ALREADY transferred ₹${row.amount} to ${row.payee_name || 'the staff payee'} ` +
+      `(${row.payee_upi}) for ${row.hospital_name}.\n\n` +
+      `This only records the payment — it does not send any money.`
+    );
+    if (!ok) return;
+    const utr = (window.prompt('UTR / transaction reference (required):', '') ?? '').trim();
+    if (!utr) { setError('A UTR is required to record a staff incentive payment.'); return; }
+
+    setPayingInc(row.hospital_id);
+    try {
+      // expected_amount is what this screen SHOWED; the server compares it with
+      // what is owed now and refuses (409) if they differ. It never sets the amount.
+      await API.post('/payment/incentives/mark-paid/', {
+        hospital_id: row.hospital_id, utr, expected_amount: row.amount,
+      });
+      setError('');
+      fetchIncentives();
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not record the staff incentive payment.');
+      if (err?.response?.status === 409) fetchIncentives();
+    } finally {
+      setPayingInc(null);
+    }
+  };
+
+  // A UPI changed this recently deserves a second look before money goes to it.
+  const recentlyChanged = (iso) => !!iso && Date.now() - new Date(iso).getTime() < 7 * 86400000;
+
   const total = rows.reduce((a, r) => a + Number(r.pending_amount || 0), 0);
 
   const copy = (text) => navigator.clipboard?.writeText(text);
@@ -258,6 +300,57 @@ const Payouts = () => {
           </div>
         </div>
       )}
+
+      <section className="mt-5">
+        <div className="po-header">
+          <div className="po-title"><i className="bi bi-gift me-1" />Staff incentives</div>
+          <div className="po-sub">₹4.75 per paid, completed booking, owed to each hospital's front-desk payee</div>
+        </div>
+        <div className="po-card">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="po-table">
+              <thead>
+                <tr>
+                  <th>Hospital</th>
+                  <th>Payee</th>
+                  <th>UPI</th>
+                  <th>Bookings</th>
+                  <th>Amount Due</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {incentives.length === 0 && (
+                  <tr><td colSpan={6} className="po-empty">Nothing owed</td></tr>
+                )}
+                {incentives.map(r => (
+                  <tr key={r.hospital_id}>
+                    <td className="po-main" style={{ fontWeight: 500 }}>{r.hospital_name}</td>
+                    <td data-label="Payee">{r.payee_name || '—'}</td>
+                    <td data-label="UPI">
+                      <span className="po-acct" title="Click to copy" onClick={() => copy(r.payee_upi)}>{r.payee_upi}</span>
+                      {recentlyChanged(r.upi_changed_at) && (
+                        <span className="po-badge none" style={{ marginLeft: 8 }}
+                              title="This UPI was changed in the last 7 days. Check it with the hospital before paying.">
+                          ⚠ changed {new Date(r.upi_changed_at).toLocaleDateString('en-IN')}
+                        </span>
+                      )}
+                    </td>
+                    <td data-label="Bookings">{r.count}</td>
+                    <td className="po-amount" data-label="Amount Due">₹{Number(r.amount).toFixed(2)}</td>
+                    <td className="po-action" style={{ textAlign: 'right' }}>
+                      <button className="po-btn" onClick={() => markIncentivePaid(r)}
+                              disabled={payingInc === r.hospital_id}>
+                        {payingInc === r.hospital_id ? 'Recording…' : 'Mark paid'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </>
   );
 };

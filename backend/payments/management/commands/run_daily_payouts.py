@@ -15,6 +15,11 @@ Steps (see the feature spec §6):
      Decided 2026-10-10 (ROADMAP 35): that money is the provider's, which is
      what the hospital's payment summary already showed them as owed.
 
+  4. Staff incentive (ROADMAP 60): one StaffIncentive row per paid, COMPLETED,
+     unrefunded booking whose hospital has a payee UPI — ₹4.75 with
+     STAFF_INCENTIVE_ENABLED on, ₹0 with it off. A separate table, never the
+     doctor ledger. See _ledger_staff_incentives.
+
 Payouts themselves are MANUAL from here — the admin payouts page
 (payments.views.PendingPayoutsView / MarkPayoutPaidView) aggregates every
 doctor's unbatched ledger rows live and lets staff mark a doctor paid once
@@ -24,6 +29,7 @@ Idempotent: the PENDING filter stops this re-processing a booking twice.
 """
 import logging
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -32,7 +38,8 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from bookings.models import Booking
 from doctors.models import Doctor
-from payments.models import DoctorLedger, Payment
+from payments.fees import STAFF_INCENTIVE, STAFF_INCENTIVE_FROM
+from payments.models import DoctorLedger, Payment, StaffIncentive
 from payments.payout_utils import ledger_owner
 # Housekeeping passengers at the end of run(); see the notes there.
 from users.models import RateCounter
@@ -115,7 +122,55 @@ class Command(BaseCommand):
         logger.info(msg)
         self.stdout.write(self.style.SUCCESS(msg))
 
+        incentives = self._ledger_staff_incentives()
+        self.stdout.write(f'Staff incentive rows written: {incentives}.')
+
         self._housekeeping()
+
+    def _ledger_staff_incentives(self) -> int:
+        """Step 4: one StaffIncentive row per booking we were paid a service fee for.
+
+        Eligible = COMPLETED, a PAID Payment with platform_fee > 0, no Refund,
+        dated on/after STAFF_INCENTIVE_FROM, at a hospital that has a payee UPI.
+        `platform_fee > 0` is the rule that must never loosen: it is what keeps
+        walk-ins, self check-ins (no Payment) and pass redemptions (fee waived)
+        from ever earning anyone anything.
+
+        The amount is the server constant with the flag on and ₹0 with it off.
+        The ₹0 row still marks the booking handled, so switching the flag on
+        later never pays for bookings completed while it was off. A hospital
+        with no UPI yet gets no row: those bookings wait and are picked up once
+        one is entered. `booking` is unique, so a rerun or a concurrent run
+        cannot ledger a booking twice.
+        """
+        amount = STAFF_INCENTIVE if settings.STAFF_INCENTIVE_ENABLED else Decimal('0.00')
+        eligible = (
+            Booking.objects
+            .filter(status=Booking.COMPLETED,
+                    date__gte=STAFF_INCENTIVE_FROM,
+                    payment__status=Payment.PAID,
+                    payment__platform_fee__gt=0,
+                    staff_incentive__isnull=True)
+            .exclude(hospital__incentive_upi='')
+            .exclude(payment__refunds__isnull=False)
+        )
+        written = 0
+        for booking in eligible:
+            try:
+                with transaction.atomic():
+                    # Re-check under the lock: a refund or a status change that
+                    # landed since the scan above must win.
+                    locked = Booking.objects.select_for_update().get(pk=booking.pk)
+                    if (locked.status != Booking.COMPLETED
+                            or locked.payment.refunds.exists()):
+                        continue
+                    _, created = StaffIncentive.objects.get_or_create(
+                        booking=locked,
+                        defaults={'hospital_id': locked.hospital_id, 'amount': amount})
+                written += created
+            except Exception as exc:
+                logger.exception('Staff incentive for booking %s failed: %s', booking.id, exc)
+        return written
 
     def _ledger_cancellations(self) -> int:
         """Step 3: the provider's unrefunded share of a cancelled FULL booking.

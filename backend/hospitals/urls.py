@@ -13,6 +13,7 @@ from .views import (
     HospitalPhotoDeleteView,      # NEW
     HospitalPaymentDetailsView,   # NEW
     HospitalCapabilityView,       # NEW
+    HospitalIncentiveView,
 )
  
 urlpatterns = [
@@ -29,4 +30,5 @@ urlpatterns = [
     path('<int:pk>/photos/<int:photo_id>/', HospitalPhotoDeleteView.as_view()), # NEW
     path('<int:pk>/payment-details/',      HospitalPaymentDetailsView.as_view()), # NEW
     path('<int:pk>/capabilities/',         HospitalCapabilityView.as_view()),     # NEW
+    path('<int:pk>/incentive/',            HospitalIncentiveView.as_view()),
 ]

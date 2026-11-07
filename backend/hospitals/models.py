@@ -276,6 +276,16 @@ class Hospital(models.Model):
     ifsc                = models.CharField(max_length=15,  blank=True, default='')
     payout_notes        = models.CharField(max_length=300, blank=True, default='')
 
+    # ── Staff incentive payee (ROADMAP 60) ────────────────────────────────────
+    # The ONE front-desk person TokenWalla pays per completed paid booking. Same
+    # rule as the payout account above: served only by the owner/admin
+    # payment-details endpoint, never publicly. `incentive_upi_changed_at` is set
+    # by that endpoint whenever the UPI changes, so the admin can see a recent
+    # redirect before paying.
+    incentive_name           = models.CharField(max_length=100, blank=True, default='')
+    incentive_upi            = models.CharField(max_length=100, blank=True, default='')
+    incentive_upi_changed_at = models.DateTimeField(null=True, blank=True)
+
     created  = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password, check_password
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from rest_framework.views import APIView
@@ -625,7 +626,16 @@ class HospitalPaymentDetailsView(APIView):
                 {'message': 'Validation failed', 'errors': serializer.errors},
                 status=400,
             )
-        serializer.save()
+        # A changed incentive UPI is stamped so the admin sees a recent redirect
+        # before paying, and logged with who made it. The VPA itself stays out
+        # of the log.
+        old_upi = hospital.incentive_upi
+        stamp = {}
+        if serializer.validated_data.get('incentive_upi', old_upi) != old_upi:
+            stamp['incentive_upi_changed_at'] = timezone.now()
+            logger.info('Incentive UPI changed for hospital %s by %s',
+                        hospital.id, requester(request))
+        serializer.save(**stamp)
         logger.info('Payout details updated for hospital %s', hospital.id)
         return Response(serializer.data)
 
@@ -971,4 +981,51 @@ class HospitalCapabilityView(APIView):
             'segment': segment,
             'state': getattr(hospital, field),
             'segments': hospital.active_segments,
+        })
+
+
+class HospitalIncentiveView(APIView):
+    """GET /api/hospitals/<pk>/incentive/ — the staff-incentive card (ROADMAP 60).
+
+    Owner hospital or admin. Totals only: it lists no individual booking, and the
+    amount shown is the server constant, never anything the caller sent.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.conf import settings
+        from django.db.models import Count, Sum
+        from payments.fees import STAFF_INCENTIVE
+        from payments.incentive_utils import earned_incentives, unpaid_incentives
+        from payments.models import StaffIncentive
+
+        try:
+            hospital = Hospital.objects.get(pk=pk)
+        except Hospital.DoesNotExist:
+            return Response({'message': 'Not found.'}, status=404)
+        if not _is_owner_or_admin(request.user, hospital):
+            return Response({'message': 'You can only view your own hospital.'}, status=403)
+
+        first = timezone.localdate().replace(day=1)
+        next_first = (first + timedelta(days=32)).replace(day=1)
+        month = earned_incentives().filter(
+            hospital=hospital, booking__date__gte=first, booking__date__lt=next_first,
+        ).aggregate(n=Count('id'), total=Sum('amount'))
+        unpaid = unpaid_incentives().filter(hospital=hospital).aggregate(total=Sum('amount'))
+        paid = StaffIncentive.objects.filter(
+            hospital=hospital, paid_at__isnull=False).aggregate(total=Sum('amount'))
+
+        def money(v):
+            return str((v or Decimal('0')).quantize(Decimal('0.01')))
+
+        return Response({
+            'enabled':       bool(settings.STAFF_INCENTIVE_ENABLED),
+            'per_booking':   str(STAFF_INCENTIVE),
+            'month_count':   month['n'],
+            'month_amount':  money(month['total']),
+            'unpaid_amount': money(unpaid['total']),
+            'paid_total':    money(paid['total']),
+            'payee_set':     bool((hospital.incentive_upi or '').strip()),
         })

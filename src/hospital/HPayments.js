@@ -80,6 +80,9 @@ const validateDetails = (f) => {
   return e;
 };
 
+// Same rule as the backend's UPI check (name@handle).
+const UPI_RE = /^[\w.-]{2,256}@[a-zA-Z]{2,64}$/;
+
 // ── Component ─────────────────────────────────────────────────────────────────
 const HPayments = ({ hospital, showToast }) => {
   const [summary,   setSummary]   = useState({ doctors: [], totals: {} });
@@ -93,6 +96,11 @@ const HPayments = ({ hospital, showToast }) => {
   const [formErrors,  setFormErrors]  = useState({});
   const [loadingForm, setLoadingForm] = useState(false);
   const [saving,      setSaving]      = useState(false);
+
+  // Staff-incentive payee (ROADMAP 60): the one front-desk person TokenWalla pays.
+  const [payee,       setPayee]       = useState({ name: "", upi: "" });
+  const [payeeError,  setPayeeError]  = useState("");
+  const [savingPayee, setSavingPayee] = useState(false);
 
   // showToast is rebuilt on every parent render, and `hospital` is an object —
   // depending on either made loadSummary a new function each render, so the
@@ -118,6 +126,33 @@ const HPayments = ({ hospital, showToast }) => {
   }, [hospitalId]);
 
   useEffect(() => { loadSummary(); }, [loadSummary]);
+
+  useEffect(() => {
+    if (!hospitalId) return;
+    API.get(`/hospitals/${hospitalId}/payment-details/`)
+      .then(({ data }) => setPayee({ name: data.incentive_name || "", upi: data.incentive_upi || "" }))
+      .catch(() => {});   // the block just starts empty; saving still works
+  }, [hospitalId]);
+
+  const savePayee = async () => {
+    const upi = payee.upi.trim();
+    if (upi && !UPI_RE.test(upi)) { setPayeeError("Enter a valid UPI ID (e.g. name@bank)."); return; }
+    setPayeeError("");
+    setSavingPayee(true);
+    try {
+      await API.put(`/hospitals/${hospitalId}/payment-details/`, {
+        incentive_name: payee.name.trim(),
+        incentive_upi:  upi,
+      });
+      showToast?.("Staff incentive details saved.", "success");
+    } catch (err) {
+      const e = err?.response?.data?.errors?.incentive_upi;
+      if (e) setPayeeError(Array.isArray(e) ? e[0] : String(e));
+      else showToast?.(err?.response?.data?.message || "Could not save. Please try again.", "error");
+    } finally {
+      setSavingPayee(false);
+    }
+  };
 
   // ── Search + pagination ─────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -257,6 +292,36 @@ const HPayments = ({ hospital, showToast }) => {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* ── Staff incentive payee ── */}
+      <div className="hp-incentive mb-4">
+        <h6 className="fw-bold mb-1">🎁 Staff incentive</h6>
+        <p className="text-muted small mb-3">
+          ₹4.75 to this person for every paid booking your patients complete. TokenWalla
+          pays it from its own fee: nothing is deducted from your doctors or billed to
+          the hospital, and the patient's price does not change.
+        </p>
+        <div className="row g-2 align-items-start">
+          <div className="col-12 col-md-4">
+            <label htmlFor="hpay-staff-name" className="form-label fw-semibold small mb-1">Staff name</label>
+            <input id="hpay-staff-name" className="form-control" maxLength={100}
+                   placeholder="Front-desk person" value={payee.name}
+                   onChange={(e) => setPayee((p) => ({ ...p, name: e.target.value }))} />
+          </div>
+          <div className="col-12 col-md-5">
+            <label htmlFor="hpay-staff-upi" className="form-label fw-semibold small mb-1">Staff UPI ID</label>
+            <input id="hpay-staff-upi" className={`form-control ${payeeError ? "is-invalid" : ""}`}
+                   placeholder="name@bank" value={payee.upi}
+                   onChange={(e) => setPayee((p) => ({ ...p, upi: e.target.value }))} />
+            {payeeError && <div className="invalid-feedback">{payeeError}</div>}
+          </div>
+          <div className="col-12 col-md-3 d-flex align-items-end hp-incentive__save">
+            <button className="btn btn-primary w-100" onClick={savePayee} disabled={savingPayee}>
+              {savingPayee ? "Saving…" : "Save staff incentive"}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ── Header + search ── */}
@@ -570,6 +635,10 @@ const HPayments = ({ hospital, showToast }) => {
           border:1px solid #dbeafe;border-radius:14px;padding:13px 16px;font-size:13px;color:#1e3a5f;line-height:1.5}
         .hp-explain__icon{font-size:16px;line-height:1.35;flex:none}
         .hp-explain__eg{display:block;margin-top:4px;font-size:12px;color:#5b7290}
+
+        .hp-incentive{background:#fff;border:1px solid #edf0f2;border-radius:16px;padding:16px 18px}
+        .hp-incentive__save{padding-top:22px}
+        @media (max-width:767.98px){.hp-incentive__save{padding-top:4px}.hp-incentive .btn{min-height:44px}}
 
         /* ── Stat cards ── */
         .hp-card{padding:16px 16px 14px 20px;height:100%}

@@ -380,3 +380,36 @@ def financial_rows_for(*, hospital=None, doctor=None, user=None):
         counts['ledger entries'] = DoctorLedger.objects.filter(**ledger_q).count()
         counts['payout batches'] = PayoutBatch.objects.filter(**ledger_q).count()
     return {k: v for k, v in counts.items() if v}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Staff incentive (ROADMAP 60)
+# ─────────────────────────────────────────────────────────────────────────────
+
+class StaffIncentive(models.Model):
+    """What TokenWalla owes a hospital's front-desk person for ONE booking.
+
+    Deliberately NOT a DoctorLedger row: marking a ledger row paid flips the
+    booking's doctor_payout_status, so a mixed row would settle a doctor's
+    booking or send incentive money to the hospital's account.
+
+    `booking` is a OneToOneField: one row per booking, ever. That is the
+    idempotency guard for the daily step. `amount` is 0 for a booking completed
+    while STAFF_INCENTIVE_ENABLED was off — the row marks it handled, so turning
+    the flag on later pays nothing for it. Paid by hand (payments.views.
+    MarkIncentivesPaidView); `utr` is the hand-entered bank reference.
+    """
+    hospital   = models.ForeignKey('hospitals.Hospital', on_delete=models.CASCADE,
+                                   related_name='staff_incentives')
+    booking    = models.OneToOneField(Booking, on_delete=models.CASCADE,
+                                      related_name='staff_incentive')
+    amount     = models.DecimalField(max_digits=10, decimal_places=2)
+    paid_at    = models.DateTimeField(null=True, blank=True)
+    utr        = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['hospital', 'paid_at'], name='idx_incentive_hosp_paid')]
+
+    def __str__(self):
+        return f'₹{self.amount} → hospital {self.hospital_id} (booking {self.booking_id})'

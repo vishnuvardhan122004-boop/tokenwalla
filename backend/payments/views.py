@@ -1753,6 +1753,93 @@ class MarkPayoutPaidView(APIView):
         })
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Staff incentive payouts (ROADMAP 60) — manual, like the doctor payouts
+# ─────────────────────────────────────────────────────────────────────────────
+
+class PendingIncentivesView(APIView):
+    """Admin-only: per hospital, the staff incentive currently owed and to whom."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        from decimal import Decimal
+        from django.db.models import Count, Sum
+        from hospitals.models import Hospital
+        from payments.incentive_utils import unpaid_incentives
+
+        totals = (unpaid_incentives().order_by()
+                  .values('hospital_id').annotate(n=Count('id'), total=Sum('amount')))
+        hospitals = Hospital.objects.in_bulk([t['hospital_id'] for t in totals])
+        rows = []
+        for t in totals:
+            h = hospitals[t['hospital_id']]
+            rows.append({
+                'hospital_id':    h.id,
+                'hospital_name':  h.name,
+                'count':          t['n'],
+                'amount':         str(t['total'].quantize(Decimal('0.01'))),
+                'payee_name':     h.incentive_name,
+                'payee_upi':      h.incentive_upi,
+                'upi_changed_at': h.incentive_upi_changed_at,
+            })
+        rows.sort(key=lambda r: r['hospital_name'])
+        return Response({'incentives': rows})
+
+
+class MarkIncentivesPaidView(APIView):
+    """Admin-only: record that a hospital's staff incentive was paid by hand.
+
+    `{hospital_id, utr, expected_amount}`. The amount is NEVER taken from the
+    request: the unpaid rows are re-summed under a lock and `expected_amount` is
+    only compared with that sum, so a stale screen cannot stamp money it did not
+    show (409). A blank `utr` is refused. Nothing is sent anywhere; this records
+    a transfer that already happened.
+    """
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request):
+        from decimal import Decimal, InvalidOperation
+        from hospitals.models import Hospital
+        from payments.incentive_utils import unpaid_incentives
+        from payments.models import StaffIncentive
+
+        try:
+            hospital = Hospital.objects.get(pk=request.data.get('hospital_id'))
+        except (Hospital.DoesNotExist, ValueError, TypeError):
+            return Response({'message': 'Hospital not found.'}, status=404)
+
+        utr = str(request.data.get('utr') or '').strip()[:100]
+        if not utr:
+            return Response({'message': 'Enter the UTR of the payment.'}, status=400)
+
+        try:
+            expected = Decimal(str(request.data.get('expected_amount')))
+            if not expected.is_finite():
+                raise InvalidOperation
+        except (InvalidOperation, ValueError, TypeError):
+            return Response({'message': 'expected_amount is required.'}, status=400)
+
+        with transaction.atomic():
+            # Lock only the incentive rows (the subquery's tables are not locked).
+            rows = list(
+                StaffIncentive.objects.select_for_update()
+                .filter(pk__in=unpaid_incentives().filter(hospital=hospital).values('pk')))
+            total = sum((r.amount for r in rows), Decimal('0'))
+            if not rows:
+                return Response({'message': 'This hospital has no incentive owed.'}, status=400)
+            if total != expected.quantize(Decimal('0.01')):
+                return Response(
+                    {'message': 'The amount owed has changed. Reload and check it again.',
+                     'current_amount': str(total)}, status=409)
+            StaffIncentive.objects.filter(pk__in=[r.pk for r in rows]).update(
+                paid_at=timezone.now(), utr=utr)
+
+        logger.info('Staff incentive: hospital %s paid ₹%s (%s rows, utr=%s)',
+                    hospital.id, total, len(rows), utr)
+        return Response({'success': True, 'hospital_id': hospital.id,
+                         'amount_paid': str(total), 'count': len(rows)})
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Daily ops summary — the one screen checked before deciding what to do today
 # ─────────────────────────────────────────────────────────────────────────────
 

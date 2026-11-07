@@ -43,6 +43,7 @@ there to stop.
 | Flag | Off means |
 |---|---|
 | `PASS_ENABLED` | the Appointment Pass stops selling and stops redeeming |
+| `STAFF_INCENTIVE_ENABLED` | no new incentive is earned; bookings completed while off are recorded at ₹0 |
 
 Every time, all four:
 
@@ -254,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (888 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (353). Backend re-measured 2026-10-30 on
+`cd backend && python manage.py test` (926 tests, 2 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (371). Both re-measured 2026-11-07 on
+`feat/staff-incentive` off `main` `1f7f8b5`: backend +38 (`payments/tests_staff_incentive.py`)
+and web +18 (the dashboard card, the Payments payee fields, the admin Staff incentives
+section) for the staff incentive, ROADMAP 60. Before that, backend re-measured 2026-10-30 on
 `chore/failed-login-requester-log` off `main` `142a2e0`: +3 for the requester
 IP and User-Agent on the patient and hospital failed-login lines
 (`users/tests_otp_request_log.py`), web unchanged (no JS touched). Before

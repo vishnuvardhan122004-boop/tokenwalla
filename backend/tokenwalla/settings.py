@@ -228,6 +228,13 @@ if not DEBUG and 'test' not in sys.argv and config('PASS_ENABLED', default=None)
     print('WARNING: PASS_ENABLED is not set — the Appointment Pass is OFF. '
           'Set it explicitly on Railway to sell or redeem passes.')
 
+# ── Staff incentive (ROADMAP 60) ─────────────────────────────────────────────
+# Off means no new incentive is earned: bookings completed while it is off are
+# recorded at ₹0 (run_daily_payouts), so turning it on later never back-pays
+# them. Default False for the same reason PASS_ENABLED is: it moves real money,
+# so it is switched on deliberately.
+STAFF_INCENTIVE_ENABLED = config('STAFF_INCENTIVE_ENABLED', default=False, cast=bool)
+
 # ── How many proxies sit in front of us ───────────────────────────────────────
 # This one line decides whether EVERY per-IP limit in the product actually
 # works. It was never set, and DRF's default is None — which sends
