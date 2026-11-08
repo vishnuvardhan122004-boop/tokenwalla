@@ -539,6 +539,43 @@ def send_centre_payout_paid(batch):
     )
 
 
+def send_staff_incentive_paid(hospital, amount, count, utr):
+    """Tell a hospital's staff-incentive payee their incentive was paid.
+
+    Called by payments.views.MarkIncentivesPaidView once the rows are stamped.
+    Goes to `Hospital.incentive_phone`; blank means the hospital never gave a
+    number, so nothing is sent. It is the payee's own operational message, so no
+    patient opt-in applies.
+
+    Template body (see notifications/WHATSAPP_TEMPLATES.md §18) params:
+      {{1}} staff name  {{2}} amount  {{3}} bookings  {{4}} hospital  {{5}} reference
+    """
+    from .models import WhatsAppLog
+
+    if not hospital.incentive_phone:
+        return
+
+    result = send_template(
+        to_mobile=hospital.incentive_phone,
+        template_name=settings.WHATSAPP_TEMPLATE_STAFF_INCENTIVE,
+        params=[
+            # Meta rejects blank params, so an unnamed payee needs a placeholder.
+            (hospital.incentive_name or '').strip() or 'Team',
+            f'{amount:.2f}',
+            str(count),
+            hospital.name,
+            (utr or '').strip() or 'NA',
+        ],
+    )
+    WhatsAppLog.objects.create(
+        booking=None,
+        event_type='staff_incentive_paid',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )
+
+
 def send_appointment_prep(booking):
     """Send the centre's own preparation instructions to the patient.
 

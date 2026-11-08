@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (afternoon) — Item 60's stranded follow-up landed on a branch for review.** The four commits left on `feat/staff-incentive`
+  after #216's squash (payout cycle, staff phone, fuller dashboard, "you've been paid" WhatsApp) cherry-picked onto `main` `0542a38` with
+  their authorship. Conflicts: only CLAUDE.md's test-count line. Migration renumbered `hospitals/0018_staff_incentive_contact` →
+  `0019`, with `db_default` added to both columns (Railway migrates before deploy; the old registration INSERT doesn't name them).
+  Reviewed: the WhatsApp runs after mark-paid's transaction commits; the new fields stay off the public hospital endpoints (tested);
+  the API keys match app #80's `components/StaffIncentive.tsx` exactly (app `main` `f752bb7`, read-only clone). Proof: backend
+  **1131** OK (3 skipped; +23), web **427** (+11), `npm run build` compiles, money-path + incentive suites 227 OK, zero
+  `graph.facebook.com` lines, `makemigrations --check` clean. No `/api/payment/*` shape broken (additive keys only).
+
 - **2026-11-08 (midday) — ROADMAP 67's small PR: inactive accounts can't sign in through `/api/auth/login/`; CI's test key lengthened.**
   `LoginView` now answers 403 for an inactive user (a pending or rejected hospital) after the credentials check and before any token or
   `LoginSession` is made; a wrong password on such an account still reads 401, so the 403 leaks nothing to a guesser. Every path that

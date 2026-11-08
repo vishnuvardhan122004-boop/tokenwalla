@@ -965,6 +965,56 @@ Your token is {{3}}. Thank you for your patience.
    `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`.
    Without a token the sender no-ops in dev and logs a warning (never crashes).
 
+---
+
+## 18. `staff_incentive_paid`  🟡 Submitted by Vishnu 2026-11-07 (approval not yet seen; ROADMAP 60)
+
+Sent to a hospital's **staff-incentive payee** (`Hospital.incentive_phone`) when
+admin staff mark that hospital's incentive paid. Sender:
+`notifications.whatsapp.send_staff_incentive_paid(hospital, amount, count, utr)`,
+called by `MarkIncentivesPaidView`. No phone on file means nothing is sent.
+
+Vishnu added it in WhatsApp Manager himself on 2026-11-07; a session has not seen it there, so confirm the exact name, language and body match this section, and that its status is Active, before turning the flag on. Until it is approved a send logs a `failed` `WhatsAppLog` row
+(`event_type='staff_incentive_paid'`, Meta error `132001`) and the payment itself
+is unaffected: the sender runs after the commit and is wrapped.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `staff_incentive_paid` |
+| **Category** | **Utility** (transactional) |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Buttons** | None |
+
+**Body** (paste exactly):
+
+```
+Hello {{1}}, TokenWalla has sent you Rs {{2}} as your staff incentive for {{3}} completed bookings at {{4}}. Payment reference {{5}}.
+
+Thank you for helping patients book with TokenWalla.
+```
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Staff name (`Team` if the hospital left it blank) | Ravi |
+| `{{2}}` | Amount paid | 47.50 |
+| `{{3}}` | Number of bookings it covers | 10 |
+| `{{4}}` | Hospital name | City Hospital |
+| `{{5}}` | UTR / reference, or `NA` | 412345678901 |
+
+> Five params. The body ends on a sentence, not a variable, and the variables
+> ascend in order (see §10 / §17 on why both matter at submission).
+
+> Utility, not Marketing: it reports a payment that already happened. Do not
+> add a call to action or "refer more" wording, which is what gets a template
+> reclassified.
+
+If you submit under another name, set `WHATSAPP_TEMPLATE_STAFF_INCENTIVE` to it.
+Record the status in ROADMAP item 9 once seen in WhatsApp Manager.
+
+---
+
 ## Testing
 
 - Templates only send to numbers that have opted in (`user.whatsapp_opt_in`).

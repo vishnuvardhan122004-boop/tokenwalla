@@ -66,6 +66,7 @@ class WhatsAppLog(models.Model):
         ('doctor_delay',          'Doctor Running Late'),
         ('doctor_new_booking',    'Doctor New Booking'),
         ('centre_cancellation',   'Centre Cancellation Alert'),
+        ('staff_incentive_paid',  'Staff Incentive Paid'),
     ]
     STATUS_CHOICES = [
         ('sent',   'Sent'),

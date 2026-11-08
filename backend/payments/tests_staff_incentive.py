@@ -317,9 +317,9 @@ class HospitalIncentiveViewTests(World, TestCase):
         # refunded one and the paid one are not.
         self.assertEqual(body['unpaid_amount'], '14.25')
         self.assertEqual(body['paid_total'], '4.75')
-        self.assertEqual(
-            set(body), {'enabled', 'per_booking', 'month_count', 'month_amount',
-                        'unpaid_amount', 'paid_total', 'payee_set'})
+        self.assertLessEqual(
+            {'enabled', 'per_booking', 'month_count', 'month_amount',
+             'unpaid_amount', 'paid_total', 'payee_set'}, set(body))
 
     def test_an_empty_hospital_reads_zero_and_reports_no_payee(self):
         self.hospital.incentive_upi = ''
@@ -549,3 +549,239 @@ class PayeeDetailsTests(World, TestCase):
             self.assertNotIn('incentive', body)
             self.assertNotIn('secretvpa', body)
             self.assertNotIn('Ravi Secret', body)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Follow-up: staff phone, payout cycle, the fuller dashboard, WhatsApp when paid
+# ─────────────────────────────────────────────────────────────────────────────
+
+class CycleAndPhoneFieldTests(World, TestCase):
+    def setUp(self):
+        self.make_world()
+        self.api.force_authenticate(self.owner)
+        self.url = f'/api/hospitals/{self.hospital.id}/payment-details/'
+
+    def test_frequency_defaults_to_monthly_and_phone_to_blank(self):
+        body = self.api.get(self.url).json()
+        self.assertEqual(body['incentive_frequency'], 'MONTHLY')
+        self.assertEqual(body['incentive_phone'], '')
+
+    def test_each_cycle_can_be_chosen_and_nothing_else(self):
+        for freq in ('WEEKLY', 'FIFTEEN_DAYS', 'MONTHLY'):
+            r = self.api.put(self.url, {'incentive_frequency': freq}, format='json')
+            self.assertEqual(r.status_code, 200, r.content)
+            self.hospital.refresh_from_db()
+            self.assertEqual(self.hospital.incentive_frequency, freq)
+        for bad in ('DAILY', 'weekly', '7', ''):
+            r = self.api.put(self.url, {'incentive_frequency': bad}, format='json')
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertIn('incentive_frequency', r.json()['errors'])
+
+    def test_phone_must_be_an_indian_mobile(self):
+        for bad in ('12345', 'abcdefghij', '5123456789', '98765432101'):
+            r = self.api.put(self.url, {'incentive_phone': bad}, format='json')
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertIn('incentive_phone', r.json()['errors'])
+        r = self.api.put(self.url, {'incentive_phone': ' 9876543210 '}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.hospital.refresh_from_db()
+        self.assertEqual(self.hospital.incentive_phone, '9876543210')
+
+    def test_phone_can_be_cleared(self):
+        self.api.put(self.url, {'incentive_phone': '9876543210'}, format='json')
+        self.assertEqual(
+            self.api.put(self.url, {'incentive_phone': ''}, format='json').status_code, 200)
+        self.hospital.refresh_from_db()
+        self.assertEqual(self.hospital.incentive_phone, '')
+
+    def test_changing_phone_or_cycle_does_not_stamp_the_upi_change(self):
+        self.api.put(self.url, {'incentive_phone': '9876543210',
+                                'incentive_frequency': 'WEEKLY'}, format='json')
+        self.hospital.refresh_from_db()
+        self.assertIsNone(self.hospital.incentive_upi_changed_at)
+
+    def test_neither_is_public(self):
+        Hospital.objects.filter(pk=self.hospital.pk).update(
+            incentive_phone='9123456780', incentive_frequency='WEEKLY')
+        anon = APIClient()
+        for path in (f'/api/hospitals/{self.hospital.id}/', '/api/hospitals/'):
+            body = anon.get(path).content.decode()
+            self.assertNotIn('9123456780', body)
+            self.assertNotIn('incentive', body)
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class DashboardAndCycleTests(World, TestCase):
+    def setUp(self):
+        self.make_world()
+
+    def url(self):
+        return f'/api/hospitals/{self.hospital.id}/incentive/'
+
+    def get(self):
+        self.api.force_authenticate(self.owner)
+        return self.api.get(self.url()).json()
+
+    def set_created(self, row, days_ago):
+        StaffIncentive.objects.filter(pk=row.pk).update(
+            created_at=timezone.now() - timedelta(days=days_ago))
+
+    def test_the_cycle_and_its_length_are_reported(self):
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='FIFTEEN_DAYS')
+        body = self.get()
+        self.assertEqual(body['frequency'], 'FIFTEEN_DAYS')
+        self.assertEqual(body['frequency_days'], 15)
+
+    def test_next_payout_counts_from_the_oldest_unpaid_row_when_never_paid(self):
+        row = self.incentive(self.book())
+        self.set_created(row, 3)
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='WEEKLY')
+        expect = timezone.localdate() - timedelta(days=3) + timedelta(days=7)
+        self.assertEqual(self.get()['next_payout_date'], str(expect))
+
+    def test_next_payout_counts_from_the_last_payment_once_there_is_one(self):
+        paid = self.incentive(self.book(), paid_at=timezone.now() - timedelta(days=2), utr='U1')
+        self.incentive(self.book())
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='MONTHLY')
+        expect = timezone.localdate() - timedelta(days=2) + timedelta(days=30)
+        self.assertEqual(self.get()['next_payout_date'], str(expect))
+
+    def test_no_unpaid_rows_means_no_payout_date(self):
+        self.assertIsNone(self.get()['next_payout_date'])
+        self.incentive(self.book(), paid_at=timezone.now(), utr='U1')
+        self.assertIsNone(self.get()['next_payout_date'])
+
+    def test_daily_history_groups_earned_rows_by_visit_day_and_skips_zero_rows(self):
+        today = timezone.localdate()
+        d1, d2 = today - timedelta(days=1), today - timedelta(days=2)
+        self.incentive(self.book(date=d1))
+        self.incentive(self.book(date=d1))
+        self.incentive(self.book(date=d2))
+        self.incentive(self.book(date=d2), amount='0.00')
+        old = self.incentive(self.book(date=today - timedelta(days=45)))
+        daily = self.get()['daily']
+        self.assertEqual(
+            [(d['date'], d['count'], d['amount']) for d in daily],
+            [(str(d1), 2, '9.50'), (str(d2), 1, '4.75')])      # newest first, 30 days only
+
+    def test_payments_are_listed_one_line_per_payout_with_the_utr(self):
+        t1 = timezone.now() - timedelta(days=9)
+        t2 = timezone.now() - timedelta(days=1)
+        self.incentive(self.book(), paid_at=t1, utr='UTR-A')
+        self.incentive(self.book(), paid_at=t2, utr='UTR-B')
+        self.incentive(self.book(), paid_at=t2, utr='UTR-B')
+        self.incentive(self.book())                                  # unpaid: not a payment
+        pays = self.get()['payments']
+        self.assertEqual([(p['utr'], p['count'], p['amount']) for p in pays],
+                         [('UTR-B', 2, '9.50'), ('UTR-A', 1, '4.75')])
+        self.assertIn('paid_at', pays[0])
+
+    def test_another_hospitals_payments_and_days_are_not_shown(self):
+        doc = Doctor.objects.create(hospital=self.other, name='Dr Lee', specialization='GP',
+                                    mobile='9000000004', fee=200, slots=['09:00 AM'])
+        self.incentive(self.book(doctor=doc), paid_at=timezone.now(), utr='THEIRS')
+        body = self.get()
+        self.assertEqual(body['payments'], [])
+        self.assertEqual(body['daily'], [])
+
+    def test_the_dashboard_lists_no_booking_or_patient_detail(self):
+        self.incentive(self.book())
+        text = str(self.get())
+        for leak in ('token', 'T1', 'pat', 'booking'):
+            self.assertNotIn(f"'{leak}'", text)
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class AdminCycleDueTests(World, TestCase):
+    def setUp(self):
+        self.make_world()
+        self.api.force_authenticate(self.admin)
+
+    def row(self):
+        return self.api.get('/api/payment/incentives/pending/').json()['incentives'][0]
+
+    def test_due_once_the_cycle_is_up_and_not_before(self):
+        r = self.incentive(self.book())
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='WEEKLY')
+        StaffIncentive.objects.filter(pk=r.pk).update(created_at=timezone.now() - timedelta(days=6))
+        row = self.row()
+        self.assertEqual((row['frequency'], row['frequency_days'], row['due']), ('WEEKLY', 7, False))
+        StaffIncentive.objects.filter(pk=r.pk).update(created_at=timezone.now() - timedelta(days=7))
+        self.assertTrue(self.row()['due'])
+
+    def test_a_longer_cycle_is_not_due_yet(self):
+        r = self.incentive(self.book())
+        StaffIncentive.objects.filter(pk=r.pk).update(created_at=timezone.now() - timedelta(days=10))
+        self.assertFalse(self.row()['due'])       # MONTHLY default
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='FIFTEEN_DAYS')
+        self.assertFalse(self.row()['due'])
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='WEEKLY')
+        self.assertTrue(self.row()['due'])
+
+    def test_the_row_carries_the_next_payout_date(self):
+        self.incentive(self.book())
+        self.assertIn('next_payout_date', self.row())
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class PaidWhatsAppTests(World, TestCase):
+    PAY = '/api/payment/incentives/mark-paid/'
+
+    def setUp(self):
+        self.make_world()
+        self.api.force_authenticate(self.admin)
+        self.incentive(self.book())
+        self.incentive(self.book())
+        p = mock.patch('notifications.whatsapp.send_template',
+                       return_value={'success': True, 'message_id': 'wamid.1', 'error': None})
+        self.send = p.start()
+        self.addCleanup(p.stop)
+
+    def pay(self, **over):
+        body = {'hospital_id': self.hospital.id, 'utr': 'UTR123', 'expected_amount': '9.50'}
+        body.update(over)
+        return self.api.post(self.PAY, body, format='json')
+
+    def test_a_paid_message_goes_to_the_staff_phone(self):
+        from django.conf import settings
+        from notifications.models import WhatsAppLog
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_phone='9876543210')
+        self.assertEqual(self.pay().status_code, 200)
+        self.send.assert_called_once()
+        kw = self.send.call_args.kwargs
+        self.assertEqual(kw['to_mobile'], '9876543210')
+        self.assertEqual(kw['template_name'], settings.WHATSAPP_TEMPLATE_STAFF_INCENTIVE)
+        self.assertEqual(kw['params'], ['Ravi', '9.50', '2', 'Apollo', 'UTR123'])
+        log = WhatsAppLog.objects.get(event_type='staff_incentive_paid')
+        self.assertEqual((log.status, log.wa_message_id), ('sent', 'wamid.1'))
+
+    def test_no_phone_means_no_message_and_still_paid(self):
+        r = self.pay()
+        self.assertEqual(r.status_code, 200)
+        self.send.assert_not_called()
+
+    def test_a_blank_staff_name_still_sends_a_non_blank_param(self):
+        Hospital.objects.filter(pk=self.hospital.pk).update(
+            incentive_phone='9876543210', incentive_name='')
+        self.pay()
+        self.assertTrue(self.send.call_args.kwargs['params'][0].strip())
+
+    def test_a_failed_send_never_fails_or_undoes_the_payment(self):
+        from notifications.models import WhatsAppLog
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_phone='9876543210')
+        self.send.return_value = {'success': False, 'message_id': None, 'error': 'template not approved'}
+        self.assertEqual(self.pay().status_code, 200)
+        self.assertEqual(WhatsAppLog.objects.get(event_type='staff_incentive_paid').status, 'failed')
+        self.assertEqual(StaffIncentive.objects.exclude(paid_at=None).count(), 2)
+
+    def test_an_exception_in_the_sender_never_fails_the_payment(self):
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_phone='9876543210')
+        self.send.side_effect = RuntimeError('graph down')
+        self.assertEqual(self.pay().status_code, 200)
+        self.assertEqual(StaffIncentive.objects.exclude(paid_at=None).count(), 2)
+
+    def test_a_refused_payment_sends_nothing(self):
+        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_phone='9876543210')
+        self.assertEqual(self.pay(utr='').status_code, 400)
+        self.assertEqual(self.pay(expected_amount='1.00').status_code, 409)
+        self.send.assert_not_called()

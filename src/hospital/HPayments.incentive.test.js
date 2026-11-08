@@ -13,7 +13,10 @@ jest.mock('../services/api', () => ({
   __esModule: true, default: { get: jest.fn(), put: jest.fn(), post: jest.fn(), patch: jest.fn() },
 }));
 
-const PAYEE = { incentive_name: 'Ravi', incentive_upi: 'ravi@okhdfc', incentive_upi_changed_at: null };
+const PAYEE = {
+  incentive_name: 'Ravi', incentive_upi: 'ravi@okhdfc', incentive_upi_changed_at: null,
+  incentive_phone: '', incentive_frequency: 'MONTHLY',
+};
 
 const setup = (payee = PAYEE) => {
   API.get.mockImplementation((url) => {
@@ -42,7 +45,7 @@ test('shows the saved name and UPI', async () => {
 });
 
 test('saves only the two payee fields, to the hospital\'s own payment-details', async () => {
-  const showToast = setup({ incentive_name: '', incentive_upi: '' });
+  const showToast = setup({ incentive_name: '', incentive_upi: '', incentive_phone: '', incentive_frequency: 'MONTHLY' });
   const name = await screen.findByLabelText(/staff name/i);
   await userEvent.type(name, 'Sita');
   await userEvent.type(screen.getByLabelText(/staff upi id/i), '  sita@okicici ');
@@ -50,12 +53,13 @@ test('saves only the two payee fields, to the hospital\'s own payment-details', 
   await waitFor(() => expect(API.put).toHaveBeenCalledTimes(1));
   expect(API.put).toHaveBeenCalledWith('/hospitals/1/payment-details/', {
     incentive_name: 'Sita', incentive_upi: 'sita@okicici',
+    incentive_phone: '', incentive_frequency: 'MONTHLY',
   });
   expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/saved/i), 'success');
 });
 
 test('a malformed UPI is refused before anything is sent', async () => {
-  setup({ incentive_name: '', incentive_upi: '' });
+  setup({ incentive_name: '', incentive_upi: '', incentive_phone: '', incentive_frequency: 'MONTHLY' });
   await userEvent.type(await screen.findByLabelText(/staff upi id/i), 'not-a-upi');
   await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
   expect(await screen.findByText(/valid UPI ID/i)).toBeInTheDocument();
@@ -63,7 +67,7 @@ test('a malformed UPI is refused before anything is sent', async () => {
 });
 
 test('the server\'s UPI error is shown against the field', async () => {
-  setup({ incentive_name: '', incentive_upi: '' });
+  setup({ incentive_name: '', incentive_upi: '', incentive_phone: '', incentive_frequency: 'MONTHLY' });
   API.put.mockRejectedValue({ response: { data: { errors: { incentive_upi: ['Enter a valid UPI ID (e.g. name@bank).'] } } } });
   await userEvent.type(await screen.findByLabelText(/staff upi id/i), 'a@bank');
   await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
@@ -77,5 +81,46 @@ test('clearing the UPI is allowed (it stops new rows being earned)', async () =>
   await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
   await waitFor(() => expect(API.put).toHaveBeenCalledWith('/hospitals/1/payment-details/', {
     incentive_name: 'Ravi', incentive_upi: '',
+    incentive_phone: '', incentive_frequency: 'MONTHLY',
   }));
+});
+
+test('the three payout cycles are buttons, the saved one is pressed, and the choice is saved', async () => {
+  setup({ ...PAYEE, incentive_frequency: 'WEEKLY' });
+  const weekly = await screen.findByRole('button', { name: /^weekly$/i });
+  expect(weekly).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /every 15 days/i })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: /^monthly$/i })).toHaveAttribute('aria-pressed', 'false');
+
+  await userEvent.click(screen.getByRole('button', { name: /every 15 days/i }));
+  expect(screen.getByRole('button', { name: /every 15 days/i })).toHaveAttribute('aria-pressed', 'true');
+  expect(weekly).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
+  await waitFor(() => expect(API.put).toHaveBeenCalledWith('/hospitals/1/payment-details/',
+    expect.objectContaining({ incentive_frequency: 'FIFTEEN_DAYS' })));
+});
+
+test('the staff phone is saved, and a bad one is refused before sending', async () => {
+  setup();
+  const phone = await screen.findByLabelText(/staff whatsapp number/i);
+  await userEvent.type(phone, '12345');
+  await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
+  expect(await screen.findByText(/10-digit mobile/i)).toBeInTheDocument();
+  expect(API.put).not.toHaveBeenCalled();
+
+  await userEvent.clear(phone);
+  await userEvent.type(phone, '9876543210');
+  await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
+  await waitFor(() => expect(API.put).toHaveBeenCalledWith('/hospitals/1/payment-details/',
+    expect.objectContaining({ incentive_phone: '9876543210' })));
+});
+
+test('a phone error appears under the phone box and not under the UPI box', async () => {
+  setup();
+  await userEvent.type(await screen.findByLabelText(/staff whatsapp number/i), '12345');
+  await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
+  const msg = await screen.findByText(/10-digit mobile number/i);
+  expect(screen.getByLabelText(/staff whatsapp number/i)).toHaveClass('is-invalid');
+  expect(screen.getByLabelText(/staff upi id/i)).not.toHaveClass('is-invalid');
+  expect(msg.previousSibling).toBe(screen.getByLabelText(/staff whatsapp number/i));
 });

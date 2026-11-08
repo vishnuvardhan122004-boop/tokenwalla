@@ -1001,7 +1001,7 @@ the things that can lose money or break a live booking come first.
 > 4. **Optional:** search Railway logs for `oversold_refund OK` before 2026-11-07 and check whether any of those payment ids also has a booking
 >    (the 64a double-payout window, now closed). Tell the next session if any match.
 >
-> **For a session, next:** ~~item 67's small PR~~ (done 2026-11-08), then landing item 60's stranded branch before app #80 ships (its no-UPI back-fill gap is fixed in #236), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
+> **For a session, next:** ~~item 67's small PR~~ (done 2026-11-08), ~~then landing item 60's stranded branch~~ (landed 2026-11-08; app #80 is unblocked once it is live), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
 > 🟡 **2026-11-08 (night): PR #226 (`feat/doctor-photo-viewer`) is open, brought up to date with `main`.** Doctor photo viewer, the mobile UI fixes,
 > admin booking counts and Slot, the hospital's number on the booking token. Additive API fields only (`booking_count`, `hospital_mobile`), no migration.
@@ -6342,21 +6342,24 @@ wants a password today); which Hindupur hospital pilots it first.
 
 **Done when** one Hindupur hospital has run it for a week and the number of self check-in tokens has been read off its dashboard.
 
-### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — v1 LIVE 2026-11-07 (web #216 → `448181f`), flag **ON** since 2026-11-08 (Vishnu); the follow-up is **stranded on a branch**
+### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — v1 LIVE 2026-11-07 (web #216 → `448181f`), flag **ON** since 2026-11-08 (Vishnu); the follow-up (cycle, staff phone, dashboard, paid WhatsApp) **landed 2026-11-08**
 
 **Where it stands (2026-11-08; carried from the unmerged wrap PR #218 and re-checked against `main` `1616250`).**
 - **Live and switched on.** #216 merged 2026-11-07 10:25 UTC: `StaffIncentive` (one row per booking), the payee fields on `payment-details`,
   the `run_daily_payouts` step, `GET /api/hospitals/<pk>/incentive/`, admin pending + mark-paid (locked re-sum, 409 on a stale amount, UTR
   required), the web card, payee fields and Payouts section. Vishnu set `STAFF_INCENTIVE_ENABLED=True` himself (WORKLOG 2026-11-08, ~02:50 IST).
-- **Stranded: four commits on `origin/feat/staff-incentive` after the squash merge, with no PR** (`4a6cfc9`, `896372b`, `0e2f89e`, `2f14a94`;
-  still not on `main` 2026-11-08): a payout cycle (`incentive_frequency`: weekly / 15 days / monthly, next-payout date, a "due" flag), a staff
-  WhatsApp number (`incentive_phone`), a richer staff dashboard (`StaffIncentiveDashboard.js`), and a "you've been paid" WhatsApp from mark-paid.
-  Diff from `5f529cc`, not from `main` (the squash makes `origin/main..branch` list landed commits too).
-- **Its migrations now clash.** The branch adds `hospitals/0018_staff_incentive_contact` and `notifications/0016_staff_incentive_contact`;
-  `main` has since taken `hospitals/0018_payout_details_changed_at` (ROADMAP 65b). Landing it means renaming its hospitals migration to `0019`
-  with a dependency on `0018_payout_details_changed_at`, then `makemigrations --check`.
-- **App #80 already depends on it.** It writes `incentive_phone` / `incentive_frequency` and shows the next payout. Today's API silently drops
-  those keys (DRF ignores unknown fields), so the app appears to save and nothing sticks. **Land the stranded backend before app #80 ships.**
+- ✅ **The stranded follow-up LANDED 2026-11-08** (`claude/vibrant-keller-xiv73a`): the four commits from `origin/feat/staff-incentive`
+  (`4a6cfc9`, `896372b`, `0e2f89e`, `2f14a94`) cherry-picked onto `main` with their authorship: a payout cycle (`incentive_frequency`:
+  weekly / 15 days / monthly, a next-payout date, a "due" flag on admin Payouts), a staff WhatsApp number (`incentive_phone`), the fuller
+  staff dashboard (`StaffIncentiveDashboard.js`: day by day and payment by payment), and a "you've been paid" WhatsApp sent from mark-paid
+  **after** the payment commits (a failed send never undoes it; with no approved template it logs `failed`). Migration renumbered to
+  `hospitals/0019_staff_incentive_contact` (after 65b's `0018`) and given `db_default` on both columns so the old code's hospital-registration
+  INSERT keeps working between migrate and deploy; `notifications/0016` only changes a choices list (no SQL).
+- **App #80 is now matched.** Its `components/StaffIncentive.tsx` (app `main` `f752bb7`) reads exactly `frequency`, `next_payout_date`,
+  `daily`, `payments`, `payee_name` and writes `incentive_phone` / `incentive_frequency`. It reads `t.daily.length` unguarded, so the
+  app must not ship before this is live; once it is, nothing blocks #80 on the API side.
+- **Small copy left, not fixed here:** the queue card still says "Add a UPI in Payments to start earning", but with the flag on a
+  no-UPI hospital's money is held, not lost; and `HPayments.js` says "₹4.75 for every paid booking" even with the flag off.
 - ✅ **Known gap, FIXED 2026-11-08 (this PR).** `_ledger_staff_incentives` skipped a hospital with no `incentive_upi` even
   with the flag off, so its bookings completed while off got no ₹0 row and were paid ₹4.75 once a UPI was entered after the flag
   went on. Decided with Vishnu: (1) with the flag **off**, every eligible booking gets the ₹0 row, UPI or not; (2) with it **on**,

@@ -1254,7 +1254,7 @@ const Hdashboard = () => {
         {/* ── Queue Tab ── */}
         {activeTab === "queue" && (
           <>
-            <StaffIncentiveCard hospitalId={hospital?.id} onAddPayee={() => setActiveTab("payments")} />
+            <StaffIncentiveCard hospitalId={hospital?.id} onOpen={() => setActiveTab("payments")} />
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
             <div className="mb-3 tw-dayfilter">

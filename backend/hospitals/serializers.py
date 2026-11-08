@@ -3,6 +3,7 @@ import re
 
 from django.utils import timezone
 from rest_framework import serializers
+from tokenwalla.utils import is_valid_mobile
 from .models import Hospital
 
 
@@ -102,6 +103,8 @@ class HospitalPaymentDetailsSerializer(serializers.ModelSerializer):
             'incentive_name',
             'incentive_upi',
             'incentive_upi_changed_at',
+            'incentive_phone',
+            'incentive_frequency',
         ]
         read_only_fields = ['id', 'name', 'incentive_upi_changed_at']
         extra_kwargs = {
@@ -111,6 +114,7 @@ class HospitalPaymentDetailsSerializer(serializers.ModelSerializer):
             'payout_notes':        {'required': False, 'allow_blank': True},
             'incentive_name':      {'required': False, 'allow_blank': True},
             'incentive_upi':       {'required': False, 'allow_blank': True},
+            'incentive_phone':     {'required': False, 'allow_blank': True},
         }
 
     def validate_ifsc_code(self, value):
@@ -130,6 +134,12 @@ class HospitalPaymentDetailsSerializer(serializers.ModelSerializer):
     def validate_incentive_upi(self, value):
         # Same format rule as the hospital's own UPI.
         return self.validate_upi_id(value)
+
+    def validate_incentive_phone(self, value):
+        v = (value or '').strip()
+        if v and not is_valid_mobile(v):
+            raise serializers.ValidationError('Enter a valid 10-digit mobile number.')
+        return v
 
     def validate(self, attrs):
         inst = self.instance
