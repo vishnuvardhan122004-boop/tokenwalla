@@ -1,7 +1,7 @@
 # ── Django core ───────────────────────────────────────────────────────────────
 Django==5.2.19
-djangorestframework==3.16.0
-djangorestframework_simplejwt==5.4.0
+djangorestframework==3.18.3
+djangorestframework_simplejwt==5.5.1
 django-cors-headers==4.7.0
 whitenoise==6.9.0
 gunicorn==23.0.0
@@ -19,11 +19,11 @@ redis==5.2.1
 # ── Storage ───────────────────────────────────────────────────────────────────
 cloudinary==1.41.0
 django-cloudinary-storage==0.3.0
-pillow==11.1.0
+pillow==13.0.0
 
 # ── Auth / Config ─────────────────────────────────────────────────────────────
 python-decouple==3.8
-PyJWT==2.10.1
+PyJWT==2.15.1
 # Verifies Google ID tokens for "Continue with Google" (users/google_auth.py):
 # signature against Google's published keys, issuer, audience and expiry.
 # The four below it are its own dependencies, pinned like the rest.

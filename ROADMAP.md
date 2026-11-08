@@ -992,6 +992,7 @@ the things that can lose money or break a live booking come first.
 > **Vishnu's list. Only these need you; everything else is a session's job:**
 > 1. **Now, 2 min: delete `ADMIN_SETUP_KEY` on Railway.** Item 57 says it may have leaked, and until item 63 merges it can take over your admin login.
 > 2. **Item 57: rotate the rest** (Razorpay keys, then the database password, then `SECRET_KEY`, which signs everyone out). Open since 2026-10-22.
+>    Make the new `SECRET_KEY` long (50+ random characters): it signs every login, and PyJWT 2.15 (66b) warns below 32 bytes.
 > 3. **2 min: Django admin → Doctors → sort by fee.** Fix any fee below 0 (item 65).
 > 4. **Optional, 10 min:** search the Railway logs for `oversold_refund OK`. For each payment id, check in the admin whether a booking also has
 >    that payment id. Any match is item 64a's double payout already happening; tell the next session.
@@ -6945,7 +6946,7 @@ Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reac
 
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
 
-### 66. Out-of-date libraries, notifications, website hardening 🟠 — 66a BUILT 2026-11-07 on `chore/backend-security-patches`, not merged; 66b–66d not started
+### 66. Out-of-date libraries, notifications, website hardening 🟠 — 66a MERGED 2026-11-07 (#227); 66b BUILT 2026-11-08 on `claude/vibrant-keller-xiv73a`, not merged; 66c–66d not started
 
 Found 2026-11-07 by the last part of the security review: `backend/notifications/`, the React website (`src/`, `public/`, `vercel.json`)
 and a vulnerability scan of both dependency trees (`pip-audit -r backend/requirements.txt`, `npm audit --package-lock-only --omit=dev`).
