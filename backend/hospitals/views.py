@@ -68,6 +68,36 @@ def _image_error(upload):
     return None
 
 
+SOCIAL_LINK_FIELDS = ('instagram', 'youtube', 'facebook')
+SOCIAL_LINK_ERROR = 'Enter a full web link, e.g. https://instagram.com/yourpage.'
+
+
+def _clean_social_link(raw):
+    """(cleaned, None) or (None, error) for one hospital social link (ROADMAP 66d).
+
+    The public doctor and centre pages render these as <a href>, so a
+    `javascript:` (or `data:`) value would be a stored XSS on tokenwalla.com,
+    where the login tokens live. React 19 blocks javascript: hrefs today; the
+    backend must not depend on that. Blank clears the link; a bare
+    `instagram.com/x` gets https:// in front; anything that isn't an http(s)
+    URL with a host, or is longer than the column, is refused.
+    """
+    from urllib.parse import urlsplit
+    value = str(raw or '').strip()
+    if not value:
+        return '', None
+    if any(c.isspace() or ord(c) < 32 for c in value):
+        return None, SOCIAL_LINK_ERROR
+    if not urlsplit(value).scheme:
+        value = 'https://' + value
+    parts = urlsplit(value)
+    if parts.scheme.lower() not in ('http', 'https') or not parts.netloc:
+        return None, SOCIAL_LINK_ERROR
+    if len(value) > 300:          # the CharField's max_length
+        return None, 'That link is too long (maximum 300 characters).'
+    return value, None
+
+
 def _hidden_from(user, hospital):
     """True when this caller must get a 404 for one facility's public routes.
 
@@ -479,6 +509,16 @@ class HospitalDetailView(APIView):
         if not (is_owner or is_admin):
             return Response({'message': 'You can only edit your own hospital.'}, status=403)
 
+        # Social links: validate all of them before anything in this request is
+        # applied (ROADMAP 66d); the cleaned values are set after the loop below.
+        links = {}
+        for key in SOCIAL_LINK_FIELDS:
+            if key in request.data:
+                cleaned, err = _clean_social_link(request.data.get(key))
+                if err:
+                    return Response({'message': err}, status=400)
+                links[key] = cleaned
+
         # Check any new banner/logo FIRST: the replacement below deletes the
         # old file from storage, so a refused upload must stop before that
         # (and before any other field in this request is applied).
@@ -488,10 +528,12 @@ class HospitalDetailView(APIView):
                 if err:
                     return Response({'message': err}, status=400)
 
-        for field in ('name', 'city', 'address', 'location', 'instagram', 'youtube',
-                      'facebook', 'description', 'announcement', 'open_time', 'close_time'):
+        for field in ('name', 'city', 'address', 'location', 'description', 'announcement',
+                      'open_time', 'close_time'):
             if field in request.data:
                 setattr(hospital, field, str(request.data[field]).strip())
+        for field, value in links.items():
+            setattr(hospital, field, value)
 
         # Landline: display-only, so blank is always allowed — it just has to be
         # a real landline when present. NOT a substitute for `mobile`, which is
@@ -842,6 +884,11 @@ class HospitalApproveView(APIView):
             if user.is_active:
                 user.is_active = False
                 user.save(update_fields=['is_active'])
+            # End its signed-in devices too (ROADMAP 66d). Its tokens already
+            # 401 once inactive, but its DeviceToken rows stayed, so a rejected
+            # or suspended hospital's tablets kept getting pushes that name
+            # patients. revoke_sessions deletes those rows as well.
+            revoke_sessions(user)
         except User.DoesNotExist:
             pass
 

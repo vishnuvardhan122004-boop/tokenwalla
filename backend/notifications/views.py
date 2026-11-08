@@ -4,6 +4,7 @@ backend/notifications/views.py
 Device-token registration for Expo push notifications.
 """
 import logging
+import re
 
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -14,6 +15,10 @@ from .models import DeviceToken
 logger = logging.getLogger('tokenwalla')
 
 _VALID_ROLES = {'patient', 'hospital'}
+
+# What Expo's getExpoPushTokenAsync returns (ROADMAP 66d). Anything else is not
+# a token a push could ever reach, so it isn't stored.
+_EXPO_TOKEN = re.compile(r'^Expo(nent)?PushToken\[[^\]]+\]$')
 
 
 class RegisterDeviceView(APIView):
@@ -32,7 +37,13 @@ class RegisterDeviceView(APIView):
 
         if not token:
             return Response({'message': 'token is required.'}, status=400)
-        if role not in _VALID_ROLES:
+        if not _EXPO_TOKEN.match(token):
+            return Response({'message': 'Invalid push token.'}, status=400)
+        # The role comes from the ACCOUNT, not the request (ROADMAP 66d): only a
+        # hospital account registers a device for hospital pushes. Hospital
+        # pushes also filter on the user's role, so this was never a leak, but
+        # the row should say what it is.
+        if role not in _VALID_ROLES or getattr(request.user, 'role', None) != 'hospital':
             role = 'patient'
 
         DeviceToken.objects.update_or_create(
