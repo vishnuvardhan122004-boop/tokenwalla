@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-08 — `ADMIN_SETUP_KEY` removed from production
+
+Vishnu deleted `ADMIN_SETUP_KEY` from the Railway API service himself (reported in-session at ~06:20 UTC / ~11:50 IST;
+the session did not read, set or delete it). Effect: `settings.ADMIN_SETUP_KEY` falls back to `''`, so
+`POST /api/auth/create-admin/` returns 503 "Admin setup is not enabled" for every caller. Item 63 had already made the
+endpoint refuse once an admin exists; this closes it outright. Not verified from the session (no call made to the live
+endpoint). Direction: safe (an off switch). Item 57's other rotations (Razorpay, the database password, `SECRET_KEY`)
+are still open.
+
 - **2026-11-08 (morning) — Open PRs cleared: #226 merged, #220 refreshed, #218 and #223 closed.** #226 (doctor photo viewer, mobile UI fixes,
   admin booking counts, hospital number on the token) had `main` merged in, +6 backend / +5 web tests, `/ship`, CI green, merged by Vishnu as
   `1616250` (backend **1102**, 3 skipped; web **416**). #220 (30s timeout for the 301-card bulk-select tests; that file takes ~20s locally) had

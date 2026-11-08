@@ -993,7 +993,8 @@ the things that can lose money or break a live booking come first.
 > Counts on `main` `7551b97`: backend **1096** (3 skipped), web **411**. Backend `pip-audit`: **no known vulnerabilities** (211 at the start).
 >
 > **Still Vishnu's, in order (nothing here can be done by a session):**
-> 1. **Delete `ADMIN_SETUP_KEY` on Railway.** Item 63 made it useless against existing accounts; deleting it makes it useless, full stop.
+> 1. ~~**Delete `ADMIN_SETUP_KEY` on Railway.**~~ ✅ **Done by Vishnu 2026-11-08** (reported in-session ~06:20 UTC; the session did not read or set it).
+>    With it unset, `settings.ADMIN_SETUP_KEY` defaults to `''` and `/api/auth/create-admin/` answers 503 "not enabled".
 > 2. **Item 57: rotate Razorpay keys, then the database password, then `SECRET_KEY`** (signs everyone out). Open since 2026-10-22. Make the new
 >    `SECRET_KEY` 50+ random characters: it signs every login, and PyJWT 2.15 (66b) warns below 32 bytes.
 > 3. **Django admin → Doctors → sort by fee; fix any below 0.** Checkout now refuses those doctors (65a), so a live one is silently unbookable.
