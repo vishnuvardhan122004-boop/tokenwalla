@@ -3,6 +3,89 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (evening) — Hospital's number on the booking token.** Branch `feat/doctor-photo-viewer`, commit `18bf814`, **PR #226.**
+  `DoctorSerializer` gains read-only `hospital_mobile` (additive; no `/api/payment/*` or `/api/bookings/*` change, no migration). `DoctorsDetails` -> `Payment` -> `BookingToken`
+  carry it as router state and the token shows a tap-to-call "Hospital Contact" row above "Doctor Contact" (hidden when blank). Proof: web suites for BookingToken/Payment/DoctorsDetails
+  pass (37). **Not checked:** a browser; the `doctors` backend run's result (output was cut off); **no new test** for the row. Gap: a token reopened from My Bookings (no router state)
+  has no hospital number. Privacy call open: `Hospital.mobile` is also the staff login identity and is now shown to every booking patient; the landline is the alternative.
+  Branch also carries `6bb9043` (admin booking counts / slot / phone cards) from earlier today, not logged here.
+
+- **2026-11-08 (admin pass) — bookings per user, slot on Overview, phone cards; hospital phone on the booking token.** Branch `feat/doctor-photo-viewer`, commits
+  `6bb9043` and `18bf814`, **PR #226.** `AllUsersView` annotates `booking_count` (all statuses, additive); User Management shows a Bookings column.
+  Overview's recent bookings gains Slot and the Reports-style stacked cards under 768px (Reports already had Slot). `DoctorSerializer` adds read-only `hospital_mobile`,
+  carried DoctorsDetails → Payment → BookingToken as a `tel:` link. No migration, `/api/payment/*` untouched. Proof: backend `users` 138 passing (2 skipped), web `src/ADMIN` 25 passing.
+  **Not checked:** a browser or phone width; no new test for `booking_count` or the contact line; the second commit's change was not written by this session and its tests were not run;
+  CLAUDE.md test counts not bumped.
+
+- **2026-11-08 (later) — Mobile UI audit; hospital dashboard button/logo fixes.** Branch `feat/doctor-photo-viewer`, commit `8971038`, **PR #226.**
+  Public pages (15 routes) at 375px: no sideways scroll, nothing to fix. Hospital dashboard (Queue, Doctors, Payments, Scanner tabs, empty state): no overflow, three fixes.
+  (1) `theme.css` had `.btn > .bi:only-child { margin-right:0 !important }`; a text node is not a sibling, so it stripped the icon/label gap from **every** icon+text
+  button site-wide. Rule removed (no icon-only button carries `me-*`). (2) Dashboard header logo was a 1408x768 image squashed into 32px wide; now a 32x32 `object-fit: cover` box.
+  (3) The doctor card's "On leave…" button is full width instead of orphaned. No API, backend or migration change. Proof: web **407** passing (one `Hdashboard.bulkSelect` test failed once
+  in the first full run, passed alone and on rerun: possibly flaky, cause not found). **Not checked:** populated screens (patient cards, Call/Hold/No-show, Add Doctor form, Payments with data),
+  admin pages, patient pages behind login, widths other than 375. Local-only side effects: ran `migrate` on `backend/db.sqlite3`, installed `google-auth` in the local venv, seeded a throwaway
+  test hospital (mobile 9000000777, id 10) in the local sqlite DB. No production touch.
+
+- **2026-11-08 — Doctor photos open full-screen (web + app), and the staff-incentive flag went ON.** Branch `feat/doctor-photo-viewer` in both repos,
+  **Web: PR #226. App: committed locally, not pushed.** Web: `PhotoViewer` is now exported from `ProviderAboutPanel.js` (new optional `alt`) and used on the
+  doctor's photo in `AllDoctor.js` (click stops the card `<Link>`, viewer rendered outside it) and `DoctorsDetails.js`. App: the existing
+  `components/PhotoViewer` on the photo in `doctors.tsx` and `doctor/[id].tsx`. No API or backend change. Checked: web's 5 suites touching those
+  pages pass (26 tests); app `tsc` clean, jest 662 passing (before slice 3's tests). **Not checked:** a browser or device; **no new test** for the click.
+  The `STAFF_INCENTIVE_ENABLED=True` change on Railway is Vishnu's own (see the 2026-11-08 section below); the session did not read the live value.
+
+- **2026-11-07 → 11-08 — Security review shipped: ROADMAP 63–66 (web #224–#231, #234).** Reviewed the whole backend, website and both
+  dependency trees; specced four items; built and merged all of them. No production change from the session, no new variable. Every PR ran
+  `/ship`; each fix's tests were run against the old code first and failed there.
+
+  | Change | Proof |
+  |---|---|
+  | 63 (#224): wrong codes in either login count toward the OTP cap; create-admin only creates the first admin; user-list `page_size` clamped | `users/tests_login_otp_cap.py`, `AdminSetupTests` (+12) |
+  | 64a (#225): `PaymentClaim` — a captured payment gets a booking or a refund, never both; failed refunds retry once, gateway-checked | `payments/tests_verify_claim.py` (+6) |
+  | 64b (#228): no no-show/complete before the booking; cancel flips status before refunding, in one transaction | `bookings/tests_status_date_guards.py` (+11) |
+  | 64c (#229): no booking an away-today doctor / inactive facility; mark-paid `expected_amount`; reschedule locks the provider; malformed verify → 4xx; absence refund → 410 | `payments/tests_checkout_guards.py`, `bookings/tests_reschedule_absence_guards.py`, `Payouts.markPaid.test.js` (+18 / +3) |
+  | 65a (#230): no negative fee/slot size/experience; checkout refuses a saved negative fee; FULL collection needs a payout account (3 paths) | `doctors/tests_fee_validation.py`, `scans/tests_full_needs_payout.py` (+18) |
+  | 65b (#231): `payout_details_changed_at` + "⚠ changed" badge on Payouts; hospital uploads decoded by Pillow, 10 MB cap | `payments/tests_payout_change_flag.py`, `hospitals/tests_image_uploads.py`, `Payouts.changedBadge.test.js` (+14 / +1) |
+  | 66a (#227): Django 5.2.19, requests, urllib3, idna, certifi, sqlparse, pyasn1 | `pip-audit` 211 → 98; suite unchanged |
+  | 66b+66c+66d (#234): DRF 3.18.3, simplejwt 5.5.1, PyJWT 2.15.1, Pillow 13; axios 1.21.0, react-router 7.18.5; rejected hospitals lose their push devices, register-device needs an Expo token, social links must be http(s) | `pip-audit` → 0; `notifications/tests_device_and_push_guards.py`, `hospitals/tests_social_links.py` (+13) |
+
+  Counts on `main` `7551b97`: backend **1096** (3 skipped; was 1004), web **411** (was 407). Migrations, all additive: `payments.0018`
+  (new table), `doctors.0022`, `hospitals.0018` (nullable columns), and simplejwt's `token_blacklist.0013` (`sqlmigrate`: no-op).
+  #232/#233 closed unmerged: #234 was stacked on them, so its squash-merge already carried them. **Open for Vishnu:** delete
+  `ADMIN_SETUP_KEY`; item 57 rotations (new `SECRET_KEY` 50+ chars); fix any doctor fee below 0. Follow-ups: ROADMAP 67.
+
+- **2026-11-07 (late) — Continue with Google, slice 3 (ROADMAP 62): the app.** App PR **#82** (`feat/google-signin`), **not merged, in no build**.
+  Nothing changed on the website or the API. Android only. A **native change** (`@react-native-google-signin/google-signin` 16.2.0), so it
+  ships only in the next production build; merging it ships nothing. App count, measured: jest **687** in 70 suites, `tsc` and `npx expo lint .`
+  clean, `expo export --platform android` bundles; `expo-doctor` 16 of 18 (the two misses are `exp.host` lookups the sandbox can't make).
+  **Not run:** a native build or a real Google sign-in on a device. Needs an Android OAuth client with the SHA-1s (`docs/GOOGLE_SIGNIN_SETUP.md` §6).
+  Slices 1 and 2 are live (#219, #221). November production releases: none yet counted (vc54 / 1.8.0 was built 2026-10-29 and is **pending upload**).
+
+- **2026-11-07 (later) — Continue with Google, slice 2 (ROADMAP 62): hospital staff.** Branch `claude/festive-gates-vsq7s5`, restarted from `main` `05bd8cb`
+  (slice 1, #219, was merged). **Built and tested, not merged.** No production change from the session and no new variable. Decided with Vishnu:
+  adding a link needs sign-in plus an OTP to the hospital mobile; removing one signs out the devices it opened; a password reset removes every link.
+  Migration `users.0006` adds one **nullable** column (`LoginSession.google_identity`), safe to run before the code. API: additive (new
+  `/api/auth/google/identities/…`; `/api/auth/google/` now also signs a linked hospital in). Nothing on `/api/payment/*` or `/api/bookings/*`.
+
+  | Change | Proof |
+  |---|---|
+  | `HospitalGoogleIdentitiesView` / `HospitalGoogleIdentityView` (hospital role only), hospital branch of `/auth/google/`, `hospital_status_block` and `hospital_user_payload` extracted from `HospitalLoginView`, resets unlink | `users/tests_google_hospital.py` 34; backend **1004** OK, 2 skipped (970 before); `-v 2` 0 `graph.facebook.com` lines; `makemigrations --check` clean; the 208 existing hospitals + users tests unchanged by the extraction |
+  | Web: `GoogleButton` extracted, Google on `/Hlogin`, the profile's Google sign-in card, role-aware landing | `GoogleStaffSignIn.test.js`, `Hlogin.google.test.js`, +1 in `GoogleSignIn.test.js`; web **407** in 66 suites (389 before); `npm run build` compiles |
+  | open | a hospital **mobile change** does not unlink Google; the installed app has no Google button until slice 3 | ROADMAP 62 |
+
+- **2026-11-07 — Continue with Google, slice 1 (ROADMAP 62): patients, backend + website.** Branch `claude/festive-gates-vsq7s5`
+  off `main` `41fd151`. **Built and tested, not merged, and switched off.** Nothing happens until Vishnu creates the Google OAuth
+  Web client (`docs/GOOGLE_SIGNIN_SETUP.md`) and sets `GOOGLE_OAUTH_CLIENT_IDS` (Railway) and `REACT_APP_GOOGLE_CLIENT_ID`
+  (Vercel). No production change was made from the session. The new endpoints are `/api/auth/google/` and
+  `/api/auth/google/link/`. They are additive: nothing on `/api/payment/*` or `/api/bookings/*` changed. Migration `users.0005` adds
+  one table and nothing else. New dependency: `google-auth==2.40.3` (+ `cachetools`, `pyasn1`, `pyasn1-modules`, `rsa`, pinned).
+
+  | Change | Proof |
+  |---|---|
+  | `users.GoogleIdentity` + `users/google_auth.py`: Google ID token → signed in if linked; else mobile + OTP links it to that number's account (or creates a patient). Never matched on email; refuses hospital/admin/blocked numbers; `otp_token` required | `users/tests_google_auth.py` 26; backend **970** OK, 2 skipped (944 before); `-v 2` 0 `graph.facebook.com` lines; `makemigrations --check` clean |
+  | Website: `GoogleSignIn` + `GoogleMobilePrompt` on `/login` and `/profilecreate`, hidden without `REACT_APP_GOOGLE_CLIENT_ID`; `vercel.json` CSP allows `accounts.google.com/gsi/` | `GoogleSignIn.test.js` 10; web **389** in 64 suites (379 before); `npm run build` compiles |
+  | Admin delete also removes Google links; read-only admin list of links | test in `tests_google_auth.py` |
+  | found | the production guard fired on ROADMAP prose containing the words for a website deploy (a known false positive: it matches command text); the edit was made with the file editor, and no deploy happened |
+
 - **Branch (2026-10-29):** website `main` tip **`d02822e`** (web #211, the first wrap, after #210 `6f90f65`, #209 `655c96d`, #208 `66979e2`, #207 `a6508e1` and
   #206 `ac232b5`). **Live on Railway** (`/health/` → `d02822ea` on 2026-10-29; #210 was `6f90f65d`) and on the website (`https://www.tokenwalla.com/poster/doctor/12`
   renders the poster). App `main` **`0f30760`** (app #77, book-ahead, on top of #76 `45288c1` and #71 `3acb786`): six code merges past **vc53 / 1.7.0** (#72
@@ -14,13 +97,13 @@ Newest entry on top. Update the **Status** columns as things land.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`d02822e`** (this second wrap's docs PR lands on top); app `main` **`0f30760`**. **Nothing is open in
+- **Latest commit at last update:** website `main` **`7551b97`** (#234; this wrap's docs PR lands on top); app `main` not re-read this session (last known **`0f30760`**; app #82 was open). **Nothing is open in
   either repo** apart from that docs PR. Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
   `gh pr list` before assuming anything.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-08 — the security review (ROADMAP 63–66) is fully merged; see the top entry. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 
@@ -920,6 +1003,15 @@ Newest entry on top. Update the **Status** columns as things land.
 - Keep entries short — one line per change, link the commit hash so it's traceable.
 
 ---
+
+## 2026-11-08 — `STAFF_INCENTIVE_ENABLED` turned ON in production
+
+Vishnu added `STAFF_INCENTIVE_ENABLED=True` to the Railway `tokenwalla` service
+himself and redeployed (reported in-session ~02:50 IST; the session did not set or
+read the variable). Prompted by the dashboard Staff incentive card not showing: it
+renders nothing while the flag is off. From now on each paid, completed booking
+earns ₹4.75 for the hospital's payee; bookings completed while it was off stay at
+₹0 (no back-fill). Direction: ON, real money. Open: payout cadence (ROADMAP 60).
 
 ## 2026-10-02 — App 1.5.0 live on the Play Store, `APP_LATEST_VERSION` retargeted, the photo viewer shipped on both
 

@@ -249,6 +249,17 @@ export default function BookingToken() {
                   <div className="bt-info-value" style={{ whiteSpace: 'pre-line' }}>{instructions}</div>
                 </div>
               )}
+              {location.state?.hospitalMobile && (
+                <div className="bt-info-item full">
+                  <div className="bt-info-label">Hospital Contact</div>
+                  <div className="bt-info-value">
+                    <i className="bi bi-telephone me-1" />{' '}
+                    <a href={`tel:${location.state.hospitalMobile}`} style={{ color: 'var(--blue-600)', textDecoration: 'none', fontWeight: 500 }}>
+                      {location.state.hospitalMobile}
+                    </a>
+                  </div>
+                </div>
+              )}
               <div className="bt-info-item full">
                 <div className="bt-info-label">Doctor Contact</div>
                 <div className="bt-info-value">

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import API from '../services/api';
 import { dayName, pageLocale } from '../i18n/locale';
 import { isTestHospital } from '../services/testHospitals';
-import ProviderAboutPanel from './ProviderAboutPanel';
+import ProviderAboutPanel, { PhotoViewer } from './ProviderAboutPanel';
 import { providerLabel } from '../services/providerLabel';
 import { stripLength } from '../services/bookingWindow';
 import SEO from './SEO';
@@ -70,6 +70,7 @@ export default function DoctorDetails() {
   const locale   = pageLocale(i18n);
 
   const [doctor,       setDoctor]       = useState(null);
+  const [photoOpen,    setPhotoOpen]    = useState(false);
   const [hospitalInfo, setHospitalInfo] = useState(null);
   const [loading,      setLoading]      = useState(true);
   const [user,         setUser]         = useState(null);
@@ -177,6 +178,7 @@ export default function DoctorDetails() {
         // Landline-only clinics exist — send whichever number they can be reached on.
         doctorMobile: doctor.mobile || doctor.landline,
         hospital:     doctor.hospital_name,
+        hospitalMobile: doctor.hospital_mobile,
         date:         selectedDate,
         slot:         selectedSlot,
         // Consultation fee (₹) — the checkout adds platform + gateway + GST on
@@ -993,9 +995,16 @@ export default function DoctorDetails() {
           {/* ── PROFILE ── */}
           <div className="dd-profile-card">
             {doctor.image && !doctor.image.includes('placehold')
-              ? <img className="dd-doctor-avatar" src={doctor.image} alt={providerLabel(doctor.name)} />
+              ? <img className="dd-doctor-avatar" src={doctor.image} alt={providerLabel(doctor.name)}
+                     role="button" tabIndex={0} style={{ cursor: 'zoom-in' }}
+                     onClick={() => setPhotoOpen(true)}
+                     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPhotoOpen(true); } }} />
               : <div className="dd-doctor-avatar-placeholder"><i className="bi bi-clipboard-pulse me-1" /></div>
             }
+            {photoOpen && (
+              <PhotoViewer photos={[{ id: 'doctor', url: doctor.image }]} startAt={0}
+                           alt={providerLabel(doctor.name)} onClose={() => setPhotoOpen(false)} />
+            )}
             <div className="dd-profile-info">
               <span className="dd-spec-badge">{doctor.specialization}</span>
               <div className="dd-doctor-name">{providerLabel(doctor.name)}</div>

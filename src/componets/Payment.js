@@ -189,6 +189,7 @@ export default function Payment() {
       doctorName:   providerDisplay,
       hospital,
       doctorMobile: location.state?.doctorMobile,
+      hospitalMobile: location.state?.hospitalMobile,
       date, slot,
       paymentId:    verifyData.booking?.paymentId,
       instructions: verifyData.booking?.instructions || '',

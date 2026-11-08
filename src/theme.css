@@ -110,11 +110,10 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 
 /* ── Icons ────────────────────────────────────────────────────────────────
    Bootstrap Icons sit on the text baseline and look dropped next to a label.
-   Nudging them up a hair aligns them optically. `me-1` comes from the markup;
-   an icon that is alone in a button should not also carry a right margin. */
+   Nudging them up a hair aligns them optically. (A rule here once zeroed the
+   margin of any `.btn > .bi:only-child` — but a text node does not count as a
+   sibling, so it also stripped the gap from every icon + label button.) */
 .bi { vertical-align: -.115em; line-height: 1; }
-.btn > .bi:only-child,
-a > .bi:only-child { margin-right: 0 !important; }
 
 /* ── Badges ───────────────────────────────────────────────────────────────
    Solid saturated badges were shouting. Tinted ones carry the same meaning

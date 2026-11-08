@@ -255,8 +255,53 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (944 tests, 2 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (379). Both re-measured 2026-11-07 on
+`cd backend && python manage.py test` (1102 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (416). Both re-measured 2026-11-08 on `feat/doctor-photo-viewer` (#226)
+after merging `main` `9891300`: backend +6 (`users/tests_booking_count.py`: the admin user list's
+`booking_count`; `doctors/tests_hospital_mobile.py`: the read-only `hospital_mobile` on the doctor API) and
+web +5 (`BookingToken.hospitalContact.test.js`, `DoctorPhoto.viewer.test.js`). Before that, backend re-measured 2026-11-08 on
+`fix/notify-and-link-guards` (stacked on 66b and 66c) off `main` `586cb85`: +13 for ROADMAP 66d
+(`notifications/tests_device_and_push_guards.py`: a rejected hospital's devices stop getting pushes,
+register-device needs an Expo token and takes its role from the account;
+`hospitals/tests_social_links.py`: social links must be http(s)), web unchanged (no JS touched).
+Before that, both re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `3bbc846`: backend +14 for ROADMAP 65b
+(`payments/tests_payout_change_flag.py`: payout account changes are stamped and reach the Payouts
+row; `hospitals/tests_image_uploads.py`: hospital gallery, banner and logo must decode as images,
+max 10 MB) and web +1 (`Payouts.changedBadge.test.js`). `hospitals/tests_photo_gallery.py`'s
+`a_photo` now builds a real PNG. Before that, backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `dc80498`: +18 for ROADMAP 65a
+(`doctors/tests_fee_validation.py`: no negative fee, slot size or experience, checkout refuses a
+fee already saved negative, FULL collection needs a payout account on the doctor form and the
+Payments screen; `scans/tests_full_needs_payout.py`: the same for scans), web unchanged (no JS touched).
+Before that, both re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `a643352`: backend +18 for ROADMAP 64c
+(`payments/tests_checkout_guards.py`: no booking a doctor away today or a provider at an inactive
+facility, mark-paid refuses a changed amount, malformed verify bodies are 400s;
+`bookings/tests_reschedule_absence_guards.py`: the absence refund is closed, and one Postgres-only
+free-reschedule race test, skipped in CI — hence 3 skipped) and web +3 (`Payouts.markPaid.test.js`).
+Before that, backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `7af5a1d`: +11 for ROADMAP 64b
+(`bookings/tests_status_date_guards.py`: no-show and complete can't run ahead of the booking, and a
+cancel racing a staff Complete ends cancelled with one refund; `payments/tests_pass.py`
+`ConcurrentCancelTests` re-modelled for the status-first cancel, +1), web unchanged (no JS touched).
+Before that, backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` off `main` `ec0d863`: +6 for one outcome per payment, ROADMAP 64a
+(`payments/tests_verify_claim.py`: a payment is booked or refunded, never both; a retried or failed
+refund calls the gateway once), web unchanged (no JS touched). Before that, backend re-measured 2026-11-07 on
+`claude/vibrant-keller-xiv73a` after merging `main` `46f296e`: +12 for auth hardening, ROADMAP 63
+(`users/tests_login_otp_cap.py`: a wrong code through either login spends an OTP attempt, and the
+user list's `page_size`; four more in `tokenwalla/tests_security.py` `AdminSetupTests`: create-admin
+never touches an existing account and stops once an admin exists), web unchanged (no JS touched).
+Before that, both re-measured 2026-11-07 on
+`claude/festive-gates-vsq7s5` off `main` `05bd8cb`: backend +34 for Continue with
+Google for hospital staff, ROADMAP 62 slice 2 (`users/tests_google_hospital.py`: adding a
+link with the OTP, signing in, removing signs devices out, a reset unlinks) and web +18
+(`GoogleStaffSignIn.test.js`, `Hlogin.google.test.js`, one more in `GoogleSignIn.test.js`).
+Before that, both on `main` `41fd151`: backend +26 for Continue with
+Google for patients, slice 1 (`users/tests_google_auth.py`: the ID-token gate, mobile + OTP
+linking, the refusals) and web +10 (`GoogleSignIn.test.js`: the button, the
+add-your-mobile popup). Before that, both on
 `feat/doctor-leave-day` off `main` `448181f`: backend +18 for a doctor's leave day
 (`doctors/tests_leave.py`: the endpoint, the day closed to booking and both reschedules, only that date flagged)
 and web +8 (the On leave modal and chips in `Hdashboard.leave.test.js`, the patient-side text in

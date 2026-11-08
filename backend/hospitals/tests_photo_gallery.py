@@ -23,7 +23,13 @@ User = get_user_model()
 
 
 def a_photo(name='facility.png'):
-    return SimpleUploadedFile(name, b'fake image bytes', content_type='image/png')
+    # A real (tiny) PNG: hospital uploads are decoded by Pillow since
+    # ROADMAP 65b, so placeholder bytes are refused as "not an image".
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new('RGB', (4, 4), (30, 120, 200)).save(buf, format='PNG')
+    return SimpleUploadedFile(name, buf.getvalue(), content_type='image/png')
 
 
 class HospitalPhotoDeleteTests(TestCase):

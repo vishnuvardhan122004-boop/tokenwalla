@@ -2,6 +2,7 @@ import logging
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password, check_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -10,6 +11,7 @@ from django.utils.dateparse import parse_date
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework import serializers as drf_serializers
 from users.sessions import issue_tokens, requester, revoke_sessions
 
 from tokenwalla.utils import check_password_strength, is_valid_landline
@@ -34,6 +36,66 @@ def _is_owner_or_admin(user, hospital):
     is_owner = getattr(user, 'role', None) == 'hospital' and str(getattr(user, 'last_name', '')) == str(hospital.id)
     is_admin = getattr(user, 'role', None) == 'admin' or user.is_staff
     return is_owner or is_admin
+
+
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+
+def _image_error(upload):
+    """Why this hospital image upload is refused, or None (ROADMAP 65b).
+
+    The gallery, banner and logo used to be saved straight from request.FILES:
+    a model save runs no validation, so any file of any size was stored. This
+    decodes it with Pillow — the same check doctor images get through
+    DoctorSerializer's ImageField — and caps it at 10 MB (the website already
+    stops at 5 MB in the browser). HEIC isn't decodable without a plugin; the
+    website's accept="image/*" makes iPhones send JPEG, and a HEIC that did
+    arrive could not be shown by a browser anyway.
+    """
+    if (getattr(upload, 'size', 0) or 0) > MAX_IMAGE_BYTES:
+        return 'Image too large (maximum 10 MB).'
+    try:
+        drf_serializers.ImageField().run_validation(upload)
+    except (drf_serializers.ValidationError, DjangoValidationError):
+        # DRF's ImageField delegates the decode to Django's forms.ImageField,
+        # which raises Django's ValidationError, not DRF's.
+        return 'Upload a JPG, PNG or WEBP image.'
+    finally:
+        try:
+            upload.seek(0)      # Pillow read it; the storage write starts from 0
+        except Exception:
+            pass
+    return None
+
+
+SOCIAL_LINK_FIELDS = ('instagram', 'youtube', 'facebook')
+SOCIAL_LINK_ERROR = 'Enter a full web link, e.g. https://instagram.com/yourpage.'
+
+
+def _clean_social_link(raw):
+    """(cleaned, None) or (None, error) for one hospital social link (ROADMAP 66d).
+
+    The public doctor and centre pages render these as <a href>, so a
+    `javascript:` (or `data:`) value would be a stored XSS on tokenwalla.com,
+    where the login tokens live. React 19 blocks javascript: hrefs today; the
+    backend must not depend on that. Blank clears the link; a bare
+    `instagram.com/x` gets https:// in front; anything that isn't an http(s)
+    URL with a host, or is longer than the column, is refused.
+    """
+    from urllib.parse import urlsplit
+    value = str(raw or '').strip()
+    if not value:
+        return '', None
+    if any(c.isspace() or ord(c) < 32 for c in value):
+        return None, SOCIAL_LINK_ERROR
+    if not urlsplit(value).scheme:
+        value = 'https://' + value
+    parts = urlsplit(value)
+    if parts.scheme.lower() not in ('http', 'https') or not parts.netloc:
+        return None, SOCIAL_LINK_ERROR
+    if len(value) > 300:          # the CharField's max_length
+        return None, 'That link is too long (maximum 300 characters).'
+    return value, None
 
 
 def _hidden_from(user, hospital):
@@ -68,10 +130,10 @@ def _verify_otp(mobile, otp_entered):
     cycle at module load.
     """
     from users.auth_views import verify_otp as _shared_verify_otp
-    # register_failure=False: HospitalLoginView tries the submitted value as both
-    # password and OTP, so a wrong password must not consume the OTP attempt cap
-    # (else anyone knowing the mobile could burn a victim's in-flight OTP).
-    return _shared_verify_otp(mobile, otp_entered, register_failure=False)
+    # A wrong code counts toward the attempt cap, as everywhere else. This used
+    # to pass register_failure=False, which made the hospital login an unlimited
+    # OTP oracle — see verify_otp's docstring (ROADMAP 63).
+    return _shared_verify_otp(mobile, otp_entered)
 
 
 # ── Views ─────────────────────────────────────────────────────────────────────
@@ -255,6 +317,71 @@ class HospitalRegisterView(APIView):
         )
 
 
+def hospital_status_block(hospital):
+    """The refusal Response for a hospital that may not sign in yet, else None.
+
+    Shared by the password login and Google sign-in so the two can never
+    disagree about who is let in."""
+    # Block non-active hospitals
+    if hospital.status == 'pending':
+        return Response(
+            {
+                'message': (
+                    'Your hospital registration is under review. '
+                    'You will be notified once an admin approves your account.'
+                )
+            },
+            status=403,
+        )
+    if hospital.status == 'rejected':
+        return Response(
+            {
+                'message': (
+                    'Your hospital registration was not approved. '
+                    'Please contact support at tokentraq@gmail.com.'
+                )
+            },
+            status=403,
+        )
+    if hospital.status != 'active':
+        return Response(
+            {'message': 'Hospital account is not active. Contact admin.'},
+            status=403,
+        )
+    return None
+
+
+def hospital_user_payload(user, hospital):
+    """The `user` object a hospital login returns (shared with Google sign-in)."""
+    return {
+        'id': user.id,
+        'name': user.first_name or user.username,
+        'mobile': user.mobile,
+        'role': 'hospital',
+        'status': getattr(user, 'status', 'active'),
+        'hospital': {
+            'id': hospital.id,
+            'name': hospital.name,
+            # `kind` is the identity (the badge, the labels). The
+            # dashboard reads `segments` to decide which provider tabs
+            # to show — a hybrid has more than one. Both are additive:
+            # a client that ignores them behaves exactly as before.
+            'kind': hospital.kind,
+            'segments': hospital.active_segments,
+            # Includes PENDING, so Profile can show "awaiting approval"
+            # against a capability instead of silently showing it off.
+            'capabilities': {
+                seg: getattr(hospital, f)
+                for seg, f in Hospital.SEGMENT_FIELD.items()
+            },
+            'city': hospital.city,
+            'address': hospital.address,
+            'mobile': hospital.mobile,
+            'status': hospital.status,
+        },
+    }
+
+
 class HospitalLoginView(APIView):
     """Public — authenticate a hospital account, return JWT tokens."""
     permission_classes = [AllowAny]
@@ -274,32 +401,9 @@ class HospitalLoginView(APIView):
         except Hospital.DoesNotExist:
             return Response({'message': 'Invalid credentials.'}, status=401)
 
-        # Block non-active hospitals
-        if hospital.status == 'pending':
-            return Response(
-                {
-                    'message': (
-                        'Your hospital registration is under review. '
-                        'You will be notified once an admin approves your account.'
-                    )
-                },
-                status=403,
-            )
-        if hospital.status == 'rejected':
-            return Response(
-                {
-                    'message': (
-                        'Your hospital registration was not approved. '
-                        'Please contact support at tokentraq@gmail.com.'
-                    )
-                },
-                status=403,
-            )
-        if hospital.status != 'active':
-            return Response(
-                {'message': 'Hospital account is not active. Contact admin.'},
-                status=403,
-            )
+        blocked = hospital_status_block(hospital)
+        if blocked:
+            return blocked
 
         # Same password brute-force cap as the patient login, and the same
         # shared counter — see users.auth_views.login_password_allowed. A
@@ -308,7 +412,9 @@ class HospitalLoginView(APIView):
         # reception is never shut out of its own dashboard.
         unlocked = login_password_allowed(mobile)
         password_ok = unlocked and check_password(password, hospital.password)
-        otp_ok = _verify_otp(mobile, password)
+        # Only tried once the password failed, so a correct numeric password
+        # never spends an OTP attempt.
+        otp_ok = (not password_ok) and _verify_otp(mobile, password)
 
         if not password_ok and not otp_ok:
             logger.warning('Failed hospital login for mobile ending ...%s from %s',
@@ -355,33 +461,7 @@ class HospitalLoginView(APIView):
 
         refresh = issue_tokens(user, request)
         return Response({
-            'user': {
-                'id': user.id,
-                'name': user.first_name or user.username,
-                'mobile': user.mobile,
-                'role': 'hospital',
-                'status': getattr(user, 'status', 'active'),
-                'hospital': {
-                    'id': hospital.id,
-                    'name': hospital.name,
-                    # `kind` is the identity (the badge, the labels). The
-                    # dashboard reads `segments` to decide which provider tabs
-                    # to show — a hybrid has more than one. Both are additive:
-                    # a client that ignores them behaves exactly as before.
-                    'kind': hospital.kind,
-                    'segments': hospital.active_segments,
-                    # Includes PENDING, so Profile can show "awaiting approval"
-                    # against a capability instead of silently showing it off.
-                    'capabilities': {
-                        seg: getattr(hospital, f)
-                        for seg, f in Hospital.SEGMENT_FIELD.items()
-                    },
-                    'city': hospital.city,
-                    'address': hospital.address,
-                    'mobile': hospital.mobile,
-                    'status': hospital.status,
-                },
-            },
+            'user': hospital_user_payload(user, hospital),
             'access': str(refresh.access_token),
             'refresh': str(refresh),
         })
@@ -429,10 +509,31 @@ class HospitalDetailView(APIView):
         if not (is_owner or is_admin):
             return Response({'message': 'You can only edit your own hospital.'}, status=403)
 
-        for field in ('name', 'city', 'address', 'location', 'instagram', 'youtube',
-                      'facebook', 'description', 'announcement', 'open_time', 'close_time'):
+        # Social links: validate all of them before anything in this request is
+        # applied (ROADMAP 66d); the cleaned values are set after the loop below.
+        links = {}
+        for key in SOCIAL_LINK_FIELDS:
+            if key in request.data:
+                cleaned, err = _clean_social_link(request.data.get(key))
+                if err:
+                    return Response({'message': err}, status=400)
+                links[key] = cleaned
+
+        # Check any new banner/logo FIRST: the replacement below deletes the
+        # old file from storage, so a refused upload must stop before that
+        # (and before any other field in this request is applied).
+        for key in ('image', 'logo'):
+            if key in request.FILES:
+                err = _image_error(request.FILES[key])
+                if err:
+                    return Response({'message': err}, status=400)
+
+        for field in ('name', 'city', 'address', 'location', 'description', 'announcement',
+                      'open_time', 'close_time'):
             if field in request.data:
                 setattr(hospital, field, str(request.data[field]).strip())
+        for field, value in links.items():
+            setattr(hospital, field, value)
 
         # Landline: display-only, so blank is always allowed — it just has to be
         # a real landline when present. NOT a substitute for `mobile`, which is
@@ -563,6 +664,9 @@ class HospitalPhotoView(APIView):
             return Response({'message': 'No image provided.'}, status=400)
         if hospital.photos.count() >= 12:
             return Response({'message': 'Gallery limit reached (12 photos).'}, status=400)
+        err = _image_error(img)
+        if err:
+            return Response({'message': err}, status=400)
         photo = HospitalPhoto.objects.create(hospital=hospital, image=img)
         return Response({'id': photo.id, 'url': (photo.image.url if photo.image else '')}, status=201)
 
@@ -635,6 +739,14 @@ class HospitalPaymentDetailsView(APIView):
             stamp['incentive_upi_changed_at'] = timezone.now()
             logger.info('Incentive UPI changed for hospital %s by %s',
                         hospital.id, requester(request))
+        # The same for the payout account itself (ROADMAP 65b): the Payouts
+        # screen flags a recent change before money is wired to it.
+        if any(serializer.validated_data.get(f, getattr(hospital, f)) != getattr(hospital, f)
+               for f in ('payment_method', 'upi_vpa', 'bank_account_number', 'ifsc',
+                         'account_holder_name')):
+            stamp['payout_details_changed_at'] = timezone.now()
+            logger.info('Payout details changed for hospital %s by %s',
+                        hospital.id, requester(request))
         serializer.save(**stamp)
         logger.info('Payout details updated for hospital %s', hospital.id)
         return Response(serializer.data)
@@ -695,6 +807,10 @@ class HospitalResetPasswordView(APIView):
             user.save(update_fields=['password'])
             # Every signed-in device signs in again with the new password.
             revoke_sessions(user)
+            # And every linked Google account is unlinked: a reset is what you do
+            # when access must be cut, and a link would let a former staff member
+            # straight back in. The owner re-adds the people who should keep it.
+            user.google_identities.all().delete()
         except User.DoesNotExist:
             pass
 
@@ -768,6 +884,11 @@ class HospitalApproveView(APIView):
             if user.is_active:
                 user.is_active = False
                 user.save(update_fields=['is_active'])
+            # End its signed-in devices too (ROADMAP 66d). Its tokens already
+            # 401 once inactive, but its DeviceToken rows stayed, so a rejected
+            # or suspended hospital's tablets kept getting pushes that name
+            # patients. revoke_sessions deletes those rows as well.
+            revoke_sessions(user)
         except User.DoesNotExist:
             pass
 

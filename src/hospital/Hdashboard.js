@@ -1201,7 +1201,7 @@ const Hdashboard = () => {
         {/* Dashboard | Scanner, where a "← Back to home" button used to send a
             hospital to the patient home page. Profile and Logout stay right. */}
         <div className="d-flex align-items-center gap-2">
-          <img src="/logo.png" alt="TW" style={{ width: 32, borderRadius: 8 }} />
+          <img src="/logo.png" alt="TW" style={{ width: 32, height: 32, objectFit: "cover", borderRadius: 8 }} />
           <span className="tw-brand">TokenWalla</span>
           {[
             { key: "queue",   label: "Dashboard", icon: "bi-grid",         on: activeTab !== "scanner" },
@@ -2348,7 +2348,7 @@ const Hdashboard = () => {
                             </div>
                           </div>
                           <div className="mb-3">
-                            <button type="button" className="btn btn-sm btn-outline-warning" onClick={() => openLeave(doc)}>
+                            <button type="button" className="btn btn-sm btn-outline-warning w-100" onClick={() => openLeave(doc)}>
                               <i className="bi bi-calendar-x me-1" />On leave…
                             </button>
                             {(doc.leave_dates || []).map(l => (
