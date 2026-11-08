@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (late morning) — Staff incentive: the flag-off window can no longer be paid (ROADMAP 60).** On `claude/vibrant-keller-xiv73a`
+  (PR #236, with the docs). Decided with Vishnu: 7 Nov bookings never earn; with the flag on, a hospital with no UPI still has its money held.
+  `run_daily_payouts._ledger_staff_incentives` now writes the ₹0 row for no-UPI hospitals while the flag is off, and `STAFF_INCENTIVE_FROM`
+  is 8 Nov (was 7 Nov; the flag went on ~02:50 IST 8 Nov). No migration, no API change, nothing on `/api/payment/*` shapes. Proof: +3 tests in
+  `payments/tests_staff_incentive.py` (2 fail on the old code); backend **1105** OK (3 skipped), money-path suites 163 OK, zero
+  `graph.facebook.com` lines, `makemigrations --check` clean. ₹0 rows are invisible to the dashboard and Payouts (`amount > 0`). **Timing:** the
+  next ledger run is 20:30 IST today; if this merges after it, check the admin for unpaid ₹4.75 rows on 7 Nov bookings (ROADMAP 60).
+
 ## 2026-11-08 — `ADMIN_SETUP_KEY` removed from production
 
 Vishnu deleted `ADMIN_SETUP_KEY` from the Railway API service himself (reported in-session at ~06:20 UTC / ~11:50 IST;

@@ -138,12 +138,19 @@ class Command(BaseCommand):
 
         The amount is the server constant with the flag on and ₹0 with it off.
         The ₹0 row still marks the booking handled, so switching the flag on
-        later never pays for bookings completed while it was off. A hospital
-        with no UPI yet gets no row: those bookings wait and are picked up once
-        one is entered. `booking` is unique, so a rerun or a concurrent run
-        cannot ledger a booking twice.
+        later never pays for bookings completed while it was off.
+
+        A hospital with no UPI yet: with the flag ON its bookings get no row
+        and wait, picked up and paid once a UPI is entered (the staff member
+        earned it; there was just nowhere to send it). With the flag OFF they
+        get the ₹0 row like everyone else. Skipping them while off left them
+        unhandled, so entering a UPI after the flag went on paid ₹4.75 for
+        bookings completed while it was off (decided with Vishnu 2026-11-08).
+        `booking` is unique, so a rerun or a concurrent run cannot ledger a
+        booking twice.
         """
-        amount = STAFF_INCENTIVE if settings.STAFF_INCENTIVE_ENABLED else Decimal('0.00')
+        enabled = settings.STAFF_INCENTIVE_ENABLED
+        amount = STAFF_INCENTIVE if enabled else Decimal('0.00')
         eligible = (
             Booking.objects
             .filter(status=Booking.COMPLETED,
@@ -151,9 +158,10 @@ class Command(BaseCommand):
                     payment__status=Payment.PAID,
                     payment__platform_fee__gt=0,
                     staff_incentive__isnull=True)
-            .exclude(hospital__incentive_upi='')
             .exclude(payment__refunds__isnull=False)
         )
+        if enabled:
+            eligible = eligible.exclude(hospital__incentive_upi='')
         written = 0
         for booking in eligible:
             try:

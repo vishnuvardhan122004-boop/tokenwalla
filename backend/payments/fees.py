@@ -60,8 +60,14 @@ PRIORITY_FEE_MAX = 200
 # patient's price is unchanged. A server constant — never read from a request,
 # never set per hospital. Bookings dated before STAFF_INCENTIVE_FROM (the
 # cut-over) are never ledgered, so the first run cannot reach back over history.
+#
+# 8 Nov, not 7 Nov (the day #216 shipped): STAFF_INCENTIVE_ENABLED stayed off all
+# of 7 Nov and was switched on at ~02:50 IST on 8 Nov, so no 7 Nov booking was
+# ever meant to earn. A 7 Nov booking at a hospital with no staff UPI got no
+# row from the 7 Nov run, and would have been paid ₹4.75 once a UPI appeared.
+# Decided with Vishnu 2026-11-08: those are never paid.
 STAFF_INCENTIVE      = Decimal('4.75')
-STAFF_INCENTIVE_FROM = date(2026, 11, 7)
+STAFF_INCENTIVE_FROM = date(2026, 11, 8)
 
 
 def _q(amount) -> Decimal:

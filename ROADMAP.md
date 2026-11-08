@@ -1001,7 +1001,7 @@ the things that can lose money or break a live booking come first.
 > 4. **Optional:** search Railway logs for `oversold_refund OK` before 2026-11-07 and check whether any of those payment ids also has a booking
 >    (the 64a double-payout window, now closed). Tell the next session if any match.
 >
-> **For a session, next:** item 67's small PR (below), then **item 60's no-UPI back-fill gap** (live money since the flag went on) and landing its stranded branch before app #80 ships, then the 2026-10-29 list underneath (item 59's questions, November app build prep).
+> **For a session, next:** item 67's small PR (below), then landing item 60's stranded branch before app #80 ships (its no-UPI back-fill gap is fixed in #236), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
 > 🟡 **2026-11-08 (night): PR #226 (`feat/doctor-photo-viewer`) is open, brought up to date with `main`.** Doctor photo viewer, the mobile UI fixes,
 > admin booking counts and Slot, the hospital's number on the booking token. Additive API fields only (`booking_count`, `hospital_mobile`), no migration.
@@ -6357,10 +6357,14 @@ wants a password today); which Hindupur hospital pilots it first.
   with a dependency on `0018_payout_details_changed_at`, then `makemigrations --check`.
 - **App #80 already depends on it.** It writes `incentive_phone` / `incentive_frequency` and shows the next payout. Today's API silently drops
   those keys (DRF ignores unknown fields), so the app appears to save and nothing sticks. **Land the stranded backend before app #80 ships.**
-- 🔴 **Known gap, now live money.** `_ledger_staff_incentives` skips a hospital with no `incentive_upi`, so its bookings completed while the
-  flag was off got **no ₹0 row**. Now the flag is on, those bookings are paid ₹4.75 each once that hospital enters a UPI, which contradicts "no
-  back-fill". Fix: write the row for no-UPI hospitals too (₹0 for bookings completed before the flag went on), or exclude bookings dated before
-  the switch-on. One condition and one test in `payments/tests_staff_incentive.py`. Small sums, but it is a money rule.
+- ✅ **Known gap, FIXED 2026-11-08 (this PR).** `_ledger_staff_incentives` skipped a hospital with no `incentive_upi` even
+  with the flag off, so its bookings completed while off got no ₹0 row and were paid ₹4.75 once a UPI was entered after the flag
+  went on. Decided with Vishnu: (1) with the flag **off**, every eligible booking gets the ₹0 row, UPI or not; (2) with it **on**,
+  no UPI still means **held** and paid once a UPI is entered (unchanged); (3) **7 Nov never earns**: `STAFF_INCENTIVE_FROM` moved
+  from 7 Nov to 8 Nov, the first full day the flag was on (~02:50 IST). Tests: three in `payments/tests_staff_incentive.py`, two of
+  them fail on the old code. **Not reachable from a session:** any 7 Nov row the 8 Nov 20:30 IST run might write if this merges
+  after it. Vishnu: in the Django admin, Staff incentives, filter by booking date 7 Nov; any unpaid ₹4.75 row there is one this fix
+  would have prevented (set it to ₹0, or leave it if the amount isn't worth the edit).
 - **WhatsApp template** `staff_incentive_paid` (WHATSAPP_TEMPLATES.md §18) is on the stranded branch; approval not yet seen.
 
 **The original spec, as agreed:**
