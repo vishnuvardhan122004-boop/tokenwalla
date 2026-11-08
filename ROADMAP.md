@@ -7,7 +7,12 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-10-29 (end of day). **The clinic QR poster (item 58) is LIVE and the app mirror of book-ahead
+- **Last updated:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
+  web #226 (doctor photo viewer, hospital number on the token), #220, #236 (staff incentive never paid for the flag-off window), #237 (ROADMAP 67:
+  inactive accounts can't log in), #238 (item 60's stranded follow-up: payout cycle, staff phone, dashboard, paid WhatsApp; `hospitals.0019`),
+  #239 and app #83 (staff-incentive copy), #240 (docs). Vishnu deleted `ADMIN_SETUP_KEY`. Counts on `main` `3a7f3c9`: backend **1131** (3 skipped),
+  web **428**, app jest **662**. **Top of Now is still item 57 (rotations, Vishnu's).**
+- **Previously:** 2026-10-29 (end of day). **The clinic QR poster (item 58) is LIVE and the app mirror of book-ahead
   (item 53 slice 8) is built.** Web **#209** (`655c96d`: the Railway notice, the misuse checks, the specs for items 58 and 59) and **#210**
   (`6f90f65`: `/poster/doctor/:id` and `/poster/scan/:id`) merged on 2026-10-29 (09:43 and 09:58 UTC). The live API's `/health/` says
   `6f90f65d`, and `https://www.tokenwalla.com/poster/doctor/12` renders the poster on the real site. App **#76** (`45288c1`, the Poster
@@ -987,6 +992,22 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-08 (end of day): nothing is open in either repo. What's left is Vishnu's, then item 59's questions.**
+> Merged today after the security review: web #226, #220, #236, #237, #238, #239, #240 and app #83 (details: Done, 2026-11-08 end of day).
+> Security self-rating given in-session: **about 7/10, 8.5 once item 57 is done** (code paths are solid; the unrotated secrets are the gap).
+>
+> **Vishnu, in order:**
+> 1. **Item 57: rotate Razorpay keys → the database password → `SECRET_KEY` (50+ random characters; signs everyone out).** Open since 2026-10-22.
+>    One variable per change, a WORKLOG line each.
+> 2. **Django admin → Doctors → sort by fee; fix any below 0** (checkout refuses them since 65a).
+> 3. **Meta: approve `staff_incentive_paid`** (WHATSAPP_TEMPLATES.md §18). Until then the "you've been paid" message logs `failed`; payments are unaffected.
+> 4. **App production build** with app #80 (staff-incentive screen) and #83 (copy) when wanted: their API is live (#238). Count November in the app's
+>    `RELEASING.md` first (cap two a month; November has none counted yet, vc54 / 1.8.0 was built 2026-10-29 and is pending upload).
+> 5. **Optional:** Railway logs for `oversold_refund OK` before 2026-11-07 (the closed 64a window).
+>
+> **For a session:** item 59 (self check-in) once its four questions are answered; otherwise the "decided against" list in item 67, each only if
+> Vishnu asks. The 2026-10-29 block below (posters, item 49, Google items, November app prep) still stands.
+
 > ✅ **2026-11-08: the security review is fully shipped. Items 63–66 are merged and live** (web #224, #225, #227, #228, #229, #230, #231, #234).
 > Every finding that was planned for building is fixed in code; what was deliberately not built is item 67. #232 and #233 were closed unmerged
 > because #234 was stacked on them and its squash-merge carried their changes (lesson: **don't stack PRs** — merging the top one ships the stack).
@@ -1003,7 +1024,7 @@ the things that can lose money or break a live booking come first.
 >
 > **For a session, next:** ~~item 67's small PR~~ (done 2026-11-08), ~~then landing item 60's stranded branch~~ (landed 2026-11-08; app #80 is unblocked once it is live), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
-> 🟡 **2026-11-08 (night): PR #226 (`feat/doctor-photo-viewer`) is open, brought up to date with `main`.** Doctor photo viewer, the mobile UI fixes,
+> ✅ **2026-11-08: PR #226 (`feat/doctor-photo-viewer`) MERGED (`1616250`).** (Was: open, brought up to date with `main`.) Doctor photo viewer, the mobile UI fixes,
 > admin booking counts and Slot, the hospital's number on the booking token. Additive API fields only (`booking_count`, `hospital_mobile`), no migration.
 > The privacy question is settled: `Hospital.mobile` was already public (`GET /api/hospitals/` and the doctor page show it), so the token adds no new
 > exposure. Still open: a token reopened from My Bookings has no hospital number; the admin pages beyond Users/Reports/Overview are unaudited at 375px.
@@ -7497,6 +7518,14 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-11-08 (end of day)** — **Open PRs cleared and item 60 finished.** Web **#226** (`1616250`: doctor photo viewer, mobile UI fixes, admin
+  booking counts, hospital number on the token; `main` merged in, +6 backend / +5 web tests), **#220** (bulk-select test timeout), **#236**
+  (`run_daily_payouts` writes the ₹0 row for no-UPI hospitals while the flag is off; `STAFF_INCENTIVE_FROM` → 8 Nov; plus the item 60–62 docs),
+  **#237** (ROADMAP 67: `/api/auth/login/` 403s an inactive account before tokens; CI `SECRET_KEY` 58 chars), **#238** (item 60's stranded follow-up,
+  Vishnu's four commits cherry-picked; `hospitals/0019_staff_incentive_contact` with `db_default`), **#239** + app **#83** (`6cc1be6`: "bookings
+  still count" copy), **#240** (docs). #218 and #223 closed unmerged, their facts carried into items 60–62. Vishnu deleted `ADMIN_SETUP_KEY`
+  (WORKLOG). Backend 1096 → **1131**, web 411 → **428**. No `/api/payment/*` or `/api/bookings/*` shape change; additive keys only.
 
 - **2026-11-08 (admin pass)** — **Admin: bookings per user, slot on Overview, Overview bookings stack on phones** (`6bb9043`), and **the hospital's
   phone shows on the booking token** (`18bf814`, tap-to-call; `hospital_mobile` added to `DoctorSerializer`). Both on `feat/doctor-photo-viewer`,
