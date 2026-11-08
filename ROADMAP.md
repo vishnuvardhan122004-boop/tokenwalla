@@ -7,7 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
+- **Last updated:** 2026-11-09 (app vc55 built and uploaded; see the top of Now). Before that, 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
   web #226 (doctor photo viewer, hospital number on the token), #220, #236 (staff incentive never paid for the flag-off window), #237 (ROADMAP 67:
   inactive accounts can't log in), #238 (item 60's stranded follow-up: payout cycle, staff phone, dashboard, paid WhatsApp; `hospitals.0019`),
   #239 and app #83 (staff-incentive copy), #240 (docs). Vishnu deleted `ADMIN_SETUP_KEY`. Counts on `main` `3a7f3c9`: backend **1131** (3 skipped),
@@ -991,6 +991,18 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟢 **2026-11-09: app vc55 (1.8.0) is built and uploaded to Play by Vishnu; app #84 (photo viewer + Hospital Contact on the token) is merged; app #85 (RELEASING row) and this docs PR are open.**
+> Nothing on `/api/payment/*`, no migration, no web code changed today. vc55 = app `main` `1b94080`, EAS build `1b788300`, SHA-256 `944e676e...18099b`, kept at `~/Desktop/app/releases/tokenwalla-1.8.0-vc55.aab`. Checked: tsc, jest 687. **Not checked: any Android device run.**
+>
+> **What's left, in order:**
+> 1. **Vishnu: look at the live vc55 on a phone** once Play shows it: Continue with Google (needs the Android OAuth client SHA-1 of the EAS key AND the Play app-signing key, else `DEVELOPER_ERROR`; see app `RELEASING.md`), the leave day, a booking token with the Hospital Contact row. No `preview` build preceded this release, so this is its first device run.
+> 2. **Vishnu: merge app #85** and this PR; **set `APP_LATEST_VERSION`** only if you want a prompt: vc55 is still versionName **1.8.0**, same as vc54, so installs already on vc54 will not be nudged. A 1.8.1 bump (own PR, another build, another versionCode) is the fix if that matters.
+> 3. **Say whether vc54 was ever uploaded.** `RELEASING.md` still reads "pending upload". If it went up in November, November is **2 of 2** and the next production build waits for December (or your explicit go-ahead).
+> 4. **November app build prep not done:** `recordAudioAndroid: false` (the microphone permission is probably still in vc55), `npm run lint` -> `expo lint .`, dependency drift. These now ride December's first build, `preview` first.
+> 5. Everything from the 2026-11-08 block below is unchanged (item 59's questions, item 57 rotation, Google items).
+>
+> **Found today:** the local web checkout (`feat/doctor-photo-viewer`) is stale: its 4 "unpushed" commits already landed in `main` via #226 (squash). Delete the branch; do not open a PR from it. The local app clone had also fallen behind `origin/main` (no Google sign-in package in `node_modules` until `npm install`). An uncommitted `public/index.html` edit (Hindupur-focused title and description) sits in the web checkout and is not from this session; it is unreviewed, in no PR.
 
 > 🟢 **2026-11-08 (end of day): nothing is open in either repo. What's left is Vishnu's, then item 59's questions.**
 > Merged today after the security review: web #226, #220, #236, #237, #238, #239, #240 and app #83 (details: Done, 2026-11-08 end of day).

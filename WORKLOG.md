@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-09 — app vc55 (1.8.0) built and uploaded
+
+- App #84 (merged): tap a doctor's photo for the full-screen viewer; a Hospital Contact row on the booking token from `hospital_mobile` (en/hi/te/kn). Mirrors web #226. No API change.
+- Built vc55 (1.8.0) from app `main` `1b94080`, EAS `1b788300`; `.aab` 73,955,010 bytes, SHA-256 `944e676edd394ef7397c21106e032e13fbc9e7dd7f894f6e058570fc7e18099b`. Vishnu uploaded it to Play.
+- Proof: tsc clean; app jest **687** passing before and after merge. **Not proved:** any device run; the Hospital Contact row has no test of its own.
+- Logged in app `RELEASING.md` via #85. November count: 1 recorded (vc55); vc54's upload status unknown.
+- No production change by a session; no Railway variable touched.
+
 ## 2026-11-08 — wrap (end of day)
 
 - Merged after the security review: web #226, #220, #236, #237, #238, #239, #240; app #83. Closed unmerged: #218, #223 (content carried).
@@ -165,7 +173,7 @@ are still open.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-09 (app vc55 built and uploaded). Before: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 
