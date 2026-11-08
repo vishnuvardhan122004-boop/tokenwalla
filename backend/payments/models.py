@@ -413,3 +413,38 @@ class StaffIncentive(models.Model):
 
     def __str__(self):
         return f'₹{self.amount} → hospital {self.hospital_id} (booking {self.booking_id})'
+
+
+class PaymentClaim(models.Model):
+    """Which outcome a captured payment got: a booking, or a refund because no
+    booking could be made. Exactly one, enforced by the unique payment_id.
+
+    ROADMAP 64a. Two /verify/ calls for one order could both pass the
+    payment_id duplicate check before either committed: one booked, the other
+    hit SlotUnavailable and refunded the full amount — booked AND refunded, and
+    the doctor still ledgered. `_handle_new_booking` now creates a BOOKING claim
+    as the first write of its transaction, and `_refund_unfulfillable_booking`
+    a REFUND claim before it calls Razorpay, holding the row, so whichever
+    outcome claims the payment first is the only one it gets.
+
+    A REFUND row is also the database record of a refund that used to live only
+    in the `oversold_refund` log lines: `razorpay_refund_id` blank means the
+    refund has not gone through yet (the next /verify/ retry tries again,
+    asking the gateway first what it already holds).
+    """
+    BOOKING = 'BOOKING'
+    REFUND  = 'REFUND'
+    KIND_CHOICES = [(BOOKING, 'Booking'), (REFUND, 'Refund')]
+
+    payment_id = models.CharField(max_length=100, unique=True)
+    order_id   = models.CharField(max_length=100, blank=True, default='')
+    kind       = models.CharField(max_length=10, choices=KIND_CHOICES)
+    user       = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name='payment_claims')
+    amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    reason     = models.CharField(max_length=30, blank=True, default='')
+    razorpay_refund_id = models.CharField(max_length=100, blank=True, default='')
+    created    = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.kind} {self.payment_id} ₹{self.amount}'

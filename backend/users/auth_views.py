@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -336,10 +337,15 @@ def verify_otp(mobile, otp_entered, register_failure=True):
     Returns False if OTP is wrong or expired.
 
     `register_failure` controls whether a mismatch counts against the per-code
-    attempt cap. It MUST stay True for the dedicated OTP-verify endpoint, but
-    login views pass False: they speculatively try the submitted value as both a
-    password and an OTP, so counting those password mismatches would let anyone
-    who knows a mobile number burn a victim's in-flight OTP session.
+    attempt cap. Every caller leaves it True, the two login views included
+    (ROADMAP 63). They used to pass False, so a wrong password would not "burn a
+    victim's OTP" — but /otp/verify/ already burns a code after OTP_MAX_ATTEMPTS
+    wrong guesses, by design, so that protected nothing, and it made
+    /auth/login/ and /hospitals/login/ an UNLIMITED oracle for a pending code
+    (~1,500 guesses per IP per code, past the password lockout). The logins now
+    only reach here once the password has failed, and a non-numeric value or a
+    mobile with no pending code returns False below before anything is counted,
+    so an ordinary wrong password never spends an attempt. Don't put it back.
     """
     # Reject anything that is not a bare numeric code BEFORE it is used.
     # verify_otp is also fed the login form's `password` field, and the SMS
@@ -462,9 +468,10 @@ class LoginView(APIView):
         # branch below still runs, so the real owner always has a way in.
         unlocked    = login_password_allowed(mobile)
         password_ok = unlocked and user.check_password(password)
-        # register_failure=False: a wrong password must not consume the OTP
-        # attempt cap (that would let anyone burn a victim's OTP via login).
-        otp_ok      = verify_otp(mobile, password, register_failure=False)
+        # A wrong code here counts toward OTP_MAX_ATTEMPTS, exactly as on
+        # /otp/verify/ (see verify_otp). Skipped when the password matched, so a
+        # correct numeric password never spends an attempt on a pending code.
+        otp_ok      = (not password_ok) and verify_otp(mobile, password)
 
         if not password_ok and not otp_ok:
             logger.warning('Failed login attempt for mobile ending ...%s from %s',
@@ -772,7 +779,15 @@ class AllUsersView(APIView):
     def get(self, request):
         from rest_framework.pagination import PageNumberPagination
         paginator           = PageNumberPagination()
-        paginator.page_size = int(request.query_params.get('page_size', 100))
+        # A non-number used to raise (500) and there was no ceiling (ROADMAP 63).
+        # The ceiling is 500, not pagination.py's 200: src/ADMIN/Adashboard.js
+        # and UserManagement.js both ask for ?page_size=500, and a lower cap
+        # would quietly cut the admin's user list short.
+        try:
+            size = int(request.query_params.get('page_size', 100))
+        except (TypeError, ValueError):
+            size = 100
+        paginator.page_size = max(1, min(size, 500))
 
         from django.db.models import Count
         qs   = User.objects.annotate(booking_count=Count('bookings')).order_by('-date_joined')
@@ -903,9 +918,19 @@ class CreateAdminView(APIView):
     POST /api/auth/create-admin/
     Body: { setup_key, mobile, password, name }
 
-    Returns 201 (created) or 200 (updated existing account).
+    Returns 201 (created).
     Returns 503 if ADMIN_SETUP_KEY is not configured.
     Returns 403 on wrong key.
+    Returns 409 once any admin exists, or when the mobile already has an account.
+
+    It only ever CREATES the first admin (ROADMAP 63, decided by Vishnu
+    2026-11-07). It used to get_or_create by mobile and then reset the password
+    and grant superuser on an existing row too, so anyone holding the key could
+    take over the admin login or promote any patient or hospital account — and
+    the key is on ROADMAP 57's list of possibly-exposed Railway variables.
+    Further admins are added by an existing superuser at /secure-admin-tw/.
+    The key check stays first, so a caller without the key learns nothing, not
+    even whether an admin exists.
     """
     permission_classes = [AllowAny]
     throttle_classes   = [AdminSetupRateThrottle]
@@ -945,7 +970,7 @@ class CreateAdminView(APIView):
         if not name or len(name) < 2:
             return Response({'message': 'Name must be at least 2 characters.'}, status=400)
 
-        # Before get_or_create, so a weak password cannot leave a created-but-
+        # Before anything is written, so a weak password cannot leave a created-but-
         # unconfigured admin row behind. Stand-in user gives the similarity
         # check the mobile and name to compare against.
         complaint = check_password_strength(
@@ -954,31 +979,37 @@ class CreateAdminView(APIView):
         if complaint:
             return Response({'message': complaint}, status=400)
 
-        # ── 4. Create or update admin ─────────────────────────────────────────
-        user, created = User.objects.get_or_create(
-            mobile=mobile,
-            defaults={
-                'username':     mobile,
-                'first_name':   name,
-                'is_staff':     True,
-                'is_superuser': True,
-            },
-        )
+        # ── 4. Create the first admin, and nothing else ───────────────────────
+        if User.objects.filter(role='admin').exists():
+            return Response(
+                {'message': 'An admin account already exists. Add or change admins '
+                            'from the Django admin.'},
+                status=409,
+            )
+        if User.objects.filter(Q(mobile=mobile) | Q(username=mobile)).exists():
+            return Response(
+                {'message': 'This mobile already has an account. Admin setup only '
+                            'creates new accounts.'},
+                status=409,
+            )
 
-        user.first_name   = name
-        user.role         = 'admin'
-        user.is_staff     = True
-        user.is_superuser = True
+        user = User(
+            username     = mobile,
+            mobile       = mobile,
+            first_name   = name,
+            role         = 'admin',
+            is_staff     = True,
+            is_superuser = True,
+        )
         user.set_password(password)
         user.save()
 
-        action = 'Created' if created else 'Updated'
-        logger.info('%s admin account for mobile ending ...%s', action, mobile[-4:])
+        logger.info('Created admin account for mobile ending ...%s', mobile[-4:])
 
         return Response(
             {
-                'message': f'Admin account {action.lower()} successfully. You can now log in at /2004.',
-                'action':  action.lower(),
+                'message': 'Admin account created successfully. You can now log in at /2004.',
+                'action':  'created',
             },
-            status=201 if created else 200,
+            status=201,
         )

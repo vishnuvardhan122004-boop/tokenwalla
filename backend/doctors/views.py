@@ -2,6 +2,7 @@ import json
 from datetime import datetime, timedelta
 
 from django.db.models import F, Q
+from django.utils import timezone
 
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
@@ -20,6 +21,13 @@ from tokenwalla.utils import cutoff_hours_for, is_slot_bookable, within_booking_
 
 import logging
 import threading
+
+from users.sessions import requester
+
+# The fields that decide where a doctor's payout is sent; changing any of them
+# stamps Doctor.payout_details_changed_at (ROADMAP 65b).
+PAYOUT_ROUTE_FIELDS = ('payment_method', 'upi_vpa', 'bank_account_number', 'ifsc',
+                       'account_holder_name', 'payout_to_hospital')
 
 logger = logging.getLogger('tokenwalla')
 
@@ -454,7 +462,17 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 {'message': 'Validation failed', 'errors': serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        serializer.save()
+        # Stamp a change to WHERE this doctor's money goes (ROADMAP 65b): the
+        # admin Payouts screen flags it for 7 days so a swapped account is
+        # checked with the hospital before anyone wires money to it. A first
+        # fill-in from blank counts — that's the moment to check it.
+        stamp = {}
+        if any(serializer.validated_data.get(f, getattr(doctor, f)) != getattr(doctor, f)
+               for f in PAYOUT_ROUTE_FIELDS):
+            stamp['payout_details_changed_at'] = timezone.now()
+            logger.info('Payout details changed for doctor %s by %s',
+                        doctor.id, requester(request))
+        serializer.save(**stamp)
         logger.info('Payment details updated for doctor %s', doctor.id)
         return Response(serializer.data)
 

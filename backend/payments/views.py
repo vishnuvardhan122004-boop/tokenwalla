@@ -46,7 +46,7 @@ from tokenwalla.permissions import IsAdmin
 # Shared, single-source-of-truth Razorpay PG helpers (see payments/razorpay_utils.py).
 from payments.razorpay_utils import (
     create_order, confirm_order_paid, plan_for_amount, VALID_PLAN_AMOUNTS,
-    refund_payment,
+    refund_payment, find_existing_refund,
 )
 # Server-side fee math — the client is never trusted for booking amounts.
 from payments.fees import (
@@ -90,7 +90,58 @@ def _refuse_non_booking_role(request):
         status=403)
 
 
-def _refund_unfulfillable_booking(*, payment_id, amount_inr, breakdown, reason, user_id):
+def _closed_for_booking(provider, date_val, *, is_scan):
+    """Why a NEW booking can't be made with this provider right now, or None.
+
+    ROADMAP 64c. Neither money path looked at these, so a patient could pay for:
+      * a provider at a facility that isn't 'active' (pending, rejected) —
+        listings already hide those (ROADMAP 21), but checkout didn't check;
+      * a doctor marked unavailable, for TODAY. The switch is labelled
+        "Available today" and only alerts and frees today's bookings when it is
+        turned off, so a booking for today made after it got neither. Future
+        dates stay bookable (decided by Vishnu 2026-11-07): a hospital closes a
+        future day with the per-day On leave button;
+      * a scan marked unavailable (create-order already refused that; verify
+        did not, so one switched off mid-checkout was still booked).
+    New bookings only — never the paid or free reschedule of an existing one.
+    """
+    if is_scan:
+        if provider.center.status != 'active' or not provider.available:
+            return 'This test is not available right now.'
+        return None
+    if provider.hospital.status != 'active':
+        return 'This doctor is not available right now.'
+    if not provider.available and str(date_val) == str(timezone.localdate()):
+        return f'{provider.name} is not available today. Please pick another date.'
+    return None
+
+
+# A retried /verify/ that finds the payment already refunded has no live
+# SlotUnavailable to quote, only the reason code stored on the claim.
+_REPLAY_MESSAGE = 'This appointment could not be booked.'
+
+
+def _refund_status(reason_code):
+    # An unknown slot already returned 400 before the refund path existed (it
+    # just kept the money, which was the bug). Keep that status so installed
+    # mobile clients see exactly what they saw before — only the refund is new.
+    # The same goes for a provider deleted mid-checkout, which was a 404. The
+    # genuinely new conditions, full and too-soon, get 409.
+    return {'invalid_slot': 400, 'provider_gone': 404}.get(reason_code, 409)
+
+
+def _refunded_response(message, amount, status_code):
+    return Response({
+        'success': False,
+        'refunded': True,
+        'message': (
+            f'{message} Your payment of ₹{amount} has been refunded '
+            f'in full — it should reach your account in 5–7 working days.'
+        ),
+    }, status=status_code)
+
+
+def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown, reason, user_id):
     """Refund a captured payment for a booking we could not create.
 
     Reached only when the slot filled between checkout opening and the payment
@@ -104,51 +155,101 @@ def _refund_unfulfillable_booking(*, payment_id, amount_inr, breakdown, reason, 
     so TokenWalla absorbs that loss rather than passing it on. The amounts are
     small and the alternative is charging someone for our own defect.
 
-    Recorded in the log rather than the database: Payment requires a Booking,
-    and no Booking exists. Grep `oversold_refund` to reconcile against
-    Razorpay.
+    ONE OUTCOME PER PAYMENT (ROADMAP 64a). This used to refund without asking
+    whether the payment had a booking, so two /verify/ calls for one order —
+    one with a slot that fails, one with a slot that works — could leave it
+    booked AND fully refunded, with the doctor still ledgered for the visit.
+    It now claims the payment first (PaymentClaim, unique payment_id) and makes
+    the Razorpay call holding that row, the way process_cancellation_refund
+    holds the Payment row:
+      * a BOOKING claim already there → the other request booked it; serve that
+        booking and refund nothing;
+      * a REFUND claim with a refund id → already refunded; say so again,
+        without a second gateway call;
+      * a REFUND claim without one → an earlier attempt failed; ask the gateway
+        what it already holds (a timeout can hide a refund that went through),
+        and refund only if it holds nothing.
+    The claim row is also the database record of the refund; the
+    `oversold_refund` log lines stay for grepping.
     """
+    from payments.models import PaymentClaim
+
     amount = breakdown['final_amount'] if breakdown else amount_inr
-    # An unknown slot already returned 400 before this change (it just kept the
-    # money, which was the bug). Keep that status so installed mobile clients
-    # see exactly what they saw before — only the refund is new. The same goes
-    # for a provider deleted mid-checkout, which was a 404. The genuinely new
-    # conditions, full and too-soon, get 409.
-    status_code = {'invalid_slot': 400, 'provider_gone': 404}.get(reason.reason, 409)
-    try:
-        result = refund_payment(
-            payment_id, amount, payment_id,
-            note=f'TokenWalla: slot unavailable ({reason.reason})',
-        )
-        logger.error(
-            'oversold_refund OK payment_id=%s amount=%s user=%s reason=%s refund_id=%s',
-            payment_id, amount, user_id, reason.reason, result.get('id'),
-        )
-        return Response({
-            'success': False,
-            'refunded': True,
-            'message': (
-                f'{reason.message} Your payment of ₹{amount} has been refunded '
-                f'in full — it should reach your account in 5–7 working days.'
-            ),
-        }, status=status_code)
-    except Exception as exc:
-        # The gateway call failed. The money is still ours and the patient has
-        # nothing. This must be loud: it needs a human to refund by hand.
-        logger.error(
-            'oversold_refund FAILED payment_id=%s amount=%s user=%s reason=%s err=%s '
-            '— REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD',
-            payment_id, amount, user_id, reason.reason, exc,
-        )
-        return Response({
-            'success': False,
-            'refunded': False,
-            'message': (
-                f'{reason.message} Your payment could not be reversed '
-                f'automatically — our team has been alerted and will refund you '
-                f'within 24 hours.'
-            ),
-        }, status=status_code)
+    status_code = _refund_status(reason.reason)
+
+    with transaction.atomic():
+        retry = False
+        try:
+            with transaction.atomic():
+                claim = PaymentClaim.objects.create(
+                    payment_id=payment_id, order_id=order_id or '',
+                    kind=PaymentClaim.REFUND, user_id=user_id,
+                    amount=amount, reason=reason.reason,
+                )
+        except IntegrityError:
+            claim = PaymentClaim.objects.select_for_update().get(payment_id=payment_id)
+            if claim.kind == PaymentClaim.BOOKING:
+                existing = (Booking.objects.select_related('doctor', 'hospital')
+                            .filter(payment_id=payment_id).first())
+                if existing:
+                    logger.warning('oversold_refund SKIPPED payment_id=%s: it already '
+                                   'has booking %s.', payment_id, existing.id)
+                    return _idempotent_booking_response(existing)
+                # A BOOKING claim commits only with its Booking, so this should
+                # not happen. Refunding on top of a claimed booking is the bug
+                # this guards against, so refuse and leave it to a human.
+                logger.error('oversold_refund REFUSED payment_id=%s: a BOOKING claim '
+                             'exists with no booking — CHECK BY HAND.', payment_id)
+                return Response({'success': False,
+                                 'message': 'Booking conflict. Please contact support.'},
+                                status=409)
+            if claim.razorpay_refund_id:
+                return _refunded_response(reason.message, claim.amount,
+                                          _refund_status(claim.reason))
+            retry = True
+            amount = claim.amount
+
+        try:
+            # Only a retry can have a refund in flight from an earlier attempt;
+            # a first attempt just created the claim, so the gateway holds none.
+            refund_id = find_existing_refund(payment_id) if retry else ''
+            if refund_id:
+                logger.warning('oversold_refund ADOPTED payment_id=%s refund_id=%s — an '
+                               'earlier attempt reached the gateway.', payment_id, refund_id)
+            else:
+                result = refund_payment(
+                    payment_id, amount, payment_id,
+                    note=f'TokenWalla: slot unavailable ({reason.reason})',
+                )
+                refund_id = (result or {}).get('id', '') or ''
+        except Exception as exc:
+            # The gateway call failed. The money is still ours and the patient
+            # has nothing. This must be loud: it needs a human to refund by
+            # hand, or the patient's next retry of /verify/ to try again. The
+            # claim is kept, without a refund id, so that retry refunds.
+            logger.error(
+                'oversold_refund FAILED payment_id=%s amount=%s user=%s reason=%s err=%s '
+                '— REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD',
+                payment_id, amount, user_id, reason.reason, exc,
+            )
+            return Response({
+                'success': False,
+                'refunded': False,
+                'message': (
+                    f'{reason.message} Your payment could not be reversed '
+                    f'automatically — our team has been alerted and will refund you '
+                    f'within 24 hours.'
+                ),
+            }, status=status_code)
+
+        claim.razorpay_refund_id = refund_id
+        claim.save(update_fields=['razorpay_refund_id'])
+
+    logger.error(
+        'oversold_refund OK payment_id=%s amount=%s user=%s reason=%s refund_id=%s',
+        payment_id, amount, user_id, reason.reason, refund_id,
+    )
+    return _refunded_response(reason.message, amount, status_code)
 
 
 def _serialize_breakdown(b):
@@ -443,6 +544,11 @@ class CreateOrderView(APIView):
             # take money against a row that cannot be served.
             return Response({'message': 'This scan is not bookable.'}, status=400)
 
+        # A centre that isn't active (pending, rejected) is hidden from every
+        # listing; refuse here too rather than take money for it (ROADMAP 64c).
+        if scan.center.status != 'active':
+            return Response({'message': 'Scan not found.'}, status=404)
+
         if not scan.available:
             return Response({'message': 'This scan is not available right now.'}, status=409)
 
@@ -497,9 +603,25 @@ class CreateOrderView(APIView):
         """
         from doctors.models import Doctor
         try:
-            doctor = Doctor.objects.get(pk=doctor_id)
+            doctor = Doctor.objects.select_related('hospital').get(pk=doctor_id)
         except (Doctor.DoesNotExist, ValueError, TypeError):
             return Response({'message': 'Doctor not found.'}, status=404)
+
+        # ROADMAP 64c: a doctor at a facility that isn't active is hidden from
+        # every listing, so to the patient it doesn't exist.
+        if doctor.hospital.status != 'active':
+            return Response({'message': 'Doctor not found.'}, status=404)
+
+        # ROADMAP 65a: a fee saved negative before the serializer refused it
+        # would price the checkout below TokenWalla's own service fee. Refuse
+        # here — the only place a fee becomes an order — never after capture.
+        if (doctor.fee or 0) < 0:
+            logger.error('Checkout refused: doctor %s has a negative fee (%s).',
+                         doctor.id, doctor.fee)
+            return Response(
+                {'message': "This doctor's fee isn't set up correctly. Please contact "
+                            "the hospital."},
+                status=400)
 
         # Reject a full or expired slot BEFORE any money moves. `date`/`slot`
         # are optional so older clients (the mobile app ships on its own
@@ -516,6 +638,13 @@ class CreateOrderView(APIView):
 
         date_val = str(request.data.get('date', '') or '').strip()
         slot_val = str(request.data.get('slot', '') or '').strip()
+        # Away today (ROADMAP 64c). Only checkable when the client sends the
+        # date; an older client that doesn't is caught after capture in
+        # _handle_new_booking and refunded.
+        if date_val:
+            closed = _closed_for_booking(doctor, date_val, is_scan=False)
+            if closed:
+                return Response({'message': closed}, status=409)
         if date_val and slot_val:
             try:
                 check_slot_available(doctor, date_val, slot_val, priority=priority)
@@ -609,7 +738,12 @@ class VerifyPaymentView(APIView):
         # 'booking' dict carries context for BOTH plans:
         #   new booking  → { doctorId, date, slot }
         #   reschedule   → { bookingId / booking_id, date, slot }
-        booking_data = request.data.get('booking', {})
+        # Not an object (a string, a list) used to raise 500 further down — on
+        # /verify/ that's AFTER capture, with no booking and no refund
+        # (ROADMAP 64c). Treat it as empty: the handlers then refuse it with a 400.
+        booking_data = request.data.get('booking')
+        if not isinstance(booking_data, dict):
+            booking_data = {}
 
         if not order_id:
             return Response({'success': False, 'message': 'Missing order_id.'}, status=400)
@@ -765,6 +899,7 @@ class VerifyPaymentView(APIView):
             if appointment_pass is None:
                 return _refund_unfulfillable_booking(
                     payment_id=payment_id,
+                    order_id=order_id,
                     amount_inr=int(round(float(amount_rupees))),
                     breakdown=breakdown,
                     reason=PassUnavailable('Your Appointment Pass has no visits left.'),
@@ -795,7 +930,7 @@ class VerifyPaymentView(APIView):
         holding credits for a visit they never got, or short one they paid for.
         """
         from doctors.models import Doctor
-        from payments.models import AppointmentPass, Payment
+        from payments.models import AppointmentPass, Payment, PaymentClaim
         from scans.models import Scan
 
         # One handler for both providers. Duplicating it would mean two copies
@@ -807,8 +942,8 @@ class VerifyPaymentView(APIView):
         if not doctor_id and not scan_id:
             return Response({'success': False, 'message': 'doctorId is required.'}, status=400)
 
-        date_val = booking_data.get('date', '').strip()
-        slot_val = booking_data.get('slot', '').strip()
+        date_val = str(booking_data.get('date') or '').strip()
+        slot_val = str(booking_data.get('slot') or '').strip()
         if not date_val or not slot_val:
             return Response({'success': False, 'message': 'Date and slot are required.'}, status=400)
 
@@ -833,6 +968,20 @@ class VerifyPaymentView(APIView):
                 hospital = provider.hospital
 
             with transaction.atomic():
+                # One outcome per payment (ROADMAP 64a): claim it for a booking
+                # before anything else. If a concurrent request already claimed
+                # it — for a booking, or for a refund because its slot failed —
+                # this raises IntegrityError and the handler below serves that
+                # outcome instead. The claim rolls back with everything else if
+                # the booking can't be made, so the refund path can claim it.
+                # A ₹0 pass redemption captured nothing, so it claims nothing.
+                if payment_id:
+                    PaymentClaim.objects.create(
+                        payment_id=payment_id, order_id=order_id or '',
+                        kind=PaymentClaim.BOOKING, user=request.user,
+                        amount=breakdown['final_amount'] if breakdown else amount_inr,
+                    )
+
                 # Capacity backstop. The money is already captured by the time
                 # we get here, so this is the last line of defence against
                 # overselling a slot — and the only one that survives a race.
@@ -849,6 +998,13 @@ class VerifyPaymentView(APIView):
                     provider = check_slot_available_locked(provider.id, date_val, slot_val,
                                                            priority=priority)
                     hospital = provider.hospital
+
+                # On the row just locked: a provider that closed between
+                # checkout and capture (facility deactivated, doctor marked away
+                # for today, scan switched off) is refunded like a full slot.
+                closed = _closed_for_booking(provider, date_val, is_scan=is_scan)
+                if closed:
+                    raise SlotUnavailable(closed, reason='unavailable')
 
                 # Spend the credit under a row lock, and re-check what the
                 # cheap is_active() read said outside the transaction — two
@@ -1012,7 +1168,8 @@ class VerifyPaymentView(APIView):
                                  'message': 'Scan not found.' if is_scan else 'Doctor not found.'},
                                 status=404)
             return _refund_unfulfillable_booking(
-                payment_id=payment_id, amount_inr=amount_inr, breakdown=breakdown,
+                payment_id=payment_id, order_id=order_id, amount_inr=amount_inr,
+                breakdown=breakdown,
                 reason=SlotUnavailable(
                     f'This {noun} was removed by the hospital before your booking '
                     f'could be completed.', reason='provider_gone'),
@@ -1029,8 +1186,8 @@ class VerifyPaymentView(APIView):
             # to be gone (spent elsewhere, expired, voided) by the time it ran.
             # The patient paid — give it back, same as an oversold slot.
             return _refund_unfulfillable_booking(
-                payment_id=payment_id, amount_inr=amount_inr, breakdown=breakdown,
-                reason=exc, user_id=request.user.id,
+                payment_id=payment_id, order_id=order_id, amount_inr=amount_inr,
+                breakdown=breakdown, reason=exc, user_id=request.user.id,
             )
         except SlotUnavailable as exc:
             # A pass redemption captured nothing, so there is nothing to give
@@ -1045,6 +1202,7 @@ class VerifyPaymentView(APIView):
             # so refund and say so plainly.
             return _refund_unfulfillable_booking(
                 payment_id=payment_id,
+                order_id=order_id,
                 amount_inr=amount_inr,
                 breakdown=breakdown,
                 reason=exc,
@@ -1063,6 +1221,22 @@ class VerifyPaymentView(APIView):
                             'returning already-created booking %s.',
                             payment_id, existing.id)
                 return _idempotent_booking_response(existing)
+            # Or a concurrent request found its slot unavailable and claimed
+            # the payment for a refund (ROADMAP 64a). This payment gets that
+            # refund, never a booking on top of it. The refund path serves an
+            # already-refunded claim without a second gateway call, and retries
+            # one whose refund failed.
+            refund_claim = (PaymentClaim.objects
+                            .filter(payment_id=payment_id, kind=PaymentClaim.REFUND)
+                            .first()) if payment_id else None
+            if refund_claim:
+                return _refund_unfulfillable_booking(
+                    payment_id=payment_id, order_id=order_id,
+                    amount_inr=amount_inr, breakdown=breakdown,
+                    reason=SlotUnavailable(_REPLAY_MESSAGE,
+                                           reason=refund_claim.reason or 'full'),
+                    user_id=request.user.id,
+                )
             logger.error('Booking IntegrityError: %s', exc)
             return Response({'success': False, 'message': 'Booking conflict. Please try again.'}, status=409)
         except RuntimeError as exc:
@@ -1091,8 +1265,8 @@ class VerifyPaymentView(APIView):
             booking_data.get('booking_id')
             or booking_data.get('bookingId')
         )
-        new_date = booking_data.get('date', '').strip()
-        new_slot = booking_data.get('slot', '').strip()
+        new_date = str(booking_data.get('date') or '').strip()
+        new_slot = str(booking_data.get('slot') or '').strip()
 
         if not booking_id:
             return Response(
@@ -1283,6 +1457,8 @@ class RedeemPassView(VerifyPaymentView):
                             status=400)
 
         booking_data = request.data.get('booking', request.data) or {}
+        if not isinstance(booking_data, dict):
+            booking_data = {}
         doctor_id    = booking_data.get('doctorId') or booking_data.get('doctor_id')
         if not doctor_id:
             return Response({'success': False, 'message': 'doctorId is required.'}, status=400)
@@ -1538,7 +1714,7 @@ class BookingReceiptView(APIView):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _payout_row(provider_name, hospital_name, target, pay_to, amount, *,
-                doctor_id=None, center_id=None):
+                doctor_id=None, center_id=None, doctor=None):
     """One row of the admin payouts table.
 
     `target` is whoever the money is actually wired to — a Doctor, the hospital
@@ -1553,6 +1729,14 @@ def _payout_row(provider_name, hospital_name, target, pay_to, amount, *,
     from payments.payout_utils import choose_mode
 
     mode = choose_mode(target)
+    # When the account this row pays into last changed (ROADMAP 65b): the
+    # target's own stamp and, for a doctor row, the doctor's — flipping
+    # payout_to_hospital redirects the money too. The screen flags it for 7
+    # days so a swapped account is checked before money is wired to it.
+    stamps = [getattr(target, 'payout_details_changed_at', None),
+              getattr(doctor, 'payout_details_changed_at', None) if doctor else None]
+    stamps = [t for t in stamps if t]
+    changed_at = max(stamps).isoformat() if stamps else None
     return {
         'payee_key':      f'center:{center_id}' if center_id else f'doctor:{doctor_id}',
         'doctor_id':      doctor_id,
@@ -1572,6 +1756,7 @@ def _payout_row(provider_name, hospital_name, target, pay_to, amount, *,
         'account_number': (target.bank_account_number or '').strip() if mode == 'IMPS' else '',
         'ifsc':           (target.ifsc or '').strip() if mode == 'IMPS' else '',
         'pending_amount': str(amount.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),
+        'payout_changed_at': changed_at,
     }
 
 
@@ -1615,6 +1800,7 @@ class PendingPayoutsView(APIView):
                 'hospital' if target is not doctor else 'doctor',
                 amount,
                 doctor_id=doctor.id,
+                doctor=doctor,
             ))
 
         # A scanning centre is its own payout target: Hospital already carries
@@ -1691,6 +1877,18 @@ class MarkPayoutPaidView(APIView):
 
         reference = str(request.data.get('reference', '') or '').strip()[:100]
 
+        expected = None
+        raw_expected = request.data.get('expected_amount')
+        if raw_expected not in (None, ''):
+            from decimal import InvalidOperation
+            try:
+                expected = Decimal(str(raw_expected))
+                if not expected.is_finite():
+                    raise InvalidOperation
+                expected = expected.quantize(Decimal('0.01'))
+            except (InvalidOperation, ValueError, TypeError):
+                return Response({'message': 'expected_amount must be a number.'}, status=400)
+
         with transaction.atomic():
             rows = list(
                 DoctorLedger.objects
@@ -1700,6 +1898,18 @@ class MarkPayoutPaidView(APIView):
             total = sum((r.amount for r in rows), Decimal('0'))
             if not rows or total <= 0:
                 return Response({'message': 'This provider has no pending payout.'}, status=400)
+
+            # ROADMAP 64c: the rows are summed at click time, so a ledger row
+            # run_daily_payouts wrote AFTER the admin opened the screen (and
+            # wired the amount it showed) would be marked paid without being
+            # paid. The screen sends what it showed; a mismatch is refused, as
+            # MarkIncentivesPaidView already does. Optional, so a caller that
+            # doesn't send it behaves exactly as before.
+            if expected is not None and total.quantize(Decimal('0.01')) != expected:
+                return Response(
+                    {'message': 'The amount owed has changed. Reload and check it again.',
+                     'current_amount': str(total.quantize(Decimal('0.01')))},
+                    status=409)
 
             mode = choose_mode(target) or PayoutBatch.OTHER
             idem = f'manual_{idem_key}_{timezone.now():%Y%m%d%H%M%S}'

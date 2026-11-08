@@ -275,6 +275,11 @@ class Hospital(models.Model):
     bank_account_number = models.CharField(max_length=30,  blank=True, default='')
     ifsc                = models.CharField(max_length=15,  blank=True, default='')
     payout_notes        = models.CharField(max_length=300, blank=True, default='')
+    # When the account above last changed (method, UPI, account, IFSC, holder),
+    # set by HospitalPaymentDetailsView. The admin Payouts screen flags a recent
+    # change before money is wired to it (ROADMAP 65b), like the incentive UPI
+    # below. Null = never changed since this column was added.
+    payout_details_changed_at = models.DateTimeField(null=True, blank=True)
 
     # ── Staff incentive payee (ROADMAP 60) ────────────────────────────────────
     # The ONE front-desk person TokenWalla pays per completed paid booking. Same

@@ -987,14 +987,27 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟡 **2026-11-08 (night): `feat/doctor-photo-viewer` holds 4 unpushed commits** (photo viewer, mobile UI fixes, admin booking cards `6bb9043`, hospital number on the token `18bf814`), no PR.
-> Open: decide hospital `mobile` vs `landline` for the token (mobile is the staff login identity); add a test for the "Hospital Contact" row; the token reopened from My Bookings still lacks it.
-> Open the PR (CI runs the tests), Vishnu merges. The ordering below is unchanged.
+> ✅ **2026-11-08: the security review is fully shipped. Items 63–66 are merged and live** (web #224, #225, #227, #228, #229, #230, #231, #234).
+> Every finding that was planned for building is fixed in code; what was deliberately not built is item 67. #232 and #233 were closed unmerged
+> because #234 was stacked on them and its squash-merge carried their changes (lesson: **don't stack PRs** — merging the top one ships the stack).
+> Counts on `main` `7551b97`: backend **1096** (3 skipped), web **411**. Backend `pip-audit`: **no known vulnerabilities** (211 at the start).
+>
+> **Still Vishnu's, in order (nothing here can be done by a session):**
+> 1. **Delete `ADMIN_SETUP_KEY` on Railway.** Item 63 made it useless against existing accounts; deleting it makes it useless, full stop.
+> 2. **Item 57: rotate Razorpay keys, then the database password, then `SECRET_KEY`** (signs everyone out). Open since 2026-10-22. Make the new
+>    `SECRET_KEY` 50+ random characters: it signs every login, and PyJWT 2.15 (66b) warns below 32 bytes.
+> 3. **Django admin → Doctors → sort by fee; fix any below 0.** Checkout now refuses those doctors (65a), so a live one is silently unbookable.
+> 4. **Optional:** search Railway logs for `oversold_refund OK` before 2026-11-07 and check whether any of those payment ids also has a booking
+>    (the 64a double-payout window, now closed). Tell the next session if any match.
+>
+> **For a session, next:** item 67's small PR (below), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
-> 🟡 **2026-11-08 (addendum): mobile UI audit started.** Public pages are clean at 375px; hospital dashboard got three fixes (`8971038`, local, unpushed, on
-> `feat/doctor-photo-viewer` with the photo-viewer commit). **Admin pages: Users, Reports and Overview now stack as cards (2026-11-08, unseen in a browser); Hospitals, Payouts, Support, Settings not audited.** **Still to audit at phone width:** the hospital dashboard with real data (patient cards, queue buttons, Add Doctor
-> form, Payments rows), `/my-bookings`, `/payment`, `/booking-token`, and the admin pages. Local recipe: `tokenwalla-api-e2e` + `tokenwalla-web-localapi`, test hospital mobile
-> 9000000777 in the local sqlite DB (throwaway password; reseed if lost). Never press Call/Hold/No-show locally (live WhatsApp creds).
+> 🟡 **2026-11-08 (night): PR #226 (`feat/doctor-photo-viewer`) is open, brought up to date with `main`.** Doctor photo viewer, the mobile UI fixes,
+> admin booking counts and Slot, the hospital's number on the booking token. Additive API fields only (`booking_count`, `hospital_mobile`), no migration.
+> The privacy question is settled: `Hospital.mobile` was already public (`GET /api/hospitals/` and the doctor page show it), so the token adds no new
+> exposure. Still open: a token reopened from My Bookings has no hospital number; the admin pages beyond Users/Reports/Overview are unaudited at 375px.
+> Local recipe for the UI audit: `tokenwalla-api-e2e` + `tokenwalla-web-localapi`, test hospital mobile 9000000777 in the local sqlite DB (throwaway
+> password; reseed if lost). Never press Call/Hold/No-show locally (live WhatsApp creds).
 
 > 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: item 59's four questions. Nothing is open in either repo.**
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
@@ -6536,6 +6549,575 @@ bundle); iOS waits for its own OAuth client and the plugin's `iosUrlScheme`.
 **Not doing:** Google on the admin login, matching accounts by email, Google-only accounts without a mobile, a Google "unlink"
 button for patients (the admin can unlink; to be added if anyone asks).
 
+### 63. Auth hardening: the login OTP oracle and the admin setup key ✅ — DONE 2026-11-07 (#224 → `ec0d863`); spec in `ACTIVE_TASK.md`
+
+Found 2026-11-07 by a security review that covered **only** the auth layer (settings, routing, permissions, `users/`, hospital
+login). Payments, bookings, doctors, hospitals, scans, notifications and the web frontend were **not** reviewed; finishing that is
+its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three commits, no migration, no `/api/payment/*` or
+`/api/bookings/*` change, no app change.
+
+1. 🔴 **Login is an unlimited OTP oracle.** `LoginView` and `HospitalLoginView` check the password field as an OTP with
+   `register_failure=False`, so wrong codes never hit `OTP_MAX_ATTEMPTS`, and the password lockout doesn't cover the OTP check.
+   About 1,500 guesses per IP per code against 900k codes. Fix: check the OTP only when the password failed, and count it.
+2. 🔴 **`/auth/create-admin/` resets and promotes existing accounts** (`get_or_create`, then a new password and superuser). Anyone
+   holding `ADMIN_SETUP_KEY` (item 57: possibly exposed) can take over Vishnu's admin login. Fix: 409 once an admin exists or the
+   mobile has an account. **Vishnu, separately: delete `ADMIN_SETUP_KEY` on Railway** (item 57 step 4).
+3. 🟡 `GET /auth/users/?page_size=` → 500 on non-numbers, no ceiling. Fix: parse safely, clamp to 1..500 (the admin pages ask for 500).
+
+Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
+login messages (the login pages depend on it).
+
+### 64. Money-path races and guards: payments and bookings ✅ — DONE 2026-11-07: 64a (#225), 64b (#228), 64c (#229)
+
+Found 2026-11-07 by a review of `backend/payments/` and `backend/bookings/` (doctors, hospitals beyond login, scans, notifications and the
+web frontend are still **not** reviewed). Findings 1 to 4 were **reproduced on `main` `41fd151`** with a throwaway test (since deleted).
+Read `CLAUDE.md` first: every money rule and all four test traps apply. Patch every notification thread the tests reach
+(`payments.views._dispatch_booking_notifications`, `bookings.views._whatsapp_async`), and finish with
+`manage.py test -v 2` showing zero `graph.facebook.com` lines.
+
+**Three PRs, in this order. Each is its own branch off `main` and goes through `/ship`. Don't merge them into one.**
+
+| PR | Branch | Fixes | Migration |
+|---|---|---|---|
+| 64a | `claude/vibrant-keller-xiv73a` (built 2026-11-07) | 1 | yes, `payments/0018_paymentclaim` — one new table (additive) |
+| 64b | `fix/booking-status-guards` | 2, 3 | none |
+| 64c | `fix/booking-small-guards` | 4, 5, 6, 7, 8 | none |
+
+64a is the only one someone can exploit for money today, so it comes first. It touches different files from item 63 (`users/`, `hospitals/views.py`),
+so the two can run in parallel sessions. Expect a merge conflict in `CLAUDE.md`'s test-count line and in this file, nothing else.
+
+**API contract (all three PRs):** no response shape changes, no new status values, and no new fields required from the
+mobile app. Every new refusal uses a shape the endpoint already returns: `{message}` with 400/409 on `/api/bookings/*`, and
+`{success: false, refunded, message}` on `/verify/`. Say so in each PR description, because `/ship` checks it.
+
+---
+
+#### PR 64a — Fix 1 🔴: one payment can end up both booked AND fully refunded
+
+**The bug.** Two concurrent `POST /api/payment/verify/` calls for the same `order_id`: A with an invalid slot (`"slot": "11:59 PM"`), B with
+a valid one. Both pass the duplicate check at `payments/views.py:688` before either commits. B creates the booking. A raises
+`SlotUnavailable` and `_refund_unfulfillable_booking` (`payments/views.py:93`) refunds the **full** captured amount, without checking
+whether this payment got a booking. That refund is recorded only in the log, never in `Refund`. So `run_daily_payouts` (which only skips
+bookings that have a `Refund` row) still ledgers the doctor's full fee once the visit completes. For a `FULL` doctor, each attempt costs
+TokenWalla the consultation fee plus the gateway fee. Reproduced: B → 200 with a booking, A → refunded ₹225.37, booking CONFIRMED.
+
+**The fix: a claim row both paths must win.** Add `payments.PaymentClaim` (migration `0018`, new table only):
+
+```python
+class PaymentClaim(models.Model):
+    """Which outcome a captured payment got: a booking, or a refund because no
+    booking could be made. Exactly one, enforced by the unique payment_id."""
+    BOOKING, REFUND = 'BOOKING', 'REFUND'
+    payment_id = models.CharField(max_length=100, unique=True)
+    order_id   = models.CharField(max_length=100, blank=True, default='')
+    kind       = models.CharField(max_length=10, choices=[(BOOKING, 'Booking'), (REFUND, 'Refund')])
+    user       = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    amount     = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    reason     = models.CharField(max_length=30, blank=True, default='')
+    razorpay_refund_id = models.CharField(max_length=100, blank=True, default='')
+    created    = models.DateTimeField(auto_now_add=True)
+```
+
+Register it read-only in `payments/admin.py`. It also turns the log-only `oversold_refund` lines into rows you can reconcile.
+
+1. **Booking side** (`_handle_new_booking`, the `with transaction.atomic():` at `payments/views.py:835`): when `payment_id` is non-blank, make
+   the **first** statement in the block `PaymentClaim.objects.create(payment_id=..., order_id=..., kind=BOOKING, user=request.user,
+   amount=breakdown['final_amount'])`. The blank-`payment_id` path (`RedeemPassView`) creates no claim.
+2. **Refund side** (`_refund_unfulfillable_booking`): open one `transaction.atomic()`. Inside it, create the claim with
+   `kind=REFUND, reason=reason.reason, amount=amount` (it needs `order_id` passed in; add the argument at the three call sites), or on
+   conflict re-read it with `select_for_update()`. Then make the Razorpay call inside that same block, holding the row, just as
+   `process_cancellation_refund` holds the Payment row. Two bad-slot verifies then queue behind each other instead of both calling Razorpay.
+   Catch a Razorpay error inside the block so the claim is kept (without a refund id) for the retry.
+   - **If the create raises `IntegrityError`** because a claim exists: re-read it. `kind == BOOKING` → return
+     `_idempotent_booking_response(Booking...get(payment_id=...))` and refund nothing. `kind == REFUND` with a `razorpay_refund_id` → return
+     the existing "refunded" response and don't call Razorpay again. `kind == REFUND` without one (an earlier attempt failed) → go on to
+     refund.
+   - **Before refunding**, call `find_existing_refund(payment_id)` and adopt any id it returns, exactly as `process_cancellation_refund` does.
+   - **After a successful refund**, save `razorpay_refund_id` on the claim. Keep the existing log lines and response shapes as they are.
+3. **The `IntegrityError` handler** (`payments/views.py:1053`): it already returns the idempotent response when a Booking exists. Add: else,
+   if a `REFUND` claim exists for this `payment_id`, return the same "refunded" response the refund path gives (409, `refunded: True`,
+   message from the claim's reason). Only after that fall through to the generic 409.
+4. **Leave the up-front duplicate check at line 688.** It's still the fast path for an ordinary retry.
+
+**Tests:** new `payments/tests_verify_claim.py`, with fixtures copied from `payments/tests_integration.py` `WorldMixin`/`VerifyNewBookingTests`.
+1. **The race, refund first.** Patch `payments.views.refund_payment` with a side effect that, on its first call, posts the *valid-slot*
+   verify for the same order and records that response, then returns `{'id': 'rfnd_x'}`. Post the invalid-slot verify. Assert:
+   - the inner (valid) verify did **not** create a booking, and got the refunded 409;
+   - exactly one `refund_payment` call;
+   - one `PaymentClaim(kind=REFUND)`;
+   - no `Booking` for the payment id.
+
+   **Run it against the current `main` first and confirm it fails** (today it creates the booking). The probe that found this used exactly this
+   interleaving.
+2. **The race, booking first.** Create a `PaymentClaim(kind=BOOKING)` and its Booking. Call the invalid-slot verify with the duplicate check
+   bypassed (patch `Booking.objects.filter(payment_id=...)` or call `_refund_unfulfillable_booking` directly). Assert no `refund_payment`
+   call and the idempotent booking response.
+3. **A retried bad-slot verify refunds once.** Post the invalid-slot verify twice: one `refund_payment` call, and the same
+   `refunded: True` response both times.
+4. **A refund that failed is retried.** First call raises, second succeeds → a second `refund_payment` call, and the claim ends with the
+   refund id.
+5. Everything in `payments/tests_payments.py`, `tests_pass.py` and `tests_integration.py` stays green unchanged.
+
+---
+
+#### PR 64b — Fixes 2 and 3: status changes that move money
+
+**Fix 2 🔴: a hospital can mark a future booking no-show or completed.** `NoShowView` (`bookings/views.py:273`) and `CompleteBookingView`
+(`:247`) check no date. Reproduced: a booking dated three days out → no-show → 200. After that the patient can't cancel, so gets no refund,
+and `run_daily_payouts` ledgers the full fee to the provider (it pays out both `COMPLETED` and `NO_SHOW`).
+
+Add a helper in `bookings/views.py` and call it in both views after the access check, before `_claim_transition`:
+- **Complete:** refuse with 400 `{'message': "This booking is for <date> — it can't be completed before that day."}` when
+  `booking.date > timezone.localdate()`. Completing early on the same day stays allowed (the doctor ran ahead).
+- **No-show:** refuse with 400 when `booking.date > today`. Also refuse when `booking.date == today`, the status is `CONFIRMED`, and
+  `booking.scheduled_datetime` is not None and still in the future: "The <slot> slot hasn't started yet." `IN_PROGRESS` and `ON_HOLD`
+  bookings on the day stay allowed (the patient was in the queue), and so does a slot that doesn't parse (`'Walk-in'`) on the day.
+- Don't touch `CallNextView`, the QR scan or the crons (`mark_daily_no_shows` already filters `date__lt=today`).
+
+Tests in a new `bookings/tests_status_date_guards.py`. Compute every date from `timezone.localdate()` (trap 2) and pin the clock for the
+same-day cases (trap 3). Patch `bookings.views._whatsapp_async`. Cases:
+- future no-show → 400; future complete → 400. **Both red on the current code.**
+- today, CONFIRMED, slot not started → 400; today, slot started → 200.
+- today, ON_HOLD → 200; yesterday → 200 for both.
+
+Grep the web tests (`src/**/Hdashboard*.test.js`) for a no-show or complete on a future date. If one exists, it's asserting the bug:
+change it and say so.
+
+**Fix 3 🟠: cancelling while staff mark the visit done refunds a completed visit.** `CancelBookingView` (`bookings/views.py:398`) refunds
+first and changes the status afterwards. Staff pressing Complete during the roughly one-second Razorpay call wins the status. Reproduced:
+- the patient gets a 70% refund on a COMPLETED booking;
+- the patient is told "This booking has already been cancelled";
+- the doctor is never ledgered, because the payout job skips refunded bookings.
+
+The comment on `_claim_transition` says this case is fixed. It isn't.
+
+Fix: make the status change and the refund **one transaction, status first**:
+
+```python
+try:
+    with transaction.atomic():
+        claimed = (Booking.objects.filter(pk=booking.pk, status='CONFIRMED')
+                   .update(status=Booking.CANCELLED))
+        if not claimed:
+            return Response({'message': 'This booking has already been cancelled.'}, status=400)
+        _, refund_info = process_cancellation_refund(booking)   # booking.status in memory is still CONFIRMED
+except RefundNotAllowed as exc: ...   # unchanged
+except Exception as exc: ...          # unchanged 502; the rollback puts the booking back to CONFIRMED
+booking.status = Booking.CANCELLED
+```
+
+**Why it works.** On Postgres the conditional UPDATE row-locks the booking until commit, so staff's own conditional UPDATE waits, then
+matches nothing and gets its existing 409. A Razorpay failure rolls the status back, so the "never cancelled without a refund" rule holds.
+A refund that reached Razorpay before a rollback is adopted on retry by `find_existing_refund`, which `process_cancellation_refund`
+already does.
+
+Don't call `_claim_transition` here: it sets `booking.status = CANCELLED` in memory, and `process_cancellation_refund` would then raise
+`RefundNotAllowed`. Keep the pass settlement and notifications after the block, unchanged. Rewrite the `_claim_transition` docstring
+paragraph that describes this race so it says what actually guards it now.
+
+**Lock order:** this takes Booking, then Payment (inside `process_cancellation_refund`). Grep `select_for_update` across `backend/` and
+confirm nothing takes Payment, then Booking. If something does, stop and report it rather than guessing.
+
+Tests in `bookings/tests_status_date_guards.py` or a new `bookings/tests_cancel_race.py`. Patch
+`payments.razorpay_utils.refund_payment` with a side effect that runs staff Complete on the same booking, and
+`payments.razorpay_utils.find_existing_refund` → `''`. Assert:
+- the cancel → 200;
+- the inner Complete → 409;
+- the booking ends CANCELLED with one `Refund` row.
+
+**Red on the current code** (it ends COMPLETED). Also: the refund raising → 502, booking still CONFIRMED, no `Refund` row. An existing test
+may already cover this; keep it green.
+
+---
+
+#### PR 64c — Fixes 4 to 7: smaller guards
+
+**Fix 4 🟠: bookings for a doctor who is away today, or at a hospital that isn't active.**
+- `Doctor.available` is a sticky toggle that the site labels "Available today". Switching it off flags and notifies **today's** bookings
+  only (`doctors/views.py:37`).
+- Neither `_create_booking_order` (`payments/views.py:490`) nor `_handle_new_booking` checks it. A booking for today made after the toggle
+  goes through (reproduced, 200) and gets neither the alert nor the free reschedule.
+- Neither checks the hospital's `status` either, which listings already filter to `'active'` (ROADMAP 21).
+
+Fix, in new-booking paths only (not `check_slot_available`, which the paid reschedule also uses):
+- **`_create_booking_order`:**
+  - `doctor.hospital.status != 'active'` → 404 "Doctor not found.";
+  - the requested `date` is today and `not doctor.available` → 409 `{message: '<name> is not available today. Please pick another date.'}`.
+- **`_handle_new_booking`**, after the `check_slot_available_locked` / `check_scan_slot_available_locked` call, on the locked row:
+  - the same two doctor checks → raise `SlotUnavailable(..., reason='unavailable')`, which reaches the existing refund path (409);
+  - for scans, `not provider.available` or `provider.center.status != 'active'` → the same.
+
+  This covers `RedeemPassView` too.
+- **Don't** refuse future dates for an unavailable doctor. Whether the toggle should block them is a question for Vishnu (below).
+
+Tests: today plus unavailable → create-order 409 and verify refunded; tomorrow plus unavailable → books; pending hospital → 404;
+unavailable scan at verify → refunded.
+
+**Fix 5 🟡: mark-paid can mark rows nobody paid.** `MarkPayoutPaidView` (`payments/views.py:1638`) batches every unbatched ledger row at click
+time, so a row `run_daily_payouts` wrote after the admin opened the screen is marked paid without being paid. `MarkIncentivesPaidView` already
+guards against this. Mirror it: accept an **optional** `expected_amount`. When it's present and differs from the locked total → 409
+`{message: 'The amount owed has changed. Reload and check it again.', current_amount}`. Absent → today's behaviour, so nothing else
+breaks. In `src/ADMIN/Payouts.js` send `expected_amount: row.amount`, as the incentives call does at line 75. Tests: mismatch → 409 and
+no batch created; match → 200; absent → 200. Plus a web test that the request carries the amount.
+
+**Fix 6 🟡: the free reschedule can overfill a slot.** `RescheduleBookingView` (`bookings/views.py:558`) row-locks only the bookings already
+in the target slot, so two concurrent moves into a one-seat-left slot both pass. Inside its `transaction.atomic()`, first lock the provider
+row: `Doctor.objects.select_for_update().get(pk=booking.doctor_id)` or the Scan equivalent, the way `check_slot_available_locked` does.
+Then count as now. A true-concurrency test needs Postgres: add one `skipUnless`'d like the existing ones, and say in the PR that CI
+doesn't prove it.
+
+**Fix 7 🟡: a malformed body crashes verify after the money is taken.** `booking_data.get('date', '').strip()` (`payments/views.py:810`,
+`:1094`; the same in `RescheduleBookingView` at `bookings/views.py:530`) raises a 500 when `date` or `slot` isn't a string, or when
+`booking` isn't an object. On `/verify/` that happens after capture, with no booking and no refund. Use `str(x or '').strip()`, and
+`booking_data = request.data.get('booking') if isinstance(..., dict) else {}`. Tests: `"date": 20261110` and `"booking": "x"` → 400, not 500.
+
+---
+
+#### Decided by Vishnu, 2026-11-07
+
+- **"Unavailable" blocks today only.** Fix 4 stays as written. Future dates stay bookable: a hospital closes a future date with the
+  per-day *On leave* button (item 61).
+- **The absence refund is closed** → Fix 8 below, in PR 64c.
+
+**Fix 8 🟡 (PR 64c): close the absence refund.** `AbsenceRefundView` (`bookings/views.py:480`) claws a doctor's fee back with a negative
+ledger row, but nothing refunds the patient, so TokenWalla would keep a consultation fee for a visit that didn't happen. No web screen
+calls it.
+- **The change:** keep the route, so an old client gets a message and not a 404, but make `post` return 410
+  `{message: 'This action is no longer available. Contact TokenWalla support if a doctor missed a visit.'}` after the existing access check,
+  and write nothing.
+- **Leave alone:** `refunds.record_absence_refund` and the `ABSENCE_REFUND` ledger reason. Existing rows are still read by the payout
+  summary and `run_daily_payouts`, and `payments/tests_payments.py` calls the function directly.
+- **Tests:** a POST as the owning hospital → 410 and no `DoctorLedger` row; another hospital → still 403.
+
+#### When each PR merges
+
+Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 64a's migration is additive (a new table), so
+Railway can run it before the code.
+
+### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads ✅ — DONE 2026-11-07: 65a (#230), 65b (#231)
+
+Found 2026-11-07 by a review of `backend/doctors/`, `backend/hospitals/` and `backend/scans/`. Fixes 1 and 2 were **reproduced on `main`
+`41fd151`** with a throwaway test (since deleted). Fixes 3 and 4 are from reading the code. Read `CLAUDE.md` first. Still not reviewed:
+`notifications/` and the React website.
+
+**Two PRs, each its own branch off `main`, each through `/ship`.** Build them after item 63 and 64a. They don't touch the same code, but
+`CLAUDE.md`'s test-count line and this file will conflict if they run at the same time.
+
+| PR | Branch | Fixes | Migration |
+|---|---|---|---|
+| 65a | `fix/provider-fee-guards` | 1, 2 | none |
+| 65b | `fix/payout-change-flag-and-uploads` | 3, 4 | yes, two nullable columns (additive) |
+
+**API contract:** no response shape changes. Every new refusal uses the shape its endpoint already returns:
+`{message: 'Validation failed', errors: {...}}` with 400 on the doctor and scan forms and the payment-details endpoints, `{message}` elsewhere.
+The admin payouts list gains one additive key. The mobile app's hospital screens get the same 400s the website does, and already render
+`errors`. Say all this in each PR description.
+
+---
+
+#### PR 65a — Fix 1 🟠: a doctor's fee can be negative, and checkout then undercharges
+
+**The bug.** `Doctor.fee` is an `IntegerField` (`doctors/models.py:40`) and `DoctorSerializer` has no minimum. Scans do have one:
+`ScanSerializer.validate_price` (`scans/serializers.py:122`). Reproduced: a hospital `PATCH /api/doctors/<id>/` with
+`{fee: -20, payment_collection_mode: 'FULL'}` → 200, saved −20. The patient's checkout then priced at **₹5.37** (−20 + 20 + 1.50 + 3.87).
+What that does:
+- the `Payment` row records a platform fee, gateway fee and GST TokenWalla never collected, so the GST records are wrong;
+- the doctor's ledger gets −₹20, recovered only if they earn later.
+
+A front-desk typo is enough. Nobody has to be malicious.
+
+**The change.**
+1. **`DoctorSerializer`:** add `validate_fee` (refuse `< 0`, "Fee cannot be negative."), `validate_max_per_slot` (refuse `< 0`) and
+   `validate_experience` (refuse `< 0`), worded like `validate_price`. Don't add upper limits.
+2. **`_create_booking_order`** (`payments/views.py:490`): straight after the doctor lookup, `if doctor.fee < 0:` → 400
+   `{message: "This doctor's fee isn't set up correctly. Please contact the hospital."}` plus a `logger.error`. This catches a row
+   already saved negative before the fix. **Don't** put the check in `fees.py` or `/verify/`. Raising after capture would strand money,
+   and checkout is the only place a negative fee becomes an order.
+3. **Vishnu, by hand:** look in the Django admin (`/secure-admin-tw/` → Doctors, sort by fee) for any live doctor below 0 and fix it there.
+   A session must not touch the production database.
+
+**Tests** in a new `doctors/tests_fee_validation.py`. Patch `doctors.views._notify_doctor_unavailable` in case a test flips `available`.
+- PATCH `fee: -20` → 400 with `errors.fee`, and the fee is unchanged. **Red on the current code.**
+- PATCH `fee: 0` → 200 (free consultations are legitimate).
+- Create with `fee: -1` → 400.
+- `max_per_slot: -1` → 400, and `experience: -1` → 400.
+- Create-order for a doctor whose fee was set to −20 directly in the DB → 400, and `create_order` is never called (patch
+  `payments.views.create_order`).
+
+**Fix 2 🟡: full online collection can be switched on with no payout account.** `CLAUDE.md`: never collect a doctor's fee online with
+no payout account on file. Reproduced: `PATCH /api/doctors/<id>/ {payment_collection_mode: 'FULL'}` → 200 with no UPI or bank details.
+The priority fee already refuses this (`DoctorSerializer.validate`, around line 158). Collection mode has no such check, on any of the
+three paths that can set it:
+
+| Path | Who uses it | Fix |
+|---|---|---|
+| `DoctorSerializer.validate` (`PATCH /api/doctors/<id>/`) | the API; the website's doctor form doesn't send the field | when `attrs.get('payment_collection_mode') == FULL` and the doctor isn't FULL already (or this is a create), require `choose_mode(payout_target(inst)) is not None`; on a create, refuse FULL outright with "Save the doctor first, then turn on online fee collection in Payments." |
+| `DoctorPaymentDetailsSerializer.validate` (`/api/doctors/<id>/payment-details/`) | `src/hospital/HPayments.js` sends the mode **and** the payout details in one save | when the resulting mode is FULL and the instance isn't FULL yet, check the **merged** values: `payout_to_hospital` → `choose_mode(inst.hospital)` must not be None; otherwise the merged `upi_vpa`, or the merged `bank_account_number` and `ifsc`, must be present |
+| `ScanSerializer` (`/api/scans/`) | `src/hospital/Hdashboard.js` scan form, line 414, sends it | when switching a scan to FULL (or creating one as FULL), require `choose_mode(<the centre>) is not None` |
+
+Rules for all three:
+- **Error message:** "Add payout details (UPI or bank) in Payments before collecting the fee online." The wording matches the priority check.
+- **Only when switching ON.** A doctor or scan already at FULL without details must keep saving unrelated edits, for the same reason the
+  priority check's comment gives. The admin payouts screen already shows those rows as having no rail.
+- **For scans, this is a visible change:** a centre with no payout details picking "Collect full price online" now gets a 400 where it used
+  to save. Say so in the PR description. Grep `src/hospital/Hdashboard*.test.js` and the scan tests for a FULL save without payout details.
+  If a test asserts the old behaviour, update it and say so.
+
+**Tests** in `doctors/tests_fee_validation.py`, plus a new `scans/tests_full_needs_payout.py`:
+- each of the three paths: switch to FULL with no details → 400 (**red on the current code**); with details → 200;
+- the payment-details path with the mode and a UPI in the **same** request → 200;
+- an already-FULL doctor with no details editing `slots` → 200.
+
+---
+
+#### PR 65b — Fix 3 🟡: payout account changes go unnoticed
+
+**The bug.** You pay by hand from what `/Adashboard/payouts` shows. A hospital can change where money goes, silently, at any time:
+- a doctor's UPI, bank or `payout_to_hospital` (via `/api/doctors/<id>/payment-details/`);
+- its own UPI or bank (via `/api/hospitals/<pk>/payment-details/`).
+
+The staff-incentive UPI is already timestamped and flagged (`incentive_upi_changed_at`, set in `HospitalPaymentDetailsView.put`, shown as
+"⚠ changed" in `src/ADMIN/Payouts.js:332`). Payout accounts get nothing. A stolen hospital login (item 63) turns into money exactly this
+way.
+
+**The change.**
+1. **New columns.** Add nullable `payout_details_changed_at = models.DateTimeField(null=True, blank=True)` to `Doctor` and `Hospital`. Two
+   additive migrations, safe to run before the code.
+2. **Doctor stamp.** In `DoctorViewSet.payment_details` (`doctors/views.py:435`), before `serializer.save()`, compare the validated values
+   with the instance for `payment_method`, `upi_vpa`, `bank_account_number`, `ifsc`, `account_holder_name` and `payout_to_hospital`. If any
+   changed, also save `payout_details_changed_at=timezone.now()`, and log
+   `logger.info('Payout details changed for doctor %s by %s', doctor.id, requester(request))`. A first-time fill-in from blank counts as a
+   change: that's the moment to check it.
+3. **Hospital stamp.** In `HospitalPaymentDetailsView.put` (`hospitals/views.py:615`), the same for `payment_method`, `upi_vpa`,
+   `bank_account_number`, `ifsc` and `account_holder_name`, next to the existing incentive stamp.
+4. **The payouts list.** `_payout_row` (`payments/views.py:1540`) gains `'payout_changed_at'`: the latest of the target's stamp and, for a
+   doctor row, the doctor's own stamp (flipping `payout_to_hospital` redirects money too). ISO string or None. This is an additive key on
+   an admin-only endpoint.
+5. **`src/ADMIN/Payouts.js`.** Show the same `recentlyChanged` badge (7 days) on a payout row, with the title "These payout details were
+   changed in the last 7 days. Check them with the hospital before paying." Reuse the existing helper and CSS class.
+
+**Tests:**
+- Backend (new `payments/tests_payout_change_flag.py`):
+  - changing a doctor's UPI stamps it; saving the same values doesn't;
+  - flipping `payout_to_hospital` stamps it;
+  - a hospital's bank change stamps the hospital;
+  - the pending-payouts row carries `payout_changed_at` (the doctor's stamp, the hospital's stamp, and the latest of the two when both exist).
+- Web (`src/ADMIN/Payouts*.test.js`): the badge shows for a stamp 2 days old and not for one 10 days old.
+
+**Fix 4 🟡: hospital photo, image and logo uploads aren't checked.** `HospitalPhotoView.post` (`hospitals/views.py:554`) does
+`HospitalPhoto.objects.create(image=img)`, and `HospitalDetailView.patch` (`:480`) assigns `request.FILES['image']` / `['logo']`
+directly. Neither runs Django's or DRF's image validation (a model save doesn't), and neither has a size limit. In production Cloudinary
+rejects non-images and serves from its own domain, so this is about junk and huge files, not an attack on tokenwalla.com. Doctor
+images are fine already, because they go through `DoctorSerializer`'s `ImageField`.
+
+Add one helper in `hospitals/views.py`:
+
+```python
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+def _image_error(upload):
+    if (getattr(upload, 'size', 0) or 0) > MAX_IMAGE_BYTES:
+        return 'Image too large (maximum 10 MB).'
+    try:
+        serializers.ImageField().run_validation(upload)   # Pillow decode, same check doctor images get
+    except serializers.ValidationError:
+        return 'Upload a JPG, PNG or WEBP image.'
+    return None
+```
+
+Call it for the gallery photo and for each of `image` / `logo` before anything is assigned or deleted, and return 400 `{message}`. The old
+file must survive a refused replacement.
+
+**Check HEIC first.** Pillow without a plugin can't decode HEIC, so an iPhone photo that used to upload would now be refused. Look at the
+`accept=` on those file inputs (all in `src/hospital/Hprofile.js`) and whether any client sends HEIC. Then say in the PR what you found.
+
+**Tests:**
+- a `.txt` renamed `.jpg` → 400;
+- an 11 MB file → 400;
+- a real small PNG (build it with Pillow in the test) → 201 or 200;
+- a refused `logo` leaves the old logo in place.
+
+Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reaches Cloudinary.
+
+---
+
+#### Not building (noted from the same review)
+
+- **Scan reports reachable by URL.** Reports are stored as public-delivery Cloudinary files. Our API never hands the URL out (good), but
+  anyone holding it can open the file without a login. Hardening option: store them as `authenticated` / private and fetch server-side,
+  as the download view already does. That's its own item if Vishnu wants it.
+- **A hospital can rename itself after approval.** It could take a well-known name. That's a trust question for Vishnu, not a bug.
+- **`/api/auth/login/` issues tokens to a rejected hospital.** The tokens are refused on use (401, inactive account), so this is harmless,
+  but the login should refuse up front. Small, and best folded into item 63's follow-up.
+
+#### When each PR merges
+
+Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
+
+### 66. Out-of-date libraries, notifications, website hardening ✅ — DONE: 66a (#227) 2026-11-07; 66b, 66c, 66d (#234 → `7551b97`) 2026-11-08
+
+Found 2026-11-07 by the last part of the security review: `backend/notifications/`, the React website (`src/`, `public/`, `vercel.json`)
+and a vulnerability scan of both dependency trees (`pip-audit -r backend/requirements.txt`, `npm audit --package-lock-only --omit=dev`).
+That finishes the review: items 63 to 66 cover everything it found. Read `CLAUDE.md` first.
+
+**Four PRs, each its own branch off `main`, each through `/ship`.** 66a goes early (it's cheap and closes many published advisories). The rest
+go after item 65 (see the run order in Now).
+
+| PR | Branch | What | Migration |
+|---|---|---|---|
+| 66a | `chore/backend-security-patches` | patch-level library bumps | none expected |
+| 66b | `chore/backend-library-upgrades` | minor/major library bumps | maybe (third-party); see below |
+| 66c | `chore/web-security-patches` | axios + react-router bumps | n/a |
+| 66d | `fix/notify-and-link-guards` | fixes 1 to 3 below | none |
+
+No PR changes an API shape. No mobile app change is needed for any of them.
+
+---
+
+#### PR 66a 🟠 — patch-level backend upgrades (lowest risk, do it early)
+
+The pins in `backend/requirements.txt` are about 18 months behind their security releases. pip-audit, 2026-11-07:
+
+| Package | Pinned | Bump to | Why it's safe |
+|---|---|---|---|
+| `Django` | 5.2.1 | latest **5.2.x** (5.2.19 on 2026-11-07) | 67 advisories, **all** fixed within 5.2 (by 5.2.17). Same LTS series, patch releases only. **Not** 6.x. |
+| `requests` | 2.32.3 | latest 2.x (≥ 2.33.0) | 4 advisories |
+| `urllib3` | 2.3.0 | latest 2.x (≥ 2.8.0) | 14 advisories |
+| `idna` | 3.10 | ≥ 3.15 | 2 advisories |
+| `certifi` | 2025.1.31 | latest | CA bundle refresh |
+| `sqlparse` | 0.5.3 | ≥ 0.6.0 | 10 advisories; Django only uses it to format SQL |
+| `pyasn1` | 0.6.1 | 0.6.5 | **added when built:** 14 advisories, all fixed in 0.6.x; arrived with Continue with Google (item 62), after this spec was written |
+
+Steps:
+1. Bump only these lines.
+2. `pip install -r backend/requirements.txt` in a clean venv.
+3. Full backend suite: the count must match `CLAUDE.md`.
+4. `makemigrations --check`.
+5. `pip-audit -r backend/requirements.txt`: paste the before/after summary into the PR.
+6. Read the Django 5.2.2 → 5.2.x release notes for anything marked *backwards incompatible* and list what you found, even if it's "none".
+
+The test-count line in `CLAUDE.md` doesn't change unless tests were added. Say so.
+
+#### PR 66b 🟡 — minor/major backend upgrades (after 65)
+
+None of these has a fix inside its current series, so each one moves up a series:
+
+| Package | Pinned | Bump to | Advisories |
+|---|---|---|---|
+| `djangorestframework` | 3.16.0 | latest 3.x | 5 |
+| `djangorestframework_simplejwt` | 5.4.0 | latest 5.x (≥ 5.5.1) | 2 |
+| `PyJWT` | 2.10.1 | latest 2.x | 22 |
+| `pillow` | 11.1.0 | latest | 69 |
+
+Pillow matters most: it decodes the images hospitals upload (doctor photos go through DRF's `ImageField`, and item 65b adds the same check
+for hospital photos).
+
+Steps, as 66a, plus:
+- **Third-party migrations:** check whether `simplejwt` (its `token_blacklist` app) brings a new migration. If it does, **stop and describe it
+  in the PR** (table, columns, whether it rewrites rows). Don't hand-edit it. Railway runs it on deploy, so Vishnu has to know before merging.
+- **Re-run the token tests on their own:** `users/tests_sessions.py`, `users/tests_logout.py`, `tokenwalla/tests_security.py`. That's
+  sign-in, refresh, sign-out and the blacklist, which is exactly what a simplejwt or PyJWT bump can break.
+- **Upload tests:** run `hospitals/tests_photo_gallery.py`, `scans/tests_reports.py` and any test that saves an image. Confirm Pillow still
+  decodes PNG/JPEG/WEBP.
+- If any upgrade breaks something that isn't a one-line fix, drop that package from this PR, ship the rest, and say why.
+
+#### PR 66c 🟡 — website library bumps
+
+| Package | Lockfile now | Bump to | Advisory |
+|---|---|---|---|
+| `axios` | 1.15.0 | latest 1.x | prototype-pollution gadget in `validateStatus` merging; NO_PROXY bypass |
+| `react-router` | 7.14.1 | latest 7.x | its high advisories (turbo-stream, `__manifest`) are for server rendering, which this static site doesn't use; bump anyway |
+
+Steps:
+1. `npm install axios@^1 react-router@^7`. The lockfile changes; nothing else should.
+2. `CI=true npx react-scripts test --watchAll=false` must stay at the count in `CLAUDE.md`.
+3. `npm run build` must succeed.
+4. `npm audit --package-lock-only --omit=dev`: before/after in the PR.
+
+**Leave `react-scripts` alone.** Its 50-odd advisories are all in build tooling (webpack, jest, babel, svgo) that never ships to a browser.
+Moving off Create React App is its own project, not a security fix.
+
+---
+
+#### PR 66d — three small guards
+
+**Fix 1 🟡: a rejected hospital's devices keep getting pushes that name patients.**
+- `HospitalApproveView`'s reject branch (`hospitals/views.py:763`) sets `user.is_active = False` but leaves the hospital's `DeviceToken`
+  rows. `push_to_hospital` → `_hospital_user_ids` (`notifications/push.py:79`) doesn't look at `is_active`.
+- So cancellations and new bookings for a rejected or suspended hospital still push patient names to its tablets.
+- Its tokens are already refused on use (401), so it's only the pushes.
+
+The change:
+- in the reject branch, call `users.sessions.revoke_sessions(user)`, which ends its sessions and deletes its hospital `DeviceToken` rows;
+- in `_hospital_user_ids`, add `is_active=True`.
+
+Tests: reject a hospital that has a registered device → no `DeviceToken` left; `push_to_hospital` for it sends nothing (patch
+`notifications.push._send` and assert it isn't called with that token).
+
+**Fix 2 🟢: `register-device` accepts any string and any role.**
+- `RegisterDeviceView` (`notifications/views.py:29`) stores whatever `token` it's sent, and `role='hospital'` from a patient account. That's
+  harmless today, because hospital pushes also filter on the user's role.
+- It also lets any signed-in user take over someone else's Expo token by sending it.
+
+The change:
+- refuse a token that doesn't match `^Expo(nent)?PushToken\[[^\]]+\]$` with 400 `{message: 'Invalid push token.'}`;
+- store `role='hospital'` only when `request.user.role == 'hospital'`, otherwise `'patient'`.
+
+The app only ever sends Expo tokens. Check the app repo's registration call if you can reach it, and say what you saw.
+
+Tests: a junk token → 400; a patient sending role hospital → stored as patient; a valid token → 200, as before.
+
+**Fix 3 🟢: hospital social links are stored unchecked.**
+- `HospitalDetailView.patch` (`hospitals/views.py:432`) saves `instagram`, `youtube` and `facebook` as raw strings.
+- The public doctor and centre pages render them as `<a href>` (`src/componets/ProviderAboutPanel.js:123-125`, `src/hospital/Hprofile.js:723-725`).
+- A `javascript:` link would be a stored XSS on tokenwalla.com, where the login tokens live in `localStorage`.
+- **React 19 (lockfile 19.2.5) blocks `javascript:` URLs, so it can't fire today.** One downgrade would reopen it, so the backend should
+  refuse it.
+
+The change:
+- for those three fields, blank is allowed;
+- a value with no scheme gets `https://` put in front (so `instagram.com/x` still works);
+- anything whose scheme isn't `http` or `https` → 400 `{message: 'Enter a full web link, e.g. https://instagram.com/yourpage.'}`;
+- keep the 400 before anything else in the request is saved;
+- don't touch existing rows.
+
+Tests: `javascript:alert(1)` → 400 and nothing saved; `instagram.com/x` → saved as `https://instagram.com/x`; blank → saved blank.
+
+---
+
+#### Not building (noted, with reasons)
+
+- **Tighter Content-Security-Policy.** `vercel.json` allows `'unsafe-inline'` and `'unsafe-eval'` in `script-src`, which weakens the
+  defence against any future XSS. Removing them needs someone to watch Razorpay Checkout open on a Vercel preview, and CRA needs
+  `INLINE_RUNTIME_CHUNK=false`. Worth doing later, as its own item, when someone can check the payment page in a browser.
+- **Login tokens in `localStorage`.** This is the usual single-page-app trade-off, and moving to cookies is a project. Fix 3 and React 19 cover
+  the realistic way they could be stolen.
+- **Pushes sent inside the request** (`CallNextView`, `NoShowView`, `HoldBookingView`, the QR scan, cancel). Each Expo call can take up to 10s
+  if Expo is slow, which only makes those buttons slow. Moving them to a thread adds the test-isolation hazard (`CLAUDE.md` trap 1). Leave
+  it unless it's seen in practice.
+
+#### When each PR merges
+
+Bump `CLAUDE.md`'s test-count line in the same PR if tests were added. Add a WORKLOG line. Strike the PR here.
+
+
+### 67. Security review follow-ups — small, none urgent 🟢 — OPEN, found 2026-11-07/08 while building 63–66
+
+**One small PR for a session (do this first):**
+1. `backend/users/auth_views.py` `LoginView.post`: refuse an **inactive** user up front (`if not user.is_active:` → 403
+   `{message: 'This account is not active. Contact support.'}`) before `issue_tokens`. Today a rejected hospital gets tokens from
+   `/api/auth/login/` that 401 on first use: harmless, but it opens a `LoginSession` for nothing. Test in `users/tests_login_otp_cap.py`:
+   reject a hospital via `/api/hospitals/<pk>/approve/`, then `/api/auth/login/` with its password → 403, no `LoginSession` row.
+2. `.github/workflows/deploy.yml`: CI's `SECRET_KEY: ci-test-secret-key` is 18 bytes, so PyJWT 2.15 prints `InsecureKeyLengthWarning`
+   on every token test. Make it 50+ characters (test-only value; no production effect).
+
+**Decided against for now, each its own item if Vishnu wants it:**
+- **Stricter CSP** (`vercel.json` allows `'unsafe-inline'`/`'unsafe-eval'` scripts): needs someone to watch Razorpay Checkout open on a Vercel preview.
+- **Scan reports as private Cloudinary files**: the URL is never handed out today, but anyone holding it can open the file.
+- **A hospital can rename itself after approval**: a trust question for Vishnu.
+- **Moving off Create React App**: clears the last 57 `npm audit` findings, all build tooling; a project, not a fix.
+- **Pushes sent inside the request** (call, no-show, hold, scan, cancel): slow only if Expo is slow; threading them adds test-isolation risk.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
@@ -6862,14 +7444,22 @@ Resolved and deliberately removed, so they don't get re-added:
 
 - **2026-11-08 (admin pass)** — **Admin: bookings per user, slot on Overview, Overview bookings stack on phones** (`6bb9043`), and **the hospital's
   phone shows on the booking token** (`18bf814`, tap-to-call; `hospital_mobile` added to `DoctorSerializer`). Both on `feat/doctor-photo-viewer`,
-  **local, not pushed, no PR**. `booking_count` is an additive field on `GET /auth/users/`; nothing on `/api/payment/*`, no migration.
+  **PR #226**. `booking_count` is an additive field on `GET /auth/users/`; nothing on `/api/payment/*`, no migration.
   **Left:** no test for `booking_count` or the hospital contact line; nothing seen in a browser or at phone width; the other admin pages (Hospitals,
   Payouts, Support, Settings) were not audited at 375px.
 
-- **2026-11-08** — **Doctor photos open full-screen, web and app** (`feat/doctor-photo-viewer` in both repos, committed, **not pushed, no PR**): reuses the
+- **2026-11-08** — **Doctor photos open full-screen, web and app** (`feat/doctor-photo-viewer` in both repos, committed (web: PR #226; app: not pushed)): reuses the
   hospital-gallery viewer on the all-doctors cards, the doctor page and the app's doctors list and details screen. No API change. Also:
   Vishnu turned `STAFF_INCENTIVE_ENABLED` on in Railway himself (item 60); the dashboard card was hidden only because the flag was off.
   **Left:** a new test for the photo click; the Payments tab (`HPayments.js:301`) still says "₹4.75 for every paid booking" even when the flag is off.
+
+- **2026-11-08** (latest) — **the 2026-11-07 security review is fully shipped (items 63–66).** Web #224 (63: login OTP oracle closed,
+  create-admin can't touch existing accounts), #225 (64a: a payment is booked or refunded, never both), #228 (64b: no status change ahead of a
+  booking; cancel can't lose to Complete), #229 (64c: no booking an away-today doctor or inactive facility, mark-paid amount check, absence refund
+  closed), #230 (65a: no negative fee; FULL collection needs a payout account), #231 (65b: payout account changes flagged; hospital uploads
+  checked), #227 (66a: Django 5.2.19 + patches), #234 (66b DRF/simplejwt/PyJWT/Pillow, 66c axios/react-router, 66d push and link guards).
+  Backend 1004 → **1096**, web 407 → **411**; backend `pip-audit` 211 → 0. Three additive migrations (`payments.0018`, `doctors.0022`,
+  `hospitals.0018`) plus simplejwt's no-op `token_blacklist.0013`. No `/api/payment/*` or `/api/bookings/*` shape change, no app change.
 
 - **2026-10-29** (latest) — **the clinic QR poster is live, the book-ahead mirror is built, and Railway's notice was found.** Web **#210**
   (`6f90f65`, live; `/health/` → `6f90f65d`): `/poster/doctor/:id` and `/poster/scan/:id`, a Poster button on each doctor card and on a

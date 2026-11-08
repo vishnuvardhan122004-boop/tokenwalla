@@ -84,7 +84,9 @@ def _hospital_user_ids(hospital_id):
     """
     return list(
         User.objects
-        .filter(role='hospital', last_name=str(hospital_id))
+        # is_active (ROADMAP 66d): a rejected/suspended hospital's user is set
+        # inactive; its tablets must stop getting pushes that name patients.
+        .filter(role='hospital', last_name=str(hospital_id), is_active=True)
         .values_list('id', flat=True)
     )
 

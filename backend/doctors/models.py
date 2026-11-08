@@ -118,6 +118,13 @@ class Doctor(models.Model):
     upi_vpa             = models.CharField(max_length=100, blank=True, default="")
     bank_account_number = models.CharField(max_length=30,  blank=True, default="")
     ifsc                = models.CharField(max_length=15,  blank=True, default="")
+    # When any field that decides WHERE this doctor's payout goes last changed
+    # (method, UPI, account, IFSC, holder, payout_to_hospital), set by
+    # DoctorViewSet.payment_details. Payouts are wired by hand from the admin
+    # Payouts screen, which flags a recent change so a swapped account is
+    # checked before money goes to it (ROADMAP 65b). Null = never changed since
+    # this column was added.
+    payout_details_changed_at = models.DateTimeField(null=True, blank=True)
     image          = models.ImageField(upload_to="doctors/",          null=True, blank=True)
     hospital_image = models.ImageField(upload_to="hospital_banners/", null=True, blank=True)
     created        = models.DateTimeField(auto_now_add=True)

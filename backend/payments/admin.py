@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import (
-    AppointmentPass, Payment, ReschedulePayment, Refund, DoctorLedger, PayoutBatch,
+    AppointmentPass, Payment, PaymentClaim, ReschedulePayment, Refund, DoctorLedger, PayoutBatch,
 )
 
 
@@ -53,3 +53,23 @@ class PayoutBatchAdmin(admin.ModelAdmin):
                     'razorpay_payout_id', 'idempotency_key', 'created_at')
     list_filter  = ('status', 'payout_mode')
     search_fields = ('idempotency_key', 'razorpay_payout_id', 'doctor__name')
+
+
+@admin.register(PaymentClaim)
+class PaymentClaimAdmin(admin.ModelAdmin):
+    """Read-only: these rows are written by /verify/ and are the record of
+    which outcome a payment got. A REFUND row with no refund id is one to
+    check in the Razorpay dashboard."""
+    list_display  = ('payment_id', 'kind', 'amount', 'reason', 'razorpay_refund_id',
+                     'user', 'created')
+    list_filter   = ('kind',)
+    search_fields = ('payment_id', 'order_id', 'razorpay_refund_id')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
