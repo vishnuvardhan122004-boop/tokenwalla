@@ -72,7 +72,9 @@ test('one booking is singular and empty histories say so', async () => {
 
 test('with nobody named it says to add a UPI below', async () => {
   setup({ ...DATA, payee_set: false, payee_name: '' });
-  expect(await screen.findByText(/Add a UPI below to start earning/i)).toBeInTheDocument();
+  expect(await screen.findByText(/Add a UPI below so we can pay it/i)).toBeInTheDocument();
+  expect(screen.getByText(/Bookings completed before then still count/i)).toBeInTheDocument();
+  expect(screen.queryByText(/start earning/i)).not.toBeInTheDocument();
 });
 
 test('while the flag is off it says it is not switched on and shows no money', async () => {

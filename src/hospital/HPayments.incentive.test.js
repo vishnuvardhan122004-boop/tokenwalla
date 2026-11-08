@@ -34,8 +34,15 @@ beforeEach(() => jest.clearAllMocks());
 
 test('says what the person is paid, and that the hospital is not charged', async () => {
   setup();
-  expect(await screen.findByText(/₹4\.75 to this person for every paid booking your patients complete/i))
+  expect(await screen.findByText(/this person gets ₹4\.75 for every paid booking your patients complete/i))
     .toBeInTheDocument();
+});
+
+test('the ₹4.75 promise is conditional on the flag, not stated flat', async () => {
+  // The flag can be off; the dashboard above says which. This paragraph is
+  // static, so it must stay true either way.
+  setup();
+  expect(await screen.findByText(/While the staff incentive is switched on/i)).toBeInTheDocument();
 });
 
 test('shows the saved name and UPI', async () => {

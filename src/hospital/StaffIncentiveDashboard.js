@@ -55,7 +55,8 @@ const StaffIncentiveDashboard = ({ hospitalId, refreshKey = 0 }) => {
         <p className="text-muted small mb-3">
           {t.payee_set
             ? <>Paid to <strong>{t.payee_name || "your staff payee"}</strong>.</>
-            : <strong className="text-danger">Add a UPI below to start earning.</strong>}
+            : <><strong className="text-danger">Add a UPI below so we can pay it.</strong>{" "}
+                Bookings completed before then still count: they show here once a UPI is saved.</>}
         </p>
 
         <div className="row g-3 mb-3">
