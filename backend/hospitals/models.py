@@ -293,7 +293,9 @@ class Hospital(models.Model):
     # Where the "you've been paid" WhatsApp goes (blank = no message), and how
     # often the hospital expects to be paid. The cycle is a promise shown on
     # the dashboard and a "due" flag on the admin page: payment stays manual.
-    incentive_phone = models.CharField(max_length=15, blank=True, default='')
+    # db_default as well: Railway migrates BEFORE the new code deploys, and the
+    # old code's INSERTs (hospital registration) do not name these columns.
+    incentive_phone = models.CharField(max_length=15, blank=True, default='', db_default='')
     INCENTIVE_WEEKLY       = 'WEEKLY'
     INCENTIVE_FIFTEEN_DAYS = 'FIFTEEN_DAYS'
     INCENTIVE_MONTHLY      = 'MONTHLY'
@@ -303,7 +305,8 @@ class Hospital(models.Model):
         (INCENTIVE_MONTHLY,      'Monthly'),
     ]
     incentive_frequency = models.CharField(
-        max_length=12, choices=INCENTIVE_FREQUENCY_CHOICES, default=INCENTIVE_MONTHLY)
+        max_length=12, choices=INCENTIVE_FREQUENCY_CHOICES, default=INCENTIVE_MONTHLY,
+        db_default=INCENTIVE_MONTHLY)
 
     created  = models.DateTimeField(auto_now_add=True)
 
