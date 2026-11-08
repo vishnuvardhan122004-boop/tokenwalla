@@ -38,6 +38,11 @@ rsa==4.9.1
 # no payout SDK/API needed.
 razorpay==2.0.1
 
+# ── Error tracking ────────────────────────────────────────────────────────────
+# Backend crash reports. Inert unless SENTRY_DSN is set; see settings.py for
+# the privacy options (no request bodies, no PII, no frame locals).
+sentry-sdk==2.72.0
+
 # ── HTTP ──────────────────────────────────────────────────────────────────────
 requests==2.34.2
 urllib3==2.8.0

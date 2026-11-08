@@ -662,3 +662,26 @@ if 'test' in sys.argv:
     }
     import tempfile
     MEDIA_ROOT = tempfile.mkdtemp(prefix='tokenwalla-test-media-')
+
+# ── Error tracking (Sentry) ───────────────────────────────────────────────────
+# Off unless SENTRY_DSN is set (Railway only), and never under the test suite —
+# same rule as the cache and storage overrides above: a test run must not talk
+# to an external service.
+#
+# The options below are a privacy decision, not tuning. This API carries patient
+# names, mobile numbers, OTPs and payment ids, and none of that may leave for a
+# third party. So: no request bodies (OTPs, mobiles), no cookies / IPs / user
+# info, and no local variables in stack frames (a frame inside /verify/ holds
+# the booking and payment objects). An event still carries the exception type,
+# message and traceback, which is what it takes to find the bug. Errors only —
+# performance tracing is off. tests_sentry.py pins these values.
+SENTRY_DSN = config('SENTRY_DSN', default='')
+SENTRY_OPTIONS = {
+    'send_default_pii':        False,
+    'max_request_body_size':   'never',
+    'include_local_variables': False,
+    'traces_sample_rate':      0.0,
+}
+if SENTRY_DSN and 'test' not in sys.argv:
+    import sentry_sdk
+    sentry_sdk.init(dsn=SENTRY_DSN, **SENTRY_OPTIONS)

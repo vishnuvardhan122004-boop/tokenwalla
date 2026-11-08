@@ -255,8 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1131 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (428). Web re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a` off `main`
+`cd backend && python manage.py test` (1132 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (428). Backend re-measured 2026-11-09 on
+`feat/backend-sentry` off `main` `de4e8e8`: +1 for the Sentry privacy options (`tokenwalla/tests_sentry.py`),
+web unchanged (no JS touched). Before that, web re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a` off `main`
 after #238: +1 (`HPayments.incentive.test.js`: the ₹4.75 line is conditional on the flag), backend unchanged (no Python
 touched). Before that, both re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
 off `main` `0542a38`: backend +23 and web +11 for item 60's stranded follow-up landing (payout cycle, staff phone, the fuller
