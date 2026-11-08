@@ -1001,7 +1001,7 @@ the things that can lose money or break a live booking come first.
 > 4. **Optional:** search Railway logs for `oversold_refund OK` before 2026-11-07 and check whether any of those payment ids also has a booking
 >    (the 64a double-payout window, now closed). Tell the next session if any match.
 >
-> **For a session, next:** item 67's small PR (below), then landing item 60's stranded branch before app #80 ships (its no-UPI back-fill gap is fixed in #236), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
+> **For a session, next:** ~~item 67's small PR~~ (done 2026-11-08), then landing item 60's stranded branch before app #80 ships (its no-UPI back-fill gap is fixed in #236), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
 > 🟡 **2026-11-08 (night): PR #226 (`feat/doctor-photo-viewer`) is open, brought up to date with `main`.** Doctor photo viewer, the mobile UI fixes,
 > admin booking counts and Slot, the hospital's number on the booking token. Additive API fields only (`booking_count`, `hospital_mobile`), no migration.
@@ -7147,9 +7147,14 @@ Tests: `javascript:alert(1)` → 400 and nothing saved; `instagram.com/x` → sa
 Bump `CLAUDE.md`'s test-count line in the same PR if tests were added. Add a WORKLOG line. Strike the PR here.
 
 
-### 67. Security review follow-ups — small, none urgent 🟢 — OPEN, found 2026-11-07/08 while building 63–66
+### 67. Security review follow-ups — small, none urgent 🟢 — the small PR is DONE 2026-11-08 (`claude/vibrant-keller-xiv73a`); the "decided against" list stays open
 
-**One small PR for a session (do this first):**
+**✅ Done 2026-11-08:** `LoginView` returns 403 "This account is not active. Contact support." for an inactive user, checked after the
+credentials so a wrong password still reads 401, before `issue_tokens` (no `LoginSession`); `users/tests_login_otp_cap.py`
+`InactiveLoginTests` (+3; the rejected-hospital test fails on the old code). CI's test `SECRET_KEY` is 58 characters in both steps of
+`deploy.yml`: the suite now prints zero `InsecureKeyLengthWarning` lines. Backend **1108** (3 skipped).
+
+**The small PR, as specced:**
 1. `backend/users/auth_views.py` `LoginView.post`: refuse an **inactive** user up front (`if not user.is_active:` → 403
    `{message: 'This account is not active. Contact support.'}`) before `issue_tokens`. Today a rejected hospital gets tokens from
    `/api/auth/login/` that 401 on first use: harmless, but it opens a `LoginSession` for nothing. Test in `users/tests_login_otp_cap.py`:

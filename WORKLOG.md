@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (midday) — ROADMAP 67's small PR: inactive accounts can't sign in through `/api/auth/login/`; CI's test key lengthened.**
+  `LoginView` now answers 403 for an inactive user (a pending or rejected hospital) after the credentials check and before any token or
+  `LoginSession` is made; a wrong password on such an account still reads 401, so the 403 leaks nothing to a guesser. Every path that
+  deactivates a User is a hospital (pending, rejected, deleted), so no patient flow is affected. `.github/workflows/deploy.yml`'s
+  test-only `SECRET_KEY` is now 58 characters (was 18): `InsecureKeyLengthWarning` lines in the suite went from one per token test to zero.
+  No migration, no API shape change (a new 403 on a path that already returns 403 for blocked accounts). Proof: +3 tests
+  (`InactiveLoginTests`; the rejected-hospital one fails on the old code), backend **1108** OK (3 skipped), zero `graph.facebook.com` lines.
+
 - **2026-11-08 (late morning) — Staff incentive: the flag-off window can no longer be paid (ROADMAP 60).** On `claude/vibrant-keller-xiv73a`
   (PR #236, with the docs). Decided with Vishnu: 7 Nov bookings never earn; with the flag on, a hospital with no UPI still has its money held.
   `run_daily_payouts._ledger_staff_incentives` now writes the ₹0 row for no-UPI hospitals while the flag is off, and `STAFF_INCENTIVE_FROM`
