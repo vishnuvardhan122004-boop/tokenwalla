@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (morning) — Open PRs cleared: #226 merged, #220 refreshed, #218 and #223 closed.** #226 (doctor photo viewer, mobile UI fixes,
+  admin booking counts, hospital number on the token) had `main` merged in, +6 backend / +5 web tests, `/ship`, CI green, merged by Vishnu as
+  `1616250` (backend **1102**, 3 skipped; web **416**). #220 (30s timeout for the 301-card bulk-select tests; that file takes ~20s locally) had
+  `main` merged in, web 416 green, waiting on CI and Vishnu. #218 and #223 (docs-only wraps from 2026-11-07) were closed unmerged; what they said
+  that `main` lacked is now in ROADMAP items 60, 61 and 62. **Found:** item 60's four follow-up commits are still stranded on
+  `feat/staff-incentive`, their `hospitals/0018` migration now clashes with 65b's, app #80 depends on them; and with the flag on, the no-UPI
+  back-fill gap pays bookings completed while the flag was off. No production change from the session.
+
 - **2026-11-08 (evening) — Hospital's number on the booking token.** Branch `feat/doctor-photo-viewer`, commit `18bf814`, **PR #226.**
   `DoctorSerializer` gains read-only `hospital_mobile` (additive; no `/api/payment/*` or `/api/bookings/*` change, no migration). `DoctorsDetails` -> `Payment` -> `BookingToken`
   carry it as router state and the token shows a tap-to-call "Hospital Contact" row above "Doctor Contact" (hidden when blank). Proof: web suites for BookingToken/Payment/DoctorsDetails

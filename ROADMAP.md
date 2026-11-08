@@ -1000,7 +1000,7 @@ the things that can lose money or break a live booking come first.
 > 4. **Optional:** search Railway logs for `oversold_refund OK` before 2026-11-07 and check whether any of those payment ids also has a booking
 >    (the 64a double-payout window, now closed). Tell the next session if any match.
 >
-> **For a session, next:** item 67's small PR (below), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
+> **For a session, next:** item 67's small PR (below), then **item 60's no-UPI back-fill gap** (live money since the flag went on) and landing its stranded branch before app #80 ships, then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
 > 🟡 **2026-11-08 (night): PR #226 (`feat/doctor-photo-viewer`) is open, brought up to date with `main`.** Doctor photo viewer, the mobile UI fixes,
 > admin booking counts and Slot, the hospital's number on the booking token. Additive API fields only (`booking_count`, `hospital_mobile`), no migration.
@@ -6341,7 +6341,28 @@ wants a password today); which Hindupur hospital pilots it first.
 
 **Done when** one Hindupur hospital has run it for a week and the number of self check-in tokens has been read off its dashboard.
 
-### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — SPEC ONLY, nothing built; decided with Vishnu 2026-11-07
+### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — v1 LIVE 2026-11-07 (web #216 → `448181f`), flag **ON** since 2026-11-08 (Vishnu); the follow-up is **stranded on a branch**
+
+**Where it stands (2026-11-08; carried from the unmerged wrap PR #218 and re-checked against `main` `1616250`).**
+- **Live and switched on.** #216 merged 2026-11-07 10:25 UTC: `StaffIncentive` (one row per booking), the payee fields on `payment-details`,
+  the `run_daily_payouts` step, `GET /api/hospitals/<pk>/incentive/`, admin pending + mark-paid (locked re-sum, 409 on a stale amount, UTR
+  required), the web card, payee fields and Payouts section. Vishnu set `STAFF_INCENTIVE_ENABLED=True` himself (WORKLOG 2026-11-08, ~02:50 IST).
+- **Stranded: four commits on `origin/feat/staff-incentive` after the squash merge, with no PR** (`4a6cfc9`, `896372b`, `0e2f89e`, `2f14a94`;
+  still not on `main` 2026-11-08): a payout cycle (`incentive_frequency`: weekly / 15 days / monthly, next-payout date, a "due" flag), a staff
+  WhatsApp number (`incentive_phone`), a richer staff dashboard (`StaffIncentiveDashboard.js`), and a "you've been paid" WhatsApp from mark-paid.
+  Diff from `5f529cc`, not from `main` (the squash makes `origin/main..branch` list landed commits too).
+- **Its migrations now clash.** The branch adds `hospitals/0018_staff_incentive_contact` and `notifications/0016_staff_incentive_contact`;
+  `main` has since taken `hospitals/0018_payout_details_changed_at` (ROADMAP 65b). Landing it means renaming its hospitals migration to `0019`
+  with a dependency on `0018_payout_details_changed_at`, then `makemigrations --check`.
+- **App #80 already depends on it.** It writes `incentive_phone` / `incentive_frequency` and shows the next payout. Today's API silently drops
+  those keys (DRF ignores unknown fields), so the app appears to save and nothing sticks. **Land the stranded backend before app #80 ships.**
+- 🔴 **Known gap, now live money.** `_ledger_staff_incentives` skips a hospital with no `incentive_upi`, so its bookings completed while the
+  flag was off got **no ₹0 row**. Now the flag is on, those bookings are paid ₹4.75 each once that hospital enters a UPI, which contradicts "no
+  back-fill". Fix: write the row for no-UPI hospitals too (₹0 for bookings completed before the flag went on), or exclude bookings dated before
+  the switch-on. One condition and one test in `payments/tests_staff_incentive.py`. Small sums, but it is a money rule.
+- **WhatsApp template** `staff_incentive_paid` (WHATSAPP_TEMPLATES.md §18) is on the stranded branch; approval not yet seen.
+
+**The original spec, as agreed:**
 
 **Why.** Demand is the bottleneck (4 lifetime bookings). The front desk talks to every patient and decides whether they hear the word
 "TokenWalla". ₹4.75 a booking gives them a reason to send patients to the app instead of the paper register.
@@ -6431,7 +6452,14 @@ changes nothing in code. Which Hindupur hospital hears about it first.
 
 **Done when** one hospital's front desk has entered a UPI, the flag is on, and the first incentive has been marked paid with a UTR.
 
-### 61. Doctor on leave for a day: close it, tell the patients, free reschedule 🟡 — PLANNED 2026-11-07, building on `feat/doctor-leave-day`
+### ~~61. Doctor on leave for a day: close it, tell the patients, free reschedule~~ ✅ 2026-11-07 — SHIPPED: web #217 → `41fd151` LIVE, app #81 → `f752bb7` merged (in no build as of 2026-11-07)
+
+**What shipped (carried from the unmerged wrap PR #218).** All of it, as planned. Two app-only limits: the app picks the day from chips covering
+the next 14 days (no date-picker package; the website has no limit), and its result shows through `Alert`, so Expo web shows nothing. The
+migration `doctors/0021_doctor_leave` is a new table only. **Not seen:** the button on the live dashboard, a real push or WhatsApp for a future
+date, the app screens on a device.
+
+**The plan as agreed:**
 
 **Why.** The Unavailable switch (card toggle and Edit Doctor form) already flags **today's** CONFIRMED/ON_HOLD bookings `free_reschedule`
 and sends push + the approved `doctor_unavailable` WhatsApp (`doctors.views._notify_doctor_unavailable`). It has two gaps: it only works
@@ -6475,7 +6503,20 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 
 **Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
 
-### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slice 1 MERGED 2026-11-07 (#219 → `05bd8cb`); slice 2 (hospital staff) BUILT on `claude/festive-gates-vsq7s5`; slice 3 (the app) next
+### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slices 1 and 2 LIVE (#219 → `05bd8cb`, #221 → `28aa87f`); slice 3 (the app) BUILT as app PR #82, waits on Vishnu
+
+**Where it stands (carried from the unmerged wrap PR #223, written 2026-11-07; app #82's state not re-read since).**
+- **Patient sign-in is confirmed working on the live site.** The hospital path has been tested only in code and a stubbed browser. Vishnu:
+  `/Hlogin` → Profile → **Google sign-in** → add a Google account (OTP to the hospital mobile) → private window → Continue with Google on
+  `/Hlogin` → dashboard → remove it → that device is signed out.
+- **The app (slice 3).** Vishnu creates the Android OAuth client in project `tokenwalla-a681c` (package `com.vishnu2004.Tokenwalla` plus the
+  SHA-1 of the EAS keystore and of the Play app-signing key; `docs/GOOGLE_SIGNIN_SETUP.md` §6; without it the picker fails with
+  `DEVELOPER_ERROR`), merges app #82, and tries a `development` or `preview` build, never `production`. It is a native change, so it reaches users
+  only in a production build. If `/auth/google/` answers 401 after the picker succeeds, add the Android client ID to `GOOGLE_OAUTH_CLIENT_IDS`.
+- **Gotcha that cost time:** `GOOGLE_OAUTH_CLIENT_IDS` on Railway first did not reach the running API, so the site said "Google sign-in is not
+  available right now" (the backend's 503). The name must be exactly `…_IDS`, on the production API service, and deployed. Vishnu fixed it.
+- **Next slice if wanted:** staff managing their Google links inside the app; iOS needs its own OAuth client and the plugin's `iosUrlScheme`.
+
 
 **Decisions (Vishnu, 2026-11-07).**
 1. **Patients and hospital staff**, in that order. Admin login stays as it is.
