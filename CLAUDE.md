@@ -255,8 +255,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1083 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (411). Both re-measured 2026-11-07 on
+`cd backend && python manage.py test` (1096 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (411). Backend re-measured 2026-11-08 on
+`fix/notify-and-link-guards` (stacked on 66b and 66c) off `main` `586cb85`: +13 for ROADMAP 66d
+(`notifications/tests_device_and_push_guards.py`: a rejected hospital's devices stop getting pushes,
+register-device needs an Expo token and takes its role from the account;
+`hospitals/tests_social_links.py`: social links must be http(s)), web unchanged (no JS touched).
+Before that, both re-measured 2026-11-07 on
 `claude/vibrant-keller-xiv73a` off `main` `3bbc846`: backend +14 for ROADMAP 65b
 (`payments/tests_payout_change_flag.py`: payout account changes are stamped and reach the Payouts
 row; `hospitals/tests_image_uploads.py`: hospital gallery, banner and logo must decode as images,

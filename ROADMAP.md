@@ -6946,7 +6946,7 @@ Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reac
 
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
 
-### 66. Out-of-date libraries, notifications, website hardening 🟠 — 66a MERGED 2026-11-07 (#227); 66b and 66c BUILT 2026-11-08, not merged; 66d not started
+### 66. Out-of-date libraries, notifications, website hardening 🟠 — 66a MERGED 2026-11-07 (#227); 66b, 66c and 66d BUILT 2026-11-08, not merged
 
 Found 2026-11-07 by the last part of the security review: `backend/notifications/`, the React website (`src/`, `public/`, `vercel.json`)
 and a vulnerability scan of both dependency trees (`pip-audit -r backend/requirements.txt`, `npm audit --package-lock-only --omit=dev`).
