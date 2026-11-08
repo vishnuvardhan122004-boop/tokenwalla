@@ -256,7 +256,9 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (1131 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (427). Both re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
+react-scripts test --watchAll=false` (428). Web re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a` off `main`
+after #238: +1 (`HPayments.incentive.test.js`: the ₹4.75 line is conditional on the flag), backend unchanged (no Python
+touched). Before that, both re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
 off `main` `0542a38`: backend +23 and web +11 for item 60's stranded follow-up landing (payout cycle, staff phone, the fuller
 dashboard and "you've been paid" WhatsApp: `payments/tests_staff_incentive.py`, `StaffIncentiveDashboard.test.js`,
 `HPayments.incentive.test.js`, `Payouts.incentives.test.js`). Before that, backend re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`

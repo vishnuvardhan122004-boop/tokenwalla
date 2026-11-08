@@ -6358,8 +6358,10 @@ wants a password today); which Hindupur hospital pilots it first.
 - **App #80 is now matched.** Its `components/StaffIncentive.tsx` (app `main` `f752bb7`) reads exactly `frequency`, `next_payout_date`,
   `daily`, `payments`, `payee_name` and writes `incentive_phone` / `incentive_frequency`. It reads `t.daily.length` unguarded, so the
   app must not ship before this is live; once it is, nothing blocks #80 on the API side.
-- **Small copy left, not fixed here:** the queue card still says "Add a UPI in Payments to start earning", but with the flag on a
-  no-UPI hospital's money is held, not lost; and `HPayments.js` says "₹4.75 for every paid booking" even with the flag off.
+- ✅ **Copy fixed 2026-11-08 (web):** the queue card and the staff dashboard no longer say "Add a UPI … to start earning" (with the flag
+  on, a no-UPI hospital's bookings still count and are paid once a UPI is saved); they now say "bookings still count" / "so we can pay
+  it". The Payments tab's ₹4.75 line now reads "While the staff incentive is switched on…". **The app still has the two "start
+  earning" lines** in `components/StaffIncentive.tsx` (app `main`): fix before app #80 goes into a production build.
 - ✅ **Known gap, FIXED 2026-11-08 (this PR).** `_ledger_staff_incentives` skipped a hospital with no `incentive_upi` even
   with the flag off, so its bookings completed while off got no ₹0 row and were paid ₹4.75 once a UPI was entered after the flag
   went on. Decided with Vishnu: (1) with the flag **off**, every eligible booking gets the ₹0 row, UPI or not; (2) with it **on**,

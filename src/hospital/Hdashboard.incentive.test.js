@@ -63,6 +63,9 @@ test('is hidden when the totals cannot be read', async () => {
 
 test('with nobody named it points at Payments and shows no money', async () => {
   setup({ ...TOTALS, payee_set: false, month_count: 0, month_amount: '0.00', unpaid_amount: '0.00' });
-  expect(await screen.findByText(/Add a UPI in Payments to start earning/)).toBeInTheDocument();
+  expect(await screen.findByText(/Add a UPI in Payments so we can pay it/)).toBeInTheDocument();
+  // With the flag on, no UPI means held, not lost: the card must not say earning hasn't started.
+  expect(screen.getByText(/bookings still count/)).toBeInTheDocument();
+  expect(screen.queryByText(/start earning/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/waiting to be paid/)).not.toBeInTheDocument();
 });

@@ -33,8 +33,11 @@ const StaffIncentiveCard = ({ hospitalId, onOpen }) => {
         </span>
       ) : (
         <span>
-          Staff incentive: <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
-            Add a UPI in Payments to start earning
+          {/* With the flag on, a hospital with no UPI still earns: its bookings
+              wait and are paid once a UPI is saved (run_daily_payouts). */}
+          Staff incentive: bookings still count.{" "}
+          <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
+            Add a UPI in Payments so we can pay it
           </button>
         </span>
       )}

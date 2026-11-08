@@ -3,6 +3,12 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (afternoon) — Staff-incentive copy made true (web).** The queue card and the staff dashboard said "Add a UPI … to start
+  earning", but with the flag on a no-UPI hospital's bookings are held and paid once a UPI is saved (the 2026-11-08 decision). Now: "bookings
+  still count" / "Add a UPI … so we can pay it". The Payments tab's flat "₹4.75 to this person for every paid booking" now reads "While the
+  staff incentive is switched on, …" (it shows even with the flag off; the dashboard above it says which). No API or backend change. Proof:
+  web **428** (+1), 4 of the touched assertions fail on the old copy, `npm run build` compiles. The app's two matching lines are not changed here.
+
 - **2026-11-08 (afternoon) — Item 60's stranded follow-up landed on a branch for review.** The four commits left on `feat/staff-incentive`
   after #216's squash (payout cycle, staff phone, fuller dashboard, "you've been paid" WhatsApp) cherry-picked onto `main` `0542a38` with
   their authorship. Conflicts: only CLAUDE.md's test-count line. Migration renumbered `hospitals/0018_staff_incentive_contact` →
