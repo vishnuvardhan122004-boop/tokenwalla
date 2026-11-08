@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-08 — wrap (end of day)
+
+- Merged after the security review: web #226, #220, #236, #237, #238, #239, #240; app #83. Closed unmerged: #218, #223 (content carried).
+- Fixed: staff incentive could pay for the flag-off window (#236); inactive accounts got tokens (#237); app #80's API was stranded (#238);
+  staff-incentive copy said no-UPI meant not earning (#239, app #83).
+- Proof: backend **1131** OK (3 skipped), web **428**, app jest **662**; every PR green in CI and through `/ship`.
+- Production: Vishnu deleted `ADMIN_SETUP_KEY` (~06:20 UTC). No session production change.
+- Open, all Vishnu's: item 57 rotations; doctor fees below 0; Meta approval of `staff_incentive_paid`; the app production build.
+
 - **2026-11-08 (afternoon) — Staff-incentive copy merged on both sides.** Web #239 (live with the next deploy) and app #83 (`6cc1be6`,
   app `main`, in no build): "Add a UPI … to start earning" → "bookings still count" / "Add a UPI … so we can pay it", and the web Payments
   tab's ₹4.75 line made conditional on the flag. App: jest 662, `tsc` and `expo lint` clean. App #80 + #83 now wait only on the next
@@ -150,13 +159,13 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`7551b97`** (#234; this wrap's docs PR lands on top); app `main` not re-read this session (last known **`0f30760`**; app #82 was open). **Nothing is open in
-  either repo** apart from that docs PR. Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
+- **Latest commit at last update:** website `main` **`3a7f3c9`** (#240; this wrap's docs PR lands on top); app `main` **`6cc1be6`** (#83). **Nothing is open in
+  either repo** apart from that docs PR. Before this: website `main` `7551b97` (#234). Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
   `gh pr list` before assuming anything.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-11-08 — the security review (ROADMAP 63–66) is fully merged; see the top entry. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 
