@@ -3,6 +3,11 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (afternoon) — Staff-incentive copy merged on both sides.** Web #239 (live with the next deploy) and app #83 (`6cc1be6`,
+  app `main`, in no build): "Add a UPI … to start earning" → "bookings still count" / "Add a UPI … so we can pay it", and the web Payments
+  tab's ₹4.75 line made conditional on the flag. App: jest 662, `tsc` and `expo lint` clean. App #80 + #83 now wait only on the next
+  production build (count November's releases in the app's `RELEASING.md` first; the cap is two a month).
+
 - **2026-11-08 (afternoon) — Staff-incentive copy made true (web).** The queue card and the staff dashboard said "Add a UPI … to start
   earning", but with the flag on a no-UPI hospital's bookings are held and paid once a UPI is saved (the 2026-11-08 decision). Now: "bookings
   still count" / "Add a UPI … so we can pay it". The Payments tab's flat "₹4.75 to this person for every paid booking" now reads "While the
