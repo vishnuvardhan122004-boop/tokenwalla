@@ -194,13 +194,14 @@ const UserManagement = () => {
                   <th>Name</th>
                   <th>Mobile</th>
                   <th>Role</th>
+                  <th>Bookings</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={6} className="um-empty">No users found</td></tr>
+                  <tr><td colSpan={7} className="um-empty">No users found</td></tr>
                 )}
                 {filtered.map((user, i) => {
                   const roleStyle   = ROLE_COLORS[user.role] || ROLE_COLORS.patient;
@@ -222,6 +223,9 @@ const UserManagement = () => {
                         <span className="um-badge" style={{ background: roleStyle.bg, color: roleStyle.text, borderColor: roleStyle.border }}>
                           {user.role}
                         </span>
+                      </td>
+                      <td data-label="Bookings" style={{ fontWeight: 600 }}>
+                        {user.booking_count ?? 0}
                       </td>
                       <td data-label="Status">
                         <span className="um-badge" style={{

@@ -789,11 +789,14 @@ class AllUsersView(APIView):
             size = 100
         paginator.page_size = max(1, min(size, 500))
 
-        qs   = User.objects.all().order_by('-date_joined')
+        from django.db.models import Count
+        qs   = User.objects.annotate(booking_count=Count('bookings')).order_by('-date_joined')
         page = paginator.paginate_queryset(qs, request)
-        return paginator.get_paginated_response(
-            UserSerializer(page, many=True).data
-        )
+        data = UserSerializer(page, many=True).data
+        # Additive field: how many bookings each account has made (all statuses).
+        for row, u in zip(data, page):
+            row['booking_count'] = u.booking_count
+        return paginator.get_paginated_response(data)
 
 
 class BlockUserView(APIView):

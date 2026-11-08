@@ -1002,6 +1002,13 @@ the things that can lose money or break a live booking come first.
 >
 > **For a session, next:** item 67's small PR (below), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
+> 🟡 **2026-11-08 (night): PR #226 (`feat/doctor-photo-viewer`) is open, brought up to date with `main`.** Doctor photo viewer, the mobile UI fixes,
+> admin booking counts and Slot, the hospital's number on the booking token. Additive API fields only (`booking_count`, `hospital_mobile`), no migration.
+> The privacy question is settled: `Hospital.mobile` was already public (`GET /api/hospitals/` and the doctor page show it), so the token adds no new
+> exposure. Still open: a token reopened from My Bookings has no hospital number; the admin pages beyond Users/Reports/Overview are unaudited at 375px.
+> Local recipe for the UI audit: `tokenwalla-api-e2e` + `tokenwalla-web-localapi`, test hospital mobile 9000000777 in the local sqlite DB (throwaway
+> password; reseed if lost). Never press Call/Hold/No-show locally (live WhatsApp creds).
+
 > 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: item 59's four questions. Nothing is open in either repo.**
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
 > in no build. No `/api/payment/*` change and no migration anywhere today.
@@ -7434,6 +7441,17 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-11-08 (admin pass)** — **Admin: bookings per user, slot on Overview, Overview bookings stack on phones** (`6bb9043`), and **the hospital's
+  phone shows on the booking token** (`18bf814`, tap-to-call; `hospital_mobile` added to `DoctorSerializer`). Both on `feat/doctor-photo-viewer`,
+  **PR #226**. `booking_count` is an additive field on `GET /auth/users/`; nothing on `/api/payment/*`, no migration.
+  **Left:** no test for `booking_count` or the hospital contact line; nothing seen in a browser or at phone width; the other admin pages (Hospitals,
+  Payouts, Support, Settings) were not audited at 375px.
+
+- **2026-11-08** — **Doctor photos open full-screen, web and app** (`feat/doctor-photo-viewer` in both repos, committed (web: PR #226; app: not pushed)): reuses the
+  hospital-gallery viewer on the all-doctors cards, the doctor page and the app's doctors list and details screen. No API change. Also:
+  Vishnu turned `STAFF_INCENTIVE_ENABLED` on in Railway himself (item 60); the dashboard card was hidden only because the flag was off.
+  **Left:** a new test for the photo click; the Payments tab (`HPayments.js:301`) still says "₹4.75 for every paid booking" even when the flag is off.
 
 - **2026-11-08** (latest) — **the 2026-11-07 security review is fully shipped (items 63–66).** Web #224 (63: login OTP oracle closed,
   create-admin can't touch existing accounts), #225 (64a: a payment is booked or refunded, never both), #228 (64b: no status change ahead of a

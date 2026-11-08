@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PhotoViewer } from './ProviderAboutPanel';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import API from '../services/api';
@@ -63,6 +64,7 @@ export default function AllDoctor() {
   // same detail page. Only the words differ, so `mode` doubles as the ?kind=.
   // The home page's city question opens the Scans tab with ?kind=SCAN_CENTER.
   const kindParam = searchParams.get('kind');
+  const [photo,      setPhoto]      = useState(null); // { url, alt } of the doctor photo open full-screen
   const [mode,       setMode]       = useState(
     kindParam === 'SCAN_CENTER' || kindParam === 'BLOOD_CENTER' ? kindParam : 'doctors',
   );
@@ -804,7 +806,9 @@ export default function AllDoctor() {
                   >
                     <div className="card-img-wrap">
                       {doc.image && !doc.image.includes('placehold')
-                        ? <img className="card-img" src={doc.image} alt={providerLabel(doc.name)} />
+                        ? <img className="card-img" src={doc.image} alt={providerLabel(doc.name)} style={{ cursor: 'zoom-in' }}
+                               // The card is a <Link>: stop it navigating, open the photo instead.
+                               onClick={e => { e.preventDefault(); e.stopPropagation(); setPhoto({ url: doc.image, alt: providerLabel(doc.name) }); }} />
                         : <div className="card-img-placeholder"><i className="bi bi-clipboard-pulse me-1" /></div>
                       }
                       <div className={`card-avail ${doc.available ? 'yes' : 'no'}`}>
@@ -851,6 +855,8 @@ export default function AllDoctor() {
           </div>
         </div>
       </div>
+      {/* Outside the card <Link>s, or a click inside the viewer would navigate. */}
+      {photo && <PhotoViewer photos={[{ id: 'doctor', url: photo.url }]} startAt={0} alt={photo.alt} onClose={() => setPhoto(null)} />}
     </>
   );
 }

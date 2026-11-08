@@ -3,6 +3,36 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (evening) — Hospital's number on the booking token.** Branch `feat/doctor-photo-viewer`, commit `18bf814`, **PR #226.**
+  `DoctorSerializer` gains read-only `hospital_mobile` (additive; no `/api/payment/*` or `/api/bookings/*` change, no migration). `DoctorsDetails` -> `Payment` -> `BookingToken`
+  carry it as router state and the token shows a tap-to-call "Hospital Contact" row above "Doctor Contact" (hidden when blank). Proof: web suites for BookingToken/Payment/DoctorsDetails
+  pass (37). **Not checked:** a browser; the `doctors` backend run's result (output was cut off); **no new test** for the row. Gap: a token reopened from My Bookings (no router state)
+  has no hospital number. Privacy call open: `Hospital.mobile` is also the staff login identity and is now shown to every booking patient; the landline is the alternative.
+  Branch also carries `6bb9043` (admin booking counts / slot / phone cards) from earlier today, not logged here.
+
+- **2026-11-08 (admin pass) — bookings per user, slot on Overview, phone cards; hospital phone on the booking token.** Branch `feat/doctor-photo-viewer`, commits
+  `6bb9043` and `18bf814`, **PR #226.** `AllUsersView` annotates `booking_count` (all statuses, additive); User Management shows a Bookings column.
+  Overview's recent bookings gains Slot and the Reports-style stacked cards under 768px (Reports already had Slot). `DoctorSerializer` adds read-only `hospital_mobile`,
+  carried DoctorsDetails → Payment → BookingToken as a `tel:` link. No migration, `/api/payment/*` untouched. Proof: backend `users` 138 passing (2 skipped), web `src/ADMIN` 25 passing.
+  **Not checked:** a browser or phone width; no new test for `booking_count` or the contact line; the second commit's change was not written by this session and its tests were not run;
+  CLAUDE.md test counts not bumped.
+
+- **2026-11-08 (later) — Mobile UI audit; hospital dashboard button/logo fixes.** Branch `feat/doctor-photo-viewer`, commit `8971038`, **PR #226.**
+  Public pages (15 routes) at 375px: no sideways scroll, nothing to fix. Hospital dashboard (Queue, Doctors, Payments, Scanner tabs, empty state): no overflow, three fixes.
+  (1) `theme.css` had `.btn > .bi:only-child { margin-right:0 !important }`; a text node is not a sibling, so it stripped the icon/label gap from **every** icon+text
+  button site-wide. Rule removed (no icon-only button carries `me-*`). (2) Dashboard header logo was a 1408x768 image squashed into 32px wide; now a 32x32 `object-fit: cover` box.
+  (3) The doctor card's "On leave…" button is full width instead of orphaned. No API, backend or migration change. Proof: web **407** passing (one `Hdashboard.bulkSelect` test failed once
+  in the first full run, passed alone and on rerun: possibly flaky, cause not found). **Not checked:** populated screens (patient cards, Call/Hold/No-show, Add Doctor form, Payments with data),
+  admin pages, patient pages behind login, widths other than 375. Local-only side effects: ran `migrate` on `backend/db.sqlite3`, installed `google-auth` in the local venv, seeded a throwaway
+  test hospital (mobile 9000000777, id 10) in the local sqlite DB. No production touch.
+
+- **2026-11-08 — Doctor photos open full-screen (web + app), and the staff-incentive flag went ON.** Branch `feat/doctor-photo-viewer` in both repos,
+  **Web: PR #226. App: committed locally, not pushed.** Web: `PhotoViewer` is now exported from `ProviderAboutPanel.js` (new optional `alt`) and used on the
+  doctor's photo in `AllDoctor.js` (click stops the card `<Link>`, viewer rendered outside it) and `DoctorsDetails.js`. App: the existing
+  `components/PhotoViewer` on the photo in `doctors.tsx` and `doctor/[id].tsx`. No API or backend change. Checked: web's 5 suites touching those
+  pages pass (26 tests); app `tsc` clean, jest 662 passing (before slice 3's tests). **Not checked:** a browser or device; **no new test** for the click.
+  The `STAFF_INCENTIVE_ENABLED=True` change on Railway is Vishnu's own (see the 2026-11-08 section below); the session did not read the live value.
+
 - **2026-11-07 → 11-08 — Security review shipped: ROADMAP 63–66 (web #224–#231, #234).** Reviewed the whole backend, website and both
   dependency trees; specced four items; built and merged all of them. No production change from the session, no new variable. Every PR ran
   `/ship`; each fix's tests were run against the old code first and failed there.
@@ -973,6 +1003,15 @@ Newest entry on top. Update the **Status** columns as things land.
 - Keep entries short — one line per change, link the commit hash so it's traceable.
 
 ---
+
+## 2026-11-08 — `STAFF_INCENTIVE_ENABLED` turned ON in production
+
+Vishnu added `STAFF_INCENTIVE_ENABLED=True` to the Railway `tokenwalla` service
+himself and redeployed (reported in-session ~02:50 IST; the session did not set or
+read the variable). Prompted by the dashboard Staff incentive card not showing: it
+renders nothing while the flag is off. From now on each paid, completed booking
+earns ₹4.75 for the hospital's payee; bookings completed while it was off stay at
+₹0 (no back-fill). Direction: ON, real money. Open: payout cadence (ROADMAP 60).
 
 ## 2026-10-02 — App 1.5.0 live on the Play Store, `APP_LATEST_VERSION` retargeted, the photo viewer shipped on both
 

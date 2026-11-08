@@ -255,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1096 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (411). Backend re-measured 2026-11-08 on
+`cd backend && python manage.py test` (1102 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (416). Both re-measured 2026-11-08 on `feat/doctor-photo-viewer` (#226)
+after merging `main` `9891300`: backend +6 (`users/tests_booking_count.py`: the admin user list's
+`booking_count`; `doctors/tests_hospital_mobile.py`: the read-only `hospital_mobile` on the doctor API) and
+web +5 (`BookingToken.hospitalContact.test.js`, `DoctorPhoto.viewer.test.js`). Before that, backend re-measured 2026-11-08 on
 `fix/notify-and-link-guards` (stacked on 66b and 66c) off `main` `586cb85`: +13 for ROADMAP 66d
 (`notifications/tests_device_and_push_guards.py`: a rejected hospital's devices stop getting pushes,
 register-device needs an Expo token and takes its role from the account;
