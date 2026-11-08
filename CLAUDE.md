@@ -255,8 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1102 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (416). Both re-measured 2026-11-08 on `feat/doctor-photo-viewer` (#226)
+`cd backend && python manage.py test` (1105 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (416). Backend re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
+off `main` `1616250`: +3 in `payments/tests_staff_incentive.py` (the flag off writes the ₹0 row for a hospital with
+no staff UPI too; with it on, no UPI still holds the money; 7 Nov never earns), web unchanged (no JS touched). Before that, both re-measured 2026-11-08 on `feat/doctor-photo-viewer` (#226)
 after merging `main` `9891300`: backend +6 (`users/tests_booking_count.py`: the admin user list's
 `booking_count`; `doctors/tests_hospital_mobile.py`: the read-only `hospital_mobile` on the doctor API) and
 web +5 (`BookingToken.hospitalContact.test.js`, `DoctorPhoto.viewer.test.js`). Before that, backend re-measured 2026-11-08 on

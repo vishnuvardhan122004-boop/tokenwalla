@@ -3,6 +3,31 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-08 (late morning) — Staff incentive: the flag-off window can no longer be paid (ROADMAP 60).** On `claude/vibrant-keller-xiv73a`
+  (PR #236, with the docs). Decided with Vishnu: 7 Nov bookings never earn; with the flag on, a hospital with no UPI still has its money held.
+  `run_daily_payouts._ledger_staff_incentives` now writes the ₹0 row for no-UPI hospitals while the flag is off, and `STAFF_INCENTIVE_FROM`
+  is 8 Nov (was 7 Nov; the flag went on ~02:50 IST 8 Nov). No migration, no API change, nothing on `/api/payment/*` shapes. Proof: +3 tests in
+  `payments/tests_staff_incentive.py` (2 fail on the old code); backend **1105** OK (3 skipped), money-path suites 163 OK, zero
+  `graph.facebook.com` lines, `makemigrations --check` clean. ₹0 rows are invisible to the dashboard and Payouts (`amount > 0`). **Timing:** the
+  next ledger run is 20:30 IST today; if this merges after it, check the admin for unpaid ₹4.75 rows on 7 Nov bookings (ROADMAP 60).
+
+## 2026-11-08 — `ADMIN_SETUP_KEY` removed from production
+
+Vishnu deleted `ADMIN_SETUP_KEY` from the Railway API service himself (reported in-session at ~06:20 UTC / ~11:50 IST;
+the session did not read, set or delete it). Effect: `settings.ADMIN_SETUP_KEY` falls back to `''`, so
+`POST /api/auth/create-admin/` returns 503 "Admin setup is not enabled" for every caller. Item 63 had already made the
+endpoint refuse once an admin exists; this closes it outright. Not verified from the session (no call made to the live
+endpoint). Direction: safe (an off switch). Item 57's other rotations (Razorpay, the database password, `SECRET_KEY`)
+are still open.
+
+- **2026-11-08 (morning) — Open PRs cleared: #226 merged, #220 refreshed, #218 and #223 closed.** #226 (doctor photo viewer, mobile UI fixes,
+  admin booking counts, hospital number on the token) had `main` merged in, +6 backend / +5 web tests, `/ship`, CI green, merged by Vishnu as
+  `1616250` (backend **1102**, 3 skipped; web **416**). #220 (30s timeout for the 301-card bulk-select tests; that file takes ~20s locally) had
+  `main` merged in, web 416 green, waiting on CI and Vishnu. #218 and #223 (docs-only wraps from 2026-11-07) were closed unmerged; what they said
+  that `main` lacked is now in ROADMAP items 60, 61 and 62. **Found:** item 60's four follow-up commits are still stranded on
+  `feat/staff-incentive`, their `hospitals/0018` migration now clashes with 65b's, app #80 depends on them; and with the flag on, the no-UPI
+  back-fill gap pays bookings completed while the flag was off. No production change from the session.
+
 - **2026-11-08 (evening) — Hospital's number on the booking token.** Branch `feat/doctor-photo-viewer`, commit `18bf814`, **PR #226.**
   `DoctorSerializer` gains read-only `hospital_mobile` (additive; no `/api/payment/*` or `/api/bookings/*` change, no migration). `DoctorsDetails` -> `Payment` -> `BookingToken`
   carry it as router state and the token shows a tap-to-call "Hospital Contact" row above "Doctor Contact" (hidden when blank). Proof: web suites for BookingToken/Payment/DoctorsDetails

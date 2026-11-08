@@ -207,6 +207,50 @@ class FlagOffTests(World, TestCase):
             self.assertEqual(StaffIncentive.objects.get(booking=fresh).amount, STAFF_INCENTIVE)
 
     @override_settings(STAFF_INCENTIVE_ENABLED=False)
+    def test_off_with_no_upi_still_writes_the_zero_row_so_a_later_upi_pays_nothing(self):
+        # The gap found 2026-11-08: while off, a hospital with no staff UPI was
+        # skipped, so its booking stayed unhandled and entering a UPI after the
+        # flag went on paid ₹4.75 for a booking completed while it was off.
+        self.hospital.incentive_upi = ''
+        self.hospital.save()
+        b = self.book()
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('0'))
+        self.hospital.incentive_upi = UPI
+        self.hospital.save()
+        with override_settings(STAFF_INCENTIVE_ENABLED=True):
+            run_payouts()
+            self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('0'))
+            self.api.force_authenticate(self.admin)
+            self.assertEqual(
+                self.api.get('/api/payment/incentives/pending/').json()['incentives'], [])
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=True)
+    def test_on_with_no_upi_still_holds_and_pays_once_a_upi_is_entered(self):
+        # Decided with Vishnu 2026-11-08: while ON, no UPI means "held", not "lost".
+        self.hospital.incentive_upi = ''
+        self.hospital.save()
+        b = self.book()
+        run_payouts()
+        self.assertFalse(StaffIncentive.objects.filter(booking=b).exists())
+        self.hospital.incentive_upi = UPI
+        self.hospital.save()
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=True)
+    def test_7_nov_never_earns_the_flag_was_off_all_that_day(self):
+        # The flag went on at ~02:50 IST on 8 Nov; no 7 Nov booking was ever
+        # meant to earn (decided with Vishnu 2026-11-08).
+        from datetime import date
+        self.assertEqual(STAFF_INCENTIVE_FROM, date(2026, 11, 8))
+        seventh = self.book(date=date(2026, 11, 7))
+        eighth = self.book(date=date(2026, 11, 8))
+        run_payouts()
+        self.assertFalse(StaffIncentive.objects.filter(booking=seventh).exists())
+        self.assertEqual(StaffIncentive.objects.get(booking=eighth).amount, STAFF_INCENTIVE)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=False)
     def test_off_leaves_nothing_owed(self):
         self.book()
         run_payouts()
