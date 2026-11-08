@@ -987,19 +987,20 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🔴 **2026-11-07: a full security review is done and specced as items 63–66.** Nothing was built. Each item has a spec Sonnet builds from, with the tests.
+> ✅ **2026-11-08: the security review is fully shipped. Items 63–66 are merged and live** (web #224, #225, #227, #228, #229, #230, #231, #234).
+> Every finding that was planned for building is fixed in code; what was deliberately not built is item 67. #232 and #233 were closed unmerged
+> because #234 was stacked on them and its squash-merge carried their changes (lesson: **don't stack PRs** — merging the top one ships the stack).
+> Counts on `main` `7551b97`: backend **1096** (3 skipped), web **411**. Backend `pip-audit`: **no known vulnerabilities** (211 at the start).
 >
-> **Vishnu's list. Only these need you; everything else is a session's job:**
-> 1. **Now, 2 min: delete `ADMIN_SETUP_KEY` on Railway.** Item 57 says it may have leaked, and until item 63 merges it can take over your admin login.
-> 2. **Item 57: rotate the rest** (Razorpay keys, then the database password, then `SECRET_KEY`, which signs everyone out). Open since 2026-10-22.
->    Make the new `SECRET_KEY` long (50+ random characters): it signs every login, and PyJWT 2.15 (66b) warns below 32 bytes.
-> 3. **2 min: Django admin → Doctors → sort by fee.** Fix any fee below 0 (item 65).
-> 4. **Optional, 10 min:** search the Railway logs for `oversold_refund OK`. For each payment id, check in the admin whether a booking also has
->    that payment id. Any match is item 64a's double payout already happening; tell the next session.
-> 5. **Merge each PR once CI is green** (merging is the deploy). Read its "behaviour changes" lines first. No app release is needed for any of them.
+> **Still Vishnu's, in order (nothing here can be done by a session):**
+> 1. **Delete `ADMIN_SETUP_KEY` on Railway.** Item 63 made it useless against existing accounts; deleting it makes it useless, full stop.
+> 2. **Item 57: rotate Razorpay keys, then the database password, then `SECRET_KEY`** (signs everyone out). Open since 2026-10-22. Make the new
+>    `SECRET_KEY` 50+ random characters: it signs every login, and PyJWT 2.15 (66b) warns below 32 bytes.
+> 3. **Django admin → Doctors → sort by fee; fix any below 0.** Checkout now refuses those doctors (65a), so a live one is silently unbookable.
+> 4. **Optional:** search Railway logs for `oversold_refund OK` before 2026-11-07 and check whether any of those payment ids also has a booking
+>    (the 64a double-payout window, now closed). Tell the next session if any match.
 >
-> **Run order for sessions, one PR each:** 63 → 64a → 66a → 64b → 64c → 65a → 65b → 66b → 66c → 66d.
-> Decided 2026-11-07: admin setup is disabled once an admin exists; "unavailable" blocks today only; the absence refund is closed (64c fix 8).
+> **For a session, next:** item 67's small PR (below), then the 2026-10-29 list underneath (item 59's questions, November app build prep).
 
 > 🔴 **2026-10-29 (end of day): item 57 (Railway) is still first and still all Vishnu's. Behind it: item 59's four questions. Nothing is open in either repo.**
 > The QR poster (item 58) is **LIVE** (web #210 → `6f90f65`); the app halves, #76 and the book-ahead mirror #77 (`0f30760`), are both merged and
@@ -6541,7 +6542,7 @@ bundle); iOS waits for its own OAuth client and the plugin's `iosUrlScheme`.
 **Not doing:** Google on the admin login, matching accounts by email, Google-only accounts without a mobile, a Google "unlink"
 button for patients (the admin can unlink; to be added if anyone asks).
 
-### 63. Auth hardening: the login OTP oracle and the admin setup key 🔴 — BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged; full spec in `ACTIVE_TASK.md`
+### 63. Auth hardening: the login OTP oracle and the admin setup key ✅ — DONE 2026-11-07 (#224 → `ec0d863`); spec in `ACTIVE_TASK.md`
 
 Found 2026-11-07 by a security review that covered **only** the auth layer (settings, routing, permissions, `users/`, hospital
 login). Payments, bookings, doctors, hospitals, scans, notifications and the web frontend were **not** reviewed; finishing that is
@@ -6559,7 +6560,7 @@ its own later item. One branch (`fix/auth-otp-cap-admin-setup`), one PR, three c
 Found and left alone, on purpose: the legacy `otp_verified` flag (item 17), and account enumeration through `check-mobile` and the
 login messages (the login pages depend on it).
 
-### 64. Money-path races and guards: payments and bookings ✅ — DONE 2026-11-07: 64a (#225), 64b (#228), 64c (#229) merged
+### 64. Money-path races and guards: payments and bookings ✅ — DONE 2026-11-07: 64a (#225), 64b (#228), 64c (#229)
 
 Found 2026-11-07 by a review of `backend/payments/` and `backend/bookings/` (doctors, hospitals beyond login, scans, notifications and the
 web frontend are still **not** reviewed). Findings 1 to 4 were **reproduced on `main` `41fd151`** with a throwaway test (since deleted).
@@ -6786,7 +6787,7 @@ calls it.
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here. 64a's migration is additive (a new table), so
 Railway can run it before the code.
 
-### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads 🟠 — 65a MERGED 2026-11-07 (#230); 65b BUILT 2026-11-07 on `claude/vibrant-keller-xiv73a`, not merged
+### 65. Provider settings that move money: fees, collection mode, payout accounts, uploads ✅ — DONE 2026-11-07: 65a (#230), 65b (#231)
 
 Found 2026-11-07 by a review of `backend/doctors/`, `backend/hospitals/` and `backend/scans/`. Fixes 1 and 2 were **reproduced on `main`
 `41fd151`** with a throwaway test (since deleted). Fixes 3 and 4 are from reading the code. Read `CLAUDE.md` first. Still not reviewed:
@@ -6946,7 +6947,7 @@ Uploads land in the temporary `MEDIA_ROOT` under test (trap 4b), so nothing reac
 
 Bump `CLAUDE.md`'s test-count line in the same PR. Add a WORKLOG line. Strike the fix here.
 
-### 66. Out-of-date libraries, notifications, website hardening 🟠 — 66a MERGED 2026-11-07 (#227); 66b, 66c and 66d BUILT 2026-11-08, not merged
+### 66. Out-of-date libraries, notifications, website hardening ✅ — DONE: 66a (#227) 2026-11-07; 66b, 66c, 66d (#234 → `7551b97`) 2026-11-08
 
 Found 2026-11-07 by the last part of the security review: `backend/notifications/`, the React website (`src/`, `public/`, `vercel.json`)
 and a vulnerability scan of both dependency trees (`pip-audit -r backend/requirements.txt`, `npm audit --package-lock-only --omit=dev`).
@@ -7091,6 +7092,24 @@ Tests: `javascript:alert(1)` → 400 and nothing saved; `instagram.com/x` → sa
 #### When each PR merges
 
 Bump `CLAUDE.md`'s test-count line in the same PR if tests were added. Add a WORKLOG line. Strike the PR here.
+
+
+### 67. Security review follow-ups — small, none urgent 🟢 — OPEN, found 2026-11-07/08 while building 63–66
+
+**One small PR for a session (do this first):**
+1. `backend/users/auth_views.py` `LoginView.post`: refuse an **inactive** user up front (`if not user.is_active:` → 403
+   `{message: 'This account is not active. Contact support.'}`) before `issue_tokens`. Today a rejected hospital gets tokens from
+   `/api/auth/login/` that 401 on first use: harmless, but it opens a `LoginSession` for nothing. Test in `users/tests_login_otp_cap.py`:
+   reject a hospital via `/api/hospitals/<pk>/approve/`, then `/api/auth/login/` with its password → 403, no `LoginSession` row.
+2. `.github/workflows/deploy.yml`: CI's `SECRET_KEY: ci-test-secret-key` is 18 bytes, so PyJWT 2.15 prints `InsecureKeyLengthWarning`
+   on every token test. Make it 50+ characters (test-only value; no production effect).
+
+**Decided against for now, each its own item if Vishnu wants it:**
+- **Stricter CSP** (`vercel.json` allows `'unsafe-inline'`/`'unsafe-eval'` scripts): needs someone to watch Razorpay Checkout open on a Vercel preview.
+- **Scan reports as private Cloudinary files**: the URL is never handed out today, but anyone holding it can open the file.
+- **A hospital can rename itself after approval**: a trust question for Vishnu.
+- **Moving off Create React App**: clears the last 57 `npm audit` findings, all build tooling; a project, not a fix.
+- **Pushes sent inside the request** (call, no-show, hold, scan, cancel): slow only if Expo is slow; threading them adds test-isolation risk.
 
 ## Next
 
@@ -7415,6 +7434,14 @@ Resolved and deliberately removed, so they don't get re-added:
 ---
 
 ## Done
+
+- **2026-11-08** (latest) — **the 2026-11-07 security review is fully shipped (items 63–66).** Web #224 (63: login OTP oracle closed,
+  create-admin can't touch existing accounts), #225 (64a: a payment is booked or refunded, never both), #228 (64b: no status change ahead of a
+  booking; cancel can't lose to Complete), #229 (64c: no booking an away-today doctor or inactive facility, mark-paid amount check, absence refund
+  closed), #230 (65a: no negative fee; FULL collection needs a payout account), #231 (65b: payout account changes flagged; hospital uploads
+  checked), #227 (66a: Django 5.2.19 + patches), #234 (66b DRF/simplejwt/PyJWT/Pillow, 66c axios/react-router, 66d push and link guards).
+  Backend 1004 → **1096**, web 407 → **411**; backend `pip-audit` 211 → 0. Three additive migrations (`payments.0018`, `doctors.0022`,
+  `hospitals.0018`) plus simplejwt's no-op `token_blacklist.0013`. No `/api/payment/*` or `/api/bookings/*` shape change, no app change.
 
 - **2026-10-29** (latest) — **the clinic QR poster is live, the book-ahead mirror is built, and Railway's notice was found.** Web **#210**
   (`6f90f65`, live; `/health/` → `6f90f65d`): `/poster/doctor/:id` and `/poster/scan/:id`, a Poster button on each doctor card and on a
