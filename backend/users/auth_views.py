@@ -485,6 +485,13 @@ class LoginView(APIView):
             return Response({'message': 'Invalid credentials.'}, status=401)
 
         clear_login_failures(mobile)
+        # A pending or rejected hospital's User is inactive (ROADMAP 67). It used
+        # to get tokens here that 401 on first use, and a LoginSession opened for
+        # nothing. Checked after the credentials, so this only tells someone who
+        # already proved they own the account.
+        if not user.is_active:
+            return Response({'message': 'This account is not active. Contact support.'},
+                            status=403)
         r = issue_tokens(user, request)
         user_data = UserSerializer(user).data
 

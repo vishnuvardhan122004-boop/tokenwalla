@@ -144,3 +144,59 @@ class AllUsersPageSizeTests(TestCase):
         r = self.client.get('/api/auth/users/?page_size=100000')
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(r.json()['results']), 4)
+
+
+@override_settings(CACHES=LOCMEM_CACHE, REST_FRAMEWORK=REST_FRAMEWORK_TEST,
+                   TWOFACTOR_API_KEY='')
+class InactiveLoginTests(TestCase):
+    """ROADMAP 67: /api/auth/login/ refuses an inactive account before tokens.
+
+    A rejected (or still pending) hospital's User is inactive. It used to get
+    tokens here that 401 on first use, with a LoginSession opened for nothing.
+    """
+
+    PASSWORD = 'H0spital-Str0ng-2026'
+
+    def setUp(self):
+        cache.clear()
+        self.mobile = '9344000050'
+        self.hospital = Hospital.objects.create(
+            name='Rejected Care', city='Hyd', mobile=self.mobile,
+            password=make_password(self.PASSWORD), status='active')
+        self.staff = User.objects.create(
+            username=self.mobile, mobile=self.mobile, role='hospital',
+            last_name=str(self.hospital.id))
+        self.staff.set_password(self.PASSWORD)
+        self.staff.save()
+        admin = User.objects.create(username='9344000099', mobile='9344000099', role='admin')
+        self.admin = APIClient()
+        self.admin.force_authenticate(admin)
+        self.client = APIClient()
+
+    def _login(self, password=None):
+        return self.client.post('/api/auth/login/',
+                                {'mobile': self.mobile, 'password': password or self.PASSWORD},
+                                format='json')
+
+    def test_a_rejected_hospital_gets_403_and_no_session(self):
+        from users.models import LoginSession
+        r = self.admin.patch(f'/api/hospitals/{self.hospital.id}/approve/',
+                             {'action': 'reject'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        r = self._login()
+        self.assertEqual(r.status_code, 403, r.content)
+        self.assertEqual(r.json()['message'], 'This account is not active. Contact support.')
+        self.assertNotIn('access', r.json())
+        self.assertFalse(LoginSession.objects.filter(user=self.staff).exists())
+
+    def test_the_wrong_password_on_an_inactive_account_is_still_just_401(self):
+        # The 403 only tells someone who already proved the credentials.
+        User.objects.filter(pk=self.staff.pk).update(is_active=False)
+        self.assertEqual(self._login('not-the-password').status_code, 401)
+
+    def test_an_active_hospital_still_signs_in(self):
+        from users.models import LoginSession
+        r = self._login()
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertIn('access', r.json())
+        self.assertTrue(LoginSession.objects.filter(user=self.staff).exists())

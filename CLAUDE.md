@@ -255,8 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1105 tests, 3 skipped) and `CI=true npx
+`cd backend && python manage.py test` (1108 tests, 3 skipped) and `CI=true npx
 react-scripts test --watchAll=false` (416). Backend re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
+off `main` `12c6bb1`: +3 for ROADMAP 67 (`users/tests_login_otp_cap.py` `InactiveLoginTests`: a rejected hospital gets 403
+and no session from `/api/auth/login/`), web unchanged (no JS touched). Before that, backend re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
 off `main` `1616250`: +3 in `payments/tests_staff_incentive.py` (the flag off writes the ₹0 row for a hospital with
 no staff UPI too; with it on, no UPI still holds the money; 7 Nov never earns), web unchanged (no JS touched). Before that, both re-measured 2026-11-08 on `feat/doctor-photo-viewer` (#226)
 after merging `main` `9891300`: backend +6 (`users/tests_booking_count.py`: the admin user list's

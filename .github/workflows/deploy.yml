@@ -45,7 +45,7 @@ jobs:
 
       - name: Run tests
         env:
-          SECRET_KEY: ci-test-secret-key
+          SECRET_KEY: ci-only-test-secret-key-not-a-real-secret-0123456789abcdef
           DEBUG: 'True'
           DATABASE_URL: sqlite:///test.db
           # Left unset on purpose: the cache must fall back to the database
@@ -59,7 +59,7 @@ jobs:
       # never got a migration would break that ordering silently.
       - name: Check for missing migrations
         env:
-          SECRET_KEY: ci-test-secret-key
+          SECRET_KEY: ci-only-test-secret-key-not-a-real-secret-0123456789abcdef
           DEBUG: 'True'
           DATABASE_URL: sqlite:///test.db
         run: python manage.py makemigrations --check --dry-run
