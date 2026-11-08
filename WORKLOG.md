@@ -3,6 +3,26 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+- **2026-11-07 → 11-08 — Security review shipped: ROADMAP 63–66 (web #224–#231, #234).** Reviewed the whole backend, website and both
+  dependency trees; specced four items; built and merged all of them. No production change from the session, no new variable. Every PR ran
+  `/ship`; each fix's tests were run against the old code first and failed there.
+
+  | Change | Proof |
+  |---|---|
+  | 63 (#224): wrong codes in either login count toward the OTP cap; create-admin only creates the first admin; user-list `page_size` clamped | `users/tests_login_otp_cap.py`, `AdminSetupTests` (+12) |
+  | 64a (#225): `PaymentClaim` — a captured payment gets a booking or a refund, never both; failed refunds retry once, gateway-checked | `payments/tests_verify_claim.py` (+6) |
+  | 64b (#228): no no-show/complete before the booking; cancel flips status before refunding, in one transaction | `bookings/tests_status_date_guards.py` (+11) |
+  | 64c (#229): no booking an away-today doctor / inactive facility; mark-paid `expected_amount`; reschedule locks the provider; malformed verify → 4xx; absence refund → 410 | `payments/tests_checkout_guards.py`, `bookings/tests_reschedule_absence_guards.py`, `Payouts.markPaid.test.js` (+18 / +3) |
+  | 65a (#230): no negative fee/slot size/experience; checkout refuses a saved negative fee; FULL collection needs a payout account (3 paths) | `doctors/tests_fee_validation.py`, `scans/tests_full_needs_payout.py` (+18) |
+  | 65b (#231): `payout_details_changed_at` + "⚠ changed" badge on Payouts; hospital uploads decoded by Pillow, 10 MB cap | `payments/tests_payout_change_flag.py`, `hospitals/tests_image_uploads.py`, `Payouts.changedBadge.test.js` (+14 / +1) |
+  | 66a (#227): Django 5.2.19, requests, urllib3, idna, certifi, sqlparse, pyasn1 | `pip-audit` 211 → 98; suite unchanged |
+  | 66b+66c+66d (#234): DRF 3.18.3, simplejwt 5.5.1, PyJWT 2.15.1, Pillow 13; axios 1.21.0, react-router 7.18.5; rejected hospitals lose their push devices, register-device needs an Expo token, social links must be http(s) | `pip-audit` → 0; `notifications/tests_device_and_push_guards.py`, `hospitals/tests_social_links.py` (+13) |
+
+  Counts on `main` `7551b97`: backend **1096** (3 skipped; was 1004), web **411** (was 407). Migrations, all additive: `payments.0018`
+  (new table), `doctors.0022`, `hospitals.0018` (nullable columns), and simplejwt's `token_blacklist.0013` (`sqlmigrate`: no-op).
+  #232/#233 closed unmerged: #234 was stacked on them, so its squash-merge already carried them. **Open for Vishnu:** delete
+  `ADMIN_SETUP_KEY`; item 57 rotations (new `SECRET_KEY` 50+ chars); fix any doctor fee below 0. Follow-ups: ROADMAP 67.
+
 - **2026-11-07 (late) — Continue with Google, slice 3 (ROADMAP 62): the app.** App PR **#82** (`feat/google-signin`), **not merged, in no build**.
   Nothing changed on the website or the API. Android only. A **native change** (`@react-native-google-signin/google-signin` 16.2.0), so it
   ships only in the next production build; merging it ships nothing. App count, measured: jest **687** in 70 suites, `tsc` and `npx expo lint .`
@@ -47,13 +67,13 @@ Newest entry on top. Update the **Status** columns as things land.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`d02822e`** (this second wrap's docs PR lands on top); app `main` **`0f30760`**. **Nothing is open in
+- **Latest commit at last update:** website `main` **`7551b97`** (#234; this wrap's docs PR lands on top); app `main` not re-read this session (last known **`0f30760`**; app #82 was open). **Nothing is open in
   either repo** apart from that docs PR. Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
   `gh pr list` before assuming anything.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-08 — the security review (ROADMAP 63–66) is fully merged; see the top entry. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 
