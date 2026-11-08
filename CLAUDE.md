@@ -255,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1108 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (416). Backend re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
+`cd backend && python manage.py test` (1131 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (427). Both re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
+off `main` `0542a38`: backend +23 and web +11 for item 60's stranded follow-up landing (payout cycle, staff phone, the fuller
+dashboard and "you've been paid" WhatsApp: `payments/tests_staff_incentive.py`, `StaffIncentiveDashboard.test.js`,
+`HPayments.incentive.test.js`, `Payouts.incentives.test.js`). Before that, backend re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
 off `main` `12c6bb1`: +3 for ROADMAP 67 (`users/tests_login_otp_cap.py` `InactiveLoginTests`: a rejected hospital gets 403
 and no session from `/api/auth/login/`), web unchanged (no JS touched). Before that, backend re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`
 off `main` `1616250`: +3 in `payments/tests_staff_incentive.py` (the flag off writes the ₹0 row for a hospital with
