@@ -224,9 +224,9 @@ export default function Hero() {
   return (
     <>
     <SEO
-      title="Book Doctor Appointments Online — Skip Hospital Queue"
-    description="TokenWalla lets you book doctor appointments online in Andhra Pradesh & Telangana. Get a digital OPD token, track your live queue position, and walk in right on time. No more waiting rooms."
-    keywords="book doctor appointment online, hospital token booking AP, skip hospital queue, OPD booking Telangana, doctor appointment Hindupur"
+      title="Doctor Appointment Token in Hindupur — Book Online"
+    description="Book a doctor appointment online in Hindupur, Andhra Pradesh & Telangana. Your appointment token (OPD token) arrives on your phone, track your live queue position, and walk in right on time. No more waiting rooms."
+    keywords="doctor appointment token, appointment token, token booking, book doctor appointment online, hospital token booking AP, skip hospital queue, OPD booking Telangana, doctor appointment Hindupur"
     url="/"
     />
       <style>{css}</style>
