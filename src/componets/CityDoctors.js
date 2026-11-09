@@ -69,9 +69,9 @@ export default function CityDoctors() {
   return (
     <>
       <SEO
-        title={`Doctor Appointments in ${city}`}
+        title={`Doctor Appointment Token in ${city}`}
         description={found
-          ? `Book a token with ${inCity.length} doctors at ${hospitals.length} hospitals in ${city}${specs.length ? `: ${specs.join(', ')}` : ''}. Pick a slot online and track your live queue position.`
+          ? `Book a doctor appointment token with ${inCity.length} doctors at ${hospitals.length} hospitals in ${city}${specs.length ? `: ${specs.join(', ')}` : ''}. Pick a slot online and track your live queue position.`
           : undefined}
         url={`/doctors/${slug}`}
         noIndex={!found}

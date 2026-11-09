@@ -304,9 +304,9 @@ export default function AllDoctor() {
   return (
     <>
       <SEO
-  title="Find Doctors Near You — Book Appointment Online"
+  title="Find Doctors Near You — Book Appointment Token Online"
   description="Browse doctors by specialization, city, and hospital in Andhra Pradesh & Telangana. Book your OPD slot online and get a confirmed digital token instantly."
-  keywords="find doctors online AP, book doctor near me Telangana, OPD appointment booking, specialist doctor Hindupur, cardiologist appointment online"
+  keywords="doctor appointment token, find doctors online AP, book doctor near me Telangana, OPD appointment booking, specialist doctor Hindupur, cardiologist appointment online"
   url="/alldoctor"
     />
       <style>{`

@@ -48,7 +48,7 @@ test("lists the city's doctors grouped by hospital, each linked to its page", as
 test('gives Google its own title, description and canonical', async () => {
   show('/doctors/hindupur');
   await screen.findByRole('link', { name: 'Dr. Anita Rao' });
-  await waitFor(() => expect(document.title).toBe('Doctor Appointments in Hindupur | TokenWalla'));
+  await waitFor(() => expect(document.title).toBe('Doctor Appointment Token in Hindupur | TokenWalla'));
   expect(head('link[rel="canonical"]', 'href')).toBe('https://www.tokenwalla.com/doctors/hindupur');
   expect(head('meta[name="description"]', 'content')).toMatch(/3 doctors at 2 hospitals in Hindupur: Dentist, Pediatrician\./);
   expect(head('meta[name="robots"]', 'content')).toBe('index, follow');
