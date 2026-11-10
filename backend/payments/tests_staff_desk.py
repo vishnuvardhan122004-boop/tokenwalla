@@ -334,3 +334,51 @@ class PayEachPersonTests(StaffDeskBase, TestCase):
         self.assertEqual((people[self.night.id]['name'], people[self.night.id]['unpaid_amount']),
                          ('Sita', '14.00'))
         self.assertEqual(body['unpaid_amount'], '21.00')
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class MyEarningsTests(StaffDeskBase, TestCase):
+    """A desk person sees their own earnings with the token their PIN returned."""
+
+    def setUp(self):
+        super().setUp()
+        self.latha = self.add_staff('Latha', 'latha@okhdfc', phone='9222222222')
+        for who in (self.night, self.night, self.latha, None):
+            b = self.book()
+            Booking.objects.filter(pk=b.pk).update(completed_by_staff=who)
+        run_payouts()
+
+    def mine(self, token):
+        return self.as_owner().post(f'/api/hospitals/{self.hospital.id}/staff/me/',
+                                    {'token': token}, format='json')
+
+    def test_a_person_sees_only_their_own_figures(self):
+        r = self.mine(issue_desk_token(self.night))
+        self.assertEqual(r.status_code, 200, r.content)
+        d = r.json()
+        self.assertEqual(d['name'], 'Sita')
+        self.assertEqual(d['month_count'], 2)
+        self.assertEqual(Decimal(d['unpaid_amount']), STAFF_INCENTIVE * 2)
+        self.assertEqual(sum(x['count'] for x in d['daily']), 2)
+        self.assertNotIn('people', d)
+        self.assertEqual(self.mine(issue_desk_token(self.latha)).json()['month_count'], 1)
+
+    def test_a_paid_batch_moves_from_waiting_to_paid(self):
+        StaffIncentive.objects.filter(staff=self.night).update(paid_at='2026-11-01T10:00:00Z', utr='UTR9')
+        d = self.mine(issue_desk_token(self.night)).json()
+        self.assertEqual(Decimal(d['unpaid_amount']), 0)
+        self.assertEqual(Decimal(d['paid_total']), STAFF_INCENTIVE * 2)
+        self.assertEqual(d['payments'][0]['utr'], 'UTR9')
+
+    def test_a_bad_missing_or_other_hospital_token_is_refused(self):
+        stranger = self.add_staff('Gita', hospital=self.other)
+        for tok in ('nope', '', issue_desk_token(stranger)):
+            r = self.mine(tok)
+            self.assertEqual(r.status_code, 400, tok)
+            self.assertEqual(r.json()['code'], 'staff_token_invalid')
+
+    def test_another_hospitals_login_cannot_read_it_even_with_a_valid_token(self):
+        self.api.force_authenticate(self.other_owner)
+        r = self.api.post(f'/api/hospitals/{self.hospital.id}/staff/me/',
+                          {'token': issue_desk_token(self.night)}, format='json')
+        self.assertEqual(r.status_code, 403)

@@ -76,3 +76,29 @@ test('with staff the bar has a "Manage staff" link', async () => {
   render(<DeskStaffBar hospitalId={3} token={undefined} onToken={jest.fn()} onManage={jest.fn()} />);
   expect(await screen.findByRole('button', { name: 'Manage staff' })).toBeInTheDocument();
 });
+
+test('signed in, "My earnings" posts the desk token and shows only that person\'s figures', async () => {
+  sessionStorage.setItem('tw_desk_3', JSON.stringify({ id: 8, name: 'Sita', token: 'tok123' }));
+  API.get.mockResolvedValue({ data: STAFF });
+  API.post.mockResolvedValue({ data: {
+    name: 'Sita', enabled: true, per_booking: '7.00', upi_set: false, month_count: 2,
+    month_amount: '14.00', unpaid_amount: '14.00', paid_total: '7.00',
+    daily: [{ date: '2026-11-09', count: 2, amount: '14.00' }],
+    payments: [{ paid_at: '2026-11-01T10:00:00Z', utr: 'UTR9', count: 1, amount: '7.00' }],
+  } });
+  render(<DeskStaffBar hospitalId={3} token="tok123" onToken={jest.fn()} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'My earnings' }));
+  expect(API.post).toHaveBeenCalledWith('/hospitals/3/staff/me/', { token: 'tok123' });
+  const box = await screen.findByTestId('my-earnings');
+  expect(box).toHaveTextContent('₹14.00');
+  expect(box).toHaveTextContent('2 bookings');
+  expect(screen.getByText(/UTR UTR9/)).toBeInTheDocument();
+  expect(screen.getByText(/No UPI saved for you yet/)).toBeInTheDocument();
+});
+
+test('no "My earnings" button for the main desk', async () => {
+  API.get.mockResolvedValue({ data: STAFF });
+  render(<DeskStaffBar hospitalId={3} token={undefined} onToken={jest.fn()} />);
+  await screen.findByText('Main desk');
+  expect(screen.queryByRole('button', { name: 'My earnings' })).toBeNull();
+});

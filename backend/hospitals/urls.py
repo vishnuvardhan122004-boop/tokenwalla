@@ -15,7 +15,7 @@ from .views import (
     HospitalCapabilityView,       # NEW
     HospitalIncentiveView,
 )
-from .desk_staff import HospitalStaffListView, HospitalStaffDetailView, HospitalStaffPinView
+from .desk_staff import HospitalStaffListView, HospitalStaffDetailView, HospitalStaffPinView, HospitalStaffEarningsView
  
 urlpatterns = [
     path('',                           HospitalListView.as_view()),
@@ -35,4 +35,5 @@ urlpatterns = [
     path('<int:pk>/staff/',                HospitalStaffListView.as_view()),
     path('<int:pk>/staff/<int:sid>/',      HospitalStaffDetailView.as_view()),
     path('<int:pk>/staff/<int:sid>/pin/',  HospitalStaffPinView.as_view()),
+    path('<int:pk>/staff/me/',             HospitalStaffEarningsView.as_view()),
 ]
