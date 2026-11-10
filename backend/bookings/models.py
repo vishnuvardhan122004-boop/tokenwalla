@@ -111,6 +111,13 @@ class Booking(models.Model):
     booked_for_name   = models.CharField(max_length=100, blank=True)
     booked_for_mobile = models.CharField(max_length=15,  blank=True)
     created      = models.DateTimeField(auto_now_add=True)
+    # The extra front-desk person who pressed Complete, if they signed in with a
+    # PIN (ROADMAP 69). NULL = the hospital's main payee. Read by the nightly
+    # staff-incentive ledger to decide who earned the booking.
+    completed_by_staff = models.ForeignKey(
+        'hospitals.HospitalStaff', null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='completed_bookings')
+
     # Set the moment a booking moves CONFIRMED -> IN_PROGRESS (CallNextView, the
     # QR-scan endpoint). NULL means "never called" — that is what lets
     # close_stale_bookings tell a patient still waiting in queue apart from one

@@ -2006,34 +2006,42 @@ class PendingIncentivesView(APIView):
         from hospitals.models import Hospital
         from payments.incentive_utils import cycle_days, next_payout, unpaid_incentives
 
+        # One row per PERSON (ROADMAP 69): the hospital's main payee
+        # (staff_id null) and each extra staff member are paid separately.
         totals = (unpaid_incentives().order_by()
-                  .values('hospital_id').annotate(n=Count('id'), total=Sum('amount')))
+                  .values('hospital_id', 'staff_id').annotate(n=Count('id'), total=Sum('amount')))
         hospitals = Hospital.objects.in_bulk([t['hospital_id'] for t in totals])
+        from hospitals.models import HospitalStaff
+        people = HospitalStaff.objects.in_bulk([t['staff_id'] for t in totals if t['staff_id']])
         rows = []
         for t in totals:
             h = hospitals[t['hospital_id']]
+            s = people.get(t['staff_id'])
             next_date, due = next_payout(h)
             rows.append({
                 'hospital_id':    h.id,
                 'hospital_name':  h.name,
+                'staff_id':       t['staff_id'],
                 'count':          t['n'],
                 'amount':         str(t['total'].quantize(Decimal('0.01'))),
-                'payee_name':     h.incentive_name,
-                'payee_upi':      h.incentive_upi,
-                'upi_changed_at': h.incentive_upi_changed_at,
+                'payee_name':     s.name if s else h.incentive_name,
+                'payee_upi':      s.upi if s else h.incentive_upi,
+                'upi_changed_at': s.upi_changed_at if s else h.incentive_upi_changed_at,
                 'frequency':        h.incentive_frequency,
                 'frequency_days':   cycle_days(h),
                 'next_payout_date': str(next_date) if next_date else None,
                 'due':              due,
             })
-        rows.sort(key=lambda r: r['hospital_name'])
+        rows.sort(key=lambda r: (r['hospital_name'], r['staff_id'] or 0))
         return Response({'incentives': rows})
 
 
 class MarkIncentivesPaidView(APIView):
     """Admin-only: record that a hospital's staff incentive was paid by hand.
 
-    `{hospital_id, utr, expected_amount}`. The amount is NEVER taken from the
+    `{hospital_id, staff_id?, utr, expected_amount}`. `staff_id` names the person
+    being paid (ROADMAP 69); absent or null means the hospital's main payee, so a
+    screen that predates staff still pays exactly who it showed. The amount is NEVER taken from the
     request: the unpaid rows are re-summed under a lock and `expected_amount` is
     only compared with that sum, so a stale screen cannot stamp money it did not
     show (409). A blank `utr` is refused. Nothing is sent anywhere; this records
@@ -2043,6 +2051,7 @@ class MarkIncentivesPaidView(APIView):
 
     def post(self, request):
         from decimal import Decimal, InvalidOperation
+        from django.core.exceptions import ObjectDoesNotExist
         from hospitals.models import Hospital
         from payments.incentive_utils import unpaid_incentives
         from payments.models import StaffIncentive
@@ -2051,6 +2060,13 @@ class MarkIncentivesPaidView(APIView):
             hospital = Hospital.objects.get(pk=request.data.get('hospital_id'))
         except (Hospital.DoesNotExist, ValueError, TypeError):
             return Response({'message': 'Hospital not found.'}, status=404)
+
+        staff = None
+        if request.data.get('staff_id') not in (None, ''):
+            try:
+                staff = hospital.desk_staff.get(pk=request.data.get('staff_id'))
+            except (ObjectDoesNotExist, ValueError, TypeError):
+                return Response({'message': 'Staff member not found.'}, status=404)
 
         utr = str(request.data.get('utr') or '').strip()[:100]
         if not utr:
@@ -2067,7 +2083,7 @@ class MarkIncentivesPaidView(APIView):
             # Lock only the incentive rows (the subquery's tables are not locked).
             rows = list(
                 StaffIncentive.objects.select_for_update()
-                .filter(pk__in=unpaid_incentives().filter(hospital=hospital).values('pk')))
+                .filter(pk__in=unpaid_incentives().filter(hospital=hospital, staff=staff).values('pk')))
             total = sum((r.amount for r in rows), Decimal('0'))
             if not rows:
                 return Response({'message': 'This hospital has no incentive owed.'}, status=400)
@@ -2078,18 +2094,19 @@ class MarkIncentivesPaidView(APIView):
             StaffIncentive.objects.filter(pk__in=[r.pk for r in rows]).update(
                 paid_at=timezone.now(), utr=utr)
 
-        logger.info('Staff incentive: hospital %s paid ₹%s (%s rows, utr=%s)',
-                    hospital.id, total, len(rows), utr)
+        logger.info('Staff incentive: hospital %s staff %s paid ₹%s (%s rows, utr=%s)',
+                    hospital.id, staff.id if staff else 'main', total, len(rows), utr)
 
         # Tell the staff person, best-effort and after the commit. Inline rather
         # than on a thread (the sender's own timeout bounds it): a failed or slow
         # WhatsApp must never fail or undo a payment that already happened.
         try:
             from notifications.whatsapp import send_staff_incentive_paid
-            send_staff_incentive_paid(hospital, total, len(rows), utr)
+            send_staff_incentive_paid(hospital, total, len(rows), utr, staff=staff)
         except Exception as exc:
             logger.warning('Staff incentive WhatsApp failed for hospital %s: %s', hospital.id, exc)
         return Response({'success': True, 'hospital_id': hospital.id,
+                         'staff_id': staff.id if staff else None,
                          'amount_paid': str(total), 'count': len(rows)})
 
 

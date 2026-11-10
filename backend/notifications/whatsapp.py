@@ -539,7 +539,7 @@ def send_centre_payout_paid(batch):
     )
 
 
-def send_staff_incentive_paid(hospital, amount, count, utr):
+def send_staff_incentive_paid(hospital, amount, count, utr, staff=None):
     """Tell a hospital's staff-incentive payee their incentive was paid.
 
     Called by payments.views.MarkIncentivesPaidView once the rows are stamped.
@@ -552,15 +552,18 @@ def send_staff_incentive_paid(hospital, amount, count, utr):
     """
     from .models import WhatsAppLog
 
-    if not hospital.incentive_phone:
+    # `staff` (ROADMAP 69) is an extra desk person; None = the hospital's main payee.
+    payee_phone = staff.phone if staff else hospital.incentive_phone
+    payee_name = staff.name if staff else hospital.incentive_name
+    if not payee_phone:
         return
 
     result = send_template(
-        to_mobile=hospital.incentive_phone,
+        to_mobile=payee_phone,
         template_name=settings.WHATSAPP_TEMPLATE_STAFF_INCENTIVE,
         params=[
             # Meta rejects blank params, so an unnamed payee needs a placeholder.
-            (hospital.incentive_name or '').strip() or 'Team',
+            (payee_name or '').strip() or 'Team',
             f'{amount:.2f}',
             str(count),
             hospital.name,

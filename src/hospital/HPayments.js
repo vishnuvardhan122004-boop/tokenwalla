@@ -3,6 +3,7 @@ import API from "../services/api";
 import { normaliseIfsc } from "../services/payout";
 import { computeFeeBreakdown } from "../services/fees";
 import StaffIncentiveDashboard, { CYCLES } from "./StaffIncentiveDashboard";
+import StaffManager from "./StaffManager";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const PAGE_SIZE = 8;
@@ -315,7 +316,7 @@ const HPayments = ({ hospital, showToast }) => {
       <div className="hp-incentive mb-4">
         <h6 className="fw-bold mb-1">🎁 Staff incentive</h6>
         <p className="text-muted small mb-3">
-          While the staff incentive is switched on, this person gets ₹4.75 for every paid
+          While the staff incentive is switched on, this person gets ₹7 for every paid
           booking your patients complete (the dashboard above says whether it is on). TokenWalla
           pays it from its own fee: nothing is deducted from your doctors or billed to
           the hospital, and the patient's price does not change.
@@ -361,6 +362,8 @@ const HPayments = ({ hospital, showToast }) => {
           </div>
         </div>
       </div>
+
+      <StaffManager hospitalId={hospitalId} onChanged={() => setDashKey((k) => k + 1)} />
 
       {/* ── Header + search ── */}
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
