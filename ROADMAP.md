@@ -6365,6 +6365,11 @@ wants a password today); which Hindupur hospital pilots it first.
 
 ### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — v1 LIVE 2026-11-07 (web #216 → `448181f`), flag **ON** since 2026-11-08 (Vishnu); the follow-up (cycle, staff phone, dashboard, paid WhatsApp) **landed 2026-11-08**
 
+**✅ 2026-11-10: the rate is now ₹7 (Vishnu).** `STAFF_INCENTIVE` in `payments/fees.py`; the hospital Payments copy and the admin Payouts line say ₹7
+(the hospital dashboard reads the amount from the API). The amount is stored per row, so rows already ledgered at ₹4.75 keep it; bookings
+ledgered from the next nightly run earn ₹7, including one held for want of a UPI. Margin per standard booking: about ₹13.89 (was ₹16.14). TDS
+watch (194H, ₹20,000 a year to one person) is now about 2,850 bookings a year per payee. **Several staff per hospital** is item 69.
+
 **Where it stands (2026-11-08; carried from the unmerged wrap PR #218 and re-checked against `main` `1616250`).**
 - **Live and switched on.** #216 merged 2026-11-07 10:25 UTC: `StaffIncentive` (one row per booking), the payee fields on `payment-details`,
   the `run_daily_payouts` step, `GET /api/hospitals/<pk>/incentive/`, admin pending + mark-paid (locked re-sum, 409 on a stale amount, UTR
@@ -7194,6 +7199,21 @@ credentials so a wrong password still reads 401, before `issue_tokens` (no `Logi
 - **A hospital can rename itself after approval**: a trust question for Vishnu.
 - **Moving off Create React App**: clears the last 57 `npm audit` findings, all build tooling; a project, not a fix.
 - **Pushes sent inside the request** (call, no-show, hold, scan, cancel): slow only if Expo is slow; threading them adds test-isolation risk.
+
+### 69. Several front-desk staff per hospital (morning shift, night shift) 🟡 — DECIDED 2026-11-10, not built
+
+Vishnu's call, in chat: more than one staff payee per hospital, and the booking is credited to the person who handled it.
+**Login shape: a staff PIN on the shared hospital login**, not separate accounts (no new account type; hospital sign-in, sessions and Google
+login are untouched). Rate stays ₹7 once per booking, to one person (never to everyone on shift).
+- New table of staff per hospital: name, UPI, phone, 4-digit PIN (hashed), start/end hours (shown for the hospital's reference), active flag.
+  Any number; the existing single payee (`incentive_name` / `incentive_upi` / `incentive_phone`) becomes the first staff row, additive migration.
+- At the desk a person taps their name and enters their PIN; every Complete they press stamps `completed_by_staff` on the booking.
+  A Complete with nobody picked, or by an old app that sends no staff, credits the first (default) staff, so nothing is lost.
+- `StaffIncentive` gains a nullable `staff` FK; the nightly ledger, the hospital dashboard, admin Payouts (one row per PERSON, mark-paid per
+  person with its own UTR and `expected_amount`) and the "you've been paid" WhatsApp all go per person.
+- Open: PIN lockout after wrong tries; whether the hospital app (separate repo) needs the picker in the same release; what happens to a booking
+  completed by a staff member who is later removed (keep the credit, still payable).
+- Money rules unchanged: paid + COMPLETED + no refund + `platform_fee > 0`; manual payout only; never billed to a hospital or doctor.
 
 ## Next
 

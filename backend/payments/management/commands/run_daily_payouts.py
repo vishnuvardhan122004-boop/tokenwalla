@@ -16,7 +16,7 @@ Steps (see the feature spec §6):
      what the hospital's payment summary already showed them as owed.
 
   4. Staff incentive (ROADMAP 60): one StaffIncentive row per paid, COMPLETED,
-     unrefunded booking whose hospital has a payee UPI — ₹4.75 with
+     unrefunded booking whose hospital has a payee UPI — STAFF_INCENTIVE (₹7) with
      STAFF_INCENTIVE_ENABLED on, ₹0 with it off. A separate table, never the
      doctor ledger. See _ledger_staff_incentives.
 
@@ -144,7 +144,7 @@ class Command(BaseCommand):
         and wait, picked up and paid once a UPI is entered (the staff member
         earned it; there was just nowhere to send it). With the flag OFF they
         get the ₹0 row like everyone else. Skipping them while off left them
-        unhandled, so entering a UPI after the flag went on paid ₹4.75 for
+        unhandled, so entering a UPI after the flag went on paid the full amount for
         bookings completed while it was off (decided with Vishnu 2026-11-08).
         `booking` is unique, so a rerun or a concurrent run cannot ledger a
         booking twice.

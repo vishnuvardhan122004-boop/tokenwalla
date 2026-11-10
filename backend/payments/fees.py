@@ -66,7 +66,12 @@ PRIORITY_FEE_MAX = 200
 # ever meant to earn. A 7 Nov booking at a hospital with no staff UPI got no
 # row from the 7 Nov run, and would have been paid ₹4.75 once a UPI appeared.
 # Decided with Vishnu 2026-11-08: those are never paid.
-STAFF_INCENTIVE      = Decimal('4.75')
+# ₹7 since 2026-11-10 (Vishnu; was ₹4.75). The amount is written onto each
+# StaffIncentive row when run_daily_payouts ledgers it, so rows already written at
+# ₹4.75 keep that amount; only bookings ledgered from the first run after this
+# ships earn ₹7. A booking held for want of a UPI is paid at the rate in force
+# when it is finally ledgered.
+STAFF_INCENTIVE      = Decimal('7.00')
 STAFF_INCENTIVE_FROM = date(2026, 11, 8)
 
 

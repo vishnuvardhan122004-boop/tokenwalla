@@ -320,7 +320,7 @@ const Payouts = () => {
       <section className="mt-5">
         <div className="po-header">
           <div className="po-title"><i className="bi bi-gift me-1" />Staff incentives</div>
-          <div className="po-sub">₹4.75 per paid, completed booking, owed to each hospital's front-desk payee</div>
+          <div className="po-sub">₹7 per paid, completed booking, owed to each hospital's front-desk payee</div>
         </div>
         <div className="po-card">
           <div style={{ overflowX: 'auto' }}>

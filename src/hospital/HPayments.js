@@ -315,7 +315,7 @@ const HPayments = ({ hospital, showToast }) => {
       <div className="hp-incentive mb-4">
         <h6 className="fw-bold mb-1">🎁 Staff incentive</h6>
         <p className="text-muted small mb-3">
-          While the staff incentive is switched on, this person gets ₹4.75 for every paid
+          While the staff incentive is switched on, this person gets ₹7 for every paid
           booking your patients complete (the dashboard above says whether it is on). TokenWalla
           pays it from its own fee: nothing is deducted from your doctors or billed to
           the hospital, and the patient's price does not change.

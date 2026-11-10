@@ -1,5 +1,5 @@
 """
-Staff incentive (ROADMAP 60) — ₹4.75 to one front-desk person per hospital for
+Staff incentive (ROADMAP 60) — ₹7 (₹4.75 before 2026-11-10) to one front-desk person per hospital for
 every booking where the patient paid our service fee online and the visit was
 COMPLETED. TokenWalla funds it; nobody else is billed and no patient price
 moves.
@@ -107,7 +107,7 @@ class LedgerStepTests(World, TestCase):
         run_payouts()
         row = StaffIncentive.objects.get(booking=b)
         self.assertEqual(row.amount, STAFF_INCENTIVE)
-        self.assertEqual(row.amount, Decimal('4.75'))
+        self.assertEqual(row.amount, Decimal('7.00'))
         self.assertEqual(row.hospital_id, self.hospital.id)
         self.assertIsNone(row.paid_at)
         self.assertEqual(row.utr, '')
@@ -165,7 +165,15 @@ class LedgerStepTests(World, TestCase):
         self.hospital.incentive_upi = UPI
         self.hospital.save()
         run_payouts()
-        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('4.75'))
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('7.00'))
+
+    def test_a_row_written_at_the_old_rate_keeps_it(self):
+        b = self.book()
+        old = self.incentive(b)                        # ledgered before the rate change: ₹4.75
+        run_payouts()
+        old.refresh_from_db()
+        self.assertEqual(old.amount, Decimal('4.75'))
+        self.assertEqual(StaffIncentive.objects.count(), 1)
 
     def test_each_row_goes_to_its_own_hospital(self):
         other_doc = Doctor.objects.create(
@@ -309,7 +317,7 @@ class HospitalIncentiveViewTests(World, TestCase):
         self.api.force_authenticate(self.owner)
         body = self.api.get(self.url()).json()
         self.assertEqual(body['enabled'], True)
-        self.assertEqual(body['per_booking'], '4.75')
+        self.assertEqual(body['per_booking'], '7.00')
         self.assertEqual(body['payee_set'], True)
         self.assertEqual(body['month_count'], 2)
         self.assertEqual(body['month_amount'], '9.50')

@@ -3,6 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-10 (later) — Staff incentive ₹4.75 → ₹7 (ROADMAP 60), several staff designed (ROADMAP 69)
+
+- `claude/…` branch `feat/staff-incentive-7`, PR open, nothing deployed. `STAFF_INCENTIVE` = ₹7.00; copy on the hospital Payments tab and admin Payouts
+  updated. Rows already ledgered at ₹4.75 keep it (the amount is stored per row); ₹7 applies from the next nightly run. Proof: backend **1132** OK
+  (3 skipped, zero `graph.facebook.com`), web **428**, `makemigrations --check` clean. No API or migration change; app unchanged (its dashboard reads the amount from the API).
+- Several staff per hospital: decided with Vishnu (staff PIN on the shared login, ₹7 once to the person who completed the booking), written up as item 69, not built.
+
 ## 2026-11-08 — wrap (end of day)
 
 - Merged after the security review: web #226, #220, #236, #237, #238, #239, #240; app #83. Closed unmerged: #218, #223 (content carried).
