@@ -71,7 +71,7 @@ test('Mark paid sends the UTR and the amount that was on screen, never an amount
   await userEvent.click(await s.findByRole('button', { name: /mark paid/i }));
   await waitFor(() => expect(API.post).toHaveBeenCalledTimes(1));
   expect(API.post).toHaveBeenCalledWith('/payment/incentives/mark-paid/', {
-    hospital_id: 3, utr: 'UTR123', expected_amount: '9.50',
+    hospital_id: 3, staff_id: null, utr: 'UTR123', expected_amount: '9.50',
   });
   expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('₹9.50'));
 });

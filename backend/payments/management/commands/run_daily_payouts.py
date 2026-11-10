@@ -32,6 +32,7 @@ import logging
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from decimal import Decimal, ROUND_HALF_UP
@@ -161,7 +162,12 @@ class Command(BaseCommand):
             .exclude(payment__refunds__isnull=False)
         )
         if enabled:
-            eligible = eligible.exclude(hospital__incentive_upi='')
+            # No UPI for whoever earned it = held, not lost (ROADMAP 69): a
+            # booking completed by a PIN-signed-in person needs THEIR UPI, one
+            # with nobody picked needs the hospital's main payee UPI.
+            eligible = eligible.exclude(
+                Q(completed_by_staff__isnull=True, hospital__incentive_upi='')
+                | Q(completed_by_staff__isnull=False, completed_by_staff__upi=''))
         written = 0
         for booking in eligible:
             try:
@@ -174,7 +180,8 @@ class Command(BaseCommand):
                         continue
                     _, created = StaffIncentive.objects.get_or_create(
                         booking=locked,
-                        defaults={'hospital_id': locked.hospital_id, 'amount': amount})
+                        defaults={'hospital_id': locked.hospital_id, 'amount': amount,
+                                  'staff_id': locked.completed_by_staff_id})
                 written += created
             except Exception as exc:
                 logger.exception('Staff incentive for booking %s failed: %s', booking.id, exc)

@@ -306,7 +306,21 @@ class CompleteBookingView(APIView):
         if early:
             return early
 
-        if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), 'COMPLETED'):
+        # Who earns the staff incentive (ROADMAP 69): a front-desk person who
+        # signed in with a PIN sends their signed desk token. None (an older app,
+        # nobody picked) credits the hospital's main payee. A bad token is
+        # refused, never ignored: ignoring it would credit the wrong person.
+        staff_id = None
+        token = request.data.get('staff_token')
+        if token:
+            from hospitals.desk_staff import staff_from_token
+            try:
+                staff_id = staff_from_token(token, booking.hospital_id).pk
+            except ValueError as exc:
+                return Response({'message': str(exc), 'code': 'staff_token_invalid'}, status=400)
+
+        if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), 'COMPLETED',
+                                 completed_by_staff_id=staff_id):
             return Response(
                 {'message': 'This booking was updated by someone else. Refresh and try again.'},
                 status=409

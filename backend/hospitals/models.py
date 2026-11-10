@@ -325,3 +325,34 @@ class HospitalPhoto(models.Model):
 
     def __str__(self):
         return f'Photo #{self.id} for {self.hospital_id}'
+
+
+class HospitalStaff(models.Model):
+    """An extra front-desk person who earns the staff incentive (ROADMAP 69).
+
+    The hospital's own payee (Hospital.incentive_*) stays the "main desk"; rows
+    here are the OTHER people (a night shift, a part-timer). A booking is credited
+    to whoever pressed Complete: at the desk they pick their name and enter their
+    PIN, the server hands back a signed token, and Complete sends it back.
+
+    Never deleted, only deactivated: an inactive person can no longer sign in at
+    the desk, but bookings they completed stay credited and payable. The hours
+    are for the hospital's own reference; nothing is attributed by the clock.
+    The PIN is stored hashed and never returned by any endpoint.
+    """
+    hospital   = models.ForeignKey(Hospital, on_delete=models.CASCADE, related_name='desk_staff')
+    name       = models.CharField(max_length=100)
+    upi        = models.CharField(max_length=100, blank=True, default='')
+    upi_changed_at = models.DateTimeField(null=True, blank=True)
+    phone      = models.CharField(max_length=15, blank=True, default='')
+    pin_hash   = models.CharField(max_length=128)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time   = models.TimeField(null=True, blank=True)
+    active     = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return f'{self.name} @ hospital {self.hospital_id}'

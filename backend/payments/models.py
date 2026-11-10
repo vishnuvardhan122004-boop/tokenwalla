@@ -416,6 +416,10 @@ class StaffIncentive(models.Model):
                                    related_name='staff_incentives')
     booking    = models.OneToOneField(Booking, on_delete=models.CASCADE,
                                       related_name='staff_incentive')
+    # Who earned it (ROADMAP 69). NULL = the hospital's main payee
+    # (Hospital.incentive_*), which is every row written before this existed.
+    staff      = models.ForeignKey('hospitals.HospitalStaff', null=True, blank=True,
+                                   on_delete=models.PROTECT, related_name='incentives')
     amount     = models.DecimalField(max_digits=10, decimal_places=2)
     paid_at    = models.DateTimeField(null=True, blank=True)
     utr        = models.CharField(max_length=100, blank=True)

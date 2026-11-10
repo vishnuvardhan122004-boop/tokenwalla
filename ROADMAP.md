@@ -7216,20 +7216,36 @@ Four decisions, one web PR (backend + website) and one small app PR:
 - [ ] **Remove the ₹5 entry from `VALID_PLAN_AMOUNTS`** once the app release that sends ₹12 has rolled out and no ₹5 order can still be
   in flight. Until then it is deliberate, not a leftover. (App release is Vishnu's call; ≤2 production releases a month.)
 
-### 69. Several front-desk staff per hospital (morning shift, night shift) 🟡 — DECIDED 2026-11-10, not built
+### 69. Several front-desk staff per hospital (morning shift, night shift) 🟢 — BUILT 2026-11-10 (web PR stacked on #247); the hospital app has no picker yet
 
 Vishnu's call, in chat: more than one staff payee per hospital, and the booking is credited to the person who handled it.
 **Login shape: a staff PIN on the shared hospital login**, not separate accounts (no new account type; hospital sign-in, sessions and Google
 login are untouched). Rate stays ₹7 once per booking, to one person (never to everyone on shift).
-- New table of staff per hospital: name, UPI, phone, 4-digit PIN (hashed), start/end hours (shown for the hospital's reference), active flag.
-  Any number; the existing single payee (`incentive_name` / `incentive_upi` / `incentive_phone`) becomes the first staff row, additive migration.
-- At the desk a person taps their name and enters their PIN; every Complete they press stamps `completed_by_staff` on the booking.
-  A Complete with nobody picked, or by an old app that sends no staff, credits the first (default) staff, so nothing is lost.
-- `StaffIncentive` gains a nullable `staff` FK; the nightly ledger, the hospital dashboard, admin Payouts (one row per PERSON, mark-paid per
-  person with its own UTR and `expected_amount`) and the "you've been paid" WhatsApp all go per person.
-- Open: PIN lockout after wrong tries; whether the hospital app (separate repo) needs the picker in the same release; what happens to a booking
-  completed by a staff member who is later removed (keep the credit, still payable).
-- Money rules unchanged: paid + COMPLETED + no refund + `platform_fee > 0`; manual payout only; never billed to a hospital or doctor.
+
+**What shipped.**
+- `hospitals.HospitalStaff` (name, UPI, phone, PIN hash, start/end hours for reference, active). Any number per hospital. **The existing payee
+  (`Hospital.incentive_*`) stays as the "main desk"** instead of being copied into the table: no data migration, the unreleased app #80 and the
+  dashboard keep working, and every row written before this is the main payee's. Extra people are the table. (The spec said the first staff row
+  would be the default; the main payee is the default instead.)
+- `GET/POST /api/hospitals/<pk>/staff/`, `PATCH .../staff/<sid>/` (edit, reset PIN, deactivate; never deleted), `POST .../staff/<sid>/pin/`
+  → a signed 12-hour token. Owner hospital or admin only. PIN = 4 digits, hashed, **5 wrong tries in 15 minutes lock it** (`RateCounter`
+  `deskpin:<id>`; the owner resetting the PIN clears the lock).
+- `PATCH /api/bookings/complete/<id>/` accepts an optional `staff_token`; the booking gets `completed_by_staff` in the same conditional UPDATE
+  that completes it. A bad, expired or other-hospital token is a 400 (`code: staff_token_invalid`), never a silent credit to the main payee.
+  No token (an older app, nobody picked) = main payee. `close_stale_bookings` also completes with no token.
+- Nightly ledger: `StaffIncentive.staff` (nullable, PROTECT) is the booking's `completed_by_staff`. With the flag on, a person with **no UPI is
+  held, not lost** (as the main payee already is) and paid once they add one; a main payee with no UPI no longer holds someone else's booking.
+- Admin: pending is one row **per person** (`staff_id`, null = main), mark-paid takes `staff_id` and re-sums only that person's rows (409 on a
+  stale amount; absent = main payee, so an old screen pays exactly who it showed). The "you've been paid" WhatsApp goes to that person's phone.
+- Hospital totals gain `people[]` (additive). Web: `StaffManager` on the Payments tab, `DeskStaffBar` ("At the desk: … Change") on the queue.
+- Migrations (additive): `hospitals/0020` (new table), `bookings/0016` and `payments/0019` (one nullable FK each).
+
+**Decided defaults for the open questions:** lockout as above; a staff member removed later is only deactivated, so their completed bookings
+stay credited and payable.
+
+**Still open.** The hospital **app** (separate repo) has no "who is at the desk" picker, so a booking completed in the app credits the main
+payee. The server is ready for it (send `staff_token` on Complete after `POST .../pin/`); it needs an app PR and a production build.
+Money rules unchanged: paid + COMPLETED + no refund + `platform_fee > 0`; manual payout only; never billed to a hospital or doctor.
 
 ## Next
 

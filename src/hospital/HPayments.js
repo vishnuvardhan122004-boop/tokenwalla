@@ -3,6 +3,7 @@ import API from "../services/api";
 import { normaliseIfsc } from "../services/payout";
 import { computeFeeBreakdown } from "../services/fees";
 import StaffIncentiveDashboard, { CYCLES } from "./StaffIncentiveDashboard";
+import StaffManager from "./StaffManager";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const PAGE_SIZE = 8;
@@ -361,6 +362,8 @@ const HPayments = ({ hospital, showToast }) => {
           </div>
         </div>
       </div>
+
+      <StaffManager hospitalId={hospitalId} onChanged={() => setDashKey((k) => k + 1)} />
 
       {/* ── Header + search ── */}
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
