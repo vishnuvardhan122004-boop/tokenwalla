@@ -7278,7 +7278,7 @@ on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in
    revisit only if WhatsApps lost on a restart show up in the logs).
 4. `CAPACITY.md` §2 is stale: it still says one sync worker.
 
-### 71. Pick who handled a booking (no PIN), delete desk staff, check every rupee before paying 🟢 — BUILT 2026-11-10 (`feat/staff-pick-delete-payout-detail`), web + backend; app next
+### 71. Pick who handled a booking (no PIN), delete desk staff, check every rupee before paying 🟢 — BUILT 2026-11-10: web + backend #253, app #93 (waits on #253 live + a release slot)
 
 Vishnu's call, in chat (2026-11-10): after a QR scan is accepted, and when Complete is pressed, the desk picks **who handled the
 patient** from a list, the last person picked pre-selected, and the ₹7 goes to them. **No PIN** for this (his answer to the question);
@@ -7304,7 +7304,9 @@ the PIN now only opens "My earnings". Delete = hide, keep the money. Web + backe
   with WhatsApp/SMS keys blank (one WhatsApp logged `failed`, nothing sent).
 
 **Still open.**
-- **The hospital app** (separate repo): the same picker on scan and Complete, sending `staff_id`. Until it ships, the app's PIN flow keeps
+- **The hospital app: BUILT as app PR #93** (`feat/desk-picker`): the same picker on scan (auto-mark included) and Done, sending
+  `staff_id`; 708 app tests, checked on Expo web against a sandbox API. **It must not go into a store build before this web PR is
+  live** (an older server ignores `staff_id` and credits the main desk silently). Until it ships, the installed app's PIN flow keeps
   working and an app Complete keeps whatever the web scan picked. Rides the next production release (2 a month).
 - **No PIN means anyone at the desk can pick any name.** The check is the Payouts breakdown. A "one person got most of a shift" flag was
   discussed, not built.
