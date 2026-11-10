@@ -1,9 +1,9 @@
 /**
- * ROADMAP 69: Complete carries the signed token of the PIN-signed-in desk person
- * (so the incentive is credited to them), sends nothing when nobody signed in,
- * and drops the token when the server says it expired.
+ * ROADMAP 71: with desk staff, Complete first asks "who handled this patient?"
+ * (no PIN), pre-selects the last person picked on this device, and sends the
+ * pick as staff_id (null = main desk). With no staff it completes as before.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import API from '../services/api';
@@ -37,44 +37,65 @@ const setup = (staff) => {
   });
 };
 
-beforeEach(() => { jest.clearAllMocks(); sessionStorage.clear(); });
+beforeEach(() => { jest.clearAllMocks(); sessionStorage.clear(); localStorage.clear(); });
 afterEach(() => localStorage.clear());
 
-const signInAsSita = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Sita' }));
-  await userEvent.type(screen.getByLabelText(/PIN for Sita/), '1234');
-  await userEvent.click(screen.getByRole('button', { name: 'Start' }));
-  await screen.findByText('Sita');
-};
+const STAFF = [{ id: 8, name: 'Sita', active: true }, { id: 9, name: 'Asha', active: true }];
+const picker = () => screen.findByRole('dialog', { name: 'Who handled this patient' });
 
-test('with nobody signed in, Complete sends exactly what it always did', async () => {
-  setup([{ id: 8, name: 'Sita', active: true }]);
+test('with no desk staff, Complete sends exactly what it always did and asks nothing', async () => {
+  setup([]);
   API.patch.mockResolvedValue({ data: {} });
   render(<MemoryRouter><Hdashboard /></MemoryRouter>);
   await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
   expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/');
+  expect(screen.queryByRole('dialog', { name: 'Who handled this patient' })).toBeNull();
 });
 
-test('after a PIN sign-in, Complete carries the token', async () => {
-  setup([{ id: 8, name: 'Sita', active: true }]);
-  API.post.mockResolvedValue({ data: { token: 'tok-sita', name: 'Sita' } });
+test('with staff, Complete asks who handled it and sends that person', async () => {
+  setup(STAFF);
   API.patch.mockResolvedValue({ data: {} });
   render(<MemoryRouter><Hdashboard /></MemoryRouter>);
-  await signInAsSita();
-  await userEvent.click(screen.getByRole('button', { name: /mark complete/i }));
-  expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/', { staff_token: 'tok-sita' });
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  const box = await picker();
+  expect(API.patch).not.toHaveBeenCalled();
+  await userEvent.click(within(box).getByRole('radio', { name: /Asha/ }));
+  await userEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/', { staff_id: 9 }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who handled this patient' })).toBeNull());
 });
 
-test('an expired token is dropped: the bar falls back to the main desk', async () => {
-  setup([{ id: 8, name: 'Sita', active: true }]);
-  API.post.mockResolvedValue({ data: { token: 'tok-sita', name: 'Sita' } });
-  API.patch.mockRejectedValue({ response: { data: { code: 'staff_token_invalid', message: 'Staff sign-in expired.' } } });
-  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
-  await signInAsSita();
-  await userEvent.click(screen.getByRole('button', { name: /mark complete/i }));
-  await waitFor(() => expect(screen.getByText('Main desk')).toBeInTheDocument());
+test('the last person picked is pre-selected next time; main desk sends null', async () => {
+  localStorage.setItem('tw_lastpick_1', '8');
+  setup(STAFF);
   API.patch.mockResolvedValue({ data: {} });
-  await userEvent.click(screen.getByRole('button', { name: /mark complete/i }));
-  expect(API.patch).toHaveBeenLastCalledWith('/bookings/complete/5/');
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  const box = await picker();
+  expect(within(box).getByRole('radio', { name: /Sita/ })).toHaveAttribute('aria-checked', 'true');
+  await userEvent.click(within(box).getByRole('radio', { name: /Main desk/ }));
+  await userEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/', { staff_id: null }));
+});
+
+test('Cancel completes nothing', async () => {
+  setup(STAFF);
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  await userEvent.click(within(await picker()).getByRole('button', { name: 'Cancel' }));
+  expect(API.patch).not.toHaveBeenCalled();
+});
+
+test('a server refusal (person deleted meanwhile) keeps the popup open with the message', async () => {
+  setup(STAFF);
+  API.patch.mockRejectedValue({ response: { status: 400, data: { code: 'staff_token_invalid', message: 'That staff member is not available any more. Pick again.' } } });
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  await userEvent.click(within(await picker()).getByRole('button', { name: 'Confirm' }));
+  expect(await screen.findByText(/Pick again/)).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Who handled this patient' })).toBeInTheDocument();
 });

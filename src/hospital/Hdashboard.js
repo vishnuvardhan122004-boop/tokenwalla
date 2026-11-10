@@ -6,6 +6,7 @@ import QRScanner from './QRScanner';
 import HPayments from './HPayments';
 import StaffIncentiveCard from './StaffIncentiveCard';
 import DeskStaffBar from './DeskStaffBar';
+import DeskPicker, { useDeskStaff } from './DeskPicker';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
@@ -133,6 +134,7 @@ const Hdashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = DASH_TABS.includes(searchParams.get("tab")) ? searchParams.get("tab") : "queue";
   const setActiveTab = (key) => setSearchParams(key === "queue" ? {} : { tab: key }, { replace: true });
+  const deskStaff = useDeskStaff(hospital?.id, activeTab);
   // Which day's bookings the queue shows. The queue endpoint returns bookings
   // from ALL dates mixed together, so staff need to split them by day.
   const [dayFilter,            setDayFilter]            = useState("today");
@@ -154,7 +156,9 @@ const Hdashboard = () => {
   const [bulkEditOpen,         setBulkEditOpen]         = useState(false);
   const [confirmIds,           setConfirmIds]           = useState(null);    // ids the delete prompt was opened for
   const [bulkBusy,             setBulkBusy]             = useState(false);
-  const [deskToken,            setDeskToken]            = useState(undefined);   // signed token of the PIN-signed-in desk person
+  const [deskToken,            setDeskToken]            = useState(undefined);   // PIN token: opens "My earnings" only
+  const [pickFor,              setPickFor]              = useState(null);        // the booking whose Complete waits on "who handled it"
+  const [pickBusy,             setPickBusy]             = useState(false);
   const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
   const [uploadingFor,         setUploadingFor]         = useState(null);
   const [loading,              setLoading]              = useState(false);
@@ -521,18 +525,29 @@ const Hdashboard = () => {
     try { await API.patch(`/bookings/call/${id}/`);     loadQueue(); }
     catch (err) { showToast(err?.response?.data?.message || "Failed to call patient", "error"); }
   };
-  const handleComplete = async (id) => {
+  // With desk staff, Complete first asks who handled the patient (ROADMAP 71)
+  // and the ₹7 goes to them; with none, it completes straight away and the
+  // main desk is credited, as before.
+  const sendComplete = async (id, body) => {
     try {
-      // The front-desk person who signed in with a PIN gets the staff incentive
-      // (ROADMAP 69); nobody picked sends nothing, as before.
-      await (deskToken
-        ? API.patch(`/bookings/complete/${id}/`, { staff_token: deskToken })
-        : API.patch(`/bookings/complete/${id}/`));
+      await (body ? API.patch(`/bookings/complete/${id}/`, body) : API.patch(`/bookings/complete/${id}/`));
       loadQueue();
+      return true;
     } catch (err) {
-      if (err?.response?.data?.code === "staff_token_invalid") setDeskToken(null);
       showToast(err?.response?.data?.message || "Failed to complete booking", "error");
+      return false;
     }
+  };
+  const handleComplete = (id) => {
+    const b = queue.inProgress.find((x) => x.id === id) || queue.waiting.find((x) => x.id === id);
+    if (deskStaff.length > 0) setPickFor(b || { id });
+    else sendComplete(id);
+  };
+  const completePicked = async (staffId) => {
+    setPickBusy(true);
+    const ok = await sendComplete(pickFor.id, { staff_id: staffId });
+    setPickBusy(false);
+    if (ok) setPickFor(null);
   };
   // Skip a patient who isn't ready without cancelling them. The same endpoint
   // toggles: waiting → held (hold), held → waiting (resume).
@@ -1352,6 +1367,7 @@ const Hdashboard = () => {
                           {queueHead(p)}
                           <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                           <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          {p.completed_by_name && <div className="small text-success" data-testid="handled-by"><i className="bi bi-person-check me-1" />Handled by {p.completed_by_name}</div>}
                           <button className="btn btn-success btn-sm w-100 mt-2" onClick={() => handleComplete(p.id)}>
                             Mark Complete
                           </button>
@@ -1402,6 +1418,7 @@ const Hdashboard = () => {
                           {queueHead(p)}
                           <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                           <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
+                          {deskStaff.length > 0 && <div className="small text-success" data-testid="completed-by"><i className="bi bi-person-check me-1" />Completed by {p.completed_by_name || "Main desk"}</div>}
                           {/* A visit doesn't end when the patient walks out: the
                               scan report, the lab result, the discharge summary
                               all come back later. Offered on every booking — a
@@ -2405,7 +2422,13 @@ const Hdashboard = () => {
 
         {/* ── QR Scanner Tab ── */}
         {activeTab === "scanner" && (
-          <QRScanner />
+          <QRScanner hospitalId={hospital?.id} deskStaff={deskStaff} mainName={hospital?.incentive_name} />
+        )}
+
+        {pickFor && (
+          <DeskPicker hospitalId={hospital?.id} staff={deskStaff} mainName={hospital?.incentive_name}
+                      patient={pickFor.patient_name} initial={pickFor.completed_by_staff_id ?? undefined}
+                      busy={pickBusy} onPick={completePicked} onCancel={() => setPickFor(null)} />
         )}
 
       </div>

@@ -335,8 +335,10 @@ class HospitalStaff(models.Model):
     to whoever pressed Complete: at the desk they pick their name and enter their
     PIN, the server hands back a signed token, and Complete sends it back.
 
-    Never deleted, only deactivated: an inactive person can no longer sign in at
-    the desk, but bookings they completed stay credited and payable. The hours
+    "Delete" (ROADMAP 71) removes the row only when nothing was ever credited to
+    the person; otherwise it sets `deleted_at` and `active=False`, so they vanish
+    from the hospital's lists and the desk picker but bookings they handled stay
+    credited and payable. An inactive person can no longer be picked at the desk. The hours
     are for the hospital's own reference; nothing is attributed by the clock.
     The PIN is stored hashed and never returned by any endpoint.
     """
@@ -350,6 +352,7 @@ class HospitalStaff(models.Model):
     end_time   = models.TimeField(null=True, blank=True)
     active     = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['id']

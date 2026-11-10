@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
 import API from "../services/api";
+import { tenDigitMobile } from "../services/phone";
 
 const EMPTY = { id: null, name: "", upi: "", phone: "", pin: "", start_time: "", end_time: "", active: true };
 const hhmm = (t) => (t ? t.slice(0, 5) : "");
+// The same rule the server applies: 10 digits, an Indian mobile starts 6-9.
+export const phoneProblem = (p) =>
+  !p ? "Enter the 10-digit mobile number."
+  : p.length < 10 ? `${10 - p.length} more digit${p.length === 9 ? "" : "s"} needed.`
+  : /^[6-9]/.test(p) ? "" : "A mobile number starts with 6, 7, 8 or 9.";
 
-// Other front-desk people who earn the staff incentive (ROADMAP 69): a night
-// shift, a part-timer. The payee above is the "main desk". Each person gets a
-// 4-digit PIN to sign in at the desk; hours are only for the hospital's reference.
+// Other front-desk people who earn the staff incentive (ROADMAP 69/71): a night
+// shift, a part-timer. The payee above is the "main desk". At the desk, whoever
+// scans or completes a booking picks their name (no PIN); the 4-digit PIN only
+// opens "My earnings". Hours are for the hospital's reference.
 const StaffManager = ({ hospitalId, onChanged }) => {
   const [rows, setRows] = useState([]);
   const [form, setForm] = useState(null);       // null = closed
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [shownPin, setShownPin] = useState(null);  // { name, pin }: shown once, right after a save
+  const [note, setNote] = useState("");
   const base = `/hospitals/${hospitalId}/staff/`;
 
   const load = useCallback(() => {
@@ -26,7 +34,24 @@ const StaffManager = ({ hospitalId, onChanged }) => {
     start_time: hhmm(r.start_time), end_time: hhmm(r.end_time), active: r.active,
   });
 
+  const remove = async (r) => {
+    if (!window.confirm(`Delete ${r.name}? They can no longer be picked at the desk. ` +
+                        "Money they already earned is still paid to them.")) return;
+    try {
+      const { data } = await API.delete(`${base}${r.id}/`);
+      setNote(data?.kept_for_payouts
+        ? `${r.name} is deleted. What they earned stays on record and is still paid to them.`
+        : `${r.name} is deleted.`);
+      if (form?.id === r.id) setForm(null);
+      load(); if (onChanged) onChanged();
+    } catch (e) {
+      setNote(e?.response?.data?.message || `Could not delete ${r.name}.`);
+    }
+  };
+
   const save = async () => {
+    const bad = phoneProblem(form.phone);
+    if (bad) { setErrors({ phone: bad }); return; }
     setSaving(true); setErrors({});
     const body = {
       name: form.name, upi: form.upi, phone: form.phone, active: form.active,
@@ -47,7 +72,11 @@ const StaffManager = ({ hospitalId, onChanged }) => {
     }
   };
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k) => (e) => {
+    const v = k === "phone" ? tenDigitMobile(e.target.value) : e.target.value;
+    setForm((f) => ({ ...f, [k]: v }));
+    if (k === "phone") setErrors((er) => ({ ...er, phone: v.length === 10 ? phoneProblem(v) : "" }));
+  };
   const field = (id, label, key, props = {}) => (
     <div className="col-12 col-md-4">
       <label htmlFor={id} className="form-label fw-semibold small mb-1">{label}</label>
@@ -61,9 +90,9 @@ const StaffManager = ({ hospitalId, onChanged }) => {
     <div className="hp-staff mb-4" id="staff-manager" data-testid="staff-manager">
       <h6 className="fw-bold mb-1">👥 Other front-desk staff</h6>
       <p className="text-muted small mb-2">
-        Add a night shift or another person. Each gets a 4-digit PIN to sign in at the desk, and
-        the ₹7 goes to whoever completed the booking. Anyone who has not signed in is credited to the
-        payee above.
+        Add a night shift or another person. When a patient's QR is scanned or a visit is completed,
+        the desk picks who handled it, and the ₹7 goes to that person. "Main desk" is the payee above.
+        Each person's 4-digit PIN opens their own "My earnings".
       </p>
 
       {shownPin && (
@@ -75,6 +104,8 @@ const StaffManager = ({ hospitalId, onChanged }) => {
           <button type="button" className="btn-close" aria-label="Hide PIN" onClick={() => setShownPin(null)} />
         </div>
       )}
+
+      {note && <div className="alert alert-info py-2 small" role="status">{note}</div>}
 
       {rows.length > 0 && (
         <table className="table table-sm small mb-2">
@@ -88,7 +119,8 @@ const StaffManager = ({ hospitalId, onChanged }) => {
                 <td>{r.start_time && r.end_time ? `${hhmm(r.start_time)}–${hhmm(r.end_time)}` : "—"}</td>
                 <td className="text-end text-nowrap">
                   <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => edit(r)}>Edit</button>{" "}
-                  <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => edit(r)}>Reset PIN</button>
+                  <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => edit(r)}>Reset PIN</button>{" "}
+                  <button type="button" className="btn btn-outline-danger btn-sm py-0" onClick={() => remove(r)}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -100,7 +132,8 @@ const StaffManager = ({ hospitalId, onChanged }) => {
         <div className="row g-2 align-items-start">
           {field("hstaff-name", "Name", "name", { maxLength: 100 })}
           {field("hstaff-upi", "UPI ID", "upi", { placeholder: "name@bank" })}
-          {field("hstaff-phone", "WhatsApp number", "phone", { inputMode: "numeric", placeholder: "10-digit", required: true })}
+          {field("hstaff-phone", "WhatsApp number", "phone", { type: "tel", inputMode: "numeric", autoComplete: "tel-national",
+                   placeholder: "98765 43210", required: true })}
           {field("hstaff-pin", form.id ? "New PIN (leave blank to keep)" : "4-digit PIN", "pin",
                  { type: "password", inputMode: "numeric", maxLength: 4, autoComplete: "off" })}
           {field("hstaff-start", "Shift starts", "start_time", { type: "time" })}
@@ -111,14 +144,15 @@ const StaffManager = ({ hospitalId, onChanged }) => {
                 <input id="hstaff-active" type="checkbox" className="form-check-input" checked={form.active}
                        onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} />
                 <label htmlFor="hstaff-active" className="form-check-label small">
-                  Active (an inactive person cannot sign in, but is still paid for bookings already completed)
+                  Active (an inactive person cannot be picked at the desk, but is still paid for bookings already handled)
                 </label>
               </div>
             </div>
           )}
           {errors.message && <div className="text-danger small">{errors.message}</div>}
           <div className="col-12 d-flex gap-2">
-            <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
+            <button type="button" className="btn btn-primary" onClick={save}
+                    disabled={saving || Boolean(phoneProblem(form.phone))}>
               {saving ? "Saving…" : form.id ? "Save changes" : "Add person"}
             </button>
             <button type="button" className="btn btn-outline-secondary" onClick={() => setForm(null)}>Cancel</button>

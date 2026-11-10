@@ -155,7 +155,7 @@ class MyBookingsView(APIView):
             # from the patient, not deleted. Hospital and admin views are
             # untouched.
             .filter(date__gte=timezone.localdate() - timedelta(days=MY_BOOKINGS_DAYS))
-            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass')
+            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass', 'completed_by_staff')
             .annotate(paid_resched_used=Count(
                 'reschedule_payments', filter=Q(reschedule_payments__status='success')))
             .order_by('-created')
@@ -215,7 +215,7 @@ class HospitalQueueView(APIView):
             # serializer reads all three (hospital_name/hospital_mobile,
             # provider_name on a scan booking, pass_role). Each was a query per
             # row on the endpoint every reception desk polls every 10 seconds.
-            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass')
+            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass', 'completed_by_staff')
         )
 
         # Without this the serializer takes get_queue_position's SLOW path —
@@ -306,21 +306,22 @@ class CompleteBookingView(APIView):
         if early:
             return early
 
-        # Who earns the staff incentive (ROADMAP 69): a front-desk person who
-        # signed in with a PIN sends their signed desk token. None (an older app,
-        # nobody picked) credits the hospital's main payee. A bad token is
-        # refused, never ignored: ignoring it would credit the wrong person.
-        staff_id = None
-        token = request.data.get('staff_token')
-        if token:
-            from hospitals.desk_staff import staff_from_token
-            try:
-                staff_id = staff_from_token(token, booking.hospital_id).pk
-            except ValueError as exc:
-                return Response({'message': str(exc), 'code': 'staff_token_invalid'}, status=400)
+        # Who earns the staff incentive (ROADMAP 69/71): the web's "who handled
+        # this" popup sends `staff_id` (null = main desk); the vc56 app's PIN
+        # flow sends a signed `staff_token`. A body naming nobody (an older
+        # app) leaves the booking as it is: the person picked at the QR scan,
+        # else the main payee. A bad pick is refused, never ignored: ignoring
+        # it would credit the wrong person.
+        extra = {}
+        try:
+            from hospitals.desk_staff import staff_for_request
+            found, staff = staff_for_request(request.data, booking.hospital_id)
+        except ValueError as exc:
+            return Response({'message': str(exc), 'code': 'staff_token_invalid'}, status=400)
+        if found:
+            extra['completed_by_staff_id'] = staff.pk if staff else None
 
-        if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), 'COMPLETED',
-                                 completed_by_staff_id=staff_id):
+        if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), 'COMPLETED', **extra):
             return Response(
                 {'message': 'This booking was updated by someone else. Refresh and try again.'},
                 status=409
@@ -445,7 +446,7 @@ class AllBookingsView(APIView):
         qs = (
             Booking.objects
             .all()
-            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass')
+            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass', 'completed_by_staff')
             .order_by('-created')
         )
         page       = paginator.paginate_queryset(qs, request)
@@ -898,8 +899,20 @@ class ScanQRView(APIView):
         # than inventing a second shape for installed apps to learn.
         # ON_HOLD is a source: a held patient who steps back in and shows their
         # QR goes straight in. It was told "Already Attended" (audit HD-5).
+        # The front-desk person who scanned and accepted (ROADMAP 71), picked in
+        # the web's popup. Absent (the app, an older web) changes nothing.
+        extra = {}
+        try:
+            from hospitals.desk_staff import staff_for_request
+            found, staff = staff_for_request(request.data, booking.hospital_id)
+        except ValueError as exc:
+            return Response({'success': False, 'message': str(exc),
+                             'code': 'staff_token_invalid'}, status=400)
+        if found:
+            extra['completed_by_staff_id'] = staff.pk if staff else None
+
         if not _claim_transition(booking, ('CONFIRMED', 'ON_HOLD'), 'IN_PROGRESS',
-                                 called_at=timezone.now()):
+                                 called_at=timezone.now(), **extra):
             booking.refresh_from_db()
             return Response({
                 'success':      False,

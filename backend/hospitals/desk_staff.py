@@ -38,6 +38,52 @@ def issue_desk_token(staff):
     return signing.dumps({'s': staff.pk, 'h': staff.hospital_id}, salt=TOKEN_SALT)
 
 
+def normalize_mobile(value):
+    """A pasted '+91 98765-43210', '098765 43210' or '91 9876543210' → '9876543210'.
+
+    Only separators and a leading country/trunk prefix are dropped; whatever is
+    left still has to pass is_valid_mobile (10 digits, starting 6-9).
+    """
+    digits = ''.join(ch for ch in str(value or '') if ch.isdigit())
+    if len(digits) == 12 and digits.startswith('91'):
+        digits = digits[2:]
+    elif len(digits) == 11 and digits.startswith('0'):
+        digits = digits[1:]
+    return digits
+
+
+def staff_from_pick(raw, hospital_id):
+    """The person picked in the "who handled this" popup (ROADMAP 71), no PIN.
+
+    `None` / '' / 'main' = the hospital's main desk payee → returns None. Any
+    other value must be an active, not-deleted person of THIS hospital, or it
+    raises ValueError: a stale or forged id is refused, never credited to the
+    main payee or to someone else's hospital.
+    """
+    if raw in (None, '', 'main'):
+        return None
+    try:
+        return HospitalStaff.objects.get(pk=int(raw), hospital_id=hospital_id,
+                                         active=True, deleted_at__isnull=True)
+    except (HospitalStaff.DoesNotExist, ValueError, TypeError):
+        raise ValueError('That staff member is not available any more. Pick again.')
+
+
+def staff_for_request(data, hospital_id):
+    """(found, staff) from a scan/Complete body.
+
+    `staff_id` (the popup, no PIN) wins over `staff_token` (the PIN flow the
+    vc56 app still sends). found=False means the body named nobody, so the
+    caller leaves whatever is already on the booking alone.
+    """
+    if 'staff_id' in data:
+        return True, staff_from_pick(data.get('staff_id'), hospital_id)
+    token = data.get('staff_token')
+    if token:
+        return True, staff_from_token(token, hospital_id)
+    return False, None
+
+
 def staff_from_token(token, hospital_id):
     """The active HospitalStaff a desk token names, or raises ValueError.
 
@@ -46,7 +92,8 @@ def staff_from_token(token, hospital_id):
     """
     try:
         data = signing.loads(token, salt=TOKEN_SALT, max_age=TOKEN_MAX_AGE)
-        staff = HospitalStaff.objects.get(pk=data['s'], hospital_id=data['h'], active=True)
+        staff = HospitalStaff.objects.get(pk=data['s'], hospital_id=data['h'], active=True,
+                                          deleted_at__isnull=True)
     except (signing.BadSignature, HospitalStaff.DoesNotExist, KeyError, TypeError):
         raise ValueError('Staff sign-in expired. Pick your name and enter your PIN again.')
     if staff.hospital_id != hospital_id:
@@ -80,17 +127,29 @@ class HospitalStaffSerializer(serializers.ModelSerializer):
         return HospitalPaymentDetailsSerializer().validate_upi_id(value)
 
     def validate_phone(self, value):
-        v = (value or '').strip()
-        if v and not is_valid_mobile(v):
-            raise serializers.ValidationError('Enter a valid 10-digit mobile number.')
+        if not str(value or '').strip():
+            return ''
+        v = normalize_mobile(value)
+        if not is_valid_mobile(v):
+            raise serializers.ValidationError(
+                'Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9.')
         return v
 
     def validate(self, attrs):
         # Compulsory on add and on every edit. A person saved before this rule
-        # with no number keeps signing in at the desk until someone edits them.
+        # with no number keeps working at the desk until someone edits them.
         phone = attrs.get('phone', getattr(self.instance, 'phone', ''))
         if not phone:
             raise serializers.ValidationError({'phone': ['Enter a 10-digit mobile number.']})
+        # Two people on one number means one "you've been paid" WhatsApp goes
+        # to the wrong person. Deleted people don't count.
+        hospital = self.context.get('hospital')
+        if hospital and 'phone' in attrs:
+            clash = (hospital.desk_staff.filter(phone=phone, deleted_at__isnull=True)
+                     .exclude(pk=getattr(self.instance, 'pk', None)))
+            if clash.exists():
+                raise serializers.ValidationError(
+                    {'phone': [f'{clash.first().name} already uses this number.']})
         return attrs
 
 
@@ -112,13 +171,14 @@ class HospitalStaffListView(APIView):
         hospital, err = _owned_hospital(request, pk)
         if err:
             return err
-        return Response(HospitalStaffSerializer(hospital.desk_staff.all(), many=True).data)
+        return Response(HospitalStaffSerializer(
+            hospital.desk_staff.filter(deleted_at__isnull=True), many=True).data)
 
     def post(self, request, pk):
         hospital, err = _owned_hospital(request, pk)
         if err:
             return err
-        s = HospitalStaffSerializer(data=request.data)
+        s = HospitalStaffSerializer(data=request.data, context={'hospital': hospital})
         s.is_valid(raise_exception=True)
         pin = s.validated_data.pop('pin', None)
         if not pin:
@@ -129,18 +189,51 @@ class HospitalStaffListView(APIView):
 
 
 class HospitalStaffDetailView(APIView):
-    """PATCH /api/hospitals/<pk>/staff/<sid>/ — edit, reset the PIN, or deactivate."""
+    """PATCH /api/hospitals/<pk>/staff/<sid>/ — edit, reset the PIN, or deactivate.
+    DELETE — remove the person (ROADMAP 71); see `delete`."""
     permission_classes = [IsAuthenticated]
 
-    def patch(self, request, pk, sid):
+    def _get(self, request, pk, sid):
         hospital, err = _owned_hospital(request, pk)
         if err:
-            return err
+            return None, None, err
         try:
-            staff = hospital.desk_staff.get(pk=sid)
+            return hospital, hospital.desk_staff.get(pk=sid, deleted_at__isnull=True), None
         except HospitalStaff.DoesNotExist:
-            return Response({'message': 'Not found.'}, status=404)
-        s = HospitalStaffSerializer(staff, data=request.data, partial=True)
+            return None, None, Response({'message': 'Not found.'}, status=404)
+
+    def delete(self, request, pk, sid):
+        """Gone from the hospital's lists and the desk picker either way.
+
+        Nothing ever credited to them (no incentive row, no booking handled) →
+        the row is removed. Otherwise it is hidden (`deleted_at`, inactive) and
+        their earned money stays in admin Payouts until it is paid: deleting a
+        person must never delete what TokenWalla owes them.
+        """
+        from django.db import transaction
+        from payments.models import StaffIncentive
+        hospital, staff, err = self._get(request, pk, sid)
+        if err:
+            return err
+        with transaction.atomic():
+            staff = HospitalStaff.objects.select_for_update().get(pk=staff.pk)
+            used = (StaffIncentive.objects.filter(staff=staff).exists()
+                    or staff.completed_bookings.exists())
+            if used:
+                staff.deleted_at = timezone.now()
+                staff.active = False
+                staff.save(update_fields=['deleted_at', 'active'])
+            else:
+                staff.delete()
+        logger.info('Desk staff %s %s (hospital %s)', sid, 'hidden' if used else 'deleted', hospital.pk)
+        return Response({'deleted': True, 'kept_for_payouts': used})
+
+    def patch(self, request, pk, sid):
+        hospital, staff, err = self._get(request, pk, sid)
+        if err:
+            return err
+        s = HospitalStaffSerializer(staff, data=request.data, partial=True,
+                                    context={'hospital': hospital})
         s.is_valid(raise_exception=True)
         extra = {}
         pin = s.validated_data.pop('pin', None)
@@ -165,7 +258,7 @@ class HospitalStaffPinView(APIView):
         if err:
             return err
         try:
-            staff = hospital.desk_staff.get(pk=sid, active=True)
+            staff = hospital.desk_staff.get(pk=sid, active=True, deleted_at__isnull=True)
         except HospitalStaff.DoesNotExist:
             return Response({'message': 'Not found.'}, status=404)
         key = f'deskpin:{staff.pk}'

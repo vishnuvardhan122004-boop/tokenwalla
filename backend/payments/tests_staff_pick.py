@@ -1,0 +1,200 @@
+"""
+Pick who handled a booking, no PIN; delete a desk person; check the payout (ROADMAP 71).
+
+  * the QR scan and Complete take `staff_id` (null = main desk) from the popup;
+    a stale, deleted, inactive or other-hospital id is refused, never credited
+    to someone else; a Complete naming nobody keeps the scan's pick,
+  * Delete removes a person nobody ever credited, and only HIDES one who was
+    credited, so the money owed to them is still in admin Payouts,
+  * the staff mobile is cleaned (+91, spaces) and checked, and two people on
+    one hospital can't share it,
+  * admin sees every booking behind a person's amount, and can move a booking
+    to the right person until it is paid.
+
+Run:  python manage.py test payments.tests_staff_pick
+"""
+from unittest import mock
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from bookings.models import Booking
+from hospitals.desk_staff import issue_desk_token
+from hospitals.models import HospitalStaff
+from payments.models import StaffIncentive
+from payments.tests_staff_desk import NIGHT_UPI, StaffDeskBase
+from payments.tests_staff_incentive import run_payouts
+
+
+@mock.patch('bookings.views.push_booking_in_progress', lambda *a, **k: None)
+class PickAtScanAndCompleteTests(StaffDeskBase, TestCase):
+    def scan(self, booking, body=None):
+        return self.as_owner().post(f'/api/bookings/scan/{booking.token}/', body or {}, format='json')
+
+    def done(self, booking, body):
+        return self.as_owner().patch(f'/api/bookings/complete/{booking.id}/', body, format='json')
+
+    def test_the_scan_pick_is_kept_by_a_complete_that_names_nobody(self):
+        b = self.book(status='CONFIRMED')
+        self.assertEqual(self.scan(b, {'staff_id': self.night.id}).status_code, 200)
+        b.refresh_from_db()
+        self.assertEqual((b.status, b.completed_by_staff_id), ('IN_PROGRESS', self.night.id))
+        self.assertEqual(self.done(b, {}).status_code, 200)       # an older app
+        b.refresh_from_db()
+        self.assertEqual((b.status, b.completed_by_staff_id), ('COMPLETED', self.night.id))
+
+    def test_complete_can_change_the_pick_and_null_means_the_main_desk(self):
+        b = self.book(status='CONFIRMED')
+        self.scan(b, {'staff_id': self.night.id})
+        self.assertEqual(self.done(b, {'staff_id': None}).status_code, 200)
+        b.refresh_from_db()
+        self.assertIsNone(b.completed_by_staff_id)
+
+    def test_the_queue_says_who_handled_it(self):
+        b = self.book(status='CONFIRMED', date=timezone.localdate())
+        self.done(b, {'staff_id': self.night.id})
+        r = self.as_owner().get(f'/api/bookings/queue/{self.hospital.id}/')
+        self.assertEqual(r.status_code, 200)
+        done = [x for x in r.json()['completed'] if x['id'] == b.id]
+        self.assertEqual((done[0]['completed_by_name'], done[0]['completed_by_staff_id']),
+                         ('Sita', self.night.id))
+
+    def test_a_bad_pick_is_refused_and_nothing_moves(self):
+        gone = self.add_staff('Old', phone='9222222222')
+        gone.active = False
+        gone.save()
+        stranger = self.add_staff('Gita', hospital=self.other, phone='9333333333')
+        for bad in (gone.id, stranger.id, 999999, 'abc'):
+            b = self.book(status='CONFIRMED')
+            r = self.scan(b, {'staff_id': bad})
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertEqual(r.json()['code'], 'staff_token_invalid')
+            self.assertEqual(self.done(b, {'staff_id': bad}).status_code, 400, bad)
+            b.refresh_from_db()
+            self.assertEqual(b.status, 'CONFIRMED')
+
+    def test_the_vc56_app_pin_token_still_works(self):
+        b = self.book(status='CONFIRMED')
+        self.assertEqual(self.done(b, {'staff_token': issue_desk_token(self.night)}).status_code, 200)
+        b.refresh_from_db()
+        self.assertEqual(b.completed_by_staff_id, self.night.id)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=True)
+    def test_the_nightly_ledger_credits_the_person_picked_at_the_scan(self):
+        b = self.book(status='CONFIRMED')
+        self.scan(b, {'staff_id': self.night.id})
+        self.done(b, {})
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).staff_id, self.night.id)
+
+
+class DeleteStaffTests(StaffDeskBase, TestCase):
+    def test_a_person_never_credited_is_removed(self):
+        p = self.add_staff('Temp', phone='9444444444')
+        r = self.as_owner().delete(self.staff_url(p.id))
+        self.assertEqual(r.json(), {'deleted': True, 'kept_for_payouts': False})
+        self.assertFalse(HospitalStaff.objects.filter(pk=p.pk).exists())
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=True)
+    def test_a_credited_person_is_hidden_but_still_owed(self):
+        b = self.book()
+        Booking.objects.filter(pk=b.pk).update(completed_by_staff=self.night)
+        run_payouts()
+        r = self.as_owner().delete(self.staff_url(self.night.id))
+        self.assertEqual(r.json()['kept_for_payouts'], True)
+        self.night.refresh_from_db()
+        self.assertIsNotNone(self.night.deleted_at)
+        self.assertFalse(self.night.active)
+        # gone from the hospital's list and the desk picker…
+        ids = [s['id'] for s in self.as_owner().get(self.staff_url()).json()]
+        self.assertNotIn(self.night.id, ids)
+        self.assertEqual(self.as_owner().patch(self.staff_url(self.night.id), {'name': 'x'},
+                                               format='json').status_code, 404)
+        nb = self.book(status='CONFIRMED')
+        self.assertEqual(self.as_owner().patch(f'/api/bookings/complete/{nb.id}/',
+                                               {'staff_id': self.night.id}, format='json').status_code, 400)
+        # …but admin Payouts still owes them.
+        self.api.force_authenticate(self.admin)
+        rows = [x for x in self.api.get('/api/payment/incentives/pending/').json()['incentives']
+                if x['staff_id'] == self.night.id]
+        self.assertEqual((rows[0]['amount'], rows[0]['payee_removed']), ('7.00', True))
+
+    def test_another_hospital_cannot_delete(self):
+        self.api.force_authenticate(self.other_owner)
+        self.assertEqual(self.api.delete(self.staff_url(self.night.id)).status_code, 403)
+        self.assertTrue(HospitalStaff.objects.filter(pk=self.night.pk).exists())
+
+
+class StaffPhoneRuleTests(StaffDeskBase, TestCase):
+    def add(self, phone):
+        return self.as_owner().post(self.staff_url(), {'name': 'Asha', 'phone': phone, 'pin': '4321'},
+                                    format='json')
+
+    def test_a_pasted_number_is_cleaned(self):
+        for raw in ('+91 98765 43210', '098765-43210', '919876543210'):
+            HospitalStaff.objects.filter(name='Asha').delete()
+            r = self.add(raw)
+            self.assertEqual(r.status_code, 201, raw)
+            self.assertEqual(r.json()['phone'], '9876543210')
+
+    def test_wrong_numbers_are_refused(self):
+        for raw in ('12345', '5876543210', '98765432101', 'abcdefghij'):
+            self.assertEqual(self.add(raw).status_code, 400, raw)
+
+    def test_two_people_cannot_share_a_number_but_a_deleted_one_frees_it(self):
+        r = self.add('9111111111')                      # Sita's
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Sita', r.json()['phone'][0])
+        self.night.deleted_at = self.night.created_at
+        self.night.save()
+        self.assertEqual(self.add('9111111111').status_code, 201)
+
+    def test_editing_a_person_keeps_their_own_number(self):
+        r = self.as_owner().patch(self.staff_url(self.night.id), {'phone': '9111111111', 'name': 'Sita N'},
+                                  format='json')
+        self.assertEqual(r.status_code, 200)
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class AdminDetailAndReassignTests(StaffDeskBase, TestCase):
+    DETAIL = '/api/payment/incentives/detail/'
+    MOVE = '/api/payment/incentives/reassign/'
+
+    def setUp(self):
+        super().setUp()
+        self.b1, self.b2 = self.book(), self.book()
+        Booking.objects.filter(pk=self.b2.pk).update(completed_by_staff=self.night)
+        run_payouts()
+        self.api.force_authenticate(self.admin)
+
+    def test_detail_lists_each_booking_and_its_sum_is_the_pending_amount(self):
+        d = self.api.get(self.DETAIL, {'hospital_id': self.hospital.id, 'staff_id': self.night.id}).json()
+        self.assertEqual([r['booking_id'] for r in d['rows']], [self.b2.id])
+        self.assertEqual((d['rows'][0]['state'], d['unpaid_amount'], d['payee_upi']),
+                         ('UNPAID', '7.00', NIGHT_UPI))
+        pending = [x for x in self.api.get('/api/payment/incentives/pending/').json()['incentives']
+                   if x['staff_id'] == self.night.id][0]
+        self.assertEqual(pending['amount'], d['unpaid_amount'])
+        main = self.api.get(self.DETAIL, {'hospital_id': self.hospital.id, 'staff_id': 'main'}).json()
+        self.assertEqual([r['booking_id'] for r in main['rows']], [self.b1.id])
+        self.assertNotIn('patient_mobile', main['rows'][0])
+
+    def test_detail_is_admin_only(self):
+        self.api.force_authenticate(self.owner)
+        self.assertEqual(self.api.get(self.DETAIL, {'hospital_id': self.hospital.id}).status_code, 403)
+
+    def test_reassign_moves_booking_and_unpaid_row_together(self):
+        r = self.api.post(self.MOVE, {'booking_id': self.b1.id, 'staff_id': self.night.id}, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.b1.refresh_from_db()
+        self.assertEqual(self.b1.completed_by_staff_id, self.night.id)
+        self.assertEqual(StaffIncentive.objects.get(booking=self.b1).staff_id, self.night.id)
+
+    def test_reassign_is_refused_once_paid_and_for_another_hospitals_person(self):
+        StaffIncentive.objects.filter(booking=self.b1).update(paid_at=self.b1.created, utr='U1')
+        self.assertEqual(self.api.post(self.MOVE, {'booking_id': self.b1.id, 'staff_id': None},
+                                       format='json').status_code, 409)
+        stranger = self.add_staff('Gita', hospital=self.other, phone='9333333333')
+        self.assertEqual(self.api.post(self.MOVE, {'booking_id': self.b2.id, 'staff_id': stranger.id},
+                                       format='json').status_code, 404)
+        self.assertEqual(StaffIncentive.objects.get(booking=self.b2).staff_id, self.night.id)

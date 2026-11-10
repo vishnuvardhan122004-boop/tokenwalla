@@ -37,6 +37,10 @@ class BookingSerializer(serializers.ModelSerializer):
     # patient who owns the booking sees a number: staff and admin lists get null
     # rather than a query per row on the 10-second queue poll.
     paid_reschedules_left = serializers.SerializerMethodField()
+    # Who handled it at the desk (ROADMAP 71): the person picked at the QR scan
+    # or on Complete. null = the hospital's main desk. Additive.
+    completed_by_staff_id = serializers.IntegerField(read_only=True)
+    completed_by_name     = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -49,9 +53,12 @@ class BookingSerializer(serializers.ModelSerializer):
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
             'booked_for_name', 'booked_for_mobile', 'is_for_other',
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
-            'paid_reschedules_left',
+            'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
         ]
         read_only_fields = ['is_priority', 'instructions']
+
+    def get_completed_by_name(self, obj):
+        return obj.completed_by_staff.name if obj.completed_by_staff_id else None
 
     def get_provider_kind(self, obj):
         return 'SCAN' if obj.is_scan else 'DOCTOR'

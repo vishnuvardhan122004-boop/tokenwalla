@@ -3,10 +3,9 @@ import API from "../services/api";
 
 const inr = (v) => `₹${Number(v || 0).toFixed(2)}`;
 
-// "Who is at the desk?" (ROADMAP 69). The hospital signs in once; each extra
-// front-desk person picks their name and types their 4-digit PIN here, and the
-// signed token the server hands back rides along with Complete so the staff
-// incentive is credited to them. Nobody picked = the hospital's main payee.
+// "My earnings" sign-in (ROADMAP 69, reworded for 71). Who gets the ₹7 is now
+// picked per booking in DeskPicker, with no PIN; the PIN here only opens a
+// person's own earnings, so nobody sees a colleague's figures.
 // With no extra staff it shows only the "Add desk staff" link (when onManage is given).
 const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
   const key = `tw_desk_${hospitalId}`;
@@ -94,10 +93,10 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
 
   return (
     <div className="d-flex align-items-center gap-2 mb-2 small" data-testid="desk-bar">
-      <span className="text-muted">At the desk:</span>
-      <strong>{who ? who.name : "Main desk"}</strong>
+      <span className="text-muted">My earnings:</span>
+      <strong>{who ? who.name : "not signed in"}</strong>
       <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => setOpen(true)}>
-        Change
+        {who ? "Change" : "Sign in with PIN"}
       </button>
       {who && token && (
         <button type="button" className="btn btn-outline-success btn-sm py-0" onClick={openEarnings}>
@@ -146,15 +145,15 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
       )}
 
       {open && (
-        <div className="modal d-block" role="dialog" aria-label="Who is at the desk" style={{ background: "rgba(0,0,0,.4)" }}>
+        <div className="modal d-block" role="dialog" aria-label="Sign in to see your earnings" style={{ background: "rgba(0,0,0,.4)" }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-body">
-                <h6 className="fw-bold">Who is at the desk?</h6>
-                <p className="text-muted small">Bookings you complete are credited to this person.</p>
+                <h6 className="fw-bold">Whose earnings?</h6>
+                <p className="text-muted small">Pick your name and enter your PIN to see what you have earned.</p>
                 {pickId === null ? (
                   <div className="d-grid gap-2">
-                    <button type="button" className="btn btn-outline-primary" onClick={useMain}>Main desk</button>
+                    {who && <button type="button" className="btn btn-outline-secondary" onClick={useMain}>Sign out</button>}
                     {staff.map((s) => (
                       <button key={s.id} type="button" className="btn btn-outline-primary" onClick={() => setPickId(s.id)}>
                         {s.name}

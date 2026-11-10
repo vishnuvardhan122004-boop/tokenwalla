@@ -1163,7 +1163,10 @@ class HospitalIncentiveView(APIView):
             hospital=hospital, booking__date__gte=first, booking__date__lt=next_first))
         unpaid_by = tally(unpaid_incentives().filter(hospital=hospital))
         people = [{'staff_id': None, 'name': hospital.incentive_name or 'Main desk', 'active': True}]
-        people += [{'staff_id': s.id, 'name': s.name, 'active': s.active} for s in hospital.desk_staff.all()]
+        # A deleted person (ROADMAP 71) still shows while money is owed to them.
+        people += [{'staff_id': s.id, 'name': s.name, 'active': s.active}
+                   for s in hospital.desk_staff.all()
+                   if not s.deleted_at or s.id in unpaid_by or s.id in month_by]
         for p in people:
             m, u = month_by.get(p['staff_id']), unpaid_by.get(p['staff_id'])
             p['month_count'] = m['n'] if m else 0

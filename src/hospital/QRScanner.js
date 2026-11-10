@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import jsQR from 'jsqr';
 import API from '../services/api';
 import { providerLabel } from '../services/providerLabel';
+import DeskPicker from './DeskPicker';
 
 // ── Extract token from QR data ────────────────────────────────────────────────
 function extractToken(raw) {
@@ -42,7 +43,10 @@ const STATUS_STYLE = {
   NO_SHOW:     { bg: 'var(--gray-100)',          text: 'var(--gray-600)',            border: 'var(--gray-200)',             label: 'No Show'         },
 };
 
-export default function QRScanner() {
+// With desk staff, Accept first asks who handled the patient (ROADMAP 71) and
+// the pick rides the scan; with none (or when opened without the props) the
+// scan sends nothing, as before.
+export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {}) {
   const videoRef       = useRef(null);
   const canvasRef      = useRef(null);
   const animFrameRef   = useRef(null);
@@ -58,6 +62,9 @@ export default function QRScanner() {
   const [scanState,   setScanState]   = useState('idle');
   const [errorMsg,    setErrorMsg]    = useState('');
   const [confirming,  setConfirming]  = useState(false);
+  const [picking,     setPicking]     = useState(false);
+  const [handledBy,   setHandledBy]   = useState(null);   // name shown after a picked scan
+  const hasStaff = deskStaff.length > 0;
   const [autoConfirm, setAutoConfirm] = useState(readAuto);
 
   // ── handleTokenFound ref (defined early so scan loop can reference it) ────
@@ -195,11 +202,11 @@ export default function QRScanner() {
   };
 
   // ── Mark as In Consultation ───────────────────────────────────────────────
-  const markAttended = useCallback(async (token) => {
+  const markAttended = useCallback(async (token, body) => {
     if (!token) return;
     setConfirming(true);
     try {
-      await API.post(`/bookings/scan/${token}/`);
+      await (body ? API.post(`/bookings/scan/${token}/`, body) : API.post(`/bookings/scan/${token}/`));
       setScanState('confirmed');
       setScanResult(prev => ({
         ...prev,
@@ -213,6 +220,7 @@ export default function QRScanner() {
       }
     } finally {
       setConfirming(false);
+      setPicking(false);
     }
   }, []);
 
@@ -243,7 +251,9 @@ export default function QRScanner() {
       const b = data.booking;
       if (autoConfirm && !data.already_done && b?.date === localToday() &&
           ['CONFIRMED', 'ON_HOLD'].includes(b.status)) {
-        await markAttended(b.token);
+        // With desk staff, "straight away" is the who-handled-it popup.
+        if (hasStaff) setPicking(true);
+        else await markAttended(b.token);
       }
     } catch (err) {
       const status = err?.response?.status;
@@ -269,7 +279,7 @@ export default function QRScanner() {
         setScanState('error');
       }
     }
-  }, [markAttended, autoConfirm]);
+  }, [markAttended, autoConfirm, hasStaff]);
 
   // Keep ref in sync so scan loop always calls latest version
   useEffect(() => { handleTokenFoundRef.current = handleTokenFound; }, [handleTokenFound]);
@@ -299,6 +309,8 @@ export default function QRScanner() {
   };
 
   const resetScanner = () => {
+    setPicking(false);
+    setHandledBy(null);
     setScanResult(null);
     setScanState('idle');
     setErrorMsg('');
@@ -541,7 +553,8 @@ export default function QRScanner() {
 
               <div className="qs-result-actions">
                 {!isDone && !isConfirmed && (
-                  <button className="qs-confirm-btn" onClick={() => markAttended(booking.token)} disabled={confirming}>
+                  <button className="qs-confirm-btn" disabled={confirming}
+                          onClick={() => (deskStaff.length > 0 ? setPicking(true) : markAttended(booking.token))}>
                     {confirming
                       ? <><div className="qs-spinner" style={{ borderTopColor: '#fff', width: 16, height: 16 }} /> Marking...</>
                       : '✅ Mark as In Consultation'
@@ -555,8 +568,18 @@ export default function QRScanner() {
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                     fontSize: 14, fontWeight: 600, color: 'var(--color-success-text)',
                   }}>
-                    ✅ Patient marked In Consultation
+                    ✅ Patient marked In Consultation{handledBy ? ` · handled by ${handledBy}` : ''}
                   </div>
+                )}
+                {picking && !isConfirmed && (
+                  <DeskPicker hospitalId={hospitalId} staff={deskStaff} mainName={mainName}
+                              patient={booking.patient_name} busy={confirming}
+                              onCancel={() => setPicking(false)}
+                              onPick={(id) => {
+                                setHandledBy(id === null ? (mainName || 'Main desk')
+                                  : deskStaff.find((x) => x.id === id)?.name);
+                                markAttended(booking.token, { staff_id: id });
+                              }} />
                 )}
                 <button className="qs-reset-btn" onClick={resetScanner}>
                   {isConfirmed || isDone ? 'Scan Next' : 'Cancel'}

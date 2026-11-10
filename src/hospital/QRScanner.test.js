@@ -1,4 +1,4 @@
-import { render, screen, waitForElementToBeRemoved } from '@testing-library/react';
+import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import API from '../services/api';
 import QRScanner from './QRScanner';
@@ -54,4 +54,36 @@ it('leaves a booking for another day to staff', async () => {
   expect(await screen.findByText(/not today/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /mark as in consultation/i })).toBeInTheDocument();
   expect(API.post).not.toHaveBeenCalled();
+});
+
+// ROADMAP 71: with desk staff, the scan asks who handled the patient first
+// (even with auto-mark on) and sends the pick; no PIN.
+describe('who handled this patient', () => {
+  const STAFF = [{ id: 8, name: 'Sita', active: true }];
+
+  it('auto-mark opens the popup instead of posting, and Confirm sends the pick', async () => {
+    API.get.mockResolvedValue({ data: booking(ymd(new Date())) });
+    API.post.mockResolvedValue({ data: { success: true } });
+    render(<QRScanner hospitalId={3} deskStaff={STAFF} />);
+    await scan();
+    const box = await screen.findByRole('dialog', { name: 'Who handled this patient' });
+    expect(API.post).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('radio', { name: /Sita/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(API.post).toHaveBeenCalledWith('/bookings/scan/TW-1/', { staff_id: 8 });
+    expect(await screen.findByText(/handled by Sita/)).toBeInTheDocument();
+    expect(box).not.toBeInTheDocument();
+    expect(localStorage.getItem('tw_lastpick_3')).toBe('8');
+  });
+
+  it('Cancel marks nothing and leaves the manual button', async () => {
+    API.get.mockResolvedValue({ data: booking(ymd(new Date())) });
+    render(<QRScanner hospitalId={3} deskStaff={STAFF} />);
+    await scan();
+    const box = await screen.findByRole('dialog', { name: 'Who handled this patient' });
+    await userEvent.click(within(box).getByRole('button', { name: 'Cancel' }));
+    expect(API.post).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /mark as in consultation/i }));
+    expect(screen.getByRole('dialog', { name: 'Who handled this patient' })).toBeInTheDocument();
+  });
 });
