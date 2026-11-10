@@ -7247,6 +7247,28 @@ stay credited and payable.
 payee. The server is ready for it (send `staff_token` on Complete after `POST .../pin/`); it needs an app PR and a production build.
 Money rules unchanged: paid + COMPLETED + no refund + `platform_fee > 0`; manual payout only; never billed to a hospital or doctor.
 
+### 70. Scale checklist before the 40–50 hospital push 🟡 — written 2026-11-09; the push is ~3 months out (Vishnu)
+
+Source: an 8-item scaling list Vishnu got from another model, checked against the code on 2026-11-09. **Most of it was
+already done before the list existed — don't redo it:** the booking race (the doctor row is locked in
+`bookings/capacity.py` before seats are counted; `Booking.token` is unique), payment idempotency (partial unique index on
+`Payment.payment_id`; there is **no** Razorpay webhook, `/verify/` re-fetches the order), notifications off the request
+(background threads), `conn_max_age=600` plus the `(doctor|hospital, date, status)` indexes, gunicorn `3 × 8` threads,
+and the OTP caps counted in the database. Replicas, PgBouncer and a worker queue were rejected on purpose (item 7).
+
+**Done here:** backend Sentry (`feat/backend-sentry`). Inert until Vishnu creates a Sentry project and sets `SENTRY_DSN`
+on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in `settings.py`, pinned by
+`tokenwalla/tests_sentry.py`).
+
+**Open:**
+1. **Vishnu:** Railway → Postgres → Backups: confirm scheduled backups are on. A session can't look.
+2. **Before the push, measure first:** `backend/stress_test.sh`, including `--checkout` with the test key pair, locally.
+   Only if polling turns out to be the ceiling, add ETag/304 or a few seconds of cache on `/bookings/my/` and the
+   hospital queue, and switch `USE_REDIS_CACHE` on once a Redis addon is attached.
+3. **Not needed:** R2 (uploads are on Cloudinary, so it is a migration, not a fix); Celery/RQ (the threads cover it;
+   revisit only if WhatsApps lost on a restart show up in the logs).
+4. `CAPACITY.md` §2 is stale: it still says one sync worker.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
