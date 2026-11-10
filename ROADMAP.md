@@ -7243,8 +7243,8 @@ login are untouched). Rate stays ₹7 once per booking, to one person (never to 
 **Decided defaults for the open questions:** lockout as above; a staff member removed later is only deactivated, so their completed bookings
 stay credited and payable.
 
-**Still open.** The hospital **app** (separate repo) has no "who is at the desk" picker, so a booking completed in the app credits the main
-payee. The server is ready for it (send `staff_token` on Complete after `POST .../pin/`); it needs an app PR and a production build.
+**App half: tokenwalla.app#87** (open): the dashboard's "At the desk" picker, in memory only, hidden against a server without the endpoint. It
+reaches hospitals only in a production build (Vishnu's call, ≤2 a month); until then an app-completed booking credits the main payee.
 Money rules unchanged: paid + COMPLETED + no refund + `platform_fee > 0`; manual payout only; never billed to a hospital or doctor.
 
 ## Next
