@@ -7313,6 +7313,28 @@ the PIN now only opens "My earnings". Delete = hide, keep the money. Web + backe
 - The popup's "Main desk" shows the payee's name only where the hospital object carries `incentive_name` (the dashboard's does not, so it
   says "Main desk").
 
+### 71b. Faster desk picker, earnings toast, weekly WhatsApp 🟢 — BUILT 2026-11-10 on the same branches (web + backend #253, app #93)
+
+Decided with Vishnu in chat: no fixed shifts (no pre-select by the clock); a scan that already picked someone means Complete does **not**
+ask again; one tap on a name saves it (no Confirm; last pick stays marked "last time"); a refund after the ₹7 is paid is let go (no
+clawback, no code); motivation = an instant toast and a weekly WhatsApp.
+
+- **When the picker opens:** only if the hospital has desk staff AND the booking earns the incentive AND (on Complete) nobody was named
+  at the scan. Else the scan / Complete sends no body and the server keeps whatever was picked. New additive booking fields:
+  `earns_incentive` (queue and scan GET; null on patient lists) and `staff_picked` (a pick was made, even "main desk"; one migration,
+  `bookings/0017_booking_staff_picked_at`, one nullable column). One rule for "earns": `payments.incentive_utils.EARNS_Q` /
+  `booking_earns_incentive`, shared by the nightly ledger and the desk.
+- **Toast:** the scan POST (top level) and the Complete PATCH response carry `staff_today = {name, count, amount}` (null when the booking
+  earns nothing). Web/app show "Lata +₹7 · ₹35 today", or "Saved: handled by Lata" while the flag is off (amount 0).
+- **Reassign** refuses a deleted person (404), like the people list.
+- **Weekly WhatsApp:** `run_daily_payouts` on a Monday sends each person last Mon-Sun's earned total
+  (`notifications.whatsapp.send_staff_weekly_summary`, log event `staff_incentive_weekly`). Deduped by a cache key (an eviction could at
+  worst repeat a message). **Sends nothing while `WHATSAPP_TEMPLATE_STAFF_WEEKLY` is blank.**
+  **Vishnu to do:** submit template `staff_incentive_weekly` (Utility, paste-ready text in `notifications/WHATSAPP_TEMPLATES.md` §22)
+  to Meta, then set `WHATSAPP_TEMPLATE_STAFF_WEEKLY=staff_incentive_weekly` on Railway once approved. No session sets it.
+- Still not done: the app's picker says "Main desk" (the hospital object it holds has no `incentive_name`; the toast carries the real name).
+  Same release rule as #93: it needs this web PR live first.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
