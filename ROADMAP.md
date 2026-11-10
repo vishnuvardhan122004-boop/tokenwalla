@@ -7210,6 +7210,7 @@ Four decisions, one web PR (backend + website) and one small app PR:
 
 - [ ] **Remove the ₹5 entry from `VALID_PLAN_AMOUNTS`** once the app release that sends ₹12 has rolled out and no ₹5 order can still be
   in flight. Until then it is deliberate, not a leftover. (App release is Vishnu's call; ≤2 production releases a month.)
+
 ### 69. Scale checklist before the 40–50 hospital push 🟡 — written 2026-11-09; the push is ~3 months out (Vishnu)
 
 Source: an 8-item scaling list Vishnu got from another model, checked against the code on 2026-11-09. **Most of it was
