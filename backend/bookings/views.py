@@ -21,6 +21,7 @@ from payments.refunds import (
     process_cancellation_refund, RefundNotAllowed,
 )
 from payments.pass_utils import on_booking_cancelled
+from payments.incentive_utils import booking_earns_incentive, staff_today
 from notifications.push import (
     push_booking_cancelled,
     push_booking_in_progress,
@@ -215,7 +216,10 @@ class HospitalQueueView(APIView):
             # serializer reads all three (hospital_name/hospital_mobile,
             # provider_name on a scan booking, pass_role). Each was a query per
             # row on the endpoint every reception desk polls every 10 seconds.
-            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass', 'completed_by_staff')
+            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass', 'completed_by_staff',
+                            'payment')
+            # earns_incentive reads the refunds: one flat query, not one per row.
+            .prefetch_related('payment__refunds')
         )
 
         # Without this the serializer takes get_queue_position's SLOW path —
@@ -227,6 +231,7 @@ class HospitalQueueView(APIView):
             'request':   request,
             'queue_map': build_queue_map(
                 base.filter(status__in=('CONFIRMED', 'IN_PROGRESS'))),
+            'incentive': True,
         }
 
         return Response({
@@ -320,6 +325,7 @@ class CompleteBookingView(APIView):
             return Response({'message': str(exc), 'code': 'staff_token_invalid'}, status=400)
         if found:
             extra['completed_by_staff_id'] = staff.pk if staff else None
+            extra['staff_picked_at'] = timezone.now()
 
         if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), 'COMPLETED', **extra):
             return Response(
@@ -327,7 +333,9 @@ class CompleteBookingView(APIView):
                 status=409
             )
         logger.info('Booking %s completed by hospital %s', pk, user_hospital_id)
-        return Response(BookingSerializer(booking, context={'request': request}).data)
+        data = dict(BookingSerializer(booking, context={'request': request}).data)
+        data['staff_today'] = staff_today(booking)     # ROADMAP 71b: the desk's toast
+        return Response(data)
 
 
 # ── Hospital: mark no-show (hospital staff only) ─────────────────────────────
@@ -773,6 +781,9 @@ class ScanQRView(APIView):
             'queue_access':   booking.queue_access,
             'payment_id':     booking.payment_id or '',
             'created':        booking.created.strftime('%d %b %Y, %I:%M %p'),
+            # ROADMAP 71b, additive: should the desk ask who handled it?
+            'earns_incentive': booking_earns_incentive(booking),
+            'staff_picked':    booking.staff_picked_at is not None,
         }
  
     def _fetch_booking(self, token):
@@ -783,7 +794,7 @@ class ScanQRView(APIView):
                 # 'scan' included: _serialize_booking reads provider_name /
                 # provider_detail / provider_fee, all of which touch .scan on a
                 # scan booking.
-                .select_related('user', 'doctor', 'scan', 'hospital')
+                .select_related('user', 'doctor', 'scan', 'hospital', 'payment')
                 .get(token=token)
             ), None
         except Booking.DoesNotExist:
@@ -910,6 +921,7 @@ class ScanQRView(APIView):
                              'code': 'staff_token_invalid'}, status=400)
         if found:
             extra['completed_by_staff_id'] = staff.pk if staff else None
+            extra['staff_picked_at'] = timezone.now()
 
         if not _claim_transition(booking, ('CONFIRMED', 'ON_HOLD'), 'IN_PROGRESS',
                                  called_at=timezone.now(), **extra):
@@ -933,6 +945,7 @@ class ScanQRView(APIView):
             'success': True,
             'message': f'✅ {patient} marked as In Consultation.',
             'booking': self._serialize_booking(booking),
+            'staff_today': staff_today(booking),     # ROADMAP 71b: the desk's toast
         })
  
 

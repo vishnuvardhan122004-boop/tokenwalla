@@ -1015,6 +1015,41 @@ Record the status in ROADMAP item 9 once seen in WhatsApp Manager.
 
 ---
 
+## 22. `staff_incentive_weekly`  📝 DRAFT — Vishnu submits to Meta (ROADMAP 71b)
+
+Sent every **Monday** by `run_daily_payouts` to each front-desk person (and the
+hospital's main payee) who earned an incentive last Mon-Sun. Sender:
+`notifications.whatsapp.send_staff_weekly_summary`. **Nothing is sent while
+`WHATSAPP_TEMPLATE_STAFF_WEEKLY` is blank**; once Meta approves, set it to the
+template name below.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `staff_incentive_weekly` |
+| **Category** | **Utility** |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Buttons** | None |
+
+**Body** (paste exactly):
+
+```
+Hello {{1}}, you earned Rs {{2}} as staff incentive for {{3}} completed bookings at {{4}} during {{5}}.
+
+Thank you for helping patients book with TokenWalla.
+```
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Staff name (`Team` if blank) | Lata |
+| `{{2}}` | Amount earned last week | 49.00 |
+| `{{3}}` | Number of bookings | 7 |
+| `{{4}}` | Hospital name | City Hospital |
+| `{{5}}` | Date range | 03 Nov to 09 Nov |
+
+---
+
 ## Testing
 
 - Templates only send to numbers that have opted in (`user.whatsapp_opt_in`).

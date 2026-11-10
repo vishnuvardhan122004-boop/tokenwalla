@@ -2112,12 +2112,15 @@ class MarkIncentivesPaidView(APIView):
                          'amount_paid': str(total), 'count': len(rows)})
 
 
-def _incentive_person(hospital, raw):
-    """(ok, staff) for an admin `staff_id`: '', None or 'main' = main payee."""
+def _incentive_person(hospital, raw, allow_removed=True):
+    """(ok, staff) for an admin `staff_id`: '', None or 'main' = main payee.
+
+    `allow_removed=False` refuses a deleted person (reassigning to them)."""
     if raw in (None, '', 'main', 'null'):
         return True, None
     try:
-        return True, hospital.desk_staff.get(pk=int(raw))
+        people = hospital.desk_staff if allow_removed else hospital.desk_staff.filter(deleted_at__isnull=True)
+        return True, people.get(pk=int(raw))
     except Exception:
         return False, None
 
@@ -2209,7 +2212,7 @@ class ReassignIncentiveView(APIView):
                 booking = Booking.objects.select_for_update().select_related('hospital').get(pk=booking_id)
             except Booking.DoesNotExist:
                 return Response({'message': 'Booking not found.'}, status=404)
-            ok, staff = _incentive_person(booking.hospital, request.data.get('staff_id'))
+            ok, staff = _incentive_person(booking.hospital, request.data.get('staff_id'), allow_removed=False)
             if not ok:
                 return Response({'message': 'Staff member not found.'}, status=404)
             row = StaffIncentive.objects.select_for_update().filter(booking=booking).first()

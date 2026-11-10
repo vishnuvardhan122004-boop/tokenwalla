@@ -6,7 +6,8 @@ import API from "../services/api";
 // and when Complete is pressed in the queue; the ₹7 staff incentive goes to the
 // person picked. No PIN (Vishnu's call): the admin Payouts page shows every
 // booking behind each person's amount and can move a wrong pick before paying.
-// The last person picked on this device is pre-selected. null = main desk.
+// One tap on a name saves it (ROADMAP 71b). The last person picked on this
+// device is highlighted "last time". null = main desk.
 
 const lastKey = (hid) => `tw_lastpick_${hid}`;
 export const lastPick = (hid) => {
@@ -14,6 +15,12 @@ export const lastPick = (hid) => {
 };
 const saveLastPick = (hid, id) => {
   try { id ? localStorage.setItem(lastKey(hid), String(id)) : localStorage.removeItem(lastKey(hid)); } catch { /* ignore */ }
+};
+
+// The toast after a pick: "Lata +₹7 · ₹35 today" (amount 0: the flag is off).
+export const staffTodayMessage = (t) => {
+  if (!t) return "Saved.";
+  return t.amount > 0 ? `${t.name} +₹${t.amount / t.count} · ₹${t.amount} today` : `Saved: handled by ${t.name}`;
 };
 
 // The hospital's active desk people; [] while loading or when there are none.
@@ -37,9 +44,7 @@ const DeskPicker = ({ hospitalId, staff, mainName, patient, initial, busy, onPic
   const valid = (id) => id === null || staff.some((s) => s.id === id);
   const start = initial !== undefined && valid(initial) ? initial
     : valid(remembered) ? remembered : null;
-  const [sel, setSel] = useState(start);
-
-  const confirm = () => { saveLastPick(hospitalId, sel); onPick(sel); };
+  const pick = (id) => { saveLastPick(hospitalId, id); onPick(id); };
   const people = [{ id: null, name: mainName || "Main desk" }, ...staff];
 
   // A portal: inside the scanner's animated result card a position:fixed
@@ -55,21 +60,18 @@ const DeskPicker = ({ hospitalId, staff, mainName, patient, initial, busy, onPic
               The staff incentive for this booking goes to this person. Online-paid bookings earn it;
               walk-ins and free pass visits don't.
             </p>
-            <div className="d-grid gap-2" role="radiogroup">
+            <div className="d-grid gap-2">
               {people.map((p) => (
-                <button key={p.id ?? "main"} type="button" role="radio" aria-checked={sel === p.id}
-                        className={`btn text-start ${sel === p.id ? "btn-primary" : "btn-outline-primary"}`}
-                        onClick={() => setSel(p.id)}>
-                  {sel === p.id ? "✓ " : ""}{p.name}{p.id === null && mainName ? " (main desk)" : ""}
+                <button key={p.id ?? "main"} type="button" disabled={busy}
+                        className={`btn text-start ${start === p.id ? "btn-primary" : "btn-outline-primary"}`}
+                        onClick={() => pick(p.id)}>
+                  {p.name}{p.id === null && mainName ? " (main desk)" : ""}{start === p.id ? " · last time" : ""}
                 </button>
               ))}
             </div>
           </div>
           <div className="modal-footer py-2">
             <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onCancel} disabled={busy}>Cancel</button>
-            <button type="button" className="btn btn-success btn-sm" onClick={confirm} disabled={busy}>
-              {busy ? "Saving…" : "Confirm"}
-            </button>
           </div>
         </div>
       </div>

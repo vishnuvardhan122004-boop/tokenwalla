@@ -7,10 +7,50 @@ list, so the two can never disagree about what is owed.
 """
 from datetime import timedelta
 
-from django.db.models import Max, Min
+from django.conf import settings
+from django.db.models import Max, Min, Q
 from django.utils import timezone
 
-from payments.models import StaffIncentive
+from payments.fees import STAFF_INCENTIVE, STAFF_INCENTIVE_FROM
+from payments.models import Payment, StaffIncentive
+
+# THE rule for "this booking was paid a service fee online" (ROADMAP 60/71b).
+# run_daily_payouts._ledger_staff_incentives and booking_earns_incentive both
+# use it, so the desk's "will this earn?" and the nightly ledger cannot drift.
+# `platform_fee > 0` is what keeps walk-ins, self check-ins and pass
+# redemptions from ever earning anyone anything. Refunds are checked beside it.
+EARNS_Q = Q(date__gte=STAFF_INCENTIVE_FROM,
+            payment__status=Payment.PAID,
+            payment__platform_fee__gt=0)
+
+
+def booking_earns_incentive(booking) -> bool:
+    """Python twin of EARNS_Q + "no refund". Ignores status and the flag."""
+    p = getattr(booking, 'payment', None)
+    return bool(p and p.status == Payment.PAID and p.platform_fee > 0
+                and booking.date >= STAFF_INCENTIVE_FROM and not p.refunds.all())
+
+
+def staff_today(booking):
+    """`{name, count, amount}` for whoever the booking is credited to, today.
+
+    Shown as a toast after a desk pick. None when this booking earns nothing.
+    count = today's started/finished earning bookings of that same person (the
+    main desk when none is picked); amount is 0 while the flag is off.
+    """
+    from bookings.models import Booking
+    if not booking_earns_incentive(booking):
+        return None
+    staff = booking.completed_by_staff if booking.completed_by_staff_id else None
+    count = (Booking.objects
+             .filter(EARNS_Q, hospital_id=booking.hospital_id, date=timezone.localdate(),
+                     completed_by_staff_id=booking.completed_by_staff_id,
+                     status__in=(Booking.IN_PROGRESS, Booking.COMPLETED))
+             .exclude(payment__refunds__isnull=False)
+             .count())
+    name = staff.name if staff else (booking.hospital.incentive_name or 'Main desk')
+    amount = STAFF_INCENTIVE * count if settings.STAFF_INCENTIVE_ENABLED else 0
+    return {'name': name, 'count': count, 'amount': int(amount)}
 
 # Days in each payout cycle a hospital can pick (Hospital.incentive_frequency).
 # MONTHLY is 30 days: a fixed length keeps "next payout" a plain date sum.

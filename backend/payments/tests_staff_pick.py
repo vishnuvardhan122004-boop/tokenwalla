@@ -13,19 +13,25 @@ Pick who handled a booking, no PIN; delete a desk person; check the payout (ROAD
 
 Run:  python manage.py test payments.tests_staff_pick
 """
+from datetime import timedelta
 from unittest import mock
 
+from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from bookings.models import Booking
 from hospitals.desk_staff import issue_desk_token
 from hospitals.models import HospitalStaff
-from payments.models import StaffIncentive
+from payments.incentive_utils import booking_earns_incentive
+from payments.models import Payment, StaffIncentive
 from payments.tests_staff_desk import NIGHT_UPI, StaffDeskBase
-from payments.tests_staff_incentive import run_payouts
+from payments.tests_staff_incentive import DAY, run_payouts
 
 
+@mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
 @mock.patch('bookings.views.push_booking_in_progress', lambda *a, **k: None)
 class PickAtScanAndCompleteTests(StaffDeskBase, TestCase):
     def scan(self, booking, body=None):
@@ -198,3 +204,131 @@ class AdminDetailAndReassignTests(StaffDeskBase, TestCase):
         self.assertEqual(self.api.post(self.MOVE, {'booking_id': self.b2.id, 'staff_id': stranger.id},
                                        format='json').status_code, 404)
         self.assertEqual(StaffIncentive.objects.get(booking=self.b2).staff_id, self.night.id)
+
+    def test_reassign_refuses_a_deleted_person_like_the_people_list_does(self):
+        HospitalStaff.objects.filter(pk=self.night.pk).update(deleted_at=timezone.now(), active=False)
+        r = self.api.post(self.MOVE, {'booking_id': self.b1.id, 'staff_id': self.night.id}, format='json')
+        self.assertEqual(r.status_code, 404)
+        self.b1.refresh_from_db()
+        self.assertIsNone(self.b1.completed_by_staff_id)
+
+
+# ROADMAP 71b ----------------------------------------------------------------
+def _on_day(day):
+    """Pin 'today' for staff_today without touching the rest of Django."""
+    return mock.patch('payments.incentive_utils.timezone', mock.Mock(localdate=lambda: day))
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+@mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
+@mock.patch('bookings.views.push_booking_in_progress', lambda *a, **k: None)
+class EarnsAndTodayTests(StaffDeskBase, TestCase):
+    def test_the_desk_rule_and_the_nightly_ledger_agree_on_every_case(self):
+        cases = {
+            'paid': self.book(),
+            'walk-in (no payment)': self.book(paid=False),
+            'pass (fee waived)': self.book(platform_fee='0.00'),
+            'unpaid': self.book(pay_status=Payment.CREATED),
+            'before the cut-over': self.book(date=DAY - timedelta(days=400)),
+        }
+        refunded = self.book()
+        self.refund(refunded)
+        cases['refunded'] = refunded
+        expected = {k: booking_earns_incentive(b) for k, b in cases.items()}
+        self.assertEqual([k for k, v in expected.items() if v], ['paid'])
+        run_payouts()
+        for k, b in cases.items():
+            self.assertEqual(StaffIncentive.objects.filter(booking=b).exists(), expected[k], k)
+
+    def test_scan_get_and_the_queue_carry_the_flags_with_flat_queries(self):
+        walk = self.book(status='CONFIRMED', paid=False, date=timezone.localdate())
+        paid = self.book(status='CONFIRMED', date=timezone.localdate())
+        got = self.as_owner().get(f'/api/bookings/scan/{paid.token}/').json()
+        self.assertEqual((got['booking']['earns_incentive'], got['booking']['staff_picked']), (True, False))
+        self.assertFalse(self.api.get(f'/api/bookings/scan/{walk.token}/').json()['booking']['earns_incentive'])
+
+        url = f'/api/bookings/queue/{self.hospital.id}/'
+        with CaptureQueriesContext(connection) as few:
+            rows = self.api.get(url).json()['waiting']
+        self.assertEqual({r['id']: r['earns_incentive'] for r in rows}, {walk.id: False, paid.id: True})
+        for _ in range(5):
+            self.refund(self.book(status='CONFIRMED', date=timezone.localdate()))
+        with CaptureQueriesContext(connection) as many:
+            self.api.get(url)
+        self.assertEqual(len(few), len(many))
+
+    def test_a_scan_pick_sets_staff_picked_and_the_toast_numbers(self):
+        a, b = self.book(status='CONFIRMED'), self.book(status='CONFIRMED')
+        with _on_day(DAY):
+            r = self.as_owner().post(f'/api/bookings/scan/{a.token}/', {'staff_id': self.night.id}, format='json')
+            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 7})
+            r = self.api.post(f'/api/bookings/scan/{b.token}/', {'staff_id': self.night.id}, format='json')
+            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 2, 'amount': 14})
+        a.refresh_from_db()
+        self.assertIsNotNone(a.staff_picked_at)
+
+    def test_main_desk_pick_counts_as_picked_and_a_scan_naming_nobody_does_not(self):
+        main, nobody = self.book(status='CONFIRMED'), self.book(status='CONFIRMED')
+        with _on_day(DAY):
+            self.as_owner().post(f'/api/bookings/scan/{main.token}/', {'staff_id': None}, format='json')
+            r = self.api.post(f'/api/bookings/scan/{nobody.token}/', {}, format='json')
+        main.refresh_from_db()
+        nobody.refresh_from_db()
+        self.assertIsNone(main.completed_by_staff_id)
+        self.assertIsNotNone(main.staff_picked_at)
+        self.assertIsNone(nobody.staff_picked_at)
+        self.assertEqual(r.json()['staff_today']['name'], 'Ravi')     # the main payee, 1 for the main desk
+        self.assertEqual(r.json()['staff_today']['count'], 2)
+
+    def test_complete_returns_staff_today_and_a_non_earning_booking_none(self):
+        b = self.book(status='IN_PROGRESS')
+        walk = self.book(status='IN_PROGRESS', paid=False)
+        with _on_day(DAY):
+            r = self.as_owner().patch(f'/api/bookings/complete/{b.id}/', {'staff_id': self.night.id}, format='json')
+            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 7})
+            self.assertTrue(r.json()['staff_picked'])
+            r = self.api.patch(f'/api/bookings/complete/{walk.id}/', {'staff_id': self.night.id}, format='json')
+        self.assertIsNone(r.json()['staff_today'])
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=False)
+    def test_amount_is_zero_while_the_flag_is_off(self):
+        b = self.book(status='IN_PROGRESS')
+        with _on_day(DAY):
+            r = self.as_owner().patch(f'/api/bookings/complete/{b.id}/', {'staff_id': self.night.id}, format='json')
+        self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 0})
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True, WHATSAPP_TEMPLATE_STAFF_WEEKLY='staff_incentive_weekly')
+class WeeklySummaryTests(StaffDeskBase, TestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        type(self.hospital).objects.filter(pk=self.hospital.pk).update(incentive_phone='9444444444')
+        self.monday = DAY + timedelta(days=(7 - DAY.weekday()) % 7 or 7)
+        self.mine = [self.book(), self.book()]
+        Booking.objects.filter(pk=self.mine[0].pk).update(completed_by_staff=self.night)
+        self.refunded = self.book()
+        self.refund(self.refunded)
+        self.book(date=DAY - timedelta(days=14))                    # an older week
+
+    def run_on(self, day):
+        send = mock.Mock(return_value={'success': True, 'message_id': 'm'})
+        with mock.patch('notifications.whatsapp.send_template', send), \
+                mock.patch('payments.management.commands.run_daily_payouts.timezone.localdate',
+                           return_value=day):
+            run_payouts()
+        return send
+
+    def test_monday_sends_each_person_last_weeks_total_once(self):
+        send = self.run_on(self.monday)
+        sent = {c.kwargs['to_mobile']: c.kwargs['params'] for c in send.call_args_list}
+        self.assertEqual(set(sent), {'9111111111', '9444444444'})    # Sita, and the main payee
+        self.assertEqual(sent['9111111111'][:4], ['Sita', '7.00', '1', 'Apollo'])
+        self.assertEqual(sent['9444444444'][:4], ['Ravi', '7.00', '1', 'Apollo'])   # refund excluded
+        self.assertEqual(self.run_on(self.monday).call_count, 0)     # a rerun does not message twice
+
+    def test_not_monday_or_a_blank_template_sends_nothing(self):
+        self.assertEqual(self.run_on(self.monday + timedelta(days=1)).call_count, 0)
+        cache.clear()
+        with override_settings(WHATSAPP_TEMPLATE_STAFF_WEEKLY=''):
+            self.assertEqual(self.run_on(self.monday).call_count, 0)

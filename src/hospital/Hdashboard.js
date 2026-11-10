@@ -6,7 +6,7 @@ import QRScanner from './QRScanner';
 import HPayments from './HPayments';
 import StaffIncentiveCard from './StaffIncentiveCard';
 import DeskStaffBar from './DeskStaffBar';
-import DeskPicker, { useDeskStaff } from './DeskPicker';
+import DeskPicker, { useDeskStaff, staffTodayMessage } from './DeskPicker';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
@@ -530,8 +530,9 @@ const Hdashboard = () => {
   // main desk is credited, as before.
   const sendComplete = async (id, body) => {
     try {
-      await (body ? API.patch(`/bookings/complete/${id}/`, body) : API.patch(`/bookings/complete/${id}/`));
+      const { data } = await (body ? API.patch(`/bookings/complete/${id}/`, body) : API.patch(`/bookings/complete/${id}/`));
       loadQueue();
+      if (body) showToast(staffTodayMessage(data?.staff_today), "success", 2500);
       return true;
     } catch (err) {
       showToast(err?.response?.data?.message || "Failed to complete booking", "error");
@@ -540,7 +541,9 @@ const Hdashboard = () => {
   };
   const handleComplete = (id) => {
     const b = queue.inProgress.find((x) => x.id === id) || queue.waiting.find((x) => x.id === id);
-    if (deskStaff.length > 0) setPickFor(b || { id });
+    // Ask only when it can earn and nobody was picked at the scan (71b);
+    // otherwise the server keeps the scan's pick.
+    if (deskStaff.length > 0 && b?.earns_incentive && !b.staff_picked) setPickFor(b);
     else sendComplete(id);
   };
   const completePicked = async (staffId) => {

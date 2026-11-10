@@ -28,6 +28,7 @@ they've actually wired the money. There is no automated gateway payout step.
 Idempotent: the PENDING filter stops this re-processing a booking twice.
 """
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
@@ -39,7 +40,9 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from bookings.models import Booking
 from doctors.models import Doctor
-from payments.fees import STAFF_INCENTIVE, STAFF_INCENTIVE_FROM
+from hospitals.models import Hospital, HospitalStaff
+from payments.fees import STAFF_INCENTIVE
+from payments.incentive_utils import EARNS_Q, earned_incentives
 from payments.models import DoctorLedger, Payment, StaffIncentive
 from payments.payout_utils import ledger_owner
 # Housekeeping passengers at the end of run(); see the notes there.
@@ -125,6 +128,8 @@ class Command(BaseCommand):
 
         incentives = self._ledger_staff_incentives()
         self.stdout.write(f'Staff incentive rows written: {incentives}.')
+        if timezone.localdate().weekday() == 0:      # Monday
+            self.stdout.write(f'Weekly staff summaries sent: {self._send_staff_weekly()}.')
 
         self._housekeeping()
 
@@ -154,11 +159,7 @@ class Command(BaseCommand):
         amount = STAFF_INCENTIVE if enabled else Decimal('0.00')
         eligible = (
             Booking.objects
-            .filter(status=Booking.COMPLETED,
-                    date__gte=STAFF_INCENTIVE_FROM,
-                    payment__status=Payment.PAID,
-                    payment__platform_fee__gt=0,
-                    staff_incentive__isnull=True)
+            .filter(EARNS_Q, status=Booking.COMPLETED, staff_incentive__isnull=True)
             .exclude(payment__refunds__isnull=False)
         )
         if enabled:
@@ -186,6 +187,41 @@ class Command(BaseCommand):
             except Exception as exc:
                 logger.exception('Staff incentive for booking %s failed: %s', booking.id, exc)
         return written
+
+    def _send_staff_weekly(self) -> int:
+        """Monday: WhatsApp each person what they earned last Mon-Sun (ROADMAP 71b).
+
+        By booking date, earned rows only (amount > 0, not refunded). Sends
+        nothing while WHATSAPP_TEMPLATE_STAFF_WEEKLY is blank (template not yet
+        approved by Meta). A rerun the same day does not message twice.
+        """
+        if not settings.WHATSAPP_TEMPLATE_STAFF_WEEKLY:
+            return 0
+        from django.core.cache import cache
+        from django.db.models import Count, Sum
+        from notifications.whatsapp import send_staff_weekly_summary
+
+        end = timezone.localdate() - timedelta(days=1)
+        start = end - timedelta(days=6)
+        rows = (earned_incentives()
+                .filter(booking__date__range=(start, end))
+                .values('hospital', 'staff')
+                .annotate(total=Sum('amount'), n=Count('id')))
+        sent = 0
+        for r in rows:
+            try:
+                # ponytail: the cache can be evicted, worst case one duplicate
+                # message; upgrade = a sent-on column.
+                key = f'staff_weekly:{r["hospital"]}:{r["staff"] or "main"}:{start}'
+                if not cache.add(key, 1, 8 * 86400):
+                    continue
+                hospital = Hospital.objects.get(pk=r['hospital'])
+                staff = HospitalStaff.objects.get(pk=r['staff']) if r['staff'] else None
+                send_staff_weekly_summary(hospital, staff, r['total'], r['n'], start, end)
+                sent += 1
+            except Exception as exc:
+                logger.exception('Weekly staff summary %s failed: %s', r, exc)
+        return sent
 
     def _ledger_cancellations(self) -> int:
         """Step 3: the provider's unrefunded share of a cancelled FULL booking.

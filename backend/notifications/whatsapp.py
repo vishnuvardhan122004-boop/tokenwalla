@@ -579,6 +579,42 @@ def send_staff_incentive_paid(hospital, amount, count, utr, staff=None):
     )
 
 
+def send_staff_weekly_summary(hospital, staff, amount, count, start, end):
+    """Monday message: what one desk person earned last Mon-Sun (ROADMAP 71b).
+
+    Called by run_daily_payouts. Does nothing while
+    WHATSAPP_TEMPLATE_STAFF_WEEKLY is blank or the person has no phone.
+    Template (notifications/WHATSAPP_TEMPLATES.md §22) params:
+      {{1}} name  {{2}} amount  {{3}} bookings  {{4}} hospital  {{5}} date range
+    """
+    from .models import WhatsAppLog
+
+    template = settings.WHATSAPP_TEMPLATE_STAFF_WEEKLY
+    phone = staff.phone if staff else hospital.incentive_phone
+    name = staff.name if staff else hospital.incentive_name
+    if not template or not phone:
+        return
+
+    result = send_template(
+        to_mobile=phone,
+        template_name=template,
+        params=[
+            (name or '').strip() or 'Team',
+            f'{amount:.2f}',
+            str(count),
+            hospital.name,
+            f'{start:%d %b} to {end:%d %b}',
+        ],
+    )
+    WhatsAppLog.objects.create(
+        booking=None,
+        event_type='staff_incentive_weekly',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )
+
+
 def send_appointment_prep(booking):
     """Send the centre's own preparation instructions to the patient.
 

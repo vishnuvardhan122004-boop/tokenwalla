@@ -490,6 +490,10 @@ WHATSAPP_TEMPLATE_CENTRE_PAYOUT  = config('WHATSAPP_TEMPLATE_CENTRE_PAYOUT', def
 # NOT approved by Meta until Vishnu submits it: until then a send logs a `failed`
 # WhatsAppLog row and the payment itself is unaffected.
 WHATSAPP_TEMPLATE_STAFF_INCENTIVE = config('WHATSAPP_TEMPLATE_STAFF_INCENTIVE', default='staff_incentive_paid')
+# Monday summary of last week's staff incentive (ROADMAP 71b). BLANK = send
+# nothing: the template is not approved by Meta until Vishnu submits it
+# (notifications/WHATSAPP_TEMPLATES.md §22) and sets this to its name.
+WHATSAPP_TEMPLATE_STAFF_WEEKLY = config('WHATSAPP_TEMPLATE_STAFF_WEEKLY', default='')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')
 WHATSAPP_TEMPLATE_CENTRE_CANCELLED = config('WHATSAPP_TEMPLATE_CENTRE_CANCELLED', default='centre_cancellation')
 # The 3-days-before Appointment Pass nudge — WHATSAPP_TEMPLATES.md section 15.

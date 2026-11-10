@@ -12,9 +12,9 @@ jest.mock('../services/api', () => ({
 const ymd = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const booking = (date, status = 'CONFIRMED') => ({
+const booking = (date, status = 'CONFIRMED', earns_incentive = true) => ({
   valid: true, already_done: false,
-  booking: { token: 'TW-1', status, date, slot: '09:00 AM', patient_name: 'Ravi', amount: 0 },
+  booking: { token: 'TW-1', status, date, slot: '09:00 AM', patient_name: 'Ravi', amount: 0, earns_incentive },
 });
 
 const scan = async () => {
@@ -61,19 +61,29 @@ it('leaves a booking for another day to staff', async () => {
 describe('who handled this patient', () => {
   const STAFF = [{ id: 8, name: 'Sita', active: true }];
 
-  it('auto-mark opens the popup instead of posting, and Confirm sends the pick', async () => {
+  it('auto-mark opens the popup instead of posting, and one tap on a name sends the pick', async () => {
     API.get.mockResolvedValue({ data: booking(ymd(new Date())) });
     API.post.mockResolvedValue({ data: { success: true } });
     render(<QRScanner hospitalId={3} deskStaff={STAFF} />);
     await scan();
     const box = await screen.findByRole('dialog', { name: 'Who handled this patient' });
     expect(API.post).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('radio', { name: /Sita/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    API.post.mockResolvedValue({ data: { success: true, staff_today: { name: 'Sita', count: 2, amount: 14 } } });
+    await userEvent.click(within(box).getByRole('button', { name: /Sita/ }));
     expect(API.post).toHaveBeenCalledWith('/bookings/scan/TW-1/', { staff_id: 8 });
-    expect(await screen.findByText(/handled by Sita/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sita \+₹7 · ₹14 today/)).toBeInTheDocument();
     expect(box).not.toBeInTheDocument();
     expect(localStorage.getItem('tw_lastpick_3')).toBe('8');
+  });
+
+  it('a booking that earns nothing is marked straight away, with no popup', async () => {
+    API.get.mockResolvedValue({ data: booking(ymd(new Date()), 'CONFIRMED', false) });
+    API.post.mockResolvedValue({ data: { success: true } });
+    render(<QRScanner hospitalId={3} deskStaff={STAFF} />);
+    await scan();
+    await screen.findByText('Marked as In Consultation!');
+    expect(API.post).toHaveBeenCalledWith('/bookings/scan/TW-1/');
+    expect(screen.queryByRole('dialog', { name: 'Who handled this patient' })).toBeNull();
   });
 
   it('Cancel marks nothing and leaves the manual button', async () => {

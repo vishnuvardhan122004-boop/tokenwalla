@@ -1,7 +1,9 @@
 /**
- * ROADMAP 71: with desk staff, Complete first asks "who handled this patient?"
- * (no PIN), pre-selects the last person picked on this device, and sends the
- * pick as staff_id (null = main desk). With no staff it completes as before.
+ * ROADMAP 71 / 71b: with desk staff, Complete asks "who handled this patient?"
+ * (no PIN) ONLY for a booking that earns the incentive and was not already
+ * picked at the scan. One tap on a name sends it as staff_id (null = main desk),
+ * the last person picked on this device is marked, and a toast shows the
+ * person's day. With no staff it completes as before.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +24,7 @@ const inProgress = {
   id: 5, token: 'TW-5', status: 'IN_PROGRESS', date: TODAY, slot: '09:00 AM',
   doctor_name: 'Dr. Kumar', user_name: 'Ravi', user_mobile: '9800000001',
   patient_name: 'Ravi', patient_mobile: '9800000001', is_for_other: false,
+  earns_incentive: true, staff_picked: false,
 };
 
 const setup = (staff) => {
@@ -60,8 +63,7 @@ test('with staff, Complete asks who handled it and sends that person', async () 
   await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
   const box = await picker();
   expect(API.patch).not.toHaveBeenCalled();
-  await userEvent.click(within(box).getByRole('radio', { name: /Asha/ }));
-  await userEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+  await userEvent.click(within(box).getByRole('button', { name: /Asha/ }));
   await waitFor(() => expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/', { staff_id: 9 }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who handled this patient' })).toBeNull());
 });
@@ -74,9 +76,8 @@ test('the last person picked is pre-selected next time; main desk sends null', a
   await screen.findByRole('button', { name: /manage staff/i });
   await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
   const box = await picker();
-  expect(within(box).getByRole('radio', { name: /Sita/ })).toHaveAttribute('aria-checked', 'true');
-  await userEvent.click(within(box).getByRole('radio', { name: /Main desk/ }));
-  await userEvent.click(within(box).getByRole('button', { name: 'Confirm' }));
+  expect(within(box).getByRole('button', { name: /Sita · last time/ })).toBeInTheDocument();
+  await userEvent.click(within(box).getByRole('button', { name: /Main desk/ }));
   await waitFor(() => expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/', { staff_id: null }));
 });
 
@@ -95,7 +96,38 @@ test('a server refusal (person deleted meanwhile) keeps the popup open with the 
   render(<MemoryRouter><Hdashboard /></MemoryRouter>);
   await screen.findByRole('button', { name: /manage staff/i });
   await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
-  await userEvent.click(within(await picker()).getByRole('button', { name: 'Confirm' }));
+  await userEvent.click(within(await picker()).getByRole('button', { name: /Main desk/ }));
   expect(await screen.findByText(/Pick again/)).toBeInTheDocument();
   expect(screen.getByRole('dialog', { name: 'Who handled this patient' })).toBeInTheDocument();
+});
+
+test('a booking already picked at the scan, or one that earns nothing, completes with no popup and no body', async () => {
+  for (const flags of [{ staff_picked: true }, { earns_incentive: false }]) {
+    jest.clearAllMocks();
+    setup(STAFF);
+    API.get.mockImplementation((url) => {
+      if (url.startsWith('/bookings/queue/')) {
+        return Promise.resolve({ data: { waiting: [], onHold: [], inProgress: [{ ...inProgress, ...flags }], completed: [] } });
+      }
+      if (url === '/hospitals/1/staff/') return Promise.resolve({ data: STAFF });
+      return Promise.resolve({ data: [] });
+    });
+    API.patch.mockResolvedValue({ data: {} });
+    const { unmount } = render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+    await screen.findByRole('button', { name: /manage staff/i });
+    await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+    expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/');
+    expect(screen.queryByRole('dialog', { name: 'Who handled this patient' })).toBeNull();
+    unmount();
+  }
+});
+
+test('after a pick the toast shows the person\'s day, or just who handled it when the flag is off', async () => {
+  setup(STAFF);
+  API.patch.mockResolvedValueOnce({ data: { staff_today: { name: 'Sita', count: 5, amount: 35 } } });
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  await userEvent.click(within(await picker()).getByRole('button', { name: /Sita/ }));
+  expect(await screen.findByText('Sita +₹7 · ₹35 today')).toBeInTheDocument();
 });
