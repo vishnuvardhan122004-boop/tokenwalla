@@ -1,7 +1,7 @@
 """Extra front-desk staff for the staff incentive (ROADMAP 69).
 
 The hospital's own payee (Hospital.incentive_*) is the "main desk". Each person
-added here has a name, UPI, optional WhatsApp number and hours, and a 4-digit
+added here has a name, UPI, WhatsApp number (required) and hours, and a 4-digit
 PIN. At the desk a person picks their name and enters the PIN; the server
 returns a signed token and the web sends it with Complete, which stamps the
 booking so the nightly ledger credits that person. No new account type: the
@@ -84,6 +84,14 @@ class HospitalStaffSerializer(serializers.ModelSerializer):
         if v and not is_valid_mobile(v):
             raise serializers.ValidationError('Enter a valid 10-digit mobile number.')
         return v
+
+    def validate(self, attrs):
+        # Compulsory on add and on every edit. A person saved before this rule
+        # with no number keeps signing in at the desk until someone edits them.
+        phone = attrs.get('phone', getattr(self.instance, 'phone', ''))
+        if not phone:
+            raise serializers.ValidationError({'phone': ['Enter a 10-digit mobile number.']})
+        return attrs
 
 
 def _owned_hospital(request, pk):

@@ -62,3 +62,17 @@ test('a wrong PIN shows the server message and gives no token', async () => {
   expect(await screen.findByText('Wrong PIN.')).toBeInTheDocument();
   expect(onToken).not.toHaveBeenCalled();
 });
+
+test('with no extra staff it still offers "+ Add desk staff", which opens the manager', async () => {
+  API.get.mockResolvedValue({ data: [] });
+  const onManage = jest.fn();
+  render(<DeskStaffBar hospitalId={3} token={undefined} onToken={jest.fn()} onManage={onManage} />);
+  await userEvent.click(await screen.findByRole('button', { name: '+ Add desk staff' }));
+  expect(onManage).toHaveBeenCalled();
+});
+
+test('with staff the bar has a "Manage staff" link', async () => {
+  API.get.mockResolvedValue({ data: STAFF });
+  render(<DeskStaffBar hospitalId={3} token={undefined} onToken={jest.fn()} onManage={jest.fn()} />);
+  expect(await screen.findByRole('button', { name: 'Manage staff' })).toBeInTheDocument();
+});

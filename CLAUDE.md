@@ -255,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1181 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (445). Backend re-measured 2026-11-10 on
+`cd backend && python manage.py test` (1182 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (448). Both re-measured 2026-11-10 on `feat/staff-manage-everywhere` off `main`
+`61653f0`: backend +1 (`payments/tests_staff_desk.py`: a desk staff mobile number is compulsory on add and edit) and web +3
+(`StaffManager.test.js`: the PIN shown once and Reset PIN; `DeskStaffBar.test.js`: the Manage / Add desk staff link).
+Before that, backend re-measured 2026-11-10 on
 `feat/backend-sentry` after merging `main` `ae77e6d`: +1 for the Sentry privacy options
 (`tokenwalla/tests_sentry.py`, ROADMAP 70), web unchanged (no JS touched). Before that, both re-measured 2026-11-10 on `feat/staff-incentive-multi` (stacked on `feat/staff-incentive-7`, after merging
 `main` `32bc555`): backend +27 for ROADMAP 69 (`payments/tests_staff_desk.py`: staff management, PIN lockout, Complete stamps the
