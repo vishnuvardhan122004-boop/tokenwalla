@@ -255,9 +255,13 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1152 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (432). Both re-measured 2026-11-10 on `claude/reschedule-cap-12-image-cleanup-e3d96f`
-off `main` `206776f`: backend +21 for ROADMAP 68 (`payments/tests_reschedule_cap.py`: ₹12 and ₹5 accepted, the cap of 3 paid
+`cd backend && python manage.py test` (1180 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (445). Both re-measured 2026-11-10 on `feat/staff-incentive-multi` (stacked on `feat/staff-incentive-7`, after merging
+`main` `32bc555`): backend +27 for ROADMAP 69 (`payments/tests_staff_desk.py`: staff management, PIN lockout, Complete stamps the
+person, the ledger credits them, admin pays each person), web +13 (`DeskStaffBar`, `StaffManager`, `Hdashboard.deskStaff`,
+`Payouts.staffPeople`). Before that, on `feat/staff-incentive-7`: backend +1 for the ₹7
+rate (`payments/tests_staff_incentive.py`: a row written at the old ₹4.75 keeps it), web unchanged. Before that, on
+`claude/reschedule-cap-12-image-cleanup-e3d96f` off `main` `206776f`: backend +21 for ROADMAP 68 (`payments/tests_reschedule_cap.py`: ₹12 and ₹5 accepted, the cap of 3 paid
 reschedules at create-order and verify with its refund, `paid_reschedules_left`, My Bookings hiding tokens over 90 days;
 `tokenwalla/tests_file_cleanup.py`: replaced or deleted doctor/scan photos leave storage), web +4
 (`MyBookings.rescheduleCap.test.js`). Before that, web re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a` off `main`

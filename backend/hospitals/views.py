@@ -1154,7 +1154,24 @@ class HospitalIncentiveView(APIView):
                     .annotate(n=Count('id'), total=Sum('amount')).order_by('-paid_at')[:12])
         next_date, due = next_payout(hospital)
 
+        # Per person (ROADMAP 69): the main payee (staff_id null) first, then each
+        # extra desk staff member. Counts and totals only, like everything here.
+        def tally(qs):
+            return {r['staff_id']: r for r in qs.order_by().values('staff_id')
+                    .annotate(n=Count('id'), total=Sum('amount'))}
+        month_by = tally(earned_incentives().filter(
+            hospital=hospital, booking__date__gte=first, booking__date__lt=next_first))
+        unpaid_by = tally(unpaid_incentives().filter(hospital=hospital))
+        people = [{'staff_id': None, 'name': hospital.incentive_name or 'Main desk', 'active': True}]
+        people += [{'staff_id': s.id, 'name': s.name, 'active': s.active} for s in hospital.desk_staff.all()]
+        for p in people:
+            m, u = month_by.get(p['staff_id']), unpaid_by.get(p['staff_id'])
+            p['month_count'] = m['n'] if m else 0
+            p['month_amount'] = money(m['total'] if m else None)
+            p['unpaid_amount'] = money(u['total'] if u else None)
+
         return Response({
+            'people':        people,
             'enabled':       bool(settings.STAFF_INCENTIVE_ENABLED),
             'per_booking':   str(STAFF_INCENTIVE),
             'month_count':   month['n'],

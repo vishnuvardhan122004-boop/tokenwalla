@@ -3,6 +3,19 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-10 (evening) — Several front-desk staff per hospital built (ROADMAP 69)
+
+- Branch `feat/staff-incentive-multi`, stacked on #247, PR open, nothing deployed. Staff PIN on the shared hospital login; the booking is credited to
+  whoever pressed Complete; admin pays each person separately. Main payee stays the default. Three additive migrations (one new table, two
+  nullable FKs). Details and the open app half are in ROADMAP 69.
+- Proof: see the PR (backend and web counts, `makemigrations --check`).
+
+## 2026-11-10 (later) — Staff incentive ₹4.75 → ₹7 (ROADMAP 60), several staff designed (ROADMAP 69)
+
+- `claude/…` branch `feat/staff-incentive-7`, PR open, nothing deployed. `STAFF_INCENTIVE` = ₹7.00; copy on the hospital Payments tab and admin Payouts
+  updated. Rows already ledgered at ₹4.75 keep it (the amount is stored per row); ₹7 applies from the next nightly run. Proof: backend **1132** OK
+  (3 skipped, zero `graph.facebook.com`), web **428**, `makemigrations --check` clean. No API or migration change; app unchanged (its dashboard reads the amount from the API).
+- Several staff per hospital: decided with Vishnu (staff PIN on the shared login, ₹7 once to the person who completed the booking), written up as item 69, not built.
 ## 2026-11-10 — Reschedule ₹12 and a cap of 3, tokens hidden after 90 days, old photos deleted (ROADMAP 68)
 
 - **Decided by Vishnu in chat 2026-11-10; built on `claude/reschedule-cap-12-image-cleanup-e3d96f`, PR open (web + app #86).** Nothing deployed.

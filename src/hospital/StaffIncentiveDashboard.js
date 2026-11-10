@@ -53,7 +53,9 @@ const StaffIncentiveDashboard = ({ hospitalId, refreshKey = 0 }) => {
         </p>
       ) : (<>
         <p className="text-muted small mb-3">
-          {t.payee_set
+          {(t.people || []).length > 1
+            ? <>Each booking is paid to the person who completed it, at their own UPI.</>
+            : t.payee_set
             ? <>Paid to <strong>{t.payee_name || "your staff payee"}</strong>.</>
             : <><strong className="text-danger">Add a UPI below so we can pay it.</strong>{" "}
                 Bookings completed before then still count: they show here once a UPI is saved.</>}
@@ -71,6 +73,21 @@ const StaffIncentiveDashboard = ({ hospitalId, refreshKey = 0 }) => {
             </div>
           ))}
         </div>
+
+        {(t.people || []).length > 1 && (
+          <table className="table table-sm small mb-3" data-testid="inc-people">
+            <thead><tr><th>Person</th><th className="text-end">This month</th><th className="text-end">Waiting to be paid</th></tr></thead>
+            <tbody>
+              {t.people.map((p) => (
+                <tr key={p.staff_id ?? "main"}>
+                  <td>{p.name}{p.active === false ? " (inactive)" : ""}</td>
+                  <td className="text-end">{inr(p.month_amount)} · {p.month_count}</td>
+                  <td className="text-end">{inr(p.unpaid_amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
 
         <div className="si-how mb-3">
           <div className="fw-semibold small mb-1">How it works</div>

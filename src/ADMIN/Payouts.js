@@ -50,7 +50,7 @@ const Payouts = () => {
 
   // ── Staff incentives (ROADMAP 60): one row per hospital, paid by hand ──────
   const [incentives, setIncentives] = useState([]);
-  const [payingInc,  setPayingInc]  = useState(null);   // hospital_id being marked paid
+  const [payingInc,  setPayingInc]  = useState(null);   // incKey of the row being marked paid
 
   const fetchIncentives = useCallback(() => {
     API.get('/payment/incentives/pending/')
@@ -59,6 +59,9 @@ const Payouts = () => {
   }, []);
 
   useEffect(fetchIncentives, [fetchIncentives]);
+
+  // One row per PERSON (ROADMAP 69): the main payee has staff_id null.
+  const incKey = (r) => `${r.hospital_id}-${r.staff_id ?? 'main'}`;
 
   const markIncentivePaid = async (row) => {
     const ok = window.confirm(
@@ -70,12 +73,12 @@ const Payouts = () => {
     const utr = (window.prompt('UTR / transaction reference (required):', '') ?? '').trim();
     if (!utr) { setError('A UTR is required to record a staff incentive payment.'); return; }
 
-    setPayingInc(row.hospital_id);
+    setPayingInc(incKey(row));
     try {
       // expected_amount is what this screen SHOWED; the server compares it with
       // what is owed now and refuses (409) if they differ. It never sets the amount.
       await API.post('/payment/incentives/mark-paid/', {
-        hospital_id: row.hospital_id, utr, expected_amount: row.amount,
+        hospital_id: row.hospital_id, staff_id: row.staff_id ?? null, utr, expected_amount: row.amount,
       });
       setError('');
       fetchIncentives();
@@ -320,7 +323,7 @@ const Payouts = () => {
       <section className="mt-5">
         <div className="po-header">
           <div className="po-title"><i className="bi bi-gift me-1" />Staff incentives</div>
-          <div className="po-sub">₹4.75 per paid, completed booking, owed to each hospital's front-desk payee</div>
+          <div className="po-sub">₹7 per paid, completed booking, owed to each hospital's front-desk payee</div>
         </div>
         <div className="po-card">
           <div style={{ overflowX: 'auto' }}>
@@ -341,7 +344,7 @@ const Payouts = () => {
                   <tr><td colSpan={7} className="po-empty">Nothing owed</td></tr>
                 )}
                 {incentives.map(r => (
-                  <tr key={r.hospital_id}>
+                  <tr key={incKey(r)}>
                     <td className="po-main" style={{ fontWeight: 500 }}>{r.hospital_name}</td>
                     <td data-label="Payee">{r.payee_name || '—'}</td>
                     <td data-label="UPI">
@@ -366,8 +369,8 @@ const Payouts = () => {
                     <td className="po-amount" data-label="Amount Due">₹{Number(r.amount).toFixed(2)}</td>
                     <td className="po-action" style={{ textAlign: 'right' }}>
                       <button className="po-btn" onClick={() => markIncentivePaid(r)}
-                              disabled={payingInc === r.hospital_id}>
-                        {payingInc === r.hospital_id ? 'Recording…' : 'Mark paid'}
+                              disabled={payingInc === incKey(r)}>
+                        {payingInc === incKey(r) ? 'Recording…' : 'Mark paid'}
                       </button>
                     </td>
                   </tr>
