@@ -332,3 +332,99 @@ class WeeklySummaryTests(StaffDeskBase, TestCase):
         cache.clear()
         with override_settings(WHATSAPP_TEMPLATE_STAFF_WEEKLY=''):
             self.assertEqual(self.run_on(self.monday).call_count, 0)
+
+
+# ROADMAP 71c ----------------------------------------------------------------
+class FlagOffNoPopupTests(StaffDeskBase, TestCase):
+    """While the incentive is off the desk never asks; the ledger still writes ₹0 rows."""
+
+    def _flags(self, b):
+        scan = self.as_owner().get(f'/api/bookings/scan/{b.token}/').json()
+        queue = self.api.get(f'/api/bookings/queue/{self.hospital.id}/').json()['waiting']
+        return scan['booking']['earns_incentive'], [r['earns_incentive'] for r in queue if r['id'] == b.id][0]
+
+    def test_flag_off_means_false_on_the_scan_get_and_the_queue(self):
+        b = self.book(status='CONFIRMED', date=timezone.localdate())
+        with override_settings(STAFF_INCENTIVE_ENABLED=False):
+            self.assertEqual(self._flags(b), (False, False))
+            self.assertTrue(booking_earns_incentive(b))               # the helper stays flag-blind
+        with override_settings(STAFF_INCENTIVE_ENABLED=True):
+            self.assertEqual(self._flags(b), (True, True))
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=False)
+    def test_the_ledger_still_writes_a_zero_row_while_off(self):
+        b = self.book()
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, 0)
+
+    def test_queue_and_scan_get_name_the_main_desk_payee(self):
+        b = self.book(status='CONFIRMED', date=timezone.localdate())
+        self.assertEqual(self.as_owner().get(f'/api/bookings/queue/{self.hospital.id}/').json()['main_desk_name'],
+                         self.hospital.incentive_name)
+        self.assertEqual(self.api.get(f'/api/bookings/scan/{b.token}/').json()['main_desk_name'],
+                         self.hospital.incentive_name)
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class HandledByTests(StaffDeskBase, TestCase):
+    def url(self, b):
+        return f'/api/bookings/handled-by/{b.id}/'
+
+    def change(self, b, staff_id):
+        return self.as_owner().patch(self.url(b), {'staff_id': staff_id}, format='json')
+
+    def today(self, **kw):
+        return self.book(status=kw.pop('status', 'IN_PROGRESS'), date=timezone.localdate(), **kw)
+
+    def test_change_the_pick_then_back_to_the_main_desk(self):
+        b = self.today()
+        r = self.change(b, self.night.id)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json(), {'booking_id': b.id, 'completed_by_staff_id': self.night.id,
+                                    'completed_by_name': 'Sita',
+                                    'staff_today': {'name': 'Sita', 'count': 1, 'amount': 7}})
+        b.refresh_from_db()
+        self.assertEqual(b.completed_by_staff_id, self.night.id)
+        self.assertIsNotNone(b.staff_picked_at)
+        r = self.change(b, None)                                      # null = main desk
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual((r.json()['completed_by_staff_id'], r.json()['staff_today']['name']), (None, 'Ravi'))
+        b.refresh_from_db()
+        self.assertIsNone(b.completed_by_staff_id)
+
+    def test_completed_is_allowed_and_staff_today_is_recomputed(self):
+        a, b = self.today(status='COMPLETED'), self.today()
+        self.change(a, self.night.id)
+        self.assertEqual(self.change(b, self.night.id).json()['staff_today']['count'], 2)
+        self.assertEqual(self.change(a, None).json()['staff_today']['count'], 1)
+        self.assertEqual(self.change(b, None).json()['staff_today']['count'], 2)
+
+    def test_another_hospital_is_refused(self):
+        b = self.today()
+        self.api.force_authenticate(self.other_owner)
+        self.assertEqual(self.api.patch(self.url(b), {'staff_id': None}, format='json').status_code, 403)
+
+    def test_not_today_and_not_started_are_400(self):
+        old = self.book(status='COMPLETED', date=timezone.localdate() - timedelta(days=1))
+        self.assertEqual(self.change(old, None).status_code, 400)
+        self.assertEqual(self.change(self.today(status='CONFIRMED'), None).status_code, 400)
+
+    def test_409_once_the_ledger_has_written_the_row(self):
+        b = self.today(status='COMPLETED')
+        self.incentive(b)
+        self.assertEqual(self.change(b, self.night.id).status_code, 409)
+        b.refresh_from_db()
+        self.assertIsNone(b.completed_by_staff_id)
+
+    def test_a_deleted_inactive_or_other_hospital_person_is_400(self):
+        b = self.today()
+        gone = self.add_staff('Gone', phone='9444444444')
+        HospitalStaff.objects.filter(pk=gone.pk).update(deleted_at=timezone.now(), active=False)
+        off = self.add_staff('Off', phone='9555555555')
+        HospitalStaff.objects.filter(pk=off.pk).update(active=False)
+        stranger = self.add_staff('Gita', hospital=self.other, phone='9333333333')
+        for sid in (gone.id, off.id, stranger.id, 99999):
+            r = self.change(b, sid)
+            self.assertEqual((r.status_code, r.json()['code']), (400, 'staff_token_invalid'), sid)
+        b.refresh_from_db()
+        self.assertIsNone(b.completed_by_staff_id)

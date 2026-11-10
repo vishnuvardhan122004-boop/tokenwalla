@@ -70,8 +70,10 @@ class BookingSerializer(serializers.ModelSerializer):
     def get_earns_incentive(self, obj):
         if not self.context.get('incentive'):
             return None
+        from django.conf import settings
         from payments.incentive_utils import booking_earns_incentive
-        return booking_earns_incentive(obj)
+        # Flag off = no popup at all (ROADMAP 71c); the ledger still writes ₹0 rows.
+        return bool(settings.STAFF_INCENTIVE_ENABLED and booking_earns_incentive(obj))
 
     def get_completed_by_name(self, obj):
         return obj.completed_by_staff.name if obj.completed_by_staff_id else None

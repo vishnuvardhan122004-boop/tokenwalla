@@ -131,3 +131,55 @@ test('after a pick the toast shows the person\'s day, or just who handled it whe
   await userEvent.click(within(await picker()).getByRole('button', { name: /Sita/ }));
   expect(await screen.findByText('Sita +₹7 · ₹35 today')).toBeInTheDocument();
 });
+
+// ROADMAP 71c ----------------------------------------------------------------
+const pickSita = async () => {
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  await userEvent.click(within(await picker()).getByRole('button', { name: /Sita/ }));
+  return screen.findByText('Sita +₹7 · ₹7 today');
+};
+const DONE = { data: { staff_today: { name: 'Sita', count: 1, amount: 7 } } };
+
+test('the popup names the payee the queue response carries, and the message lives 10 s with a Change button', async () => {
+  setup(STAFF);
+  const base = API.get.getMockImplementation();
+  API.get.mockImplementation((url) => (url.startsWith('/bookings/queue/')
+    ? Promise.resolve({ data: { waiting: [], onHold: [], inProgress: [inProgress], completed: [], main_desk_name: 'Ravi K' } })
+    : base(url)));
+  API.patch.mockResolvedValue(DONE);
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  const box = await picker();
+  expect(within(box).getByRole('button', { name: /Ravi K \(main desk\)/ })).toBeInTheDocument();
+  await userEvent.click(within(box).getByRole('button', { name: /Sita/ }));
+  await screen.findByText('Sita +₹7 · ₹7 today');
+  expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
+});
+
+test('Change reopens the picker on that person; a tap PATCHes handled-by and replaces the message', async () => {
+  setup(STAFF);
+  API.patch.mockResolvedValueOnce(DONE);
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await pickSita();
+  await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+  const box = await picker();
+  expect(within(box).getByRole('button', { name: /Sita · last time/ })).toBeInTheDocument();
+  API.patch.mockResolvedValueOnce({ data: { staff_today: { name: 'Asha', count: 1, amount: 7 } } });
+  await userEvent.click(within(box).getByRole('button', { name: /Asha/ }));
+  await waitFor(() => expect(API.patch).toHaveBeenLastCalledWith('/bookings/handled-by/5/', { staff_id: 9 }));
+  expect(await screen.findByText('Asha +₹7 · ₹7 today')).toBeInTheDocument();
+});
+
+test('a 409 on Change says it is too late, and the Change button goes', async () => {
+  setup(STAFF);
+  API.patch.mockResolvedValueOnce(DONE);
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await pickSita();
+  await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+  API.patch.mockRejectedValueOnce({ response: { status: 409, data: { message: 'x' } } });
+  await userEvent.click(within(await picker()).getByRole('button', { name: /Asha/ }));
+  expect(await screen.findByText(/Ask admin to move it/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+});

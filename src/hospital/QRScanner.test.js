@@ -1,11 +1,11 @@
-import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
+import { act, render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import API from '../services/api';
 import QRScanner from './QRScanner';
 
 jest.mock('../services/api', () => ({
   __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
+  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
   logoutUser: jest.fn(),
 }));
 
@@ -95,5 +95,59 @@ describe('who handled this patient', () => {
     expect(API.post).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: /mark as in consultation/i }));
     expect(screen.getByRole('dialog', { name: 'Who handled this patient' })).toBeInTheDocument();
+  });
+
+  // ROADMAP 71c: a mis-tap is fixable for 10 seconds, and the popup names the real payee.
+  it('Change after a pick reopens the popup on that person and PATCHes the new one', async () => {
+    const b = booking(ymd(new Date()));
+    API.get.mockResolvedValue({ data: { ...b, main_desk_name: 'Ravi K', booking: { ...b.booking, id: 11 } } });
+    render(<QRScanner hospitalId={3} deskStaff={STAFF} mainName="Prop Name" />);
+    await scan();
+    let box = await screen.findByRole('dialog', { name: 'Who handled this patient' });
+    expect(within(box).getByRole('button', { name: /Ravi K \(main desk\)/ })).toBeInTheDocument();
+    API.post.mockResolvedValue({ data: { staff_today: { name: 'Sita', count: 1, amount: 7 } } });
+    await userEvent.click(within(box).getByRole('button', { name: /Sita/ }));
+    await screen.findByText(/Sita \+₹7/);
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+    box = await screen.findByRole('dialog', { name: 'Who handled this patient' });
+    expect(within(box).getByRole('button', { name: /Sita · last time/ })).toBeInTheDocument();
+    API.patch.mockResolvedValue({ data: { staff_today: { name: 'Ravi K', count: 1, amount: 7 } } });
+    await userEvent.click(within(box).getByRole('button', { name: /Ravi K/ }));
+    expect(API.patch).toHaveBeenCalledWith('/bookings/handled-by/11/', { staff_id: null });
+    expect(await screen.findByText(/Ravi K \+₹7/)).toBeInTheDocument();
+  });
+
+  it('a 409 on Change says admin must move it and drops the button', async () => {
+    const b = booking(ymd(new Date()));
+    API.get.mockResolvedValue({ data: { ...b, booking: { ...b.booking, id: 11 } } });
+    API.post.mockResolvedValue({ data: {} });
+    render(<QRScanner hospitalId={3} deskStaff={STAFF} />);
+    await scan();
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Who handled this patient' })).getByRole('button', { name: /Sita/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    API.patch.mockRejectedValue({ response: { status: 409, data: { message: 'x' } } });
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Who handled this patient' })).getByRole('button', { name: /Main desk/ }));
+    expect(await screen.findByText(/Ask admin to move it/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+  });
+
+  it('the confirmed line (with its Change button) stays 10 s after a pick, 3 s without one', async () => {
+    jest.useFakeTimers();
+    try {
+      const b = booking(ymd(new Date()));
+      API.get.mockResolvedValue({ data: { ...b, booking: { ...b.booking, id: 11 } } });
+      API.post.mockResolvedValue({ data: { staff_today: { name: 'Sita', count: 1, amount: 7 } } });
+      render(<QRScanner hospitalId={3} deskStaff={STAFF} />);
+      userEvent.type(screen.getByLabelText('Enter Booking Token'), 'TW-1');
+      userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+      userEvent.click(within(await screen.findByRole('dialog', { name: 'Who handled this patient' })).getByRole('button', { name: /Sita/ }));
+      await screen.findByText(/Sita \+₹7/);
+      act(() => { jest.advanceTimersByTime(9000); });
+      expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
+      act(() => { jest.advanceTimersByTime(1500); });
+      expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

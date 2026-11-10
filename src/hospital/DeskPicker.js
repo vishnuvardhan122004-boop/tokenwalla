@@ -23,6 +23,20 @@ export const staffTodayMessage = (t) => {
   return t.amount > 0 ? `${t.name} +₹${t.amount / t.count} · ₹${t.amount} today` : `Saved: handled by ${t.name}`;
 };
 
+// The 10-second "Change" after a pick (ROADMAP 71c). Resolves to
+// { ok, msg, tooLate }: a 409 means the nightly ledger has it, so only admin can move it.
+export const changeHandledBy = async (bookingId, staffId) => {
+  try {
+    const { data } = await API.patch(`/bookings/handled-by/${bookingId}/`, { staff_id: staffId });
+    return { ok: true, msg: staffTodayMessage(data?.staff_today) };
+  } catch (err) {
+    const tooLate = err?.response?.status === 409;
+    return { ok: false, tooLate,
+      msg: tooLate ? "Too late to change it here. Ask admin to move it (Payouts)."
+        : err?.response?.data?.message || "Could not change it. Try again." };
+  }
+};
+
 // The hospital's active desk people; [] while loading or when there are none.
 // `refresh` re-reads them when it changes (the dashboard passes its tab, so a
 // person added on the Payments tab is pickable back on the queue).

@@ -6,11 +6,13 @@ from datetime import timedelta
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from hospitals.models import Hospital
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
@@ -234,12 +236,17 @@ class HospitalQueueView(APIView):
             'incentive': True,
         }
 
+        # The payee name for the desk popup (the login payload doesn't carry it).
+        # Rows already hold their hospital (select_related), so an empty queue is
+        # the only case that pays a query for it; the count never grows with rows.
+        waiting = sorted(base.filter(status='CONFIRMED'), key=queue_sort_key)
+        owner = waiting[0].hospital if waiting else Hospital.objects.filter(pk=hospital_id).first()
         return Response({
+            'main_desk_name': (owner.incentive_name if owner else '') or '',
             # Call order, not booking order: slot time, priority first — the
             # same rule that numbers each patient's queue position.
             'waiting':    BookingSerializer(
-                sorted(base.filter(status='CONFIRMED'), key=queue_sort_key),
-                many=True, context=ctx
+                waiting, many=True, context=ctx
             ).data,
             'onHold':     BookingSerializer(
                 base.filter(status='ON_HOLD').order_by('created'),
@@ -698,6 +705,44 @@ class RescheduleBookingView(APIView):
 
 
 # ── QR Scan — FIXED ──────────────────────────────────────────────────────────
+class HandledByView(APIView):
+    """PATCH /api/bookings/handled-by/<id>/  {staff_id: <id>|null}  (ROADMAP 71c)
+
+    The desk's 10-second "Change" after a mis-tapped pick. Same access as
+    Complete. Only today's started/finished booking, and only until the nightly
+    ledger has written its StaffIncentive row (409 then: admin "Move to").
+    """
+    permission_classes = [IsAuthenticated, IsHospitalStaff]
+
+    def patch(self, request, pk):
+        from payments.models import StaffIncentive
+        from hospitals.desk_staff import staff_from_pick
+        with transaction.atomic():
+            booking = get_object_or_404(Booking.objects.select_for_update(), pk=pk)
+            if _get_user_hospital_id(request.user) != booking.hospital_id and request.user.role != 'admin':
+                return Response({'message': 'Access denied.'}, status=403)
+            if booking.date != timezone.localdate():
+                return Response({'message': 'Only today\'s bookings can be changed.'}, status=400)
+            if booking.status not in ('IN_PROGRESS', 'COMPLETED'):
+                return Response({'message': f'Cannot change a booking with status "{booking.status}".'}, status=400)
+            if StaffIncentive.objects.filter(booking=booking).exists():
+                return Response({'message': 'Too late: this is already recorded. Ask admin to move it.'}, status=409)
+            try:
+                staff = staff_from_pick(request.data.get('staff_id'), booking.hospital_id)
+            except ValueError as exc:
+                return Response({'message': str(exc), 'code': 'staff_token_invalid'}, status=400)
+            before = booking.completed_by_staff_id
+            booking.completed_by_staff = staff
+            booking.staff_picked_at = timezone.now()
+            booking.save(update_fields=['completed_by_staff', 'staff_picked_at'])
+        logger.info('Staff incentive: booking %s handled-by changed from %s to %s by user %s',
+                    booking.id, before or 'main', staff.id if staff else 'main', request.user.id)
+        return Response({'booking_id': booking.id,
+                         'completed_by_staff_id': staff.id if staff else None,
+                         'completed_by_name': staff.name if staff else None,
+                         'staff_today': staff_today(booking)})
+
+
 class ScanQRView(APIView):
     """
     GET  /api/bookings/scan/<token>/  → verify QR, return booking details
@@ -782,7 +827,7 @@ class ScanQRView(APIView):
             'payment_id':     booking.payment_id or '',
             'created':        booking.created.strftime('%d %b %Y, %I:%M %p'),
             # ROADMAP 71b, additive: should the desk ask who handled it?
-            'earns_incentive': booking_earns_incentive(booking),
+            'earns_incentive': bool(settings.STAFF_INCENTIVE_ENABLED and booking_earns_incentive(booking)),
             'staff_picked':    booking.staff_picked_at is not None,
         }
  
@@ -843,6 +888,7 @@ class ScanQRView(APIView):
             'valid':        True,
             'already_done': already_done,
             'booking':      self._serialize_booking(booking),
+            'main_desk_name': booking.hospital.incentive_name or '',
         })
  
     # ── POST ──────────────────────────────────────────────────────────────────

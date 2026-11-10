@@ -7335,6 +7335,17 @@ clawback, no code); motivation = an instant toast and a weekly WhatsApp.
 - Still not done: the app's picker says "Main desk" (the hospital object it holds has no `incentive_name`; the toast carries the real name).
   Same release rule as #93: it needs this web PR live first.
 
+### 71c. Real payee name, silent while the flag is off, a 10-second "Change" 🟢 — BUILT 2026-11-10 on the same branches (web + backend #253, app #93)
+
+- **Payee name:** the queue response and the scan GET carry a top-level `main_desk_name` (`hospital.incentive_name or ''`); web and app
+  show "<name> (main desk)" in the picker, "Main desk" when blank. Closes 71b's "still not done" (the login payload is untouched).
+- **Flag off = no popup:** `earns_incentive` (queue serializer and scan GET) is now `STAFF_INCENTIVE_ENABLED and booking_earns_incentive`.
+  The helper stays flag-blind (twin of the nightly ledger, which still writes ₹0 rows while off).
+- **Change:** new `PATCH /api/bookings/handled-by/<id>/` `{staff_id: <id>|null}` (same access as Complete). Today's IN_PROGRESS /
+  COMPLETED booking only; 409 once the ledger has written its `StaffIncentive` (then only admin "Move to"); a bad person is 400
+  `staff_token_invalid`. Returns `{booking_id, completed_by_staff_id, completed_by_name, staff_today}`. No migration. After a pick the
+  web bar / app toast stays 10 s with a Change button that reopens the picker on the person just picked.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

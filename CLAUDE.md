@@ -255,8 +255,10 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1212 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (465). Both re-measured 2026-11-10 on `feat/staff-pick-delete-payout-detail` after ROADMAP 71b: backend +9
+`cd backend && python manage.py test` (1221 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (471). Both re-measured 2026-11-10 on `feat/staff-pick-delete-payout-detail` after ROADMAP 71c: backend +9
+(`payments/tests_staff_pick.py`: `earns_incentive` false while the flag is off and the ledger still writes ₹0 rows, `main_desk_name` on the queue and
+scan GET, `PATCH /api/bookings/handled-by/<id>/`) and web +6 (the payee name and the 10 s Change in `Hdashboard.deskStaff` and `QRScanner`). Before that, both re-measured 2026-11-10 on the same branch after ROADMAP 71b: backend +9
 (`payments/tests_staff_pick.py`: the desk's earns rule agrees with the nightly ledger, `earns_incentive`/`staff_picked`/`staff_today`,
 reassign refuses a deleted person, the Monday WhatsApp summary) and web +3 (one-tap picker, no popup when already picked or not earning,
 the toast). Before that, both re-measured 2026-11-10 on the same branch off `main`

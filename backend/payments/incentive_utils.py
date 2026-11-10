@@ -25,7 +25,12 @@ EARNS_Q = Q(date__gte=STAFF_INCENTIVE_FROM,
 
 
 def booking_earns_incentive(booking) -> bool:
-    """Python twin of EARNS_Q + "no refund". Ignores status and the flag."""
+    """Python twin of EARNS_Q + "no refund". Ignores status and the flag.
+
+    Flag-blind on purpose: the nightly ledger still writes its ₹0 rows while
+    STAFF_INCENTIVE_ENABLED is off. The desk popup is what checks the flag
+    (bookings serializer + ScanQRView), so it stays silent while it is off.
+    """
     p = getattr(booking, 'payment', None)
     return bool(p and p.status == Payment.PAID and p.platform_fee > 0
                 and booking.date >= STAFF_INCENTIVE_FROM and not p.refunds.all())

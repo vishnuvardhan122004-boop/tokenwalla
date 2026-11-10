@@ -6,7 +6,7 @@ import QRScanner from './QRScanner';
 import HPayments from './HPayments';
 import StaffIncentiveCard from './StaffIncentiveCard';
 import DeskStaffBar from './DeskStaffBar';
-import DeskPicker, { useDeskStaff, staffTodayMessage } from './DeskPicker';
+import DeskPicker, { useDeskStaff, staffTodayMessage, changeHandledBy } from './DeskPicker';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
@@ -159,6 +159,9 @@ const Hdashboard = () => {
   const [deskToken,            setDeskToken]            = useState(undefined);   // PIN token: opens "My earnings" only
   const [pickFor,              setPickFor]              = useState(null);        // the booking whose Complete waits on "who handled it"
   const [pickBusy,             setPickBusy]             = useState(false);
+  const [mainDeskName,         setMainDeskName]         = useState("");   // the payee's name, from the queue response
+  const [pickBar,              setPickBar]              = useState(null);  // {id, msg, staffId, canChange}: the 10 s "Change" bar
+  const [changing,             setChanging]             = useState(false);
   const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
   const [uploadingFor,         setUploadingFor]         = useState(null);
   const [loading,              setLoading]              = useState(false);
@@ -203,6 +206,7 @@ const Hdashboard = () => {
     if (!hospital) return;
     try {
       const { data } = await API.get(`/bookings/queue/${hospital.id}/`);
+      setMainDeskName(data.main_desk_name || "");
       setQueue({
         waiting:    data.waiting    || [],
         onHold:     data.onHold     || [],
@@ -532,7 +536,7 @@ const Hdashboard = () => {
     try {
       const { data } = await (body ? API.patch(`/bookings/complete/${id}/`, body) : API.patch(`/bookings/complete/${id}/`));
       loadQueue();
-      if (body) showToast(staffTodayMessage(data?.staff_today), "success", 2500);
+      if (body) setPickBar({ id, msg: staffTodayMessage(data?.staff_today), staffId: body.staff_id, canChange: true });
       return true;
     } catch (err) {
       showToast(err?.response?.data?.message || "Failed to complete booking", "error");
@@ -551,6 +555,19 @@ const Hdashboard = () => {
     const ok = await sendComplete(pickFor.id, { staff_id: staffId });
     setPickBusy(false);
     if (ok) setPickFor(null);
+  };
+  // The bar after a pick lives 10 s (not while the picker is open); unmount clears it.
+  useEffect(() => {
+    if (!pickBar || changing) return undefined;
+    const t = setTimeout(() => setPickBar(null), 10000);
+    return () => clearTimeout(t);
+  }, [pickBar, changing]);
+  const changePicked = async (staffId) => {
+    setPickBusy(true);
+    const r = await changeHandledBy(pickBar.id, staffId);
+    setPickBusy(false);
+    setChanging(false);
+    setPickBar(r.ok ? { ...pickBar, msg: r.msg, staffId } : { ...pickBar, msg: r.msg, canChange: !r.tooLate, isError: true });
   };
   // Skip a patient who isn't ready without cancelling them. The same endpoint
   // toggles: waiting → held (hold), held → waiting (resume).
@@ -968,6 +985,24 @@ const Hdashboard = () => {
         }}>
           {toast.msg}
         </div>
+      )}
+      {pickBar && (
+        <div role="status" style={{
+          position: "fixed", bottom: toast ? 84 : 28, left: "50%", transform: "translateX(-50%)",
+          padding: "10px 16px", borderRadius: 12, zIndex: 9999, display: "flex", alignItems: "center", gap: 12,
+          background: pickBar.isError ? "#A32D2D" : "#3B6D11", color: "#fff", fontSize: 14, fontWeight: 500,
+          maxWidth: "min(92vw, 460px)", boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+        }}>
+          <span>{pickBar.msg}</span>
+          {pickBar.canChange && (
+            <button type="button" className="btn btn-light btn-sm" onClick={() => setChanging(true)}>Change</button>
+          )}
+        </div>
+      )}
+      {changing && pickBar && (
+        <DeskPicker hospitalId={hospital?.id} staff={deskStaff} mainName={mainDeskName || hospital?.incentive_name}
+                    initial={pickBar.staffId ?? null} busy={pickBusy}
+                    onPick={changePicked} onCancel={() => setChanging(false)} />
       )}
       {leaveFor && (
         <div role="dialog" aria-label="Doctor on leave" style={{
@@ -2425,11 +2460,11 @@ const Hdashboard = () => {
 
         {/* ── QR Scanner Tab ── */}
         {activeTab === "scanner" && (
-          <QRScanner hospitalId={hospital?.id} deskStaff={deskStaff} mainName={hospital?.incentive_name} />
+          <QRScanner hospitalId={hospital?.id} deskStaff={deskStaff} mainName={mainDeskName || hospital?.incentive_name} />
         )}
 
         {pickFor && (
-          <DeskPicker hospitalId={hospital?.id} staff={deskStaff} mainName={hospital?.incentive_name}
+          <DeskPicker hospitalId={hospital?.id} staff={deskStaff} mainName={mainDeskName || hospital?.incentive_name}
                       patient={pickFor.patient_name} initial={pickFor.completed_by_staff_id ?? undefined}
                       busy={pickBusy} onPick={completePicked} onCancel={() => setPickFor(null)} />
         )}
