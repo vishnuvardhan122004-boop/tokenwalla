@@ -255,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1186 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (450). Both re-measured 2026-11-10 on `feat/staff-manage-everywhere` off `main`
+`cd backend && python manage.py test` (1203 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (462). Both re-measured 2026-11-10 on `feat/staff-pick-delete-payout-detail` off `main`
+`091a17b`: backend +17 (`payments/tests_staff_pick.py`: pick who handled a booking with no PIN, delete desk staff, the staff
+mobile rule, admin incentive detail and reassign, ROADMAP 71) and web +12 (`Hdashboard.deskStaff`, `QRScanner`, `StaffManager`,
+`IncentiveDetail`). Before that, both re-measured 2026-11-10 on `feat/staff-manage-everywhere` off `main`
 `61653f0`: backend +5 (`payments/tests_staff_desk.py`: a desk staff mobile number is compulsory on add and edit, and
 `MyEarningsTests` for `POST /hospitals/<pk>/staff/me/`) and web +5 (`StaffManager.test.js`: the PIN shown once and Reset
 PIN; `DeskStaffBar.test.js`: the Manage / Add desk staff link and My earnings).

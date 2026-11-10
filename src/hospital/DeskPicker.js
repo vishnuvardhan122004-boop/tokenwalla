@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import API from "../services/api";
 
 // "Who handled this patient?" (ROADMAP 71). Opens after a QR scan is accepted
@@ -41,7 +42,9 @@ const DeskPicker = ({ hospitalId, staff, mainName, patient, initial, busy, onPic
   const confirm = () => { saveLastPick(hospitalId, sel); onPick(sel); };
   const people = [{ id: null, name: mainName || "Main desk" }, ...staff];
 
-  return (
+  // A portal: inside the scanner's animated result card a position:fixed
+  // modal is placed relative to the card, off screen, not over the page.
+  return createPortal(
     <div className="modal d-block" role="dialog" aria-label="Who handled this patient"
          style={{ background: "rgba(0,0,0,.4)", zIndex: 2000 }}>
       <div className="modal-dialog modal-dialog-centered">
@@ -70,7 +73,8 @@ const DeskPicker = ({ hospitalId, staff, mainName, patient, initial, busy, onPic
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
