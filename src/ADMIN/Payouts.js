@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import API from '../services/api';
+import IncentiveDetail from './IncentiveDetail';
 
 // Doctors we owe money to. Payouts are manual: you wire the money from
 // TokenWalla's own bank account / UPI, then mark it paid here so the ledger
@@ -51,6 +52,7 @@ const Payouts = () => {
   // ── Staff incentives (ROADMAP 60): one row per person, paid by hand ──────
   const [incentives, setIncentives] = useState([]);
   const [payingInc,  setPayingInc]  = useState(null);   // incKey of the row being marked paid
+  const [openInc,    setOpenInc]    = useState(null);   // incKey whose bookings are shown
 
   const fetchIncentives = useCallback(() => {
     API.get('/payment/incentives/pending/')
@@ -323,7 +325,7 @@ const Payouts = () => {
       <section className="mt-5">
         <div className="po-header">
           <div className="po-title"><i className="bi bi-gift me-1" />Staff incentives</div>
-          <div className="po-sub">₹7 per paid, completed booking, owed to the front-desk person who completed it</div>
+          <div className="po-sub">₹7 per paid, completed booking, owed to the front-desk person picked for it. Open Bookings to check each one (and move a wrong pick) before paying.</div>
         </div>
         <div className="po-card">
           <div style={{ overflowX: 'auto' }}>
@@ -344,9 +346,14 @@ const Payouts = () => {
                   <tr><td colSpan={7} className="po-empty">Nothing owed</td></tr>
                 )}
                 {incentives.map(r => (
-                  <tr key={incKey(r)}>
+                  <Fragment key={incKey(r)}>
+                  <tr>
                     <td className="po-main" style={{ fontWeight: 500 }}>{r.hospital_name}</td>
-                    <td data-label="Payee">{r.payee_name || '—'}</td>
+                    <td data-label="Payee">
+                      {r.payee_name || '—'}
+                      {r.payee_removed && <span className="po-badge none" style={{ marginLeft: 6 }}>deleted</span>}
+                      {r.payee_phone && <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>{r.payee_phone}</div>}
+                    </td>
                     <td data-label="UPI">
                       <span className="po-acct" title="Click to copy" onClick={() => copy(r.payee_upi)}>{r.payee_upi}</span>
                       {recentlyChanged(r.upi_changed_at) && (
@@ -365,7 +372,13 @@ const Payouts = () => {
                       )}
                       {r.due && <span className="po-badge" style={{ marginTop: 4 }}>Due</span>}
                     </td>
-                    <td data-label="Bookings">{r.count}</td>
+                    <td data-label="Bookings">
+                      {r.count}{' '}
+                      <button type="button" className="btn btn-link btn-sm p-0" aria-expanded={openInc === incKey(r)}
+                              onClick={() => setOpenInc(openInc === incKey(r) ? null : incKey(r))}>
+                        {openInc === incKey(r) ? 'Hide' : 'Bookings'}
+                      </button>
+                    </td>
                     <td className="po-amount" data-label="Amount Due">₹{Number(r.amount).toFixed(2)}</td>
                     <td className="po-action" style={{ textAlign: 'right' }}>
                       <button className="po-btn" onClick={() => markIncentivePaid(r)}
@@ -374,6 +387,13 @@ const Payouts = () => {
                       </button>
                     </td>
                   </tr>
+                  {openInc === incKey(r) && (
+                    <tr><td colSpan={7}>
+                      <IncentiveDetail hospitalId={r.hospital_id} staffId={r.staff_id} amountDue={r.amount}
+                                       onChanged={fetchIncentives} />
+                    </td></tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

@@ -38,8 +38,8 @@ test('picking a person and the right PIN hands the token to the parent; inactive
   API.post.mockResolvedValue({ data: { token: 'tok123', name: 'Sita' } });
   const onToken = jest.fn();
   render(<DeskStaffBar hospitalId={3} token={undefined} onToken={onToken} />);
-  expect(await screen.findByText('Main desk')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+  expect(await screen.findByText('not signed in')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in with PIN' }));
   expect(screen.queryByRole('button', { name: 'Old' })).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Sita' }));
   await userEvent.type(screen.getByLabelText(/PIN for Sita/), '1234');
@@ -54,8 +54,8 @@ test('a wrong PIN shows the server message and gives no token', async () => {
   API.post.mockRejectedValue({ response: { data: { message: 'Wrong PIN.' } } });
   const onToken = jest.fn();
   render(<DeskStaffBar hospitalId={3} token={undefined} onToken={onToken} />);
-  await screen.findByText('Main desk');
-  await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+  await screen.findByText('not signed in');
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in with PIN' }));
   await userEvent.click(screen.getByRole('button', { name: 'Sita' }));
   await userEvent.type(screen.getByLabelText(/PIN for Sita/), '0000');
   await userEvent.click(screen.getByRole('button', { name: 'Start' }));
@@ -99,6 +99,6 @@ test('signed in, "My earnings" posts the desk token and shows only that person\'
 test('no "My earnings" button for the main desk', async () => {
   API.get.mockResolvedValue({ data: STAFF });
   render(<DeskStaffBar hospitalId={3} token={undefined} onToken={jest.fn()} />);
-  await screen.findByText('Main desk');
+  await screen.findByText('not signed in');
   expect(screen.queryByRole('button', { name: 'My earnings' })).toBeNull();
 });

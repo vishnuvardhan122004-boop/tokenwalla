@@ -255,8 +255,18 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1186 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (450). Both re-measured 2026-11-10 on `feat/staff-manage-everywhere` off `main`
+`cd backend && python manage.py test` (1226 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (471). Backend re-measured 2026-11-10 after the 71c review fixes: +5 in `payments/tests_staff_pick.py`
+(handled-by needs `staff_id`, a ₹4.75 rate isn't truncated, a staff number can't be the main payee's, a failed weekly send is retried, reassign refuses a payee with no UPI; Delete now always hides).
+Before that, both re-measured 2026-11-10 on `feat/staff-pick-delete-payout-detail` after ROADMAP 71c: backend +9
+(`payments/tests_staff_pick.py`: `earns_incentive` false while the flag is off and the ledger still writes ₹0 rows, `main_desk_name` on the queue and
+scan GET, `PATCH /api/bookings/handled-by/<id>/`) and web +6 (the payee name and the 10 s Change in `Hdashboard.deskStaff` and `QRScanner`). Before that, both re-measured 2026-11-10 on the same branch after ROADMAP 71b: backend +9
+(`payments/tests_staff_pick.py`: the desk's earns rule agrees with the nightly ledger, `earns_incentive`/`staff_picked`/`staff_today`,
+reassign refuses a deleted person, the Monday WhatsApp summary) and web +3 (one-tap picker, no popup when already picked or not earning,
+the toast). Before that, both re-measured 2026-11-10 on the same branch off `main`
+`091a17b`: backend +17 (`payments/tests_staff_pick.py`: pick who handled a booking with no PIN, delete desk staff, the staff
+mobile rule, admin incentive detail and reassign, ROADMAP 71) and web +12 (`Hdashboard.deskStaff`, `QRScanner`, `StaffManager`,
+`IncentiveDetail`). Before that, both re-measured 2026-11-10 on `feat/staff-manage-everywhere` off `main`
 `61653f0`: backend +5 (`payments/tests_staff_desk.py`: a desk staff mobile number is compulsory on add and edit, and
 `MyEarningsTests` for `POST /hospitals/<pk>/staff/me/`) and web +5 (`StaffManager.test.js`: the PIN shown once and Reset
 PIN; `DeskStaffBar.test.js`: the Manage / Add desk staff link and My earnings).

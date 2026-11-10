@@ -37,6 +37,16 @@ class BookingSerializer(serializers.ModelSerializer):
     # patient who owns the booking sees a number: staff and admin lists get null
     # rather than a query per row on the 10-second queue poll.
     paid_reschedules_left = serializers.SerializerMethodField()
+    # Who handled it at the desk (ROADMAP 71): the person picked at the QR scan
+    # or on Complete. null = the hospital's main desk. Additive.
+    completed_by_staff_id = serializers.IntegerField(read_only=True)
+    completed_by_name     = serializers.SerializerMethodField()
+    # ROADMAP 71b, additive: a pick was already made at the scan / Complete, and
+    # whether this booking earns the staff incentive. `earns_incentive` costs a
+    # refunds lookup per row, so only the hospital queue asks for it
+    # (context['incentive']); every other list gets null.
+    staff_picked      = serializers.SerializerMethodField()
+    earns_incentive   = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -49,9 +59,24 @@ class BookingSerializer(serializers.ModelSerializer):
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
             'booked_for_name', 'booked_for_mobile', 'is_for_other',
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
-            'paid_reschedules_left',
+            'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
+            'staff_picked', 'earns_incentive',
         ]
         read_only_fields = ['is_priority', 'instructions']
+
+    def get_staff_picked(self, obj):
+        return obj.staff_picked_at is not None
+
+    def get_earns_incentive(self, obj):
+        if not self.context.get('incentive'):
+            return None
+        from django.conf import settings
+        from payments.incentive_utils import booking_earns_incentive
+        # Flag off = no popup at all (ROADMAP 71c); the ledger still writes ₹0 rows.
+        return bool(settings.STAFF_INCENTIVE_ENABLED and booking_earns_incentive(obj))
+
+    def get_completed_by_name(self, obj):
+        return obj.completed_by_staff.name if obj.completed_by_staff_id else None
 
     def get_provider_kind(self, obj):
         return 'SCAN' if obj.is_scan else 'DOCTOR'

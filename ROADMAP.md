@@ -7278,6 +7278,80 @@ on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in
    revisit only if WhatsApps lost on a restart show up in the logs).
 4. `CAPACITY.md` §2 is stale: it still says one sync worker.
 
+### 71. Pick who handled a booking (no PIN), delete desk staff, check every rupee before paying 🟢 — BUILT 2026-11-10: web + backend #253, app #93 (waits on #253 live + a release slot)
+
+Vishnu's call, in chat (2026-11-10): after a QR scan is accepted, and when Complete is pressed, the desk picks **who handled the
+patient** from a list, the last person picked pre-selected, and the ₹7 goes to them. **No PIN** for this (his answer to the question);
+the PIN now only opens "My earnings". Delete = hide, keep the money. Web + backend now, the app after.
+
+**What shipped.**
+- `POST /api/bookings/scan/<token>/` and `PATCH /api/bookings/complete/<id>/` take an optional `staff_id` (null = main desk). It must be
+  an active, not-deleted person of the booking's hospital or it is a 400 (`code: staff_token_invalid`), never credited to someone else.
+  `staff_token` (the vc56 app's PIN flow) still works. **A body naming nobody leaves the booking as it is**, so the scan's pick survives an
+  older app's Complete (before this, Complete always overwrote it with the token's person or null). Additive only.
+- `BookingSerializer` gains `completed_by_staff_id` / `completed_by_name` (additive). The queue cards say "Handled by" / "Completed by".
+- Web: `DeskPicker` (a portal, so it shows over the scanner card), opened by the scanner's Accept **and by auto-mark** (auto-mark with staff
+  now waits for the pick) and by Mark Complete. With no desk staff nothing changes.
+- Delete: `DELETE /api/hospitals/<pk>/staff/<sid>/`. Nobody ever credited → the row is removed. Otherwise `deleted_at` + inactive: gone from
+  the list and the picker, still in admin Payouts (badged "deleted") until paid. Migration `hospitals/0021` (one nullable column).
+- Staff mobile: `+91`, spaces and a leading 0 cleaned; 10 digits starting 6-9; no two non-deleted people at one hospital on one number.
+  Same rule on the web, with no `maxLength` (it clips pastes).
+- Admin Payouts: "Bookings" on each person's row opens `GET /api/payment/incentives/detail/` (last 120 days: date, token, doctor, patient
+  first name only, amount, Unpaid / Paid + UTR / ₹0 / Refunded), a check that the unpaid rows add up to the Amount Due, a CSV, and
+  **Move to**: `POST /api/payment/incentives/reassign/` moves an unpaid booking (and its ledger row, under a lock) to the right person;
+  refused once paid (409) or for another hospital's person.
+- Tests: `payments/tests_staff_pick.py` (+17 backend), web +12. Checked end to end in the browser against a throwaway sandbox database
+  with WhatsApp/SMS keys blank (one WhatsApp logged `failed`, nothing sent).
+
+**Still open.**
+- **The hospital app: BUILT as app PR #93** (`feat/desk-picker`): the same picker on scan (auto-mark included) and Done, sending
+  `staff_id`; 708 app tests, checked on Expo web against a sandbox API. **It must not go into a store build before this web PR is
+  live** (an older server ignores `staff_id` and credits the main desk silently). Until it ships, the installed app's PIN flow keeps
+  working and an app Complete keeps whatever the web scan picked. Rides the next production release (2 a month).
+- **No PIN means anyone at the desk can pick any name.** The check is the Payouts breakdown. A "one person got most of a shift" flag was
+  discussed, not built.
+- The popup's "Main desk" shows the payee's name only where the hospital object carries `incentive_name` (the dashboard's does not, so it
+  says "Main desk").
+
+### 71b. Faster desk picker, earnings toast, weekly WhatsApp 🟢 — BUILT 2026-11-10 on the same branches (web + backend #253, app #93)
+
+Decided with Vishnu in chat: no fixed shifts (no pre-select by the clock); a scan that already picked someone means Complete does **not**
+ask again; one tap on a name saves it (no Confirm; last pick stays marked "last time"); a refund after the ₹7 is paid is let go (no
+clawback, no code); motivation = an instant toast and a weekly WhatsApp.
+
+- **When the picker opens:** only if the hospital has desk staff AND the booking earns the incentive AND (on Complete) nobody was named
+  at the scan. Else the scan / Complete sends no body and the server keeps whatever was picked. New additive booking fields:
+  `earns_incentive` (queue and scan GET; null on patient lists) and `staff_picked` (a pick was made, even "main desk"; one migration,
+  `bookings/0017_booking_staff_picked_at`, one nullable column). One rule for "earns": `payments.incentive_utils.EARNS_Q` /
+  `booking_earns_incentive`, shared by the nightly ledger and the desk.
+- **Toast:** the scan POST (top level) and the Complete PATCH response carry `staff_today = {name, count, amount}` (null when the booking
+  earns nothing). Web/app show "Lata +₹7 · ₹35 today", or "Saved: handled by Lata" while the flag is off (amount 0).
+- **Reassign** refuses a deleted person (404), like the people list.
+- **Weekly WhatsApp:** `run_daily_payouts` on a Monday sends each person last Mon-Sun's earned total
+  (`notifications.whatsapp.send_staff_weekly_summary`, log event `staff_incentive_weekly`). Deduped by a cache key (an eviction could at
+  worst repeat a message). **Sends nothing while `WHATSAPP_TEMPLATE_STAFF_WEEKLY` is blank.**
+  **Vishnu to do:** submit template `staff_incentive_weekly` (Utility, paste-ready text in `notifications/WHATSAPP_TEMPLATES.md` §22)
+  to Meta, then set `WHATSAPP_TEMPLATE_STAFF_WEEKLY=staff_incentive_weekly` on Railway once approved. No session sets it.
+- Still not done: the app's picker says "Main desk" (the hospital object it holds has no `incentive_name`; the toast carries the real name).
+  Same release rule as #93: it needs this web PR live first.
+
+### 71c. Real payee name, silent while the flag is off, a 10-second "Change" 🟢 — BUILT 2026-11-10 on the same branches (web + backend #253, app #93)
+
+- **Payee name:** the queue response and the scan GET carry a top-level `main_desk_name` (`hospital.incentive_name or ''`); web and app
+  show "<name> (main desk)" in the picker, "Main desk" when blank. Closes 71b's "still not done" (the login payload is untouched).
+- **Flag off = no popup:** `earns_incentive` (queue serializer and scan GET) is now `STAFF_INCENTIVE_ENABLED and booking_earns_incentive`.
+  The helper stays flag-blind (twin of the nightly ledger, which still writes ₹0 rows while off).
+- **Change:** new `PATCH /api/bookings/handled-by/<id>/` `{staff_id: <id>|null}` (same access as Complete). Today's IN_PROGRESS /
+  COMPLETED booking only; 409 once the ledger has written its `StaffIncentive` (then only admin "Move to"); a bad person is 400
+  `staff_token_invalid`. Returns `{booking_id, completed_by_staff_id, completed_by_name, staff_today}`. No migration. After a pick the
+  web bar / app toast stays 10 s with a Change button that reopens the picker on the person just picked.
+- **Review fixes (same day):** handled-by needs `staff_id` (a missing key is 400, never "main desk"); `staff_today` keeps a
+  fractional rate (`per_booking`); a staff mobile can't be the main payee's; a failed Monday WhatsApp is retried by a re-run; Change
+  refreshes the queue. **Delete now always hides** (never a hard delete — that raced a pick in flight into a dangling FK). **Reassign
+  refuses a payee with no UPI** (400). **App caught up with the web:** the PIN bar is "My earnings" only (it still said "Bookings you
+  complete are credited to this person"), and the app's staff screen got Delete and the mobile rule (a pasted +91 number was saved as
+  `9198765432`; 6-9 start enforced).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

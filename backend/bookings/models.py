@@ -117,6 +117,10 @@ class Booking(models.Model):
     completed_by_staff = models.ForeignKey(
         'hospitals.HospitalStaff', null=True, blank=True,
         on_delete=models.SET_NULL, related_name='completed_bookings')
+    # Set when staff NAMED someone at the QR scan or Complete (ROADMAP 71b), even
+    # "main desk" (completed_by_staff stays NULL then). The only way to tell
+    # "already picked" from "nobody asked yet", so Complete doesn't ask twice.
+    staff_picked_at = models.DateTimeField(null=True, blank=True)
 
     # Set the moment a booking moves CONFIRMED -> IN_PROGRESS (CallNextView, the
     # QR-scan endpoint). NULL means "never called" — that is what lets

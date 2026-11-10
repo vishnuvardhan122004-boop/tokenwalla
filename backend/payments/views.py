@@ -2026,6 +2026,8 @@ class PendingIncentivesView(APIView):
                 'amount':         str(t['total'].quantize(Decimal('0.01'))),
                 'payee_name':     s.name if s else h.incentive_name,
                 'payee_upi':      s.upi if s else h.incentive_upi,
+                'payee_phone':    s.phone if s else h.incentive_phone,
+                'payee_removed':  bool(s and s.deleted_at),
                 'upi_changed_at': s.upi_changed_at if s else h.incentive_upi_changed_at,
                 'frequency':        h.incentive_frequency,
                 'frequency_days':   cycle_days(h),
@@ -2108,6 +2110,128 @@ class MarkIncentivesPaidView(APIView):
         return Response({'success': True, 'hospital_id': hospital.id,
                          'staff_id': staff.id if staff else None,
                          'amount_paid': str(total), 'count': len(rows)})
+
+
+def _incentive_person(hospital, raw, allow_removed=True):
+    """(ok, staff) for an admin `staff_id`: '', None or 'main' = main payee.
+
+    `allow_removed=False` refuses a deleted person (reassigning to them)."""
+    if raw in (None, '', 'main', 'null'):
+        return True, None
+    try:
+        people = hospital.desk_staff if allow_removed else hospital.desk_staff.filter(deleted_at__isnull=True)
+        return True, people.get(pk=int(raw))
+    except Exception:
+        return False, None
+
+
+class IncentiveDetailView(APIView):
+    """Admin-only: every incentive row behind one person's figure (ROADMAP 71).
+
+    GET /api/payment/incentives/detail/?hospital_id=&staff_id=  (staff_id
+    absent/'main' = the main payee). Last 120 days by booking date, newest
+    first, each with WHO handled the booking, so the unpaid total on the
+    Payouts row can be checked booking by booking before the transfer. The
+    patient appears by first name only; no mobile, no full name.
+    """
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        from datetime import timedelta
+        from decimal import Decimal
+        from hospitals.models import Hospital
+        from payments.incentive_utils import earned_incentives
+        from payments.models import StaffIncentive
+
+        try:
+            hospital = Hospital.objects.get(pk=request.query_params.get('hospital_id'))
+        except (Hospital.DoesNotExist, ValueError, TypeError):
+            return Response({'message': 'Hospital not found.'}, status=404)
+        ok, staff = _incentive_person(hospital, request.query_params.get('staff_id'))
+        if not ok:
+            return Response({'message': 'Staff member not found.'}, status=404)
+
+        since = timezone.localdate() - timedelta(days=120)
+        earned_ids = set(earned_incentives().filter(hospital=hospital, staff=staff,
+                                                    booking__date__gte=since)
+                         .values_list('pk', flat=True))
+        rows = (StaffIncentive.objects.filter(hospital=hospital, staff=staff, booking__date__gte=since)
+                .select_related('booking', 'booking__doctor', 'booking__scan', 'booking__user')
+                .order_by('-booking__date', '-booking__id'))
+        out = []
+        for r in rows:
+            b = r.booking
+            if r.pk in earned_ids:
+                state = 'PAID' if r.paid_at else 'UNPAID'
+            else:
+                state = 'ZERO' if r.amount == 0 else 'REFUNDED'
+            first = (b.patient_display_name or '').split(' ')[0]
+            out.append({
+                'booking_id': b.id, 'token': b.token, 'date': str(b.date), 'slot': b.slot,
+                'provider': b.provider_name, 'patient_first_name': first,
+                'amount': str(r.amount.quantize(Decimal('0.01'))), 'state': state,
+                'paid_at': r.paid_at, 'utr': r.utr,
+            })
+        unpaid = sum((Decimal(o['amount']) for o in out if o['state'] == 'UNPAID'), Decimal('0'))
+        return Response({
+            'hospital_id': hospital.id, 'hospital_name': hospital.name,
+            'staff_id': staff.id if staff else None,
+            'payee_name': staff.name if staff else (hospital.incentive_name or 'Main desk'),
+            'payee_upi': staff.upi if staff else hospital.incentive_upi,
+            'payee_phone': staff.phone if staff else hospital.incentive_phone,
+            'removed': bool(staff and staff.deleted_at),
+            'unpaid_amount': str(unpaid.quantize(Decimal('0.01'))),
+            'rows': out,
+            # Everyone this booking could be moved to (the reassign dropdown).
+            'people': [{'staff_id': None, 'name': hospital.incentive_name or 'Main desk'}] + [
+                {'staff_id': p.id, 'name': p.name}
+                for p in hospital.desk_staff.filter(deleted_at__isnull=True)],
+        })
+
+
+class ReassignIncentiveView(APIView):
+    """Admin-only: credit a booking to the person who really handled it.
+
+    POST {booking_id, staff_id|null}. The desk popup has no PIN (ROADMAP 71), so
+    a wrong name will be picked sometimes; this fixes it before the money goes
+    out. Refused once that booking's incentive is paid (the money already left
+    to someone; settle that by hand). The person must belong to the booking's
+    hospital. Moves the booking's `completed_by_staff` and, when the nightly run
+    has already written it, the unpaid incentive row, together under a lock.
+    """
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request):
+        from payments.models import StaffIncentive
+        try:
+            booking_id = int(request.data.get('booking_id'))
+        except (ValueError, TypeError):
+            return Response({'message': 'booking_id is required.'}, status=400)
+        with transaction.atomic():
+            try:
+                booking = Booking.objects.select_for_update().select_related('hospital').get(pk=booking_id)
+            except Booking.DoesNotExist:
+                return Response({'message': 'Booking not found.'}, status=404)
+            ok, staff = _incentive_person(booking.hospital, request.data.get('staff_id'), allow_removed=False)
+            if not ok:
+                return Response({'message': 'Staff member not found.'}, status=404)
+            upi = staff.upi if staff else booking.hospital.incentive_upi
+            if not (upi or '').strip():
+                who = staff.name if staff else (booking.hospital.incentive_name or 'the main desk')
+                return Response({'message': f'Add a UPI for {who} first, so there is somewhere to pay it.'},
+                                status=400)
+            row = StaffIncentive.objects.select_for_update().filter(booking=booking).first()
+            if row and row.paid_at:
+                return Response({'message': 'This booking\'s incentive is already paid; it cannot be moved.'},
+                                status=409)
+            before = booking.completed_by_staff_id
+            Booking.objects.filter(pk=booking.pk).update(completed_by_staff=staff)
+            if row:
+                StaffIncentive.objects.filter(pk=row.pk).update(staff=staff)
+        logger.info('Staff incentive: booking %s moved from staff %s to %s by admin %s',
+                    booking.id, before or 'main', staff.id if staff else 'main', request.user.id)
+        return Response({'success': True, 'booking_id': booking.id,
+                         'staff_id': staff.id if staff else None})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
