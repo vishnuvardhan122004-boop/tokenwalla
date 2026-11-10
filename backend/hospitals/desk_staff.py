@@ -177,3 +177,63 @@ class HospitalStaffPinView(APIView):
             return Response({'message': 'Wrong PIN.'}, status=400)
         RateCounter.reset(key)
         return Response({'token': issue_desk_token(staff), 'name': staff.name})
+
+
+class HospitalStaffEarningsView(APIView):
+    """POST /api/hospitals/<pk>/staff/me/ {token} — one desk person's own earnings.
+
+    The token is the one their PIN returned at the desk, so a person sees only
+    their own figures, never a colleague's. It still needs the hospital's login
+    (owner or admin), as every staff endpoint does. POST, so the token never
+    lands in a URL or an access log. Counts and totals only: no booking, patient
+    or token number leaves this view, the same rule as /incentive/.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.conf import settings
+        from django.db.models import Count, Sum
+        from payments.fees import STAFF_INCENTIVE
+        from payments.incentive_utils import earned_incentives, unpaid_incentives
+        from payments.models import StaffIncentive
+
+        hospital, err = _owned_hospital(request, pk)
+        if err:
+            return err
+        try:
+            staff = staff_from_token(str(request.data.get('token') or ''), hospital.pk)
+        except ValueError as e:
+            return Response({'message': str(e), 'code': 'staff_token_invalid'}, status=400)
+
+        def money(v):
+            return str((v or Decimal('0')).quantize(Decimal('0.01')))
+
+        today = timezone.localdate()
+        first = today.replace(day=1)
+        next_first = (first + timedelta(days=32)).replace(day=1)
+        mine = earned_incentives().filter(hospital=hospital, staff=staff)
+        month = mine.filter(booking__date__gte=first, booking__date__lt=next_first) \
+                    .aggregate(n=Count('id'), total=Sum('amount'))
+        unpaid = unpaid_incentives().filter(hospital=hospital, staff=staff).aggregate(total=Sum('amount'))
+        paid_rows = StaffIncentive.objects.filter(hospital=hospital, staff=staff, paid_at__isnull=False)
+        daily = (mine.filter(booking__date__gt=today - timedelta(days=30))
+                 .order_by().values('booking__date')
+                 .annotate(n=Count('id'), total=Sum('amount')).order_by('-booking__date'))
+        payments = (paid_rows.order_by().values('paid_at', 'utr')
+                    .annotate(n=Count('id'), total=Sum('amount')).order_by('-paid_at')[:12])
+        return Response({
+            'name':          staff.name,
+            'enabled':       bool(settings.STAFF_INCENTIVE_ENABLED),
+            'per_booking':   str(STAFF_INCENTIVE),
+            'upi_set':       bool((staff.upi or '').strip()),
+            'month_count':   month['n'],
+            'month_amount':  money(month['total']),
+            'unpaid_amount': money(unpaid['total']),
+            'paid_total':    money(paid_rows.aggregate(total=Sum('amount'))['total']),
+            'daily': [{'date': str(d['booking__date']), 'count': d['n'], 'amount': money(d['total'])}
+                      for d in daily],
+            'payments': [{'paid_at': p['paid_at'], 'utr': p['utr'], 'count': p['n'],
+                          'amount': money(p['total'])} for p in payments],
+        })
