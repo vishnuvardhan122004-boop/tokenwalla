@@ -117,7 +117,7 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
                 : (<>
                   {!earn.enabled && <p className="text-muted small">The staff incentive is switched off right now.</p>}
                   <div className="row g-2 small mb-2" data-testid="my-earnings">
-                    <div className="col-4"><div className="text-muted">This month</div><strong>{inr(earn.month_amount)}</strong><div>{earn.month_count} bookings</div></div>
+                    <div className="col-4"><div className="text-muted">This month</div><strong>{inr(earn.month_amount)}</strong><div>{earn.month_count} booking{earn.month_count === 1 ? "" : "s"}</div></div>
                     <div className="col-4"><div className="text-muted">Waiting to be paid</div><strong>{inr(earn.unpaid_amount)}</strong></div>
                     <div className="col-4"><div className="text-muted">Paid so far</div><strong>{inr(earn.paid_total)}</strong></div>
                   </div>
