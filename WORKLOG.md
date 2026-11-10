@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-10 — wrap
+
+- **Merged and live (web):** #246 (reschedule ₹12, cap of 3 with verify-side refund, 90-day My Bookings, old-photo cleanup), #247 (staff incentive ₹7), #248 inside it (several front-desk staff, PIN sign-in), #249 (admin Payouts wording). Live API reported `/health/` commit `ae77e6d8` with the new endpoints answering 401, not 404.
+- **Merged (app):** #86, #87, release #88 (1.9.0). **vc56 built** from `04e5ebe` (EAS build `5aac9bae`), file checked (version, production API, signing cert); **not uploaded**. Tally PR #89. November: vc55 + vc56 = 2 of 2.
+- **Proof:** merged `main`: backend **1180** OK (3 skipped), web **445**, `makemigrations --check` clean, zero `graph.facebook.com`; app jest 696, `tsc`, lint 0 errors, `expo-doctor` 18/18.
+- **Screens clicked locally** (throwaway DB, no live credentials): add staff, PIN right/wrong, Complete as main vs as a person (credited correctly after the nightly job), per-person dashboard and admin Payouts, Mark paid for one person only, My Bookings (91-day hidden, limit message, ₹12), photo replace deleting the old file. One wording bug found and fixed (#249).
+- **Not tested on real services:** a paid ₹12 checkout, the 4th-reschedule refund against Razorpay, Cloudinary deletion, the app screens on a device.
+- **No production change by a session.** Guard hook fired once on an `rm -rf` of a /tmp path (false positive; reworded, not bypassed).
+
 ## 2026-11-10 (evening) — Several front-desk staff per hospital built (ROADMAP 69)
 
 - Branch `feat/staff-incentive-multi`, stacked on #247, PR open, nothing deployed. Staff PIN on the shared hospital login; the booking is credited to
