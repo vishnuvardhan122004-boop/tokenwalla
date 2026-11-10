@@ -48,7 +48,7 @@ const Payouts = () => {
 
   useEffect(fetchPending, [fetchPending]);
 
-  // ── Staff incentives (ROADMAP 60): one row per hospital, paid by hand ──────
+  // ── Staff incentives (ROADMAP 60): one row per person, paid by hand ──────
   const [incentives, setIncentives] = useState([]);
   const [payingInc,  setPayingInc]  = useState(null);   // incKey of the row being marked paid
 
@@ -323,7 +323,7 @@ const Payouts = () => {
       <section className="mt-5">
         <div className="po-header">
           <div className="po-title"><i className="bi bi-gift me-1" />Staff incentives</div>
-          <div className="po-sub">₹7 per paid, completed booking, owed to each hospital's front-desk payee</div>
+          <div className="po-sub">₹7 per paid, completed booking, owed to the front-desk person who completed it</div>
         </div>
         <div className="po-card">
           <div style={{ overflowX: 'auto' }}>
