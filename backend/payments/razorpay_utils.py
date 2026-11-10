@@ -3,7 +3,7 @@ backend/payments/razorpay_utils.py
 
 Single source of truth for the Razorpay Payment Gateway logic shared between
 payments.CreateOrderView and payments.VerifyPaymentView (new bookings and the
-₹5 reschedule fee). Keeping order creation, payment confirmation and plan
+reschedule fee). Keeping order creation, payment confirmation and plan
 pricing in ONE place means checkout and verify can never silently drift
 apart. (Replaces
 cashfree_utils.py — we're back on Razorpay for patient checkout; doctor
@@ -48,6 +48,11 @@ def _q2(amount) -> Decimal:
 # fee + platform + gateway + GST) and every booking includes queue access. The
 # old ₹15 'queue_view' upgrade was retired with that change.
 VALID_PLAN_AMOUNTS = {
+    Decimal('12.00'): {'fee': 12, 'queue_access': False, 'plan': 'reschedule'},
+    # ₹5 was the reschedule fee until 2026-11-10 (ROADMAP 68). It stays ONLY
+    # because installed app builds hard-code 5 and an already-paid held ₹5
+    # order must still redeem. Remove it once the app release that sends ₹12
+    # has rolled out — the ROADMAP 68 checkbox tracks that.
     Decimal('5.00'): {'fee': 5, 'queue_access': False, 'plan': 'reschedule'},
 }
 

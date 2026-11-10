@@ -7195,6 +7195,22 @@ credentials so a wrong password still reads 401, before `issue_tokens` (no `Logi
 - **Moving off Create React App**: clears the last 57 `npm audit` findings, all build tooling; a project, not a fix.
 - **Pushes sent inside the request** (call, no-show, hold, scan, cancel): slow only if Expo is slow; threading them adds test-isolation risk.
 
+### 68. Reschedule ₹12 and a cap of 3, tokens hidden after 90 days, old photos deleted 🟡 — decided 2026-11-10 by Vishnu; PR open (web + app)
+
+Four decisions, one web PR (backend + website) and one small app PR:
+1. **Paid reschedule fee ₹5 → ₹12.** `VALID_PLAN_AMOUNTS` accepts both: the installed app builds hard-code 5 and must keep working,
+   and an already-paid held ₹5 order must still be redeemable.
+2. **At most 3 PAID reschedules per booking** (`MAX_PAID_RESCHEDULES`, counted from `ReschedulePayment` rows with `status='success'`).
+   The hospital-caused free reschedule does not count. Create-order refuses the 4th before any money moves; verify re-checks under
+   `select_for_update()` and, if the fee was already captured, refunds it once (by payment id) and says so. `BookingSerializer` gains
+   `paid_reschedules_left` (additive).
+3. **"Tokens expire after 3 months"** = `MyBookingsView` omits bookings dated more than 90 days ago. Nothing deleted; hospital/admin views unchanged.
+4. **Replacing or deleting a doctor photo, doctor banner or scan photo deletes the old file** from storage (on commit, failures logged).
+   Hospital banner/logo/gallery already did.
+
+- [ ] **Remove the ₹5 entry from `VALID_PLAN_AMOUNTS`** once the app release that sends ₹12 has rolled out and no ₹5 order can still be
+  in flight. Until then it is deliberate, not a leftover. (App release is Vishnu's call; ≤2 production releases a month.)
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
