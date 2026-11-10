@@ -5,8 +5,8 @@ import API from "../services/api";
 // front-desk person picks their name and types their 4-digit PIN here, and the
 // signed token the server hands back rides along with Complete so the staff
 // incentive is credited to them. Nobody picked = the hospital's main payee.
-// Renders nothing when the hospital has no extra staff.
-const DeskStaffBar = ({ hospitalId, token, onToken }) => {
+// With no extra staff it shows only the "Add desk staff" link (when onManage is given).
+const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
   const key = `tw_desk_${hospitalId}`;
   const [staff, setStaff] = useState([]);
   const [who, setWho] = useState(null);          // { id, name }
@@ -46,7 +46,12 @@ const DeskStaffBar = ({ hospitalId, token, onToken }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  if (staff.length === 0) return null;
+  const manage = onManage && (
+    <button type="button" className="btn btn-link btn-sm p-0" onClick={onManage}>
+      {staff.length ? "Manage staff" : "+ Add desk staff"}
+    </button>
+  );
+  if (staff.length === 0) return manage ? <div className="mb-2 small" data-testid="desk-bar-empty">{manage}</div> : null;
 
   const close = () => { setOpen(false); setPickId(null); setPin(""); setErr(""); };
 
@@ -81,6 +86,7 @@ const DeskStaffBar = ({ hospitalId, token, onToken }) => {
       <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => setOpen(true)}>
         Change
       </button>
+      {manage}
 
       {open && (
         <div className="modal d-block" role="dialog" aria-label="Who is at the desk" style={{ background: "rgba(0,0,0,.4)" }}>

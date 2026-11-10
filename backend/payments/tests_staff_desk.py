@@ -76,6 +76,25 @@ class StaffManagementTests(StaffDeskBase, TestCase):
             r = self.as_owner().post(self.staff_url(), body, format='json')
             self.assertEqual(r.status_code, 400, body)
 
+    def test_the_mobile_number_is_compulsory_on_add_and_on_edit(self):
+        r = self.as_owner().post(self.staff_url(), {'name': 'A', 'pin': '1234'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('phone', r.json())
+        legacy = self.add_staff('Old', pin='1111')                       # saved before the rule
+        r = self.api.patch(self.staff_url(legacy.id), {'name': 'Old K'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('phone', r.json())
+        r = self.api.patch(self.staff_url(legacy.id), {'phone': ''}, format='json')
+        self.assertEqual(r.status_code, 400)
+        r = self.api.patch(self.staff_url(legacy.id), {'phone': '9333333333'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        # Sita already has a number, so an edit without one in the body is fine.
+        r = self.api.patch(self.staff_url(self.night.id), {'name': 'Sita K'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        # And a person saved without one can still sign in at the desk.
+        r = self.api.post(self.staff_url(legacy.id) + 'pin/', {'pin': '1111'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+
     def test_another_hospital_a_patient_and_anonymous_are_refused(self):
         self.api.force_authenticate(self.other_owner)
         self.assertEqual(self.api.get(self.staff_url()).status_code, 403)

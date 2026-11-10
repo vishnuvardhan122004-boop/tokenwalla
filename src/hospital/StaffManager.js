@@ -12,6 +12,7 @@ const StaffManager = ({ hospitalId, onChanged }) => {
   const [form, setForm] = useState(null);       // null = closed
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [shownPin, setShownPin] = useState(null);  // { name, pin }: shown once, right after a save
   const base = `/hospitals/${hospitalId}/staff/`;
 
   const load = useCallback(() => {
@@ -35,6 +36,8 @@ const StaffManager = ({ hospitalId, onChanged }) => {
     try {
       if (form.id) await API.patch(`${base}${form.id}/`, body);
       else await API.post(base, body);
+      // The server keeps only a hash, so this is the one time the PIN can be shown.
+      setShownPin(form.pin ? { name: form.name, pin: form.pin } : null);
       setForm(null); load(); if (onChanged) onChanged();
     } catch (e) {
       const d = e?.response?.data || {};
@@ -55,7 +58,7 @@ const StaffManager = ({ hospitalId, onChanged }) => {
   );
 
   return (
-    <div className="hp-staff mb-4" data-testid="staff-manager">
+    <div className="hp-staff mb-4" id="staff-manager" data-testid="staff-manager">
       <h6 className="fw-bold mb-1">👥 Other front-desk staff</h6>
       <p className="text-muted small mb-2">
         Add a night shift or another person. Each gets a 4-digit PIN to sign in at the desk, and
@@ -63,17 +66,29 @@ const StaffManager = ({ hospitalId, onChanged }) => {
         payee above.
       </p>
 
+      {shownPin && (
+        <div className="alert alert-success py-2 small d-flex align-items-center gap-2" role="status">
+          <span className="flex-grow-1">
+            Saved. <strong>{shownPin.name}</strong>'s PIN is <strong className="fs-6">{shownPin.pin}</strong>.
+            Tell them now: it is stored scrambled and can't be shown again. Forgotten? Use Reset PIN.
+          </span>
+          <button type="button" className="btn-close" aria-label="Hide PIN" onClick={() => setShownPin(null)} />
+        </div>
+      )}
+
       {rows.length > 0 && (
         <table className="table table-sm small mb-2">
-          <thead><tr><th>Name</th><th>UPI</th><th>Hours</th><th /></tr></thead>
+          <thead><tr><th>Name</th><th>Mobile</th><th>UPI</th><th>Hours</th><th /></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td>{r.name}{r.active ? "" : " (inactive)"}</td>
+                <td>{r.phone || <span className="text-danger">add a number</span>}</td>
                 <td>{r.upi || <span className="text-danger">no UPI yet</span>}</td>
                 <td>{r.start_time && r.end_time ? `${hhmm(r.start_time)}–${hhmm(r.end_time)}` : "—"}</td>
-                <td className="text-end">
-                  <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => edit(r)}>Edit</button>
+                <td className="text-end text-nowrap">
+                  <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => edit(r)}>Edit</button>{" "}
+                  <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => edit(r)}>Reset PIN</button>
                 </td>
               </tr>
             ))}
@@ -85,7 +100,7 @@ const StaffManager = ({ hospitalId, onChanged }) => {
         <div className="row g-2 align-items-start">
           {field("hstaff-name", "Name", "name", { maxLength: 100 })}
           {field("hstaff-upi", "UPI ID", "upi", { placeholder: "name@bank" })}
-          {field("hstaff-phone", "WhatsApp number", "phone", { inputMode: "numeric", placeholder: "10-digit (optional)" })}
+          {field("hstaff-phone", "WhatsApp number", "phone", { inputMode: "numeric", placeholder: "10-digit", required: true })}
           {field("hstaff-pin", form.id ? "New PIN (leave blank to keep)" : "4-digit PIN", "pin",
                  { type: "password", inputMode: "numeric", maxLength: 4, autoComplete: "off" })}
           {field("hstaff-start", "Shift starts", "start_time", { type: "time" })}

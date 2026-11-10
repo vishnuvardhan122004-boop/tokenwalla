@@ -1265,7 +1265,8 @@ const Hdashboard = () => {
         {/* ── Queue Tab ── */}
         {activeTab === "queue" && (
           <>
-            <DeskStaffBar hospitalId={hospital?.id} token={deskToken} onToken={setDeskToken} />
+            <DeskStaffBar hospitalId={hospital?.id} token={deskToken} onToken={setDeskToken}
+                          onManage={() => { setActiveTab("payments"); setTimeout(() => document.getElementById("staff-manager")?.scrollIntoView({ behavior: "smooth" }), 400); }} />
             <StaffIncentiveCard hospitalId={hospital?.id} onOpen={() => setActiveTab("payments")} />
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
