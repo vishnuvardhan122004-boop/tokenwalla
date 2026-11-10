@@ -992,6 +992,15 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-10 (end of day): web and app code are merged; what is left is Vishnu's.**
+> Live: ₹12 reschedule + cap of 3 + 90-day My Bookings + photo cleanup (item 68), ₹7 staff incentive (60), several front-desk staff with PINs (69). App: #86, #87, release #88 merged; **vc56 (1.9.0) is built** (`~/Desktop/app/releases/tokenwalla-1.9.0-vc56.aab`, from `04e5ebe`) and **not uploaded**; November is 2 of 2 once it is.
+> **Vishnu, in order:**
+> 1. **Upload vc56 to Play** (release notes were drafted in chat), then set `APP_LATEST_VERSION=1.9.0` on Railway once Play shows it live (leave `APP_MIN_VERSION` empty). Install it on a phone first: the reschedule button and the "At the desk" picker were only tested in jest and on the website.
+> 2. Merge app #89 (the vc56 tally row) if it is still open.
+> 3. Still from 2026-11-08: item 57 rotations, doctor fees below 0, Meta approval of `staff_incentive_paid`.
+> **For a session:** not yet proven on real services: a paid ₹12 checkout, the verify-side refund of a refused 4th reschedule, Cloudinary deletion, and a nightly run on live data writing per-person ₹7 rows. After the first live nightly run, check `/Adashboard/payouts` shows one row per person. Remove the ₹5 plan (item 68's checkbox) only after vc56 has rolled out.
+> The 2026-11-08 block below still stands for items 57 and 59.
+
 > 🟢 **2026-11-08 (end of day): nothing is open in either repo. What's left is Vishnu's, then item 59's questions.**
 > Merged today after the security review: web #226, #220, #236, #237, #238, #239, #240 and app #83 (details: Done, 2026-11-08 end of day).
 > Security self-rating given in-session: **about 7/10, 8.5 once item 57 is done** (code paths are solid; the unrotated secrets are the gap).
@@ -7200,7 +7209,7 @@ credentials so a wrong password still reads 401, before `issue_tokens` (no `Logi
 - **Moving off Create React App**: clears the last 57 `npm audit` findings, all build tooling; a project, not a fix.
 - **Pushes sent inside the request** (call, no-show, hold, scan, cancel): slow only if Expo is slow; threading them adds test-isolation risk.
 
-### 68. Reschedule ₹12 and a cap of 3, tokens hidden after 90 days, old photos deleted 🟡 — decided 2026-11-10 by Vishnu; PR open (web + app)
+### 68. Reschedule ₹12 and a cap of 3, tokens hidden after 90 days, old photos deleted 🟢 — LIVE 2026-11-10 (web #246 → `32bc555`); app #86 in vc56 (built, not yet uploaded); the ₹5 removal below stays open
 
 Four decisions, one web PR (backend + website) and one small app PR:
 1. **Paid reschedule fee ₹5 → ₹12.** `VALID_PLAN_AMOUNTS` accepts both: the installed app builds hard-code 5 and must keep working,
@@ -7216,7 +7225,7 @@ Four decisions, one web PR (backend + website) and one small app PR:
 - [ ] **Remove the ₹5 entry from `VALID_PLAN_AMOUNTS`** once the app release that sends ₹12 has rolled out and no ₹5 order can still be
   in flight. Until then it is deliberate, not a leftover. (App release is Vishnu's call; ≤2 production releases a month.)
 
-### 69. Several front-desk staff per hospital (morning shift, night shift) 🟢 — BUILT 2026-11-10 (web PR stacked on #247); the hospital app has no picker yet
+### 69. Several front-desk staff per hospital (morning shift, night shift) 🟢 — LIVE 2026-11-10 (web #247/#248 → `ae77e6d`, wording #249); app picker #87 in vc56 (built, not yet uploaded)
 
 Vishnu's call, in chat: more than one staff payee per hospital, and the booking is credited to the person who handled it.
 **Login shape: a staff PIN on the shared hospital login**, not separate accounts (no new account type; hospital sign-in, sessions and Google
