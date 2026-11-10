@@ -134,7 +134,7 @@ class AppointmentPass(models.Model):
 
 class ReschedulePayment(models.Model):
     """
-    Stores the ₹5 reschedule fee payment separately from the main Payment,
+    Stores the paid reschedule fee (₹12; ₹5 before 2026-11-10) separately from the main Payment,
     because Payment has a OneToOneField → Booking and cannot be reused.
     A single booking can be rescheduled multiple times, so this is ForeignKey.
     """
@@ -146,7 +146,7 @@ class ReschedulePayment(models.Model):
     order_id   = models.CharField(max_length=100)
     payment_id = models.CharField(max_length=100, unique=True)  # idempotency key
     signature  = models.TextField()
-    amount     = models.PositiveIntegerField(default=5)          # ₹5 INR
+    amount     = models.PositiveIntegerField(default=5)          # INR; the handler always writes plan_info['fee']
     status     = models.CharField(max_length=20, default='success')
     created    = models.DateTimeField(auto_now_add=True)
  
@@ -155,6 +155,19 @@ class ReschedulePayment(models.Model):
 
     def __str__(self):
         return f'Reschedule ₹{self.amount} for Booking#{self.booking_id} [{self.payment_id}]'
+
+
+# ROADMAP 68: a booking can be moved at most this many times by PAYING. The
+# hospital-caused free reschedule (bookings.RescheduleBookingView) writes no
+# ReschedulePayment row, so it never counts.
+MAX_PAID_RESCHEDULES = 3
+
+
+def paid_reschedules_used(booking_id, user=None) -> int:
+    qs = ReschedulePayment.objects.filter(booking_id=booking_id, status='success')
+    if user is not None:
+        qs = qs.filter(booking__user=user)
+    return qs.count()
 
 
 # ─────────────────────────────────────────────────────────────────────────────

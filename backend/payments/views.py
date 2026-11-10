@@ -55,6 +55,7 @@ from payments.fees import (
     PASS_BUY, PASS_REDEEM, FULL,
 )
 from payments.pass_utils import PassUnavailable, active_pass, serialize_pass
+from payments.models import MAX_PAID_RESCHEDULES, paid_reschedules_used
 
 logger = logging.getLogger('tokenwalla')
 
@@ -73,7 +74,7 @@ def _refuse_non_booking_role(request):
     Every app build before 1.5.2 shows a hospital login the patient booking
     screens, and a direct API call never needed them — the UI was the only
     gate. Checked on the two doors a booking starts through: create-order (all
-    paid checkouts, including the ₹5 reschedule and the pass) and pass/redeem
+    paid checkouts, including the paid reschedule and the pass) and pass/redeem
     (the ₹0 one). NOT on /verify/: with create-order closed no new hospital
     order can exist, and refusing an already-captured one would strand the
     money — legacy orders reconcile as before. `message` is what both clients
@@ -115,6 +116,10 @@ def _closed_for_booking(provider, date_val, *, is_scan):
         return f'{provider.name} is not available today. Please pick another date.'
     return None
 
+
+_RESCHEDULE_CAP_MESSAGE = (
+    f'You have already used all {MAX_PAID_RESCHEDULES} paid reschedules '
+    f'allowed for this booking.')
 
 # A retried /verify/ that finds the payment already refunded has no live
 # SlotUnavailable to quote, only the reason code stored on the claim.
@@ -402,7 +407,7 @@ def _notify_doctor_payout_async(batch):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# CreateOrderView  — full-fee booking orders + the ₹5 reschedule fee
+# CreateOrderView  — full-fee booking orders + the paid reschedule fee
 # ─────────────────────────────────────────────────────────────────────────────
 
 class CreateOrderView(APIView):
@@ -435,7 +440,7 @@ class CreateOrderView(APIView):
         if scan_id:
             return self._create_scan_order(request, scan_id)
 
-        # ── Fixed-amount plan (the ₹5 reschedule fee) ─────────────────────────
+        # ── Fixed-amount plan (the paid reschedule fee) ─────────────────────────
         #    The client sends `amount` in RUPEES now (Razorpay's unit), not paise.
         plan_info = plan_for_amount(request.data.get('amount', 0))
         if plan_info is None:
@@ -445,7 +450,7 @@ class CreateOrderView(APIView):
                 status=400,
             )
 
-        # Reject a full or expired slot BEFORE the ₹5 is taken.
+        # Reject a full or expired slot BEFORE the fee is taken.
         #
         # This branch never checked capacity, so the fee was captured and the
         # slot validated afterwards. That is not a rare race — it is EVERY
@@ -460,6 +465,16 @@ class CreateOrderView(APIView):
         # them turns nearly every collision into a clean rejection with no
         # money involved.
         resched_id = request.data.get('booking_id') or request.data.get('bookingId')
+        # At most MAX_PAID_RESCHEDULES paid moves per booking (ROADMAP 68), checked
+        # before any money is taken. An older app that sends no booking_id skips
+        # this; _handle_reschedule re-checks under a lock and refunds.
+        if plan_info['plan'] == 'reschedule' and resched_id:
+            try:
+                used = paid_reschedules_used(int(resched_id), user=request.user)
+            except (ValueError, TypeError):
+                used = 0
+            if used >= MAX_PAID_RESCHEDULES:
+                return Response({'message': _RESCHEDULE_CAP_MESSAGE}, status=400)
         date_val   = str(request.data.get('date', '') or '').strip()
         slot_val   = str(request.data.get('slot', '') or '').strip()
         if plan_info['plan'] == 'reschedule' and resched_id and date_val and slot_val:
@@ -767,7 +782,7 @@ class VerifyPaymentView(APIView):
         plan_info  = plan_for_amount(amount_rupees)
 
         # New full-fee bookings carry plan='booking' in the order tags and a
-        # dynamic amount. The ₹5 reschedule fee is the one remaining
+        # dynamic amount. The paid reschedule fee is the one remaining
         # fixed-amount plan, resolved by rupee amount.
         if order_plan == 'booking':
             effective_plan = 'booking'
@@ -1250,7 +1265,7 @@ class VerifyPaymentView(APIView):
 
     def _handle_reschedule(self, request, booking_data, payment_id, order_id, plan_info):
         """
-        Reschedule an existing 'CONFIRMED' booking after the ₹5 fee is verified.
+        Reschedule an existing 'CONFIRMED' booking after the reschedule fee is verified.
 
         The mobile app sends:
             booking: { booking_id: <int>, date: "YYYY-MM-DD", slot: "HH:MM AM" }
@@ -1303,6 +1318,14 @@ class VerifyPaymentView(APIView):
 
         try:
             with transaction.atomic():
+                # The cap, re-checked under the booking row lock: create-order
+                # only checks it when the client sends booking_id, and two
+                # verifies for one booking can race. Raised BEFORE any write, so
+                # the except below can refund the already-captured fee.
+                Booking.objects.select_for_update().get(pk=existing_booking.pk)
+                if paid_reschedules_used(existing_booking.pk) >= MAX_PAID_RESCHEDULES:
+                    raise SlotUnavailable(_RESCHEDULE_CAP_MESSAGE, reason='reschedule_cap')
+
                 # Same capacity + cutoff guard the new-booking path and the free
                 # reschedule already run. This path used to check only
                 # `new_slot in doctor.slots`, so ₹5 bought a seat in a slot that
@@ -1334,7 +1357,7 @@ class VerifyPaymentView(APIView):
                     booking    = existing_booking,
                     order_id   = order_id,
                     payment_id = payment_id,
-                    amount     = plan_info['fee'],   # ₹5 in INR
+                    amount     = plan_info['fee'],   # INR (12; 5 from older app builds)
                     status     = 'success',
                 )
 
@@ -1362,6 +1385,13 @@ class VerifyPaymentView(APIView):
             })
 
         except SlotUnavailable as exc:
+            if exc.reason == 'reschedule_cap':
+                # Not retryable and the money is already captured: refund it in
+                # full, once (PaymentClaim makes a retried verify idempotent).
+                return _refund_unfulfillable_booking(
+                    payment_id=payment_id, order_id=order_id,
+                    amount_inr=plan_info['fee'], breakdown=None, reason=exc,
+                    user_id=request.user.id)
             # The ₹5 is captured and stays captured — deliberately. Nothing was
             # written (the atomic block rolled back), so the booking still holds
             # its ORIGINAL slot and the patient has lost nothing.

@@ -25,8 +25,11 @@ const TABS = [
 ];
 
 // ── Reschedule payment constants (mirrors mobile RescheduleModal.tsx) ──────
-const RESCHEDULE_AMOUNT = 5;   // ₹5 (rupees) — must match backend VALID_PLAN_AMOUNTS
-const RESCHEDULE_FEE    = 5;   // display only
+const RESCHEDULE_AMOUNT = 12;  // ₹12 (rupees) — must match backend VALID_PLAN_AMOUNTS
+const RESCHEDULE_FEE    = 12;  // display only
+// A free (hospital-caused) reschedule is never capped; an older server sends no count, so a missing one means allowed.
+const paidLimitReached = (b) => !b.free_reschedule && b.paid_reschedules_left === 0;
+const MAX_PAID_RESCHEDULES = 3;  // mirrors backend payments.models.MAX_PAID_RESCHEDULES
 
 function filterBookings(bookings, tab) {
   if (tab === 'active')    return bookings.filter(b => b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS');
@@ -134,7 +137,7 @@ export default function MyBookings() {
   const [newSlot,           setNewSlot]           = useState('');
   const [rescheduling,      setRescheduling]      = useState(false);
   const [payingReschedule,  setPayingReschedule]  = useState(false);
-  // A ₹5 order that was PAID but whose reschedule was refused (the slot filled
+  // A paid reschedule order that was PAID but whose reschedule was refused (the slot filled
   // between checkout opening and verify landing). The server writes no
   // ReschedulePayment row in that case, so the order stays redeemable — holding
   // it here lets the next attempt re-verify instead of minting a second order
@@ -270,7 +273,7 @@ export default function MyBookings() {
     }
   };
 
-  // A held ₹5 order belongs to the booking it was paid for, but the server's
+  // A held reschedule order belongs to the booking it was paid for, but the server's
   // order tags bind only the USER and the plan — nothing stops one being
   // redeemed against a different booking. So drop it the moment the modal
   // targets anything else (including closing). One guard here rather than at
@@ -292,7 +295,7 @@ export default function MyBookings() {
     }
   };
 
-  // Redeem a PAID ₹5 order against the currently chosen date/slot.
+  // Redeem a PAID reschedule order against the currently chosen date/slot.
   //
   // Shared by the fresh-payment path and the retry path so there is exactly one
   // place that reads the verify response. A 409 means the slot was taken and
@@ -333,13 +336,13 @@ export default function MyBookings() {
     }
   };
 
-  // ── Reschedule: create ₹5 order → Razorpay Checkout → verify → confirm ──
+  // ── Reschedule: create fee order → Razorpay Checkout → verify → confirm ──
   const handleReschedule = async () => {
     if (!rescheduleBooking) return;
     if (!newDate) { showToast('Please select a new date', 'error'); return; }
     if (!newSlot) { showToast('Please select a time slot', 'error'); return; }
 
-    // ── Free path: hospital marked the doctor unavailable, so the ₹5 fee is
+    // ── Free path: hospital marked the doctor unavailable, so the fee is
     // waived. Skip Razorpay and call the no-payment reschedule endpoint. ──
     if (rescheduleBooking.free_reschedule) {
       setRescheduling(true);
@@ -360,7 +363,7 @@ export default function MyBookings() {
     }
 
     // ── Already paid, not yet redeemed ──────────────────────────────────────
-    // A previous attempt was refused because the slot was full, so the ₹5 was
+    // A previous attempt was refused because the slot was full, so the fee was
     // captured but no reschedule was recorded and the order is still good.
     // Re-verify it against the newly chosen slot rather than charging again.
     if (unusedOrderId) {
@@ -382,7 +385,7 @@ export default function MyBookings() {
         return;
       }
 
-      // Step 1: create the ₹5 order (amount in rupees now).
+      // Step 1: create the fee order (amount in rupees now).
       // booking_id/date/slot let the server refuse a full or expired slot
       // BEFORE taking the fee — without them it can only refuse after capture.
       const { data: order } = await API.post('/payment/create-order/', {
@@ -830,15 +833,19 @@ export default function MyBookings() {
                           <div className="mb-action-desc">
                             {booking.free_reschedule
                               ? 'Change your date or time slot — no charge'
-                              : `Change your date or time slot — ₹${RESCHEDULE_FEE} fee`}
+                              : paidLimitReached(booking)
+                                ? `Reschedule limit reached (${MAX_PAID_RESCHEDULES})`
+                                : `Change your date or time slot — ₹${RESCHEDULE_FEE} fee`}
                           </div>
                         </div>
-                        <button
-                          className={`mb-reschedule-btn ${booking.free_reschedule ? 'free' : ''}`}
-                          onClick={() => openReschedule(booking)}
-                        >
-                          {booking.free_reschedule ? 'Reschedule FREE →' : 'Reschedule →'}
-                        </button>
+                        {!paidLimitReached(booking) && (
+                          <button
+                            className={`mb-reschedule-btn ${booking.free_reschedule ? 'free' : ''}`}
+                            onClick={() => openReschedule(booking)}
+                          >
+                            {booking.free_reschedule ? 'Reschedule FREE →' : 'Reschedule →'}
+                          </button>
+                        )}
                       </div>
                     )}
 

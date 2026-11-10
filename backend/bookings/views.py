@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db import connection, transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -46,6 +46,7 @@ logger = logging.getLogger('tokenwalla')
 # bound — see HospitalQueueView.
 QUEUE_LOOKBACK_DAYS  = 7
 QUEUE_LOOKAHEAD_DAYS = 30
+MY_BOOKINGS_DAYS     = 90   # patient's My Bookings hides tokens older than this (ROADMAP 68)
 
 
 def _whatsapp_async(send, booking, label):
@@ -150,7 +151,13 @@ class MyBookingsView(APIView):
         bookings = (
             Booking.objects
             .filter(user=request.user)
+            # Tokens expire after 3 months (ROADMAP 68): older ones are hidden
+            # from the patient, not deleted. Hospital and admin views are
+            # untouched.
+            .filter(date__gte=timezone.localdate() - timedelta(days=MY_BOOKINGS_DAYS))
             .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass')
+            .annotate(paid_resched_used=Count(
+                'reschedule_payments', filter=Q(reschedule_payments__status='success')))
             .order_by('-created')
         )
         paginator = OptionalPagination()
