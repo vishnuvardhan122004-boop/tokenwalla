@@ -3,6 +3,20 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-10 — Reschedule ₹12 and a cap of 3, tokens hidden after 90 days, old photos deleted (ROADMAP 68)
+
+- **Decided by Vishnu in chat 2026-11-10; built on `claude/reschedule-cap-12-image-cleanup-e3d96f`, PR open (web + app #86).** Nothing deployed.
+- Paid reschedule fee ₹12; `VALID_PLAN_AMOUNTS` still accepts ₹5 for installed app builds (removal is an open ROADMAP 68 line).
+- At most 3 PAID reschedules per booking (`MAX_PAID_RESCHEDULES`, counted from `ReschedulePayment`): refused at create-order before any
+  money; re-checked at verify under the booking row lock, where a captured fee is refunded in full once through the existing
+  `_refund_unfulfillable_booking` / `PaymentClaim` path (a retried verify does not refund twice). The free reschedule is not counted.
+  `BookingSerializer.paid_reschedules_left` is additive and null for anyone but the booking's owner.
+- `MyBookingsView` omits bookings dated more than 90 days ago (hidden, not deleted; hospital and admin views unchanged).
+- Replacing or deleting a doctor photo, doctor banner or scan photo deletes the old file on commit (`tokenwalla/file_cleanup.py`); a file
+  any other row still points at is kept; storage errors are logged, never raised.
+- Proof: backend **1152** OK (3 skipped, zero `graph.facebook.com` lines under `-v 2`), web **432**, `makemigrations --check` clean, app jest 692 + tsc + lint + export.
+- Vishnu: the app's ₹12 only reaches patients with a production build (count the month in `RELEASING.md`); until then the website charges ₹12 and the app ₹5.
+
 ## 2026-11-08 — wrap (end of day)
 
 - Merged after the security review: web #226, #220, #236, #237, #238, #239, #240; app #83. Closed unmerged: #218, #223 (content carried).

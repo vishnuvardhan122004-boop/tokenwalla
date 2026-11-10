@@ -33,6 +33,10 @@ class BookingSerializer(serializers.ModelSerializer):
     queue_position = serializers.SerializerMethodField()
     # Why the doctor is away on this booking's date ("" when it is not a leave day).
     leave_reason  = serializers.SerializerMethodField()
+    # How many PAID reschedules this booking still has (ROADMAP 68). Only the
+    # patient who owns the booking sees a number: staff and admin lists get null
+    # rather than a query per row on the 10-second queue poll.
+    paid_reschedules_left = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -45,6 +49,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
             'booked_for_name', 'booked_for_mobile', 'is_for_other',
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
+            'paid_reschedules_left',
         ]
         read_only_fields = ['is_priority', 'instructions']
 
@@ -62,6 +67,16 @@ class BookingSerializer(serializers.ModelSerializer):
             return None
         ap = obj.appointment_pass
         return 'purchase' if ap and ap.source_booking_id == obj.id else 'redeemed'
+
+    def get_paid_reschedules_left(self, obj):
+        request = self.context.get('request')
+        if request is None or request.user.id != obj.user_id:
+            return None
+        from payments.models import MAX_PAID_RESCHEDULES, paid_reschedules_used
+        used = getattr(obj, 'paid_resched_used', None)   # MyBookingsView annotates it
+        if used is None:
+            used = paid_reschedules_used(obj.pk)
+        return max(MAX_PAID_RESCHEDULES - used, 0)
 
     def get_leave_reason(self, obj):
         if obj.doctor_id is None or not obj.free_reschedule:
