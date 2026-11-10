@@ -7345,6 +7345,12 @@ clawback, no code); motivation = an instant toast and a weekly WhatsApp.
   COMPLETED booking only; 409 once the ledger has written its `StaffIncentive` (then only admin "Move to"); a bad person is 400
   `staff_token_invalid`. Returns `{booking_id, completed_by_staff_id, completed_by_name, staff_today}`. No migration. After a pick the
   web bar / app toast stays 10 s with a Change button that reopens the picker on the person just picked.
+- **Review fixes (same day):** handled-by needs `staff_id` (a missing key is 400, never "main desk"); `staff_today` keeps a
+  fractional rate (`per_booking`); a staff mobile can't be the main payee's; a failed Monday WhatsApp is retried by a re-run; Change
+  refreshes the queue. **Delete now always hides** (never a hard delete — that raced a pick in flight into a dangling FK). **Reassign
+  refuses a payee with no UPI** (400). **App caught up with the web:** the PIN bar is "My earnings" only (it still said "Bookings you
+  complete are credited to this person"), and the app's staff screen got Delete and the mobile rule (a pasted +91 number was saved as
+  `9198765432`; 6-9 start enforced).
 
 ## Next
 

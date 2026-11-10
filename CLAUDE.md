@@ -255,9 +255,9 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1225 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (471). Backend re-measured 2026-11-10 after the 71c review fixes: +4 in `payments/tests_staff_pick.py`
-(handled-by needs `staff_id`, a ₹4.75 rate isn't truncated, a staff number can't be the main payee's, a failed weekly send is retried).
+`cd backend && python manage.py test` (1226 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (471). Backend re-measured 2026-11-10 after the 71c review fixes: +5 in `payments/tests_staff_pick.py`
+(handled-by needs `staff_id`, a ₹4.75 rate isn't truncated, a staff number can't be the main payee's, a failed weekly send is retried, reassign refuses a payee with no UPI; Delete now always hides).
 Before that, both re-measured 2026-11-10 on `feat/staff-pick-delete-payout-detail` after ROADMAP 71c: backend +9
 (`payments/tests_staff_pick.py`: `earns_incentive` false while the flag is off and the ledger still writes ₹0 rows, `main_desk_name` on the queue and
 scan GET, `PATCH /api/bookings/handled-by/<id>/`) and web +6 (the payee name and the 10 s Change in `Hdashboard.deskStaff` and `QRScanner`). Before that, both re-measured 2026-11-10 on the same branch after ROADMAP 71b: backend +9

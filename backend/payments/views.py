@@ -2215,6 +2215,11 @@ class ReassignIncentiveView(APIView):
             ok, staff = _incentive_person(booking.hospital, request.data.get('staff_id'), allow_removed=False)
             if not ok:
                 return Response({'message': 'Staff member not found.'}, status=404)
+            upi = staff.upi if staff else booking.hospital.incentive_upi
+            if not (upi or '').strip():
+                who = staff.name if staff else (booking.hospital.incentive_name or 'the main desk')
+                return Response({'message': f'Add a UPI for {who} first, so there is somewhere to pay it.'},
+                                status=400)
             row = StaffIncentive.objects.select_for_update().filter(booking=booking).first()
             if row and row.paid_at:
                 return Response({'message': 'This booking\'s incentive is already paid; it cannot be moved.'},

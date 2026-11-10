@@ -206,12 +206,13 @@ class HospitalStaffDetailView(APIView):
             return None, None, Response({'message': 'Not found.'}, status=404)
 
     def delete(self, request, pk, sid):
-        """Gone from the hospital's lists and the desk picker either way.
+        """Gone from the hospital's lists and the desk picker.
 
-        Nothing ever credited to them (no incentive row, no booking handled) →
-        the row is removed. Otherwise it is hidden (`deleted_at`, inactive) and
-        their earned money stays in admin Payouts until it is paid: deleting a
-        person must never delete what TokenWalla owes them.
+        Always HIDDEN (`deleted_at`, inactive), never removed: a hard delete
+        raced a pick in flight (the desk tapping the name as the owner deletes
+        it wrote a dangling FK, a 500 on the scan). A pick that lands in that
+        instant is credited to the hidden person, who is paid like any other.
+        `kept_for_payouts` still says whether money is involved, for the note.
         """
         from django.db import transaction
         from payments.models import StaffIncentive
@@ -222,13 +223,10 @@ class HospitalStaffDetailView(APIView):
             staff = HospitalStaff.objects.select_for_update().get(pk=staff.pk)
             used = (StaffIncentive.objects.filter(staff=staff).exists()
                     or staff.completed_bookings.exists())
-            if used:
-                staff.deleted_at = timezone.now()
-                staff.active = False
-                staff.save(update_fields=['deleted_at', 'active'])
-            else:
-                staff.delete()
-        logger.info('Desk staff %s %s (hospital %s)', sid, 'hidden' if used else 'deleted', hospital.pk)
+            staff.deleted_at = timezone.now()
+            staff.active = False
+            staff.save(update_fields=['deleted_at', 'active'])
+        logger.info('Desk staff %s deleted (hidden; money involved: %s) (hospital %s)', sid, used, hospital.pk)
         return Response({'deleted': True, 'kept_for_payouts': used})
 
     def patch(self, request, pk, sid):

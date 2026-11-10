@@ -96,11 +96,13 @@ class PickAtScanAndCompleteTests(StaffDeskBase, TestCase):
 
 
 class DeleteStaffTests(StaffDeskBase, TestCase):
-    def test_a_person_never_credited_is_removed(self):
+    def test_a_person_never_credited_is_hidden_not_removed(self):
         p = self.add_staff('Temp', phone='9444444444')
         r = self.as_owner().delete(self.staff_url(p.id))
         self.assertEqual(r.json(), {'deleted': True, 'kept_for_payouts': False})
-        self.assertFalse(HospitalStaff.objects.filter(pk=p.pk).exists())
+        p.refresh_from_db()                          # hidden, never removed (no race with a pick)
+        self.assertIsNotNone(p.deleted_at)
+        self.assertNotIn(p.id, [x['id'] for x in self.as_owner().get(self.staff_url()).json()])
 
     @override_settings(STAFF_INCENTIVE_ENABLED=True)
     def test_a_credited_person_is_hidden_but_still_owed(self):
@@ -202,6 +204,14 @@ class AdminDetailAndReassignTests(StaffDeskBase, TestCase):
         self.b1.refresh_from_db()
         self.assertEqual(self.b1.completed_by_staff_id, self.night.id)
         self.assertEqual(StaffIncentive.objects.get(booking=self.b1).staff_id, self.night.id)
+
+    def test_reassign_to_a_person_with_no_upi_is_refused(self):
+        gopi = self.add_staff('Gopi', phone='9555555555')
+        HospitalStaff.objects.filter(pk=gopi.pk).update(upi='')
+        r = self.api.post(self.MOVE, {'booking_id': self.b2.id, 'staff_id': gopi.id}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('UPI', r.json()['message'])
+        self.assertEqual(StaffIncentive.objects.get(booking=self.b2).staff_id, self.night.id)
 
     def test_reassign_is_refused_once_paid_and_for_another_hospitals_person(self):
         StaffIncentive.objects.filter(booking=self.b1).update(paid_at=self.b1.created, utr='U1')
