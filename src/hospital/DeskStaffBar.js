@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
 
+const inr = (v) => `₹${Number(v || 0).toFixed(2)}`;
+
 // "Who is at the desk?" (ROADMAP 69). The hospital signs in once; each extra
 // front-desk person picks their name and types their 4-digit PIN here, and the
 // signed token the server hands back rides along with Complete so the staff
@@ -15,6 +17,7 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
   const [pin, setPin] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [earn, setEarn] = useState(null);        // null = closed, {} = loading, else the figures
 
   useEffect(() => {
     if (!hospitalId) return;
@@ -62,6 +65,16 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
     close();
   };
 
+  const openEarnings = async () => {
+    setEarn({});
+    try {
+      const { data } = await API.post(`/hospitals/${hospitalId}/staff/me/`, { token });
+      setEarn(data);
+    } catch (e) {
+      setEarn({ error: e?.response?.data?.message || "Could not load your earnings." });
+    }
+  };
+
   const submitPin = async () => {
     setBusy(true); setErr("");
     try {
@@ -86,7 +99,51 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
       <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={() => setOpen(true)}>
         Change
       </button>
+      {who && token && (
+        <button type="button" className="btn btn-outline-success btn-sm py-0" onClick={openEarnings}>
+          My earnings
+        </button>
+      )}
       {manage}
+
+      {earn && (
+        <div className="modal d-block" role="dialog" aria-label="My earnings" style={{ background: "rgba(0,0,0,.4)" }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-body">
+                <h6 className="fw-bold">{earn.name || who?.name}: my earnings</h6>
+                {earn.error ? <div className="text-danger small">{earn.error}</div>
+                : earn.month_amount === undefined ? <div className="text-muted small">Loading…</div>
+                : (<>
+                  {!earn.enabled && <p className="text-muted small">The staff incentive is switched off right now.</p>}
+                  <div className="row g-2 small mb-2" data-testid="my-earnings">
+                    <div className="col-4"><div className="text-muted">This month</div><strong>{inr(earn.month_amount)}</strong><div>{earn.month_count} bookings</div></div>
+                    <div className="col-4"><div className="text-muted">Waiting to be paid</div><strong>{inr(earn.unpaid_amount)}</strong></div>
+                    <div className="col-4"><div className="text-muted">Paid so far</div><strong>{inr(earn.paid_total)}</strong></div>
+                  </div>
+                  {!earn.upi_set && <p className="text-danger small mb-2">No UPI saved for you yet: ask the hospital to add it so we can pay you.</p>}
+                  {earn.daily.length > 0 && (
+                    <table className="table table-sm small mb-2">
+                      <thead><tr><th>Day</th><th className="text-end">Bookings</th><th className="text-end">Earned</th></tr></thead>
+                      <tbody>{earn.daily.map((d) => (
+                        <tr key={d.date}><td>{d.date}</td><td className="text-end">{d.count}</td><td className="text-end">{inr(d.amount)}</td></tr>
+                      ))}</tbody>
+                    </table>
+                  )}
+                  {earn.payments.length > 0 && (
+                    <div className="small text-muted">
+                      Last paid {inr(earn.payments[0].amount)} on {String(earn.payments[0].paid_at).slice(0, 10)} (UTR {earn.payments[0].utr})
+                    </div>
+                  )}
+                </>)}
+              </div>
+              <div className="modal-footer py-1">
+                <button type="button" className="btn btn-link btn-sm" onClick={() => setEarn(null)}>Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {open && (
         <div className="modal d-block" role="dialog" aria-label="Who is at the desk" style={{ background: "rgba(0,0,0,.4)" }}>
