@@ -727,6 +727,8 @@ class HandledByView(APIView):
                 return Response({'message': f'Cannot change a booking with status "{booking.status}".'}, status=400)
             if StaffIncentive.objects.filter(booking=booking).exists():
                 return Response({'message': 'Too late: this is already recorded. Ask admin to move it.'}, status=409)
+            if 'staff_id' not in request.data:     # never read a missing key as "main desk"
+                return Response({'message': 'staff_id is required (null = main desk).'}, status=400)
             try:
                 staff = staff_from_pick(request.data.get('staff_id'), booking.hospital_id)
             except ValueError as exc:

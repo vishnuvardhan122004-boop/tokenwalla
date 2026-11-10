@@ -567,6 +567,7 @@ const Hdashboard = () => {
     const r = await changeHandledBy(pickBar.id, staffId);
     setPickBusy(false);
     setChanging(false);
+    if (r.ok) loadQueue();
     setPickBar(r.ok ? { ...pickBar, msg: r.msg, staffId } : { ...pickBar, msg: r.msg, canChange: !r.tooLate, isError: true });
   };
   // Skip a patient who isn't ready without cancelling them. The same endpoint
@@ -1456,7 +1457,7 @@ const Hdashboard = () => {
                           {queueHead(p)}
                           <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                           <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                          {deskStaff.length > 0 && <div className="small text-success" data-testid="completed-by"><i className="bi bi-person-check me-1" />Completed by {p.completed_by_name || "Main desk"}</div>}
+                          {deskStaff.length > 0 && <div className="small text-success" data-testid="completed-by"><i className="bi bi-person-check me-1" />Completed by {p.completed_by_name || mainDeskName || "Main desk"}</div>}
                           {/* A visit doesn't end when the patient walks out: the
                               scan report, the lab result, the discharge summary
                               all come back later. Offered on every booking — a

@@ -220,6 +220,7 @@ class Command(BaseCommand):
                 send_staff_weekly_summary(hospital, staff, r['total'], r['n'], start, end)
                 sent += 1
             except Exception as exc:
+                cache.delete(key)                 # let a re-run today retry this person
                 logger.exception('Weekly staff summary %s failed: %s', r, exc)
         return sent
 

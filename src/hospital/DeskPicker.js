@@ -20,7 +20,7 @@ const saveLastPick = (hid, id) => {
 // The toast after a pick: "Lata +₹7 · ₹35 today" (amount 0: the flag is off).
 export const staffTodayMessage = (t) => {
   if (!t) return "Saved.";
-  return t.amount > 0 ? `${t.name} +₹${t.amount / t.count} · ₹${t.amount} today` : `Saved: handled by ${t.name}`;
+  return t.amount > 0 ? `${t.name} +₹${t.per_booking ?? t.amount / t.count} · ₹${t.amount} today` : `Saved: handled by ${t.name}`;
 };
 
 // The 10-second "Change" after a pick (ROADMAP 71c). Resolves to

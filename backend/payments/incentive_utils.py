@@ -6,6 +6,7 @@ What counts as money earned or still owed under the staff incentive
 list, so the two can never disagree about what is owed.
 """
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Max, Min, Q
@@ -48,14 +49,15 @@ def staff_today(booking):
         return None
     staff = booking.completed_by_staff if booking.completed_by_staff_id else None
     count = (Booking.objects
-             .filter(EARNS_Q, hospital_id=booking.hospital_id, date=timezone.localdate(),
+             .filter(EARNS_Q, hospital_id=booking.hospital_id, date=booking.date,
                      completed_by_staff_id=booking.completed_by_staff_id,
                      status__in=(Booking.IN_PROGRESS, Booking.COMPLETED))
              .exclude(payment__refunds__isnull=False)
              .count())
     name = staff.name if staff else (booking.hospital.incentive_name or 'Main desk')
-    amount = STAFF_INCENTIVE * count if settings.STAFF_INCENTIVE_ENABLED else 0
-    return {'name': name, 'count': count, 'amount': int(amount)}
+    rate = STAFF_INCENTIVE if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')
+    # Display only (the toast); the ledger never reads this. float keeps 4.75 as 4.75.
+    return {'name': name, 'count': count, 'amount': float(rate * count), 'per_booking': float(rate)}
 
 # Days in each payout cycle a hospital can pick (Hospital.incentive_frequency).
 # MONTHLY is 30 days: a fixed length keeps "next payout" a plain date sum.

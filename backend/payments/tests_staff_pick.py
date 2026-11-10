@@ -14,6 +14,7 @@ Pick who handled a booking, no PIN; delete a desk person; check the payout (ROAD
 Run:  python manage.py test payments.tests_staff_pick
 """
 from datetime import timedelta
+from decimal import Decimal
 from unittest import mock
 
 from django.core.cache import cache
@@ -155,6 +156,12 @@ class StaffPhoneRuleTests(StaffDeskBase, TestCase):
         self.night.save()
         self.assertEqual(self.add('9111111111').status_code, 201)
 
+    def test_the_main_payees_number_is_refused_too(self):
+        type(self.hospital).objects.filter(pk=self.hospital.pk).update(incentive_phone='+91 98000 00001')
+        r = self.add('9800000001')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('phone', r.json())
+
     def test_editing_a_person_keeps_their_own_number(self):
         r = self.as_owner().patch(self.staff_url(self.night.id), {'phone': '9111111111', 'name': 'Sita N'},
                                   format='json')
@@ -261,9 +268,9 @@ class EarnsAndTodayTests(StaffDeskBase, TestCase):
         a, b = self.book(status='CONFIRMED'), self.book(status='CONFIRMED')
         with _on_day(DAY):
             r = self.as_owner().post(f'/api/bookings/scan/{a.token}/', {'staff_id': self.night.id}, format='json')
-            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 7})
+            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 7, 'per_booking': 7})
             r = self.api.post(f'/api/bookings/scan/{b.token}/', {'staff_id': self.night.id}, format='json')
-            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 2, 'amount': 14})
+            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 2, 'amount': 14, 'per_booking': 7})
         a.refresh_from_db()
         self.assertIsNotNone(a.staff_picked_at)
 
@@ -285,7 +292,7 @@ class EarnsAndTodayTests(StaffDeskBase, TestCase):
         walk = self.book(status='IN_PROGRESS', paid=False)
         with _on_day(DAY):
             r = self.as_owner().patch(f'/api/bookings/complete/{b.id}/', {'staff_id': self.night.id}, format='json')
-            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 7})
+            self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 7, 'per_booking': 7})
             self.assertTrue(r.json()['staff_picked'])
             r = self.api.patch(f'/api/bookings/complete/{walk.id}/', {'staff_id': self.night.id}, format='json')
         self.assertIsNone(r.json()['staff_today'])
@@ -295,7 +302,7 @@ class EarnsAndTodayTests(StaffDeskBase, TestCase):
         b = self.book(status='IN_PROGRESS')
         with _on_day(DAY):
             r = self.as_owner().patch(f'/api/bookings/complete/{b.id}/', {'staff_id': self.night.id}, format='json')
-        self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 0})
+        self.assertEqual(r.json()['staff_today'], {'name': 'Sita', 'count': 1, 'amount': 0, 'per_booking': 0})
 
 
 @override_settings(STAFF_INCENTIVE_ENABLED=True, WHATSAPP_TEMPLATE_STAFF_WEEKLY='staff_incentive_weekly')
@@ -326,6 +333,13 @@ class WeeklySummaryTests(StaffDeskBase, TestCase):
         self.assertEqual(sent['9111111111'][:4], ['Sita', '7.00', '1', 'Apollo'])
         self.assertEqual(sent['9444444444'][:4], ['Ravi', '7.00', '1', 'Apollo'])   # refund excluded
         self.assertEqual(self.run_on(self.monday).call_count, 0)     # a rerun does not message twice
+
+    def test_a_failed_send_is_retried_by_a_rerun(self):
+        with mock.patch('notifications.whatsapp.send_template', side_effect=RuntimeError('timeout')), \
+                mock.patch('payments.management.commands.run_daily_payouts.timezone.localdate',
+                           return_value=self.monday):
+            run_payouts()
+        self.assertEqual(self.run_on(self.monday).call_count, 2)
 
     def test_not_monday_or_a_blank_template_sends_nothing(self):
         self.assertEqual(self.run_on(self.monday + timedelta(days=1)).call_count, 0)
@@ -382,7 +396,7 @@ class HandledByTests(StaffDeskBase, TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.json(), {'booking_id': b.id, 'completed_by_staff_id': self.night.id,
                                     'completed_by_name': 'Sita',
-                                    'staff_today': {'name': 'Sita', 'count': 1, 'amount': 7}})
+                                    'staff_today': {'name': 'Sita', 'count': 1, 'amount': 7, 'per_booking': 7}})
         b.refresh_from_db()
         self.assertEqual(b.completed_by_staff_id, self.night.id)
         self.assertIsNotNone(b.staff_picked_at)
@@ -391,6 +405,22 @@ class HandledByTests(StaffDeskBase, TestCase):
         self.assertEqual((r.json()['completed_by_staff_id'], r.json()['staff_today']['name']), (None, 'Ravi'))
         b.refresh_from_db()
         self.assertIsNone(b.completed_by_staff_id)
+
+    def test_a_body_without_staff_id_is_refused_not_read_as_main_desk(self):
+        b = self.today()
+        self.change(b, self.night.id)
+        r = self.as_owner().patch(self.url(b), {}, format='json')
+        self.assertEqual(r.status_code, 400)
+        b.refresh_from_db()
+        self.assertEqual(b.completed_by_staff_id, self.night.id)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=True)
+    def test_staff_today_keeps_a_fractional_rate(self):
+        with mock.patch('payments.incentive_utils.STAFF_INCENTIVE', Decimal('4.75')):
+            b, c = self.today(), self.today()
+            self.change(b, self.night.id)
+            t = self.change(c, self.night.id).json()['staff_today']
+        self.assertEqual((t['amount'], t['per_booking']), (9.5, 4.75))
 
     def test_completed_is_allowed_and_staff_today_is_recomputed(self):
         a, b = self.today(status='COMPLETED'), self.today()
