@@ -255,8 +255,11 @@ salaried doctor's money goes to their hospital) and *on which rail*
 
 ## Testing
 
-`cd backend && python manage.py test` (1132 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (428). Both re-measured 2026-11-10 on `feat/staff-incentive-7` off `main` `206776f`:
+`cd backend && python manage.py test` (1159 tests, 3 skipped) and `CI=true npx
+react-scripts test --watchAll=false` (441). Both re-measured 2026-11-10 on `feat/staff-incentive-multi` (stacked on
+`feat/staff-incentive-7`): backend +27 for ROADMAP 69 (`payments/tests_staff_desk.py`: staff management, PIN lockout, Complete stamps the
+person, the ledger credits them, admin pays each person), web +13 (`DeskStaffBar`, `StaffManager`, `Hdashboard.deskStaff`,
+`Payouts.staffPeople`). Before that, both re-measured 2026-11-10 on `feat/staff-incentive-7` off `main` `206776f`:
 backend +1 (`payments/tests_staff_incentive.py`: a row written at the old ₹4.75 keeps it), web unchanged. Before that, web re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a` off `main`
 after #238: +1 (`HPayments.incentive.test.js`: the ₹4.75 line is conditional on the flag), backend unchanged (no Python
 touched). Before that, both re-measured 2026-11-08 on `claude/vibrant-keller-xiv73a`

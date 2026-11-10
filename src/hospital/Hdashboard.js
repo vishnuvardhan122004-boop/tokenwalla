@@ -5,6 +5,7 @@ import { logoutUser } from "../services/api";
 import QRScanner from './QRScanner';
 import HPayments from './HPayments';
 import StaffIncentiveCard from './StaffIncentiveCard';
+import DeskStaffBar from './DeskStaffBar';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
@@ -153,6 +154,7 @@ const Hdashboard = () => {
   const [bulkEditOpen,         setBulkEditOpen]         = useState(false);
   const [confirmIds,           setConfirmIds]           = useState(null);    // ids the delete prompt was opened for
   const [bulkBusy,             setBulkBusy]             = useState(false);
+  const [deskToken,            setDeskToken]            = useState(undefined);   // signed token of the PIN-signed-in desk person
   const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
   const [uploadingFor,         setUploadingFor]         = useState(null);
   const [loading,              setLoading]              = useState(false);
@@ -520,8 +522,17 @@ const Hdashboard = () => {
     catch (err) { showToast(err?.response?.data?.message || "Failed to call patient", "error"); }
   };
   const handleComplete = async (id) => {
-    try { await API.patch(`/bookings/complete/${id}/`); loadQueue(); }
-    catch (err) { showToast(err?.response?.data?.message || "Failed to complete booking", "error"); }
+    try {
+      // The front-desk person who signed in with a PIN gets the staff incentive
+      // (ROADMAP 69); nobody picked sends nothing, as before.
+      await (deskToken
+        ? API.patch(`/bookings/complete/${id}/`, { staff_token: deskToken })
+        : API.patch(`/bookings/complete/${id}/`));
+      loadQueue();
+    } catch (err) {
+      if (err?.response?.data?.code === "staff_token_invalid") setDeskToken(null);
+      showToast(err?.response?.data?.message || "Failed to complete booking", "error");
+    }
   };
   // Skip a patient who isn't ready without cancelling them. The same endpoint
   // toggles: waiting → held (hold), held → waiting (resume).
@@ -1254,6 +1265,7 @@ const Hdashboard = () => {
         {/* ── Queue Tab ── */}
         {activeTab === "queue" && (
           <>
+            <DeskStaffBar hospitalId={hospital?.id} token={deskToken} onToken={setDeskToken} />
             <StaffIncentiveCard hospitalId={hospital?.id} onOpen={() => setActiveTab("payments")} />
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
