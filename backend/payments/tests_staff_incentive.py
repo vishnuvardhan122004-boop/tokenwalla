@@ -640,19 +640,38 @@ class DashboardAndCycleTests(World, TestCase):
         self.assertEqual(body['frequency'], 'FIFTEEN_DAYS')
         self.assertEqual(body['frequency_days'], 15)
 
-    def test_next_payout_counts_from_the_oldest_unpaid_row_when_never_paid(self):
-        row = self.incentive(self.book())
-        self.set_created(row, 3)
-        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='WEEKLY')
-        expect = timezone.localdate() - timedelta(days=3) + timedelta(days=7)
-        self.assertEqual(self.get()['next_payout_date'], str(expect))
+    def test_payout_day_follows_the_fixed_calendar(self):
+        from datetime import date
+        from payments.incentive_utils import payout_day
+        cases = [
+            # WEEKLY: every Thursday, a Thursday's own bookings paid that day
+            ('WEEKLY', date(2026, 11, 13), date(2026, 11, 19)),    # Fri -> next Thu
+            ('WEEKLY', date(2026, 11, 18), date(2026, 11, 19)),    # Wed
+            ('WEEKLY', date(2026, 11, 19), date(2026, 11, 19)),    # Thu itself
+            # FIFTEEN_DAYS: 1st-14th on the 15th, 15th-end on the 1st
+            ('FIFTEEN_DAYS', date(2026, 11, 1), date(2026, 11, 15)),
+            ('FIFTEEN_DAYS', date(2026, 11, 14), date(2026, 11, 15)),
+            ('FIFTEEN_DAYS', date(2026, 11, 15), date(2026, 12, 1)),
+            ('FIFTEEN_DAYS', date(2026, 12, 31), date(2027, 1, 1)),
+            # MONTHLY: the previous calendar month on the 5th
+            ('MONTHLY', date(2026, 11, 1), date(2026, 12, 5)),
+            ('MONTHLY', date(2026, 11, 30), date(2026, 12, 5)),
+            ('MONTHLY', date(2026, 12, 31), date(2027, 1, 5)),
+            ('', date(2026, 1, 31), date(2026, 2, 5)),             # unknown = monthly
+        ]
+        for freq, day, expect in cases:
+            self.assertEqual(payout_day(freq, day), expect, (freq, day))
 
-    def test_next_payout_counts_from_the_last_payment_once_there_is_one(self):
-        paid = self.incentive(self.book(), paid_at=timezone.now() - timedelta(days=2), utr='U1')
-        self.incentive(self.book())
-        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='MONTHLY')
-        expect = timezone.localdate() - timedelta(days=2) + timedelta(days=30)
-        self.assertEqual(self.get()['next_payout_date'], str(expect))
+    def test_next_payout_is_the_date_covering_the_oldest_unpaid_booking(self):
+        from payments.incentive_utils import payout_day
+        today = timezone.localdate()
+        old = today - timedelta(days=20)
+        self.incentive(self.book(date=today))
+        self.incentive(self.book(date=old))
+        self.incentive(self.book(date=old - timedelta(days=30)), paid_at=timezone.now(), utr='U1')
+        for freq in ('WEEKLY', 'FIFTEEN_DAYS', 'MONTHLY'):
+            Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency=freq)
+            self.assertEqual(self.get()['next_payout_date'], str(payout_day(freq, old)), freq)
 
     def test_no_unpaid_rows_means_no_payout_date(self):
         self.assertIsNone(self.get()['next_payout_date'])
@@ -708,22 +727,16 @@ class AdminCycleDueTests(World, TestCase):
     def row(self):
         return self.api.get('/api/payment/incentives/pending/').json()['incentives'][0]
 
-    def test_due_once_the_cycle_is_up_and_not_before(self):
-        r = self.incentive(self.book())
+    @mock.patch('payments.incentive_utils.timezone.localdate')
+    def test_due_on_the_payout_day_and_not_before(self, today):
+        self.incentive(self.book(date=DAY))
         Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='WEEKLY')
-        StaffIncentive.objects.filter(pk=r.pk).update(created_at=timezone.now() - timedelta(days=6))
+        thursday = DAY + timedelta(days=(3 - DAY.weekday()) % 7)
+        today.return_value = thursday - timedelta(days=1)
         row = self.row()
         self.assertEqual((row['frequency'], row['frequency_days'], row['due']), ('WEEKLY', 7, False))
-        StaffIncentive.objects.filter(pk=r.pk).update(created_at=timezone.now() - timedelta(days=7))
-        self.assertTrue(self.row()['due'])
-
-    def test_a_longer_cycle_is_not_due_yet(self):
-        r = self.incentive(self.book())
-        StaffIncentive.objects.filter(pk=r.pk).update(created_at=timezone.now() - timedelta(days=10))
-        self.assertFalse(self.row()['due'])       # MONTHLY default
-        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='FIFTEEN_DAYS')
-        self.assertFalse(self.row()['due'])
-        Hospital.objects.filter(pk=self.hospital.pk).update(incentive_frequency='WEEKLY')
+        self.assertEqual(row['next_payout_date'], str(thursday))
+        today.return_value = thursday
         self.assertTrue(self.row()['due'])
 
     def test_the_row_carries_the_next_payout_date(self):

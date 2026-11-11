@@ -98,10 +98,12 @@ test('the three payout cycles are buttons, the saved one is pressed, and the cho
   expect(weekly).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: /every 15 days/i })).toHaveAttribute('aria-pressed', 'false');
   expect(screen.getByRole('button', { name: /^monthly$/i })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText(/paid every thursday/i)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: /every 15 days/i }));
   expect(screen.getByRole('button', { name: /every 15 days/i })).toHaveAttribute('aria-pressed', 'true');
   expect(weekly).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText(/paid on the 15th .* and on the 1st/i)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /save staff incentive/i }));
   await waitFor(() => expect(API.put).toHaveBeenCalledWith('/hospitals/1/payment-details/',
     expect.objectContaining({ incentive_frequency: 'FIFTEEN_DAYS' })));

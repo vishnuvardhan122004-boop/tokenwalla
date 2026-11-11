@@ -9,7 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Max, Min, Q
+from django.db.models import Min, Q
 from django.utils import timezone
 
 from payments.fees import STAFF_INCENTIVE, STAFF_INCENTIVE_FROM
@@ -60,7 +60,7 @@ def staff_today(booking):
     return {'name': name, 'count': count, 'amount': float(rate * count), 'per_booking': float(rate)}
 
 # Days in each payout cycle a hospital can pick (Hospital.incentive_frequency).
-# MONTHLY is 30 days: a fixed length keeps "next payout" a plain date sum.
+# Reported as `frequency_days`; the payout DATE comes from payout_day().
 CYCLE_DAYS = {'WEEKLY': 7, 'FIFTEEN_DAYS': 15, 'MONTHLY': 30}
 
 
@@ -84,18 +84,32 @@ def cycle_days(hospital) -> int:
     return CYCLE_DAYS.get(hospital.incentive_frequency, CYCLE_DAYS['MONTHLY'])
 
 
+def payout_day(frequency, day):
+    """The fixed payout date that covers a booking made on `day` (decided 2026-11-11).
+
+    WEEKLY: every Thursday, for the bookings after the last Thursday up to and
+    including this one. FIFTEEN_DAYS: the 15th (for the 1st-14th) and the 1st
+    (for the 15th to month end). MONTHLY (and anything unknown): the 5th, for
+    the previous calendar month.
+    """
+    if frequency == 'WEEKLY':
+        return day + timedelta(days=(3 - day.weekday()) % 7)        # Thursday = 3
+    nxt_month = (day.replace(day=1) + timedelta(days=32)).replace(day=1)
+    if frequency == 'FIFTEEN_DAYS':
+        return day.replace(day=15) if day.day < 15 else nxt_month
+    return nxt_month.replace(day=5)
+
+
 def next_payout(hospital):
     """`(next_date, due)` for a hospital's payout cycle.
 
-    The cycle runs from the last payment, or, before any, from the oldest unpaid
-    row. Nothing unpaid means nothing to schedule: `(None, False)`. `due` only
-    asks the admin to look: payment stays manual and nothing is paid on a date.
+    The payout date that covers its oldest unpaid booking (`payout_day`).
+    Nothing unpaid means nothing to schedule: `(None, False)`. `due` only asks
+    the admin to look: payment stays manual and nothing is paid on a date.
     """
-    unpaid = unpaid_incentives().filter(hospital=hospital)
-    last_paid = (StaffIncentive.objects.filter(hospital=hospital, paid_at__isnull=False)
-                 .aggregate(m=Max('paid_at'))['m'])
-    anchor = last_paid or unpaid.aggregate(m=Min('created_at'))['m']
-    if not unpaid.exists() or anchor is None:
+    oldest = (unpaid_incentives().filter(hospital=hospital)
+              .aggregate(m=Min('booking__date'))['m'])
+    if oldest is None:
         return None, False
-    nxt = timezone.localtime(anchor).date() + timedelta(days=cycle_days(hospital))
+    nxt = payout_day(hospital.incentive_frequency, oldest)
     return nxt, timezone.localdate() >= nxt
