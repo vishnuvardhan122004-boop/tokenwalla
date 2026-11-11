@@ -49,6 +49,6 @@ class DoctorListQueryTests(TestCase):
         DoctorLeave.objects.create(doctor=d, date=today + timedelta(days=2), reason='later')
         DoctorLeave.objects.create(doctor=d, date=today + timedelta(days=1), reason='soon')
         _, r = self._queries()
-        rows = r.json().get('results', r.json())
+        rows = r.json()
         mine = [x for x in rows if x['id'] == d.id][0]
         self.assertEqual([l['reason'] for l in mine['leave_dates']], ['soon', 'later'])
