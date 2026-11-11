@@ -37,6 +37,22 @@ def booking_earns_incentive(booking) -> bool:
                 and booking.date >= STAFF_INCENTIVE_FROM and not p.refunds.all())
 
 
+def today_count(hospital_id, day, staff_id=None):
+    """Earning bookings credited to one person on `day`, counted LIVE.
+
+    The nightly ledger only writes COMPLETED bookings, so the earnings screens
+    read it a day late; this counts started and finished ones as they happen,
+    the same set the desk toast shows. `staff_id` None = the main desk.
+    """
+    from bookings.models import Booking
+    return (Booking.objects
+            .filter(EARNS_Q, hospital_id=hospital_id, date=day,
+                    completed_by_staff_id=staff_id,
+                    status__in=(Booking.IN_PROGRESS, Booking.COMPLETED))
+            .exclude(payment__refunds__isnull=False)
+            .count())
+
+
 def staff_today(booking):
     """`{name, count, amount}` for whoever the booking is credited to, today.
 
@@ -44,16 +60,10 @@ def staff_today(booking):
     count = today's started/finished earning bookings of that same person (the
     main desk when none is picked); amount is 0 while the flag is off.
     """
-    from bookings.models import Booking
     if not booking_earns_incentive(booking):
         return None
     staff = booking.completed_by_staff if booking.completed_by_staff_id else None
-    count = (Booking.objects
-             .filter(EARNS_Q, hospital_id=booking.hospital_id, date=booking.date,
-                     completed_by_staff_id=booking.completed_by_staff_id,
-                     status__in=(Booking.IN_PROGRESS, Booking.COMPLETED))
-             .exclude(payment__refunds__isnull=False)
-             .count())
+    count = today_count(booking.hospital_id, booking.date, booking.completed_by_staff_id)
     name = staff.name if staff else (booking.hospital.incentive_name or 'Main desk')
     rate = STAFF_INCENTIVE if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')
     # Display only (the toast); the ledger never reads this. float keeps 4.75 as 4.75.

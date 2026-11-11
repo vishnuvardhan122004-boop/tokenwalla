@@ -363,6 +363,29 @@ class MyEarningsTests(StaffDeskBase, TestCase):
         self.assertNotIn('people', d)
         self.assertEqual(self.mine(issue_desk_token(self.latha)).json()['month_count'], 1)
 
+    @override_settings(STAFF_INCENTIVE_ENABLED=True)
+    def test_todays_started_bookings_count_at_once_not_overnight(self):
+        from django.utils import timezone
+        today = timezone.localdate()
+        for who, status in ((self.night, 'IN_PROGRESS'), (self.night, 'COMPLETED'),
+                            (self.latha, 'IN_PROGRESS'), (self.night, 'CONFIRMED')):
+            b = self.book(date=today, status=status)
+            Booking.objects.filter(pk=b.pk).update(completed_by_staff=who)
+        # no run_payouts(): the nightly ledger knows nothing about today yet
+        d = self.mine(issue_desk_token(self.night)).json()
+        self.assertEqual(d['today_count'], 2)              # CONFIRMED is not yet theirs
+        self.assertEqual(Decimal(d['today_amount']), STAFF_INCENTIVE * 2)
+        self.assertEqual(d['month_count'], 2)              # the ledger rows from setUp, unchanged
+        self.assertEqual(self.mine(issue_desk_token(self.latha)).json()['today_count'], 1)
+
+    @override_settings(STAFF_INCENTIVE_ENABLED=False)
+    def test_with_the_flag_off_today_still_counts_but_earns_nothing(self):
+        from django.utils import timezone
+        b = self.book(date=timezone.localdate(), status='IN_PROGRESS')
+        Booking.objects.filter(pk=b.pk).update(completed_by_staff=self.night)
+        d = self.mine(issue_desk_token(self.night)).json()
+        self.assertEqual((d['today_count'], Decimal(d['today_amount'])), (1, 0))
+
     def test_a_paid_batch_moves_from_waiting_to_paid(self):
         StaffIncentive.objects.filter(staff=self.night).update(paid_at='2026-11-01T10:00:00Z', utr='UTR9')
         d = self.mine(issue_desk_token(self.night)).json()

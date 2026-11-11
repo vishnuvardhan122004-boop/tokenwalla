@@ -83,6 +83,7 @@ test('signed in, "My earnings" posts the desk token and shows only that person\'
   API.post.mockResolvedValue({ data: {
     name: 'Sita', enabled: true, per_booking: '7.00', upi_set: false, month_count: 2,
     month_amount: '14.00', unpaid_amount: '14.00', paid_total: '7.00',
+    today_count: 3, today_amount: '21.00',
     daily: [{ date: '2026-11-09', count: 2, amount: '14.00' }],
     payments: [{ paid_at: '2026-11-01T10:00:00Z', utr: 'UTR9', count: 1, amount: '7.00' }],
   } });
@@ -92,6 +93,8 @@ test('signed in, "My earnings" posts the desk token and shows only that person\'
   const box = await screen.findByTestId('my-earnings');
   expect(box).toHaveTextContent('₹14.00');
   expect(box).toHaveTextContent('2 bookings');
+  // today is live, not waiting for the nightly ledger
+  expect(screen.getByTestId('my-earnings-today')).toHaveTextContent('Today: 3 bookings · ₹21.00');
   expect(screen.getByText(/UTR UTR9/)).toBeInTheDocument();
   expect(screen.getByText(/No UPI saved for you yet/)).toBeInTheDocument();
 });
