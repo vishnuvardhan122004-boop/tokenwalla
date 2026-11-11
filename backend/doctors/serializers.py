@@ -223,8 +223,12 @@ class DoctorSerializer(serializers.ModelSerializer):
 
     def get_leave_dates(self, obj):
         from django.utils import timezone
-        return [{'date': l.date.isoformat(), 'reason': l.reason}
-                for l in obj.leaves.filter(date__gte=timezone.localdate()).order_by('date')]
+        # DoctorViewSet prefetches this as `upcoming_leaves`; other callers
+        # (no prefetch) fall back to the one query.
+        leaves = getattr(obj, 'upcoming_leaves', None)
+        if leaves is None:
+            leaves = obj.leaves.filter(date__gte=timezone.localdate()).order_by('date')
+        return [{'date': l.date.isoformat(), 'reason': l.reason} for l in leaves]
 
     def get_image_url(self, obj):
         if obj.image:
