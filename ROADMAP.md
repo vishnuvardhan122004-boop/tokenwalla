@@ -7276,7 +7276,8 @@ on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in
    hospital queue, and switch `USE_REDIS_CACHE` on once a Redis addon is attached.
 3. **Not needed:** R2 (uploads are on Cloudinary, so it is a migration, not a fix); Celery/RQ (the threads cover it;
    revisit only if WhatsApps lost on a restart show up in the logs).
-4. `CAPACITY.md` §2 is stale: it still says one sync worker.
+4. ~~`CAPACITY.md` §2 is stale: it still says one sync worker.~~ ✅ 2026-11-11: §2 now says 3 × 8. Its other figures (the ~120-patient
+   saturation point, "cap is not enforced", unbounded queue) still describe the pre-hardening code and were left as is.
 
 ### 71. Pick who handled a booking (no PIN), delete desk staff, check every rupee before paying 🟢 — BUILT 2026-11-10: web + backend #253, app #93 (waits on #253 live + a release slot)
 

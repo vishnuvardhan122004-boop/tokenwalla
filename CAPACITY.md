@@ -64,15 +64,18 @@ the moment two patients book the same popular slot concurrently.
 
 ## 2. Infrastructure ceiling (how many users the server survives)
 
-### One gunicorn worker
+### Gunicorn: 3 workers × 8 threads
 
-`Procfile` and `railway.json` both start `gunicorn tokenwalla.wsgi` with no
-`--workers` / `--threads`. Gunicorn's default is **1 sync worker**, which
-handles **exactly one request at a time**. Everything else queues.
+`backend/Procfile` and `backend/railway.json` start
+`gunicorn tokenwalla.wsgi --workers 3 --threads 8 --timeout 60`, so up to **24
+requests run at once** (it was the default of 1 sync worker, one request at a
+time, until the hardening in step 5 below).
 
-That single worker also blocks on Razorpay. `/api/payment/verify/` re-fetches
-the order and its payments over HTTPS (by design — server-side verification).
-At ~0.5–1.5s per verify, one checkout stalls every other request on the box.
+Checkout is the reason for the threads: `/api/payment/verify/` re-fetches the
+order and its payments over HTTPS (by design, server-side verification) at
+~0.5-1.5s each. A thread waiting on Razorpay no longer stalls the other 23.
+That is a fixed ceiling, not a guarantee: 24 verifies at once would still queue
+the rest.
 
 ### Polling is the dominant load, not bookings
 
@@ -85,19 +88,30 @@ At ~0.5–1.5s per verify, one checkout stalls every other request on the box.
 Patient polling correctly pauses on tab hide (`useVisiblePolling`). The hospital
 dashboard does **not** — it polls all day whether or not anyone is looking.
 
-Rough ceiling: a single sync worker at ~120ms average handles ~8 req/s. Patient
+Rough ceiling (measured against the old single worker): ~120ms average is ~8 req/s per worker; 3 workers × 8 threads lifts that well above. Patient
 polling alone at 15s means **~120 concurrently-active patients saturates the
 server**, before any booking traffic. Sustained daily bookings will start
 degrading somewhere in the **low thousands**, and the failure will look like
 timeouts during checkout, not a clean error.
 
-### `HospitalQueueView` grows without bound
+### `HospitalQueueView`: bounded, flat in queries, linear in payload
 
-`bookings/views.py:82` filters by `hospital_id` and status — **no date filter,
-no pagination**. Every CONFIRMED / ON_HOLD / IN_PROGRESS booking a hospital has
-ever taken is serialized on every poll, every 10 seconds. At 100 bookings/day
-this endpoint is moving ~3,000 rows per request within a month. This is the
-first thing that will fall over.
+Measured 2026-11-11 (local Postgres, one hospital, `/api/bookings/queue/<id>/`,
+rows spread over the endpoint's window):
+
+| Rows in window | Queries | Time in-process | Payload |
+|---|---|---|---|
+| 60 | 12 | 29 ms | 49 KB |
+| 300 | 12 | 48 ms | 162 KB |
+| 1000 | 12 | 98 ms | 445 KB |
+
+It is no longer unbounded: `bookings/views.py` filters to 7 days back and 30
+ahead, uses `select_related` / `prefetch_related` and `build_queue_map`, so the
+query count does not grow with rows; `completed` is capped at 50. What grows is
+serialisation time and bytes. Rough ceiling at 300 rows: ~48 ms per poll, so 3
+workers carry ~60 polls/s, about 600 dashboards polling every 10 s. A hospital
+with 1000 rows in the window (about 26 a day) halves that. One laptop, no
+network, no booking-table scale: re-measure before relying on it.
 
 ### Throttling runs on the database
 
@@ -134,7 +148,7 @@ behind it are.
 
 ### This week — the cheap 10× on throughput
 
-5. **`gunicorn tokenwalla.wsgi --workers 3 --threads 4 --timeout 60`** in both
+5. ✅ **Done: `gunicorn tokenwalla.wsgi --workers 3 --threads 8 --timeout 60`** in both
    `Procfile` and `railway.json`. Sync workers spend the verify call blocked on
    I/O, so threads help a lot here. This alone lifts concurrency ~12×.
 6. **Bound `HospitalQueueView`** — filter to `date=today` (the queue is a
@@ -154,7 +168,7 @@ behind it are.
 
 ### Capacity after these fixes
 
-With 3 workers × 4 threads, Redis cache, and a date-bounded queue endpoint,
+With 3 workers × 8 threads, Redis cache, and a date-bounded queue endpoint,
 ~1,000+ concurrently-active patients is reasonable on one Railway instance,
 which puts the practical daily-booking ceiling well above the app-level
 `slots × max_per_slot` limit. At that point capacity is a business question
