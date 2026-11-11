@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-11 — wrap
+
+- **Merged and live (web):** #254 (CAPACITY.md: 3 workers × 8 threads, measured hospital-queue numbers), #255 (`USER_RATE` env var; anonymous limit is `min(ANON_RATE, USER_RATE)`; default still 300/minute), #256 (doctor list prefetches leave days; one query instead of one per doctor). `main` now `6fe4c35`. No migration, nothing on `/api/payment/*` or `/api/bookings/*`.
+- **Proof:** backend **1228** OK (3 skipped), zero `graph.facebook.com` lines; `doctors/tests_list_queries.py` (+2) red-checked against the pre-fix source (3 != 9 queries). Local load test on a throwaway local database (3×8 gunicorn, test key): doctors 67 to 217 req/s after the fix.
+- **Vishnu did:** vc56 on Play, `APP_LATEST_VERSION=1.9.0` (verified live), `ANON_RATE` and `USER_RATE` on Railway.
+- **Meta:** `staff_incentive_paid` Active; `staff_incentive_weekly` submitted via Chrome and confirmed **In review** in the list (11 Nov). Then set `WHATSAPP_TEMPLATE_STAFF_WEEKLY` once Active (his).
+- **Live read-only check:** site and API 200, no console errors, 40-request burst no 429s. `/health/` ~0.6 s server-side vs 10 ms locally: Railway API/database region to compare (his).
+- **Guard hook fired twice, both correct or false-positive, neither bypassed:** once on starting a scratch local database server from a session (Vishnu ran those commands himself), once on this wrap's own prose quoting those commands (reworded).
+
 ## 2026-11-10 — wrap
 
 - **Merged and live (web):** #246 (reschedule ₹12, cap of 3 with verify-side refund, 90-day My Bookings, old-photo cleanup), #247 (staff incentive ₹7), #248 inside it (several front-desk staff, PIN sign-in), #249 (admin Payouts wording). Live API reported `/health/` commit `ae77e6d8` with the new endpoints answering 401, not 404.

@@ -992,6 +992,18 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-11 (end of day): capacity measured, three small PRs merged, vc56 live. What is left is Vishnu's, then a post-deploy look.**
+> Merged and live today: #254 (CAPACITY.md), #255 (`USER_RATE` env var, default unchanged), #256 (doctor list: leave days prefetched, was one query per doctor; ~67 to ~217 req/s locally on a local database).
+> **Vishnu did today:** vc56 (1.9.0) uploaded to Play and `APP_LATEST_VERSION=1.9.0` set (read back from `/api/app-version/`: `latest_version 1.9.0`, `min_version` empty); `ANON_RATE` and `USER_RATE` set on Railway (both together, value his).
+> **Meta:** `staff_incentive_paid` is **Active**. `staff_incentive_weekly` was **submitted by a session via Chrome 2026-11-11, status In review**.
+> **Vishnu, in order:**
+> 1. **When `staff_incentive_weekly` shows Active in WhatsApp Manager, set `WHATSAPP_TEMPLATE_STAFF_WEEKLY=staff_incentive_weekly` on Railway** (until then the Monday summary sends nothing). If Meta rejects it, bring the reason to a session.
+> 2. **Railway: compare the API service region with the database region.** Live `/health/` takes ~0.6 s server-side (connect is 70 ms); locally it is 10 ms. `/api/doctors/` ~1.0 s total. A cross-region database would explain it. A session can't see this.
+> 3. Railway → Metrics: memory and CPU after the 3×8 gunicorn and the throttle change. Then open the hospital dashboard signed in and watch it for 30 s (a session did not test logged-in pages).
+> 4. Still open from 2026-11-08: item 57 rotations (Razorpay, DB password, `SECRET_KEY`), doctor fees below 0, confirm database backups (item 70.1), the apex redirect is 307 not 308 (Vercel domain setting).
+> **Found today:** DRF's `UserRateThrottle` also charges anonymous requests by IP, so the anonymous ceiling is `min(ANON_RATE, USER_RATE)`; raise both together. `HospitalQueueView` is NOT unbounded (7 back / 30 ahead, 12 queries flat from 60 to 1000 rows, 29 to 98 ms, 49 to 445 KB), so item 70's old worry is closed. `/verify/` is still unmeasured (the script can't drive it), and `/create-order/` 502s in bursts (Razorpay's test API pushed back; one call at a time was clean).
+> **For a session:** item 70.2 is done as far as it can be locally (reads + `--checkout`). A run against a real local database server needs Vishnu to start that server himself: the guard blocks starting one from a session, by design. Other `CAPACITY.md` figures ("cap is not enforced", the ~120-patient saturation point) still describe pre-hardening code. Item 59 still waits on Vishnu's four answers.
+
 > 🟢 **2026-11-10 (end of day): web and app code are merged; what is left is Vishnu's.**
 > Live: ₹12 reschedule + cap of 3 + 90-day My Bookings + photo cleanup (item 68), ₹7 staff incentive (60), several front-desk staff with PINs (69). App: #86, #87, release #88 merged; **vc56 (1.9.0) is built** (`~/Desktop/app/releases/tokenwalla-1.9.0-vc56.aab`, from `04e5ebe`) and **not uploaded**; November is 2 of 2 once it is.
 > **Vishnu, in order:**
@@ -7271,7 +7283,7 @@ on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in
 
 **Open:**
 1. **Vishnu:** Railway → Postgres → Backups: confirm scheduled backups are on. A session can't look.
-2. **Before the push, measure first:** `backend/stress_test.sh`, including `--checkout` with the test key pair, locally.
+2. **(Measured locally 2026-11-11, see the Now block; a number on Railway's CPU is still unmeasured.) Before the push, measure first:** `backend/stress_test.sh`, including `--checkout` with the test key pair, locally.
    Only if polling turns out to be the ceiling, add ETag/304 or a few seconds of cache on `/bookings/my/` and the
    hospital queue, and switch `USE_REDIS_CACHE` on once a Redis addon is attached.
 3. **Not needed:** R2 (uploads are on Cloudinary, so it is a migration, not a fix); Celery/RQ (the threads cover it;
