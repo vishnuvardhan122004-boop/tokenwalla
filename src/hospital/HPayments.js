@@ -354,6 +354,7 @@ const HPayments = ({ hospital, showToast }) => {
                 </button>
               ))}
             </div>
+            <div className="form-text">{(CYCLES.find((c) => c.value === payee.frequency) || CYCLES[2]).when}</div>
           </div>
           <div className="col-12 col-md-4 d-flex align-items-end">
             <button className="btn btn-primary w-100" onClick={savePayee} disabled={savingPayee}>

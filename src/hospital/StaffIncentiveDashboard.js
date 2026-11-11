@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import API from "../services/api";
 
 export const CYCLES = [
-  { value: "WEEKLY",       label: "Weekly",        days: 7 },
-  { value: "FIFTEEN_DAYS", label: "Every 15 days", days: 15 },
-  { value: "MONTHLY",      label: "Monthly",       days: 30 },
+  { value: "WEEKLY",       label: "Weekly",        days: 7, when: "Paid every Thursday, for the bookings from the last Thursday to this Thursday." },
+  { value: "FIFTEEN_DAYS", label: "Every 15 days", days: 15, when: "Paid on the 15th (for the 1st to 14th) and on the 1st (for the 15th to month end)." },
+  { value: "MONTHLY",      label: "Monthly",       days: 30, when: "Paid on the 5th, for the whole previous month." },
 ];
 
 const inr = (v) => "₹" + Number(v || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -93,7 +93,7 @@ const StaffIncentiveDashboard = ({ hospitalId, refreshKey = 0 }) => {
           <div className="fw-semibold small mb-1">How it works</div>
           <ul className="small mb-0 ps-3">
             <li>You earn {perBooking} for every booking where the patient paid online and the visit was completed.</li>
-            <li>It is added up and paid by TokenWalla to the UPI below, {cycle.label.toLowerCase()}. You get a WhatsApp message when it is sent.</li>
+            <li>It is added up and paid by TokenWalla to the UPI below. {cycle.when} You get a WhatsApp message when it is sent.</li>
             <li>It does not count for walk-in or self check-in tokens, Appointment Pass visits, cancellations, no-shows or refunded bookings.</li>
             <li>Nothing is taken from your doctors or the hospital, and the patient pays the same price.</li>
           </ul>
