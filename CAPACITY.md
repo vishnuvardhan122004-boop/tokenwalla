@@ -94,13 +94,24 @@ server**, before any booking traffic. Sustained daily bookings will start
 degrading somewhere in the **low thousands**, and the failure will look like
 timeouts during checkout, not a clean error.
 
-### `HospitalQueueView` grows without bound
+### `HospitalQueueView`: bounded, flat in queries, linear in payload
 
-`bookings/views.py:82` filters by `hospital_id` and status — **no date filter,
-no pagination**. Every CONFIRMED / ON_HOLD / IN_PROGRESS booking a hospital has
-ever taken is serialized on every poll, every 10 seconds. At 100 bookings/day
-this endpoint is moving ~3,000 rows per request within a month. This is the
-first thing that will fall over.
+Measured 2026-11-11 (local Postgres, one hospital, `/api/bookings/queue/<id>/`,
+rows spread over the endpoint's window):
+
+| Rows in window | Queries | Time in-process | Payload |
+|---|---|---|---|
+| 60 | 12 | 29 ms | 49 KB |
+| 300 | 12 | 48 ms | 162 KB |
+| 1000 | 12 | 98 ms | 445 KB |
+
+It is no longer unbounded: `bookings/views.py` filters to 7 days back and 30
+ahead, uses `select_related` / `prefetch_related` and `build_queue_map`, so the
+query count does not grow with rows; `completed` is capped at 50. What grows is
+serialisation time and bytes. Rough ceiling at 300 rows: ~48 ms per poll, so 3
+workers carry ~60 polls/s, about 600 dashboards polling every 10 s. A hospital
+with 1000 rows in the window (about 26 a day) halves that. One laptop, no
+network, no booking-table scale: re-measure before relying on it.
 
 ### Throttling runs on the database
 
