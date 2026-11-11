@@ -208,6 +208,11 @@ GOOGLE_OAUTH_CLIENT_IDS = config('GOOGLE_OAUTH_CLIENT_IDS', default='', cast=Csv
 # These paths are cheap public reads. Env-overridable so a campaign can widen
 # it without a deploy.
 ANON_RATE = config('ANON_RATE', default='300/minute')
+# UserRateThrottle ALSO counts anonymous requests (it keys them by IP when there
+# is no user), so every public request is charged to BOTH buckets and the real
+# anonymous ceiling is min(ANON_RATE, USER_RATE). Raising ANON_RATE alone, as
+# the line above suggests, does nothing past 300: widen both together.
+USER_RATE = config('USER_RATE', default='300/minute')
 
 # ── The Appointment Pass (₹35, 2 visits, 30 days) ────────────────────────────
 # A promotion that costs real revenue on every redeemed pass, so it needs an
@@ -327,7 +332,7 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_THROTTLE_RATES': {
         'anon': ANON_RATE,
-        'user': '300/minute',
+        'user': USER_RATE,
         'otp':  OTP_IP_RATE,   # per-IP burst on OTP sends; see the block above
         'otp_verify': '30/minute',  # verifying / checking (cheap, several per flow)
         'admin_setup': '10/hour',   # /auth/create-admin/ — anti brute-force on the setup key
