@@ -290,7 +290,7 @@ class HospitalStaffEarningsView(APIView):
         from django.conf import settings
         from django.db.models import Count, Sum
         from payments.fees import STAFF_INCENTIVE
-        from payments.incentive_utils import earned_incentives, unpaid_incentives
+        from payments.incentive_utils import earned_incentives, today_count, unpaid_incentives
         from payments.models import StaffIncentive
 
         hospital, err = _owned_hospital(request, pk)
@@ -305,6 +305,7 @@ class HospitalStaffEarningsView(APIView):
             return str((v or Decimal('0')).quantize(Decimal('0.01')))
 
         today = timezone.localdate()
+        live = today_count(hospital.pk, today, staff.pk)
         first = today.replace(day=1)
         next_first = (first + timedelta(days=32)).replace(day=1)
         mine = earned_incentives().filter(hospital=hospital, staff=staff)
@@ -322,6 +323,10 @@ class HospitalStaffEarningsView(APIView):
             'enabled':       bool(settings.STAFF_INCENTIVE_ENABLED),
             'per_booking':   str(STAFF_INCENTIVE),
             'upi_set':       bool((staff.upi or '').strip()),
+            # Live, unlike everything below (the nightly ledger): today's
+            # started and finished bookings, so a pick shows up at once.
+            'today_count':   live,
+            'today_amount':  money(STAFF_INCENTIVE * live if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')),
             'month_count':   month['n'],
             'month_amount':  money(month['total']),
             'unpaid_amount': money(unpaid['total']),
