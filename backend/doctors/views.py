@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timedelta
 
-from django.db.models import F, Q
+from django.db.models import F, Prefetch, Q
 from django.utils import timezone
 
 from rest_framework import viewsets, status
@@ -241,7 +241,13 @@ class DoctorViewSet(viewsets.ModelViewSet):
         # installed app builds — which is exactly the failure the [TEST] filter
         # above was added for, after it happened in production on 2026-08-11.
         qs = in_segment(qs, Hospital.SEG_CONSULT, prefix='hospital__')
-        return qs
+        # One query for every doctor's upcoming leave days instead of one per
+        # doctor (the list serializer's leave_dates was an N+1: 100 extra
+        # queries per /doctors/ page, the busiest public read).
+        return qs.prefetch_related(Prefetch(
+            'leaves',
+            queryset=DoctorLeave.objects.filter(date__gte=timezone.localdate()).order_by('date'),
+            to_attr='upcoming_leaves'))
 
     # ── Popularity ────────────────────────────────────────────────────────────
 
