@@ -10,6 +10,7 @@ Newest entry on top. Update the **Status** columns as things land.
 - **Vishnu did:** vc56 on Play, `APP_LATEST_VERSION=1.9.0` (verified live), `ANON_RATE` and `USER_RATE` on Railway.
 - **Meta:** `staff_incentive_paid` Active; `staff_incentive_weekly` submitted via Chrome and confirmed **In review** in the list (11 Nov). Then set `WHATSAPP_TEMPLATE_STAFF_WEEKLY` once Active (his).
 - **Live read-only check:** site and API 200, no console errors, 40-request burst no 429s. `/health/` ~0.6 s server-side vs 10 ms locally: Railway API/database region to compare (his).
+- **Addendum (later 2026-11-11):** Vishnu set `WHATSAPP_TEMPLATE_STAFF_WEEKLY` before Meta approved the template; re-read in WhatsApp Manager afterwards: still **In review**. Harmless (a Monday send would log `failed` / 132001 and is retried on re-run). Wrap PR #257 merged (`5f85a80`).
 - **Guard hook fired twice, both correct or false-positive, neither bypassed:** once on starting a scratch local database server from a session (Vishnu ran those commands himself), once on this wrap's own prose quoting those commands (reworded).
 
 ## 2026-11-10 — wrap
