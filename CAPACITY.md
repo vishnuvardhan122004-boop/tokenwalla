@@ -64,15 +64,18 @@ the moment two patients book the same popular slot concurrently.
 
 ## 2. Infrastructure ceiling (how many users the server survives)
 
-### One gunicorn worker
+### Gunicorn: 3 workers × 8 threads
 
-`Procfile` and `railway.json` both start `gunicorn tokenwalla.wsgi` with no
-`--workers` / `--threads`. Gunicorn's default is **1 sync worker**, which
-handles **exactly one request at a time**. Everything else queues.
+`backend/Procfile` and `backend/railway.json` start
+`gunicorn tokenwalla.wsgi --workers 3 --threads 8 --timeout 60`, so up to **24
+requests run at once** (it was the default of 1 sync worker, one request at a
+time, until the hardening in step 5 below).
 
-That single worker also blocks on Razorpay. `/api/payment/verify/` re-fetches
-the order and its payments over HTTPS (by design — server-side verification).
-At ~0.5–1.5s per verify, one checkout stalls every other request on the box.
+Checkout is the reason for the threads: `/api/payment/verify/` re-fetches the
+order and its payments over HTTPS (by design, server-side verification) at
+~0.5-1.5s each. A thread waiting on Razorpay no longer stalls the other 23.
+That is a fixed ceiling, not a guarantee: 24 verifies at once would still queue
+the rest.
 
 ### Polling is the dominant load, not bookings
 
@@ -85,7 +88,7 @@ At ~0.5–1.5s per verify, one checkout stalls every other request on the box.
 Patient polling correctly pauses on tab hide (`useVisiblePolling`). The hospital
 dashboard does **not** — it polls all day whether or not anyone is looking.
 
-Rough ceiling: a single sync worker at ~120ms average handles ~8 req/s. Patient
+Rough ceiling (measured against the old single worker): ~120ms average is ~8 req/s per worker; 3 workers × 8 threads lifts that well above. Patient
 polling alone at 15s means **~120 concurrently-active patients saturates the
 server**, before any booking traffic. Sustained daily bookings will start
 degrading somewhere in the **low thousands**, and the failure will look like
@@ -134,7 +137,7 @@ behind it are.
 
 ### This week — the cheap 10× on throughput
 
-5. **`gunicorn tokenwalla.wsgi --workers 3 --threads 4 --timeout 60`** in both
+5. ✅ **Done: `gunicorn tokenwalla.wsgi --workers 3 --threads 8 --timeout 60`** in both
    `Procfile` and `railway.json`. Sync workers spend the verify call blocked on
    I/O, so threads help a lot here. This alone lifts concurrency ~12×.
 6. **Bound `HospitalQueueView`** — filter to `date=today` (the queue is a
@@ -154,7 +157,7 @@ behind it are.
 
 ### Capacity after these fixes
 
-With 3 workers × 4 threads, Redis cache, and a date-bounded queue endpoint,
+With 3 workers × 8 threads, Redis cache, and a date-bounded queue endpoint,
 ~1,000+ concurrently-active patients is reasonable on one Railway instance,
 which puts the practical daily-booking ceiling well above the app-level
 `slots × max_per_slot` limit. At that point capacity is a business question
