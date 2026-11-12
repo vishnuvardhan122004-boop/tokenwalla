@@ -47,6 +47,11 @@ class BookingSerializer(serializers.ModelSerializer):
     # (context['incentive']); every other list gets null.
     staff_picked      = serializers.SerializerMethodField()
     earns_incentive   = serializers.SerializerMethodField()
+    # Priority bookings on the hospital queue (additive; null elsewhere and on
+    # every non-priority row, so the 10 s poll costs no extra query): what the
+    # patient paid online for the seat, and what they still settle at the desk.
+    priority_paid   = serializers.SerializerMethodField()
+    collect_at_desk = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -60,9 +65,23 @@ class BookingSerializer(serializers.ModelSerializer):
             'booked_for_name', 'booked_for_mobile', 'is_for_other',
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
-            'staff_picked', 'earns_incentive',
+            'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk',
         ]
         read_only_fields = ['is_priority', 'instructions']
+
+    def _priority_money(self, obj):
+        if not (self.context.get('incentive') and obj.is_priority):
+            return None
+        from payments.models import Payment
+        return Payment.objects.filter(booking_id=obj.pk).only('priority_fee', 'offline_doctor_fee').first()
+
+    def get_priority_paid(self, obj):
+        p = self._priority_money(obj)
+        return str(p.priority_fee) if p else None
+
+    def get_collect_at_desk(self, obj):
+        p = self._priority_money(obj)
+        return str(p.offline_doctor_fee) if p else None
 
     def get_staff_picked(self, obj):
         return obj.staff_picked_at is not None

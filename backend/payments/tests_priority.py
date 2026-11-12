@@ -195,6 +195,35 @@ class PriorityQueueTests(PriorityWorld, TestCase):
         self.assertEqual([w['queue_position'] for w in waiting], [1, 2, 3])
         self.assertTrue(waiting[0]['is_priority'])
 
+    def test_queue_shows_what_a_priority_seat_paid_and_what_is_left_at_the_desk(self):
+        from payments.models import Payment
+        normal = self.book('09:00 AM', date=self.tomorrow)
+        jumper = self.book('09:00 AM', date=self.tomorrow, priority=True)
+        Payment.objects.create(booking=jumper, payment_id='p1', order_id='o1', doctor_fee=50,
+                               priority_fee=50, offline_doctor_fee=200, platform_fee=5,
+                               gateway_fee=1, gst_amount=1, final_amount=57, amount=57, status=Payment.PAID)
+        staff = User.objects.create(username='staff', mobile='9000000004', role='hospital',
+                                    last_name=str(self.hospital.id))
+        self.client.force_authenticate(staff)
+        w = {x['id']: x for x in self.client.get(f'/api/bookings/queue/{self.hospital.id}/').json()['waiting']}
+        self.assertEqual((Decimal(w[jumper.id]['priority_paid']), Decimal(w[jumper.id]['collect_at_desk'])),
+                         (50, 200))
+        self.assertIsNone(w[normal.id]['priority_paid'])      # nothing extra on a normal row
+
+    @mock.patch('notifications.push.push_to_hospital')
+    def test_the_hospital_push_for_a_priority_booking_says_so_and_names_the_amounts(self, push):
+        from notifications.push import push_new_booking_to_hospital
+        from payments.models import Payment
+        b = self.book('09:00 AM', date=self.tomorrow, priority=True)
+        Payment.objects.create(booking=b, payment_id='p2', order_id='o2', doctor_fee=50,
+                               priority_fee=50, offline_doctor_fee=200, platform_fee=5,
+                               gateway_fee=1, gst_amount=1, final_amount=57, amount=57, status=Payment.PAID)
+        push_new_booking_to_hospital(b)
+        kw = push.call_args.kwargs
+        self.assertIn('Priority', kw['title'])
+        self.assertIn('₹50', kw['body'])
+        self.assertIn('Collect ₹200 at the desk', kw['body'])
+
     def test_slot_availability_reports_priority_seats_left(self):
         self.book(priority=True)
         r = self.client.get(f'/api/doctors/{self.doctor.id}/slot-availability/?date={FUTURE_DATE}')

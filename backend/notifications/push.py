@@ -291,10 +291,22 @@ def push_new_booking_to_hospital(booking):
     """Hospital alert on a new booking, independent of the dashboard being open."""
     try:
         patient = booking.user.first_name or booking.user.username
+        title = '🔔 New Appointment Booked'
+        body = f'{patient} booked {booking.provider_name} at {booking.slot}. Token {booking.token}.'
+        if booking.is_priority:
+            # Staff must call this one first, and may owe nothing or the
+            # consultation fee at the desk: say both so nobody has to open it.
+            from payments.models import Payment
+            pay = Payment.objects.filter(booking_id=booking.pk).only('priority_fee', 'offline_doctor_fee').first()
+            title = '⭐ Priority booking: call first'
+            if pay:
+                body += f' Priority ₹{pay.priority_fee.normalize():f} paid online.'
+                if pay.offline_doctor_fee:
+                    body += f' Collect ₹{pay.offline_doctor_fee.normalize():f} at the desk.'
         push_to_hospital(
             booking.hospital_id,
-            title='🔔 New Appointment Booked',
-            body=f'{patient} booked {booking.provider_name} at {booking.slot}. Token {booking.token}.',
+            title=title,
+            body=body,
             data={
                 'screen': 'hospital-dashboard',
                 'type': 'new_booking',
