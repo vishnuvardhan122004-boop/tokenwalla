@@ -346,7 +346,7 @@ const Privacy = () => {
               <li><span className="pp-list-dot" /><span><strong>Device &amp; technical data:</strong> Browser type, device type, and IP address — collected automatically for security monitoring and analytics. We do not fingerprint your device or track you across other apps or websites.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Doctor / hospital profile images:</strong> Images uploaded by hospitals are stored on Cloudinary (our media storage provider). Patients do not upload images.</span></li>
             </ul>
-            <p>We do not collect location data, contacts, microphone audio, camera images, or any biometric data.</p>
+            <p>We do not collect your contacts, microphone audio or any biometric data, and we do not store your location. In the Android app, if you allow location, your phone uses it on the device only, to show doctors near you; it is not sent to or kept by TokenWalla. The camera is used only by hospital staff, to scan patient QR codes and photograph reports to share with the patient. Patients are not asked for camera access.</p>
           </div>
 
           {/* 2. How We Use Your Data */}
@@ -386,6 +386,9 @@ const Privacy = () => {
               <li><span className="pp-list-dot" /><span><strong>With Razorpay:</strong> Payment transaction data is shared with Razorpay to process and verify your payment. Razorpay is PCI DSS Level 1 certified.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With 2Factor.in:</strong> Your mobile number is shared solely to deliver OTP messages. No other data is shared.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With Google:</strong> When you use "Continue with Google", Google tells us that you signed in and shares your name, email and account ID with us. We send Google nothing about your bookings or health.</span></li>
+              <li><span className="pp-list-dot" /><span><strong>With Meta (WhatsApp):</strong> Your mobile number and the details of your booking (doctor, hospital, date, slot and token) are sent to WhatsApp to deliver booking confirmations, queue updates and reminders.</span></li>
+              <li><span className="pp-list-dot" /><span><strong>With Expo (push notifications):</strong> If you use the Android app, a device notification token is used to send you app notifications about your booking.</span></li>
+              <li><span className="pp-list-dot" /><span><strong>With Sentry:</strong> Technical error reports are sent so we can fix crashes. We turn off the sending of personal data to Sentry.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With Cloudinary:</strong> Hospital and doctor profile images are stored on Cloudinary's CDN. No patient personal data is shared with Cloudinary.</span></li>
               <li><span className="pp-list-dot" /><span><strong>With legal authorities:</strong> If required by law, court order, or a regulatory authority in India, we may be required to disclose your information.</span></li>
             </ul>
@@ -405,7 +408,7 @@ const Privacy = () => {
               <li><span className="pp-list-dot" /><span><strong>Booking history:</strong> Retained for 24 months from the date of each appointment to support refund claims, dispute resolution, and legal compliance.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Payment transaction IDs:</strong> Retained for 5 years as required by Indian financial regulations.</span></li>
               <li><span className="pp-list-dot" /><span><strong>OTP data:</strong> Automatically deleted within 5 minutes of generation, regardless of whether verification was completed.</span></li>
-              <li><span className="pp-list-dot" /><span><strong>Session tokens (JWT):</strong> Access tokens expire after 2 hours; refresh tokens expire after 14 days.</span></li>
+              <li><span className="pp-list-dot" /><span><strong>Session tokens (JWT):</strong> Access tokens expire after 1 day; refresh tokens expire after 14 days.</span></li>
             </ul>
             <div className="pp-highlight">
               After the retention period ends, your data is permanently and irreversibly deleted from our servers and any backup systems.
@@ -508,15 +511,33 @@ const Privacy = () => {
                     <td><a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">vercel.com/legal/privacy-policy</a></td>
                   </tr>
                   <tr>
-                    <td><strong>Render / Railway</strong></td>
+                    <td><strong>Railway</strong></td>
                     <td>Backend hosting</td>
                     <td>Server logs, IP address</td>
-                    <td>Render: <a href="https://render.com/privacy" target="_blank" rel="noopener noreferrer">render.com/privacy</a></td>
+                    <td><a href="https://railway.com/legal/privacy" target="_blank" rel="noopener noreferrer">railway.com/legal/privacy</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Meta (WhatsApp)</strong></td>
+                    <td>Booking messages</td>
+                    <td>Mobile number, booking details</td>
+                    <td><a href="https://www.whatsapp.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">whatsapp.com/legal/privacy-policy</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Expo</strong></td>
+                    <td>App push notifications</td>
+                    <td>Device notification token</td>
+                    <td><a href="https://expo.dev/privacy" target="_blank" rel="noopener noreferrer">expo.dev/privacy</a></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Sentry</strong></td>
+                    <td>Crash and error reports</td>
+                    <td>Technical error details; no personal data by default</td>
+                    <td><a href="https://sentry.io/privacy/" target="_blank" rel="noopener noreferrer">sentry.io/privacy</a></td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <p>We do not integrate any advertising SDKs, analytics SDKs (Google Analytics, Firebase, etc.), or social media tracking pixels.</p>
+            <p>We do not integrate any advertising SDKs, usage-analytics SDKs (Google Analytics, Firebase, etc.), or social media tracking pixels. The only monitoring tool is Sentry, for crash reports.</p>
           </div>
 
           {/* 7. Children's Privacy */}
@@ -549,7 +570,7 @@ const Privacy = () => {
               <li><span className="pp-list-dot" /><span><strong>Encryption in transit:</strong> All data is transmitted over HTTPS using TLS 1.2 or higher. Plain HTTP connections are rejected.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Encryption at rest:</strong> Your data is stored in a PostgreSQL database with encryption at rest on the hosting provider's infrastructure.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Password security:</strong> Passwords are hashed using Django's PBKDF2-SHA256 algorithm and are never stored in plain text.</span></li>
-              <li><span className="pp-list-dot" /><span><strong>JWT authentication:</strong> Short-lived access tokens (2 hours) and rotating refresh tokens (14 days) with server-side blacklisting on logout.</span></li>
+              <li><span className="pp-list-dot" /><span><strong>JWT authentication:</strong> Short-lived access tokens (1 day) and rotating refresh tokens (14 days) with server-side blacklisting on logout.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Payment security:</strong> We are PCI DSS compliant via Razorpay. Sensitive card data never touches our servers.</span></li>
               <li><span className="pp-list-dot" /><span><strong>Rate limiting:</strong> All API endpoints and OTP requests are rate-limited to prevent abuse.</span></li>
             </ul>
