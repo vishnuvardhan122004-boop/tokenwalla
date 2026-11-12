@@ -1366,6 +1366,12 @@ const Hdashboard = () => {
                               <i className="bi bi-star-fill me-1" />Priority — call first in slot
                             </span>
                           )}
+                          {p.is_priority && p.priority_paid != null && (
+                            <div className="small fw-semibold" data-testid="priority-money">
+                              Priority ₹{Number(p.priority_paid)} paid online
+                              {Number(p.collect_at_desk) > 0 ? ` · Collect ₹${Number(p.collect_at_desk)} at the desk` : " · Nothing to collect"}
+                            </div>
+                          )}
                           {queueHead(p)}
                           <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
                           <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
