@@ -378,6 +378,21 @@ class MyEarningsTests(StaffDeskBase, TestCase):
         self.assertEqual(d['month_count'], 2)              # the ledger rows from setUp, unchanged
         self.assertEqual(self.mine(issue_desk_token(self.latha)).json()['today_count'], 1)
 
+    @override_settings(STAFF_INCENTIVE_ENABLED=True)
+    def test_period_chips_include_todays_live_bookings_and_never_read_below_today(self):
+        from django.utils import timezone
+        today = timezone.localdate()
+        for status in ('IN_PROGRESS', 'COMPLETED'):
+            b = self.book(date=today, status=status)
+            Booking.objects.filter(pk=b.pk).update(completed_by_staff=self.night)
+        p = self.mine(issue_desk_token(self.night)).json()['periods']
+        self.assertEqual(p['today']['count'], 2)
+        self.assertEqual(Decimal(p['today']['amount']), STAFF_INCENTIVE * 2)
+        self.assertEqual(p['all']['count'], 2 + 2)          # the ledger rows from setUp + today
+        self.assertEqual(Decimal(p['all']['amount']), STAFF_INCENTIVE * 4)
+        for k in ('week', 'month', 'all'):
+            self.assertGreaterEqual(p[k]['count'], p['today']['count'], k)
+
     @override_settings(STAFF_INCENTIVE_ENABLED=False)
     def test_with_the_flag_off_today_still_counts_but_earns_nothing(self):
         from django.utils import timezone
