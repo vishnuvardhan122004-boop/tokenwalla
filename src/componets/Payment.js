@@ -888,8 +888,8 @@ export default function Payment() {
             {redeemIsFree
               ? 'Cancel at least 2 hours before your slot and the visit goes back on your pass.'
               : redeemNeedsPay
-                ? 'Cancel at least 2 hours before your slot for a refund of the consultation fee, and the visit goes back on your pass.'
-                : 'Refundable if cancelled at least 2 hours before your slot.'}
+                ? 'Cancel at least 2 hours before your slot for a part refund of the consultation fee (70%, 60% or 50%, by how early you cancel), and the visit goes back on your pass.'
+                : 'Part refund if you cancel at least 2 hours before your slot (70%, 60% or 50%, by how early you cancel).'}
           </p>
         </div>
       </div>
