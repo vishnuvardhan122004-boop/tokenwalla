@@ -1,17 +1,20 @@
 import SEO from './SEO';
 const About = () => {
+  // How it works, not made-up numbers: only say what the product does.
   const stats = [
-    { num: '2,400+', label: 'Tokens issued' },
-    { num: '18',     label: 'Partner hospitals' },
-    { num: '94%',    label: 'On-time rate' },
-    { num: '4.8★',   label: 'Patient rating' },
+    { num: '1', label: 'Find a doctor' },
+    { num: '2', label: 'Book your token' },
+    { num: '3', label: 'Track your turn live' },
+    { num: '4', label: 'Arrive on time' },
   ];
 
   const values = [
     { icon: '♻️', title: 'Zero waiting rooms',  desc: 'Patients arrive when their number is close. Hospitals run on schedule.' },
-    { icon: '🔐', title: 'Privacy first',       desc: 'Patient data is encrypted and never sold. Period.' },
-    { icon: '🌐', title: 'Accessible anywhere', desc: 'Works on any device. No app download required.' },
-    { icon: '⚡', title: 'Real-time queue',     desc: 'Live position tracking refreshed every 15 seconds.' },
+    { icon: '🔐', title: 'Privacy first',       desc: 'Your data is protected in transit and never sold or used for advertising.' },
+    { icon: '💳', title: 'Clear fees',          desc: 'The doctor\'s consultation fee and our small service fee are shown separately before you pay.' },
+    { icon: '⚡', title: 'Real-time queue',     desc: 'Live position tracking, refreshed every 15 seconds.' },
+    { icon: '⭐', title: 'Priority seats',      desc: 'Where a doctor offers it, pay a little extra to be called first in your slot.' },
+    { icon: '🌐', title: 'Accessible anywhere', desc: 'Use it in your browser or the Android app, in English, Hindi, Telugu or Kannada.' },
   ];
  
   return (
@@ -165,6 +168,16 @@ const About = () => {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Know more */}
+        <div className="ab-section" style={{ textAlign: 'center' }}>
+          <div className="ab-section-label">Know more</div>
+          <h2 className="ab-section-title">See how TokenWalla works</h2>
+          <p className="ab-section-body">Short videos on booking a token, tracking the queue and running a hospital desk.</p>
+          <a href="https://www.youtube.com/@tokenwalla-2026" target="_blank" rel="noopener noreferrer" className="ab-cta-btn" style={{ background: '#185FA5', color: '#fff', display: 'inline-block', marginTop: 8 }}>
+            ▶ Watch on YouTube
+          </a>
         </div>
 
         {/* CTA */}

@@ -188,6 +188,16 @@ const Contact = () => {
               </div>
             </div>
 
+            <div className="ct-contact-item">
+              <div className="ct-icon">▶️</div>
+              <div>
+                <div className="ct-contact-label">Know more</div>
+                <div className="ct-contact-value">
+                  <a href="https://www.youtube.com/@tokenwalla-2026" target="_blank" rel="noopener noreferrer">TokenWalla on YouTube</a>
+                </div>
+              </div>
+            </div>
+
             <div className="ct-hours">
               <div className="ct-contact-label" style={{ marginBottom: 10 }}>Support hours</div>
               {[
