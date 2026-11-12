@@ -105,3 +105,26 @@ test('no "My earnings" button for the main desk', async () => {
   await screen.findByText('not signed in');
   expect(screen.queryByRole('button', { name: 'My earnings' })).toBeNull();
 });
+
+test('My earnings has period chips: Today first, then 7 days, This month and All', async () => {
+  sessionStorage.setItem('tw_desk_3', JSON.stringify({ id: 8, name: 'Sita', token: 'tok123' }));
+  API.get.mockResolvedValue({ data: STAFF });
+  API.post.mockResolvedValue({ data: {
+    name: 'Sita', enabled: true, per_booking: '7.00', upi_set: true, month_count: 2,
+    month_amount: '14.00', unpaid_amount: '14.00', paid_total: '7.00', daily: [], payments: [],
+    periods: {
+      today: { count: 3, amount: '21.00' }, week: { count: 5, amount: '35.00' },
+      month: { count: 9, amount: '63.00' }, all: { count: 20, amount: '140.00' },
+    },
+  } });
+  render(<DeskStaffBar hospitalId={3} token="tok123" onToken={jest.fn()} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'My earnings' }));
+  const tile = await screen.findByTestId('my-earnings-period');
+  expect(tile).toHaveTextContent('Today');
+  expect(tile).toHaveTextContent('₹21.00');
+  expect(tile).toHaveTextContent('3 bookings');
+  await userEvent.click(screen.getByRole('button', { name: '7 days' }));
+  expect(screen.getByTestId('my-earnings-period')).toHaveTextContent('₹35.00');
+  await userEvent.click(screen.getByRole('button', { name: 'All' }));
+  expect(screen.getByTestId('my-earnings-period')).toHaveTextContent('20 bookings');
+});

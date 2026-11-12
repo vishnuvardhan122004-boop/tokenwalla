@@ -318,7 +318,24 @@ class HospitalStaffEarningsView(APIView):
                  .annotate(n=Count('id'), total=Sum('amount')).order_by('-booking__date'))
         payments = (paid_rows.order_by().values('paid_at', 'utr')
                     .annotate(n=Count('id'), total=Sum('amount')).order_by('-paid_at')[:12])
+        # Period chips (Today / 7 days / This month / All): the ledger plus any
+        # of today's live bookings it has not caught up with yet, so a chip never
+        # reads lower than Today. Additive: the fields above are unchanged.
+        extra = max(live - mine.filter(booking__date=today).count(), 0)
+        extra_amt = STAFF_INCENTIVE * extra if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')
+
+        def period(qs):
+            agg = qs.aggregate(n=Count('id'), total=Sum('amount'))
+            return {'count': agg['n'] + extra, 'amount': money((agg['total'] or Decimal('0')) + extra_amt)}
+
+        periods = {
+            'today': {'count': live, 'amount': money(STAFF_INCENTIVE * live if settings.STAFF_INCENTIVE_ENABLED else Decimal('0'))},
+            'week':  period(mine.filter(booking__date__gt=today - timedelta(days=7))),
+            'month': period(mine.filter(booking__date__gte=first, booking__date__lt=next_first)),
+            'all':   period(mine),
+        }
         return Response({
+            'periods':       periods,
             'name':          staff.name,
             'enabled':       bool(settings.STAFF_INCENTIVE_ENABLED),
             'per_booking':   str(STAFF_INCENTIVE),

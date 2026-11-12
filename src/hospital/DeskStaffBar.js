@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import API from "../services/api";
 
 const inr = (v) => `₹${Number(v || 0).toFixed(2)}`;
+const PERIODS = [["today", "Today"], ["week", "7 days"], ["month", "This month"], ["all", "All"]];
 
 // "My earnings" sign-in (ROADMAP 69, reworded for 71). Who gets the ₹7 is now
 // picked per booking in DeskPicker, with no PIN; the PIN here only opens a
@@ -17,6 +18,7 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [earn, setEarn] = useState(null);        // null = closed, {} = loading, else the figures
+  const [period, setPeriod] = useState("today"); // which chip the earnings popup shows
 
   useEffect(() => {
     if (!hospitalId) return;
@@ -115,6 +117,21 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
                 : earn.month_amount === undefined ? <div className="text-muted small">Loading…</div>
                 : (<>
                   {!earn.enabled && <p className="text-muted small">The staff incentive is switched off right now.</p>}
+                  {earn.periods ? (<>
+                    <div className="btn-group btn-group-sm mb-2" role="group" aria-label="Earnings period">
+                      {PERIODS.map(([k, label]) => (
+                        <button key={k} type="button" aria-pressed={period === k}
+                                className={`btn ${period === k ? "btn-primary" : "btn-outline-primary"}`}
+                                onClick={() => setPeriod(k)}>{label}</button>
+                      ))}
+                    </div>
+                    <div className="row g-2 small mb-2" data-testid="my-earnings">
+                      <div className="col-4" data-testid="my-earnings-period"><div className="text-muted">{PERIODS.find(([k]) => k === period)[1]}</div><strong>{inr(earn.periods[period].amount)}</strong><div>{earn.periods[period].count} booking{earn.periods[period].count === 1 ? "" : "s"}</div></div>
+                      <div className="col-4"><div className="text-muted">Waiting to be paid</div><strong>{inr(earn.unpaid_amount)}</strong></div>
+                      <div className="col-4"><div className="text-muted">Paid so far</div><strong>{inr(earn.paid_total)}</strong></div>
+                    </div>
+                    <p className="small text-muted mb-2">Today is live. Waiting and Paid update overnight.</p>
+                  </>) : (<>
                   {earn.today_count !== undefined && (
                     <p className="small mb-2" data-testid="my-earnings-today">
                       <strong>Today: {earn.today_count} booking{earn.today_count === 1 ? "" : "s"}</strong>
@@ -127,6 +144,7 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
                     <div className="col-4"><div className="text-muted">Waiting to be paid</div><strong>{inr(earn.unpaid_amount)}</strong></div>
                     <div className="col-4"><div className="text-muted">Paid so far</div><strong>{inr(earn.paid_total)}</strong></div>
                   </div>
+                  </>)}
                   {!earn.upi_set && <p className="text-danger small mb-2">No UPI saved for you yet: ask the hospital to add it so we can pay you.</p>}
                   {earn.daily.length > 0 && (
                     <table className="table table-sm small mb-2">
