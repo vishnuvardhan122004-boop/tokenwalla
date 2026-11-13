@@ -3,6 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-13 — wrap
+
+- **Merged (web #266, `1ea6415`):** doctor ranking rebuilt: taps + completed bookings (log-scaled, capped), experience and slots capped; shared `src/services/doctorRank.js` for `/alldoctor`, home and `/doctors/:city`; admin doctors table Taps and Done columns; additive read-only `booking_count` on the doctor list (one aggregate, no N+1). **Merged (app #110):** same weights in `(patient)/doctors.tsx`, in no build yet.
+- **Proof:** backend **1233** OK (3 skipped), web **483**, app jest **748** with `tsc` and `expo lint .` clean; `doctors/tests_popularity.py` +1 (`booking_count` counts COMPLETED only), `AllDoctor.ranking.test.js` +4 (a 200-tap doctor lost to a new 30-year/10-slot one before the caps; reproduced red, then green).
+- **Not verified:** live site after deploy, app on a device. Main CI on the merge commit was green.
+- **No production change by a session.**
+
 ## 2026-11-11 — wrap
 
 - **Merged and live (web):** #254 (CAPACITY.md: 3 workers × 8 threads, measured hospital-queue numbers), #255 (`USER_RATE` env var; anonymous limit is `min(ANON_RATE, USER_RATE)`; default still 300/minute), #256 (doctor list prefetches leave days; one query instead of one per doctor). `main` now `6fe4c35`. No migration, nothing on `/api/payment/*` or `/api/bookings/*`.
@@ -205,7 +212,7 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update:** website `main` **`3a7f3c9`** (#240; this wrap's docs PR lands on top); app `main` **`6cc1be6`** (#83). **Nothing is open in
+- **Latest commit at last update:** website `main` **`1ea6415`** (#266, 2026-11-13; older: `3a7f3c9`) (#240; this wrap's docs PR lands on top); app `main` **`6cc1be6`** (#83). **Nothing is open in
   either repo** apart from that docs PR. Before this: website `main` `7551b97` (#234). Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
   `gh pr list` before assuming anything.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
