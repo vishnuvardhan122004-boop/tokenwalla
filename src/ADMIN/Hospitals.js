@@ -747,12 +747,12 @@ const Hospitals = () => {
             <thead>
               <tr>
                 <th>Name</th><th>Specialization</th><th>Hospital</th>
-                <th>Exp</th><th>City</th><th>Status</th><th>Bookings</th><th>Actions</th>
+                <th>Exp</th><th>City</th><th>Status</th><th>Taps</th><th>Done</th><th>Bookings</th><th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredDoctors.length === 0 && (
-                <tr><td colSpan={8} className="hp-empty">No doctors found</td></tr>
+                <tr><td colSpan={10} className="hp-empty">No doctors found</td></tr>
               )}
               {filteredDoctors.map(doc => {
                 // We approximate active bookings from the doc object if available
@@ -773,6 +773,8 @@ const Hospitals = () => {
                         {doc.available ? 'Available' : 'Unavailable'}
                       </span>
                     </td>
+                    <td title="Page opens">{doc.view_count ?? 0}</td>
+                    <td title="Completed bookings">{doc.booking_count ?? 0}</td>
                     <td>
                       {hasActiveFlag
                         ? <span className="hp-active-badge"><i className="bi bi-exclamation-triangle me-1" />Active</span>

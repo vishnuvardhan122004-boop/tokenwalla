@@ -63,6 +63,9 @@ class DoctorSerializer(serializers.ModelSerializer):
         help_text='How many days ahead a patient may book. Blank = the full 7-day strip.',
     )
 
+    # Completed visits; annotated by the list queryset, absent elsewhere.
+    booking_count = serializers.IntegerField(read_only=True)
+
     class Meta:
         model  = Doctor
         fields = [
@@ -71,7 +74,7 @@ class DoctorSerializer(serializers.ModelSerializer):
             "available", "fee", "slots", "days", "max_per_slot",
             "priority_fee", "priority_per_slot", "priority_fee_breakdown",
             "booking_cutoff_hours", "max_days_ahead",
-            "view_count",
+            "view_count", "booking_count",
             "payment_collection_mode", "fee_breakdown",
             "image", "hospital_image",
             "image_url", "hospital_image_url",
