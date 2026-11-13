@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { rankDoctor } from '../services/doctorRank';
 import API from '../services/api';
 import { filterTestDoctors } from '../services/testHospitals';
 import { citySlug } from '../services/citySlug';
@@ -41,7 +42,8 @@ export default function CityDoctors() {
   }, []);
 
   const inCity = useMemo(
-    () => (doctors || []).filter((d) => citySlug(d.city) === slug),
+    () => (doctors || []).filter((d) => citySlug(d.city) === slug)
+      .sort((a, b) => rankDoctor(b) - rankDoctor(a)), // each hospital's doctors list best-first
     [doctors, slug],
   );
 

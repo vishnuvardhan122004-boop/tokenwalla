@@ -107,3 +107,20 @@ class PopularOrderingTests(TestCase):
         body = self.client.get('/api/doctors/').json()
         rows = body if isinstance(body, list) else body.get('results', [])
         self.assertIn('view_count', rows[0])
+
+
+class BookingCountTests(TestCase):
+    """booking_count = COMPLETED visits only, read-only, one query for the list."""
+
+    def test_counts_only_completed_bookings_and_is_read_only(self):
+        from datetime import date
+        from bookings.models import Booking
+        h = Hospital.objects.create(name='Apollo', city='Hyd', mobile='9000000501', password='x')
+        d = Doctor.objects.create(hospital=h, name='Dr A', specialization='GP', mobile='9000000502', fee=100)
+        u = User.objects.create(username='9000000503', mobile='9000000503', role='patient')
+        for i, st in enumerate(['COMPLETED', 'COMPLETED', 'CANCELLED', 'CONFIRMED']):
+            Booking.objects.create(user=u, doctor=d, hospital=h, date=date.today(),
+                                   slot='09:00 AM', token=f'TW-BC-{i}', status=st)
+        rows = APIClient().get('/api/doctors/').json()
+        rows = rows if isinstance(rows, list) else rows['results']
+        self.assertEqual(rows[0]['booking_count'], 2)

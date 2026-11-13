@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timedelta
 
-from django.db.models import F, Prefetch, Q
+from django.db.models import Count, F, Prefetch, Q
 from django.utils import timezone
 
 from rest_framework import viewsets, status
@@ -208,7 +208,11 @@ class DoctorViewSet(viewsets.ModelViewSet):
         # Clients re-rank what they receive (availability and city matter more
         # than popularity), but ordering here too means page 1 holds the most
         # popular doctors once there are more than PAGE_SIZE of them.
-        qs = Doctor.objects.select_related('hospital').order_by('-view_count', 'id')
+        # booking_count: completed visits, one aggregate for the whole list (a
+        # ranking signal next to view_count; read-only, additive on the API).
+        qs = (Doctor.objects.select_related('hospital')
+              .annotate(booking_count=Count('bookings', filter=Q(bookings__status='COMPLETED')))
+              .order_by('-view_count', 'id'))
         hospital_id = self.request.query_params.get('hospital')
         if hospital_id:
             qs = qs.filter(hospital_id=hospital_id)

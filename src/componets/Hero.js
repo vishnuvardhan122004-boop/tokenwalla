@@ -8,6 +8,7 @@ import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
 import CityIntent from './CityIntent';
 import { providerLabel } from '../services/providerLabel';
+import { rankDoctor } from '../services/doctorRank';
 
 const STEP_ICONS = ['bi-search', 'bi-calendar-check', 'bi-credit-card', 'bi-hospital'];
 
@@ -216,7 +217,7 @@ export default function Hero() {
   // Doctors who can be booked today first; the server's order (popular first)
   // breaks ties because Array.sort is stable.
   const featured = useMemo(
-    () => [...(doctors || [])].sort((a, b) => Number(!!b.available) - Number(!!a.available)).slice(0, MAX_DOCTORS),
+    () => [...(doctors || [])].sort((a, b) => rankDoctor(b) - rankDoctor(a)).slice(0, MAX_DOCTORS),
     [doctors],
   );
   const showCities = loading || cities.length > 0;
