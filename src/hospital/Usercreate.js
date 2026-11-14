@@ -213,8 +213,8 @@ const Husercreate = () => {
             <div className="auth-features">
               {[
                 isCentre
-                  ? { icon: isBlood ? '🩸' : '🔬', title: 'Get Discovered', desc: `Patients across AP & Telangana find your ${unit} and prices` }
-                  : { icon: '🩺', title: 'Get Discovered', desc: 'Patients across AP & Telangana find and book your doctors' },
+                  ? { icon: isBlood ? '🩸' : '🔬', title: 'Get Discovered', desc: `Patients across Andhra Pradesh find your ${unit} and prices` }
+                  : { icon: '🩺', title: 'Get Discovered', desc: 'Patients across Andhra Pradesh find and book your doctors' },
                 { icon: '🎫', title: 'Digital Tokens',    desc: 'Replace paper queues with live, trackable tokens' },
                 { icon: '✅', title: 'Verified & Trusted', desc: `Every ${noun.toLowerCase()} is admin-verified before going live` },
               ].map((f, i) => (

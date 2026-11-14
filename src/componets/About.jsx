@@ -21,7 +21,7 @@ const About = () => {
     <>
        <SEO
   title="About TokenWalla — Smart Hospital Queue Management"
-  description="Learn about TokenWalla — the platform that digitises hospital OPD queues in Andhra Pradesh and Telangana, helping patients skip waiting rooms and hospitals run on schedule."
+  description="Learn about TokenWalla — the platform that digitises hospital OPD queues in Andhra Pradesh, helping patients skip waiting rooms and hospitals run on schedule."
   url="/about"
       />
       <style>{`
@@ -146,7 +146,7 @@ const About = () => {
               on payment and a live queue position refreshed every 15 seconds.
             </p>
             <p>
-              Currently live in Andhra Pradesh and Telangana, we're expanding
+              Currently live in Andhra Pradesh, we're expanding
               hospital by hospital, city by city, focused on making every visit
               predictable, fair, and stress-free.
             </p>

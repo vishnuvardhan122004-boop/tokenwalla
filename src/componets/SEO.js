@@ -22,7 +22,7 @@ export default function SEO({
     : 'TokenWalla — Book Doctor Appointments Online | Skip Hospital Queue';
 
   const fullDesc = description ||
-    'Book doctor appointments online in AP & Telangana. Get a digital token, skip the waiting room, and track your live queue position.';
+    'Book doctor appointments online in Andhra Pradesh. Get a digital token, skip the waiting room, and track your live queue position.';
 
   const fullUrl = url ? `${BASE_URL}${url}` : BASE_URL;
 

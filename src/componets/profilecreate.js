@@ -116,7 +116,7 @@ export default function Profilecreate() {
       {/* SEO is the FIRST thing inside return() */}
       <SEO
         title="Register Free — TokenWalla Patient Account"
-        description="Create your free TokenWalla account to start booking doctor appointments online in AP & Telangana. OTP verification required."
+        description="Create your free TokenWalla account to start booking doctor appointments online in Andhra Pradesh. OTP verification required."
         url="/profilecreate"
       />
 

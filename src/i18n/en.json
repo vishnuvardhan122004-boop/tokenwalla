@@ -25,7 +25,7 @@
     "kn": "ಕನ್ನಡ"
   },
   "hero": {
-    "badge": "Now live in Andhra Pradesh & Telangana",
+    "badge": "Now live in Andhra Pradesh",
     "titleLine1": "Skip the Queue.",
     "titleLine2": "Book Your Token",
     "titleLine3": "Online.",
@@ -332,7 +332,7 @@
   },
   "footer": {
     "desc": "Smart hospital token & queue management platform helping patients and hospitals reduce waiting time.",
-    "liveBadge": "Live in AP & Telangana",
+    "liveBadge": "Live in Andhra Pradesh",
     "product": "Product",
     "hospital": "Hospital",
     "company": "Company",
