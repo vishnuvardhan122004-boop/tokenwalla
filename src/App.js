@@ -28,6 +28,7 @@ const STANDALONE_PATHS = [
   '/Adashboard',
   '/payment',
   '/booking-token',
+  '/shop',
 ];
 
 function Layout() {

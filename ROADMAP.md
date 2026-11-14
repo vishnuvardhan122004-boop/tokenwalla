@@ -7414,6 +7414,93 @@ clawback, no code); motivation = an instant toast and a weekly WhatsApp.
   complete are credited to this person"), and the app's staff screen got Delete and the mobile rule (a pasted +91 number was saved as
   `9198765432`; 6-9 start enforced).
 
+### 72. Stationery shop login: shops book tokens for walk-in customers at ₹5 off 🟡 — specced 2026-11-14 (Vishnu's answers in session), building on `feat/stationery-shop`
+
+**Why.** Demand is the bottleneck (4 lifetime bookings). A stationery / xerox shop near a hospital already serves people who have no
+smartphone or don't trust online payment. The shop books the token for them, the customer pays the shop in cash, and the shop pays
+TokenWalla **₹5.00 less** than the normal price, keeping that ₹5 as its margin. It is a distribution channel, not a patient discount.
+
+**Decided by Vishnu, 2026-11-14:** the shop books for walk-ins (not a referral code); shops self-register and **admin approves** before
+they can book; v1 has the print slip, the shop dashboard, WhatsApp to the patient, and an off-switch flag; **website only** (the app repo
+is untouched; every API change is additive).
+
+**Money rules (the part `/ship` checks):**
+
+- **₹5.00 off the total, from TokenWalla's own fee only.** `fees.compute_fee_breakdown(..., shop=True)` takes `SHOP_PLATFORM_DISCOUNT =
+  Decimal('4.24')` off the ₹20 platform fee *before* GST, so platform 15.76 + gateway 1.50 + GST 3.11 = **₹20.37 instead of ₹25.37**,
+  exactly ₹5.00 less. The doctor's fee, priority fee and payout are never touched. A test asserts the drop is exactly ₹5.00 for
+  `SERVICE_ONLY` and `FULL`. The breakdown reports `shop_saving` (full-price total − shop total, server-computed; the client never does
+  money math).
+- **Only an approved shop with the flag on gets it.** `SHOP_DISCOUNT_ENABLED` (settings, `default=False`, same pattern as
+  `PASS_ENABLED`). Off = the shop still books, at the normal price. A shop that isn't `active` (pending / rejected) can't book at all.
+- **Price bound at create-order, re-derived at verify** from server-written order tags (`shop: '1'`, plus the patient's name, mobile and
+  WhatsApp consent), exactly like the existing `doctor_fee` tag. A mismatch is rejected like any other. The payer is the shop
+  (`user_id` tag = the shop's user, the existing tag check stands).
+- **Doctor bookings only in v1.** A shop can't buy or redeem a pass, book a scan, buy priority, reschedule or upgrade queue access:
+  create-order refuses those for `role == 'shop'`. `BOOKING_ROLES` is NOT widened; the shop gets its own narrow door.
+- **Who the booking belongs to:** `Booking.user` = the patient, found by mobile or created password-less exactly as
+  `WalkInBookingView` does (so every existing WhatsApp / push / My Bookings path reaches the patient with no special case);
+  `Booking.booked_by_shop` = the shop's user. A mobile that belongs to a hospital/admin/shop account is refused at create-order; if it
+  somehow fails at verify (money captured), it goes through `_refund_unfulfillable_booking`, never stranded.
+- **Cancelling:** the refund goes back to whoever paid, which is the shop. So a **patient can't cancel** a shop-booked token online
+  (400, `code: 'shop_booking'`, "This token was booked at <shop>. Please ask the shop to cancel it.") and the **shop can**, from its
+  dashboard, through the existing cancel path and refund tiers. Patient reschedule is left as it is (they pay for it themselves).
+  **Confirmed by Vishnu 2026-11-14:** a shop cancel refunds the tiers on the platform fee the shop actually paid (₹15.76), not
+  ₹20, since the shop never paid the other ₹4.24.
+- **WhatsApp consent:** the shop must tick "Customer agreed to get WhatsApp updates on this number" (unchecked by default). New account →
+  stored as `whatsapp_opt_in`; an existing account keeps its own setting, as with the walk-in.
+
+**Migrations (all additive):** `users.User.role` gains `'shop'` (choices only); new `shops` app with `ShopProfile` (`user` 1-1,
+`shop_name`, `owner_name`, `address`, `city`, `status` pending/active/rejected default pending, `created`, `reviewed_at`);
+`Booking.booked_by_shop` (nullable FK, `SET_NULL`); `Payment.shop_discount` (Decimal, `default=0`, `db_default=0`).
+
+**API (new, under `/api/shops/`):** `register/` (shop name, owner name, mobile, password, address, city, with the same OTP proof and
+password rule as patient `RegisterView`; the role is set by the server, never the client) · `me/` (profile, status, flag state, stats:
+today / this month / ₹ saved this month from `Payment.shop_discount`) · `bookings/?q=` (the shop's bookings, newest first, 20 a page,
+search by patient name or mobile) · admin `list/?status=` and `<id>/review/` `{action: approve|reject}`. Login is the existing
+`/api/auth/login/`; the web routes a `shop` role to `/shop`.
+
+**UI (website):**
+
+1. **`/shop/register`**: one centred card (max-width 480px). Title "Register your stationery shop", subtitle "Book doctor tokens for
+   your customers and save ₹5 on every booking." Fields: Shop name, Owner name, Mobile (`type="tel"`, digits only, **no `maxLength`**,
+   slice to 10 in `onChange`), Password (the web's existing password rule), Shop address (textarea, 2 rows), City (text). OTP step reused
+   from patient sign-up. After submit: a success state "Thanks! TokenWalla will check your shop and approve it within 24 hours."
+   The login page gets a small link under the form: "Stationery shop? Register here".
+2. **`/shop` dashboard** (role `shop` only, else redirect to `/login`):
+   - Pending → amber banner "Your shop is waiting for approval. You can book tokens once TokenWalla approves it." and the Book button
+     disabled. Rejected → red banner "Your shop wasn't approved. Call or WhatsApp TokenWalla support." Active → no banner.
+   - Header: shop name (h1), city underneath in muted text, a pill on the right: green "₹5 off every booking" when the discount is on,
+     grey "Shop discount paused" when the flag is off.
+   - Big primary button "+ Book a token" (full width on phones).
+   - Three stat cards in a row (stacked under 576px): "Today's bookings", "This month", "Saved this month (₹)".
+   - Bookings list: a table on desktop (Token · Patient · Mobile · Doctor · Date & slot · Status badge · Paid · actions), a card per
+     booking on phones. Search box above it ("Search by name or mobile"). Actions: "Print slip"; "Cancel" only while the booking is
+     cancellable, behind a confirm that states the refund amount the server returns. 20 a page, "Load more".
+3. **`/shop/book`**: a three-step wizard with a step bar at the top (1 Doctor · 2 Customer · 3 Pay).
+   - Step 1: doctor search (the existing doctor list API, with the city filter defaulting to the shop's city), then date chips (only the
+     doctor's bookable days) and slot buttons (full slots disabled with "Full"), reusing the patient page's availability calls.
+   - Step 2: Customer name, Customer mobile (same tel rules), and the WhatsApp consent checkbox (unchecked).
+   - Step 3: the bill exactly as the server returns it (consultation fee "pay at clinic" or online, platform fee, gateway fee, GST,
+     total), then a green line "You save ₹5.00" from `shop_saving` (hidden when the flag is off). Button "Pay ₹20.37" opens Razorpay
+     Checkout (the existing loader); success → `/shop/slip/<id>`.
+4. **`/shop/slip/<id>`**: a print slip. On screen a 360px card; on print (`@media print`) only the slip, 80mm wide so a thermal printer
+   or an A6/A4 page both work. Contents top to bottom: TokenWalla logo, the token number large and bold, the QR the hospital scans (the
+   same QR the patient's token page shows), patient name, doctor, hospital name + address + phone, date and slot, "Booked at <shop>",
+   amount paid, and the line "Show this slip at the hospital reception." Buttons (hidden on print): "Print" (`window.print()`) and
+   "Book another".
+5. **Admin `/Adashboard/shops`**: a "Shops" link in the admin nav with the pending count as a badge. Tabs Pending · Active · Rejected
+   with counts. Table: shop name, owner, mobile, city, address, registered on, bookings; Approve (green) / Reject (red, confirm first).
+
+**Not in v1 (on purpose):** the mobile app, scans, pass, priority, a shop-initiated reschedule, monthly shop statements, a shop wallet
+or credit. Translations: English strings through the existing i18n setup; hi/te/kn fall back to English until a native reader writes them.
+
+**Done when:** backend + web suites green with the new tests (the ₹5.00 exact drop, flag off = full price, pending shop refused, shop
+refused on pass/scan/priority/reschedule, verify creates the booking on the patient with `booked_by_shop`, a patient can't cancel a shop
+booking and the shop can, the admin approve/reject, no live outbound call in `-v 2`), `makemigrations --check` clean, the CLAUDE.md
+flag table gains the `SHOP_DISCOUNT_ENABLED` row **as its own commit**, the UI checked in the browser pane on localhost, PR open for
+Vishnu. **Turning the flag on is Vishnu's call** (it moves ₹5 a booking off TokenWalla's fee).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

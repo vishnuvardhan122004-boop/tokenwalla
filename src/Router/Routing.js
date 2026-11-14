@@ -34,12 +34,18 @@ const Husercreate = lazy(() => import('../hospital/Usercreate'));
 const Hdashboard  = lazy(() => import('../hospital/Hdashboard'));
 const Hprofile    = lazy(() => import('../hospital/Hprofile'));
 
+const ShopRegister  = lazy(() => import('../shop/ShopRegister'));
+const ShopDashboard = lazy(() => import('../shop/ShopDashboard'));
+const ShopBook      = lazy(() => import('../shop/ShopBook'));
+const ShopSlip      = lazy(() => import('../shop/ShopSlip'));
+
 const Adashboard     = lazy(() => import('../ADMIN/Adashboard'));
 const Admin          = lazy(() => import('../ADMIN/Admin'));
 const UserManagement = lazy(() => import('../ADMIN/UserManagement'));
 const Reports        = lazy(() => import('../ADMIN/Reports'));
 const Payouts        = lazy(() => import('../ADMIN/Payouts'));
 const Hospitals      = lazy(() => import('../ADMIN/Hospitals'));
+const Shops          = lazy(() => import('../ADMIN/Shops'));
 const Support        = lazy(() => import('../ADMIN/Support'));
 const Settings       = lazy(() => import('../ADMIN/Settings'));
 
@@ -91,6 +97,15 @@ function RequireHospital({ children }) {
   const location = useLocation();
   if (!user || user.role !== 'hospital' || !localStorage.getItem('access')) {
     return <Navigate to="/Hlogin" state={{ from: location }} replace />;
+  }
+  return children;
+}
+
+function RequireShop({ children }) {
+  const user = getUser();
+  const location = useLocation();
+  if (!user || user.role !== 'shop' || !localStorage.getItem('access')) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
   return children;
 }
@@ -194,6 +209,11 @@ const Routing = () => (
       <Route path="/my-bookings"   element={<RequireAuth><MyBookings /></RequireAuth>} />
       <Route path="/my-documents"  element={<RequireAuth><MyDocuments /></RequireAuth>} />
 
+      <Route path="/shop/register" element={<ShopRegister />} />
+      <Route path="/shop"          element={<RequireShop><ShopDashboard /></RequireShop>} />
+      <Route path="/shop/book"     element={<RequireShop><ShopBook /></RequireShop>} />
+      <Route path="/shop/slip/:id" element={<RequireShop><ShopSlip /></RequireShop>} />
+
       <Route path="/Hlogin"      element={<HLogin />} />
       <Route path="/Husercreate" element={<Husercreate />} />
       <Route path="/Hdashboard"  element={<RequireHospital><Hdashboard /></RequireHospital>} />
@@ -208,6 +228,7 @@ const Routing = () => (
         <Route path="reports"         element={<Reports />} />
         <Route path="payouts"         element={<Payouts />} />
         <Route path="hospitals"       element={<Hospitals />} />
+        <Route path="shops"           element={<Shops />} />
         <Route path="support"         element={<Support />} />
         <Route path="settings"        element={<Settings />} />
       </Route>

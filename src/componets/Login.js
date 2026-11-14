@@ -92,7 +92,8 @@ export default function Login() {
     localStorage.setItem('refresh', data.refresh);
     localStorage.setItem('user',    JSON.stringify(data.user));
     // Staff who use Continue with Google here still belong on their dashboard.
-    navigate(data.user?.role === 'hospital' ? '/Hdashboard' : '/alldoctor');
+    const role = data.user?.role;
+    navigate(role === 'hospital' ? '/Hdashboard' : role === 'shop' ? '/shop' : '/alldoctor');
   };
 
   // Closing the popup lands back on the number, in case it was a typo.
@@ -246,6 +247,13 @@ export default function Login() {
 
           <div className="auth-switch" style={{ marginTop: 16 }}>
             Don't have an account? <Link to="/profilecreate">Create one free →</Link>
+          </div>
+
+          <div style={{ marginTop: 16, textAlign: 'center', fontSize: 13, color: 'var(--gray-400)' }}>
+            Stationery shop?{' '}
+            <Link to="/shop/register" style={{ color: 'var(--blue-600)', fontWeight: 600, textDecoration: 'none' }}>
+              Register here
+            </Link>
           </div>
 
           <div style={{ marginTop: 28, paddingTop: 20, borderTop: '1px solid var(--blue-50)', textAlign: 'center' }}>

@@ -479,7 +479,20 @@ class CancelBookingView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, pk):
-        booking = get_object_or_404(Booking, pk=pk, user=request.user)
+        if request.user.role == 'shop':
+            # The shop paid, so the refund goes to it and only it may cancel
+            # (ROADMAP 72). Same path, same refund tiers.
+            booking = get_object_or_404(Booking, pk=pk, booked_by_shop=request.user)
+        else:
+            booking = get_object_or_404(Booking, pk=pk, user=request.user)
+            if booking.booked_by_shop_id:
+                profile = getattr(booking.booked_by_shop, 'shop_profile', None)
+                shop = profile.shop_name if profile else 'a shop'
+                return Response(
+                    {'code': 'shop_booking',
+                     'message': f'This token was booked at {shop}. '
+                                f'Please ask the shop to cancel it.'},
+                    status=400)
 
         if booking.status != 'CONFIRMED':
             return Response(

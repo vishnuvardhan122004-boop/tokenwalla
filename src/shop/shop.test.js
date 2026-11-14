@@ -1,0 +1,230 @@
+/**
+ * Stationery shop pages (ROADMAP 72): sign-up, the dashboard's banners, the
+ * booking wizard's bill (₹5 saving comes from the SERVER, never computed here),
+ * the print slip, and the admin's Approve.
+ */
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import API from '../services/api';
+import ShopRegister from './ShopRegister';
+import ShopDashboard from './ShopDashboard';
+import ShopBook from './ShopBook';
+import ShopSlip from './ShopSlip';
+import Shops from '../ADMIN/Shops';
+import loadRazorpay from '../services/razorpay';
+
+jest.mock('../services/api', () => ({
+  __esModule: true, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
+}));
+// A stable navigate, created once: a fresh jest.fn per render re-fires effects forever.
+const mockNavigate = jest.fn();
+jest.mock('react-router', () => ({ ...jest.requireActual('react-router'), useNavigate: () => mockNavigate }));
+jest.mock('../services/razorpay', () => ({ __esModule: true, default: jest.fn() }));
+
+const ME = { shop_name: 'Sri Xerox', owner_name: 'Ravi', city: 'Hindupur', status: 'active',
+  discount_enabled: true, stats: { today: 2, month: 9, saved_month: '45.00' } };
+const ROW = { id: 5, token: 'TW-111-ABC', status: 'CONFIRMED', patient_name: 'Lakshmi', patient_mobile: '9876500001',
+  doctor_name: 'Dr Rao', hospital_name: 'Apollo', date: '2026-12-01', slot: '09:00 AM', paid: '20.37', refund_preview: '11.03' };
+
+const at = (path, ui, route = path) => render(
+  <MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={ui} /></Routes></MemoryRouter>);
+
+// CRA resets every mock before each test, so the implementation is set here.
+beforeEach(() => { localStorage.clear(); loadRazorpay.mockResolvedValue(true); });
+
+describe('ShopRegister', () => {
+  it('has no maxLength on the mobile box, needs OTP first, then shows the thanks state', async () => {
+    API.post.mockImplementation(url => ({
+      '/auth/otp/request/': Promise.resolve({ data: {} }),
+      '/auth/otp/verify/': Promise.resolve({ data: { verified: true, otp_token: 'proof' } }),
+      '/shops/register/': Promise.resolve({ data: { message: 'Thanks! TokenWalla will check your shop and approve it within 24 hours.' } }),
+    }[url]));
+    at('/shop/register', <ShopRegister />);
+    expect(screen.getByText('Register your stationery shop')).toBeInTheDocument();
+    const mobile = screen.getByLabelText('Mobile');
+    expect(mobile).toHaveAttribute('type', 'tel');
+    expect(mobile).not.toHaveAttribute('maxLength');
+
+    await userEvent.type(screen.getByLabelText('Shop name'), 'New Xerox');
+    await userEvent.type(screen.getByLabelText('Owner name'), 'Suresh');
+    await userEvent.type(mobile, '98765432109999');           // sliced to 10 digits
+    expect(mobile).toHaveValue('9876543210');
+    await userEvent.type(screen.getByLabelText('Password'), 'Strong1pass');
+    await userEvent.type(screen.getByLabelText('Shop address'), 'Main road');
+    await userEvent.type(screen.getByLabelText('City'), 'Hindupur');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Register shop' }));
+    expect(await screen.findByText(/verify your mobile/i)).toBeInTheDocument();
+    expect(API.post).not.toHaveBeenCalledWith('/shops/register/', expect.anything());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Get OTP' }));
+    await userEvent.type(await screen.findByLabelText('OTP'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify OTP' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Register shop' }));
+
+    expect(await screen.findByText(/approve it within 24 hours/)).toBeInTheDocument();
+    expect(API.post).toHaveBeenCalledWith('/shops/register/', expect.objectContaining({
+      shop_name: 'New Xerox', mobile: '9876543210', otp_token: 'proof' }));
+    // The role is never something the client sends.
+    expect(API.post.mock.calls.find(c => c[0] === '/shops/register/')[1]).not.toHaveProperty('role');
+  });
+});
+
+describe('ShopDashboard', () => {
+  const load = (me, rows = [ROW]) => {
+    API.get.mockImplementation(url => (url === '/shops/me/'
+      ? Promise.resolve({ data: me })
+      : Promise.resolve({ data: { count: rows.length, next: null, results: rows } })));
+    at('/shop', <ShopDashboard />);
+  };
+
+  it('pending: amber banner and the Book button disabled', async () => {
+    load({ ...ME, status: 'pending' }, []);
+    expect(await screen.findByText(/waiting for approval/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Book a token' })).toBeDisabled();
+  });
+
+  it('rejected: red banner', async () => {
+    load({ ...ME, status: 'rejected' }, []);
+    expect(await screen.findByText(/wasn't approved/)).toBeInTheDocument();
+  });
+
+  it('active with the flag on: no banner, the green pill, the stats and the bookings', async () => {
+    load(ME);
+    expect(await screen.findByRole('heading', { name: 'Sri Xerox' })).toBeInTheDocument();
+    expect(screen.queryByText(/waiting for approval/)).toBeNull();
+    expect(screen.getByText('₹5 off every booking')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+ Book a token' })).toHaveAttribute('href', '/shop/book');
+    expect(screen.getByText('45.00')).toBeInTheDocument();
+    expect(screen.getAllByText('TW-111-ABC').length).toBeGreaterThan(0);
+  });
+
+  it('flag off: the pill says the discount is paused', async () => {
+    load({ ...ME, discount_enabled: false });
+    expect(await screen.findByText('Shop discount paused')).toBeInTheDocument();
+    expect(screen.queryByText('₹5 off every booking')).toBeNull();
+  });
+
+  it('cancel states the refund the server worked out, and only a confirmed booking has the button', async () => {
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    API.patch.mockResolvedValue({ data: {} });
+    load(ME, [ROW, { ...ROW, id: 6, status: 'COMPLETED', token: 'TW-DONE' }]);
+    await screen.findByRole('heading', { name: 'Sri Xerox' });
+    const cancels = screen.getAllByRole('button', { name: 'Cancel' });
+    expect(cancels).toHaveLength(2);                 // table row + phone card of the one confirmed booking
+    await userEvent.click(cancels[0]);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('₹11.03'));
+    await waitFor(() => expect(API.patch).toHaveBeenCalledWith('/bookings/cancel/5/'));
+    confirm.mockRestore();
+  });
+});
+
+describe('ShopBook', () => {
+  const DOCTOR = { id: 3, name: 'Dr Rao', specialization: 'GP', hospital_name: 'Apollo', city: 'Hindupur',
+    available: true, slots: ['09:00 AM', '10:00 AM'], days: [] };
+  const orderWith = saving => ({ order_id: 'order_1', key: 'rzp_test_x', amount: saving === '5.00' ? '20.37' : '25.37',
+    currency: 'INR', breakdown: { collection_mode: 'SERVICE_ONLY', doctor_fee: '0.00', offline_doctor_fee: '200.00',
+      platform_fee: saving === '5.00' ? '15.76' : '20.00', gateway_fee: '1.50', gst_amount: saving === '5.00' ? '3.11' : '3.87',
+      final_amount: saving === '5.00' ? '20.37' : '25.37', shop_saving: saving } });
+
+  const walk = async saving => {
+    API.get.mockImplementation(url => {
+      if (url === '/shops/me/') return Promise.resolve({ data: ME });
+      if (url === '/doctors/') return Promise.resolve({ data: [DOCTOR, { ...DOCTOR, id: 4, name: 'Dr Far', city: 'Anantapur' }] });
+      return Promise.resolve({ data: { '10:00 AM': { full: true, booked: 5, max: 5 } } });
+    });
+    API.post.mockResolvedValue({ data: orderWith(saving) });
+    at('/shop/book', <ShopBook />);
+    expect(await screen.findByText('Dr Rao')).toBeInTheDocument();
+    expect(screen.queryByText('Dr Far')).toBeNull();            // city defaults to the shop's
+    await userEvent.click(screen.getByText('Dr Rao'));
+    const full = await screen.findByRole('button', { name: /10:00 AM · Full/ });
+    expect(full).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: '09:00 AM' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    const mobile = screen.getByLabelText('Customer mobile');
+    expect(mobile).not.toHaveAttribute('maxLength');
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    await userEvent.type(screen.getByLabelText('Customer name'), 'Lakshmi');
+    await userEvent.type(mobile, '98765000019999');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  };
+
+  it('step 3 shows the server bill and "You save ₹5.00", sending no amount', async () => {
+    await walk('5.00');
+    expect(await screen.findByText('You save ₹5.00')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pay ₹20.37' })).toBeInTheDocument();
+    expect(screen.getByText(/pay at clinic/)).toBeInTheDocument();
+    const body = API.post.mock.calls.find(c => c[0] === '/payment/create-order/')[1];
+    expect(body).toEqual({ doctorId: 3, date: expect.any(String), slot: '09:00 AM',
+      patient_name: 'Lakshmi', patient_mobile: '9876500001', whatsapp_consent: false });
+  });
+
+  it('flag off: no saving line, the normal price', async () => {
+    await walk('0.00');
+    expect(await screen.findByRole('button', { name: 'Pay ₹25.37' })).toBeInTheDocument();
+    expect(screen.queryByText(/You save/)).toBeNull();
+  });
+
+  it('a passed slot says Closed, and re-tapping the doctor keeps it closed', async () => {
+    API.get.mockImplementation(url => {
+      if (url === '/shops/me/') return Promise.resolve({ data: ME });
+      if (url === '/doctors/') return Promise.resolve({ data: [DOCTOR] });
+      return Promise.resolve({ data: { '09:00 AM': { full: true, too_soon: true } } });
+    });
+    at('/shop/book', <ShopBook />);
+    await userEvent.click(await screen.findByText('Dr Rao'));
+    expect(await screen.findByRole('button', { name: /09:00 AM · Closed/ })).toBeDisabled();
+    await userEvent.click(screen.getByText('Dr Rao'));
+    expect(screen.getByRole('button', { name: /09:00 AM · Closed/ })).toBeDisabled();
+  });
+
+  it('a successful payment verifies the ORDER only and opens the slip', async () => {
+    await walk('5.00');
+    window.Razorpay = jest.fn(function (opts) { this.on = jest.fn(); this.open = () => opts.handler({}); });
+    API.post.mockResolvedValueOnce({ data: { success: true, booking: { id: 77 } } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Pay ₹20.37' }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/shop/slip/77'));
+    expect(window.Razorpay.mock.calls[0][0].amount).toBe(2037);
+    expect(API.post).toHaveBeenLastCalledWith('/payment/verify/', {
+      order_id: 'order_1', booking: { doctorId: 3, date: expect.any(String), slot: '09:00 AM' } });
+    delete window.Razorpay;
+  });
+});
+
+describe('ShopSlip', () => {
+  it('prints the token, QR, hospital, "Booked at" and the reception line', async () => {
+    API.get.mockResolvedValue({ data: { id: 5, token: 'TW-111-ABC', patient_name: 'Lakshmi', doctor_name: 'Dr Rao',
+      hospital_name: 'Apollo', hospital_address: '1 Main Rd', hospital_mobile: '9000000002', date: '2026-12-01',
+      slot: '09:00 AM', paid: '20.37', shop_name: 'Sri Xerox' } });
+    const print = jest.spyOn(window, 'print').mockImplementation(() => {});
+    const { container } = at('/shop/slip/5', <ShopSlip />, '/shop/slip/:id');
+    expect(await screen.findByText('TW-111-ABC')).toBeInTheDocument();
+    expect(container.querySelector('svg')).not.toBeNull();            // the QR
+    expect(screen.getByText('Booked at Sri Xerox')).toBeInTheDocument();
+    expect(screen.getByText('Show this slip at the hospital reception.')).toBeInTheDocument();
+    expect(screen.getByText('₹20.37')).toBeInTheDocument();
+    expect(screen.getByText('1 Main Rd')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }));
+    expect(print).toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Book another' })).toHaveAttribute('href', '/shop/book');
+    print.mockRestore();
+  });
+});
+
+describe('Admin Shops', () => {
+  it('lists pending shops with counts and approves one', async () => {
+    const shop = { id: 9, shop_name: 'New Xerox', owner_name: 'Suresh', mobile: '9444400001', city: 'Hindupur',
+      address: 'Main road', status: 'pending', created: '2026-11-14T10:00:00Z', bookings: 0 };
+    API.get.mockResolvedValue({ data: { counts: { pending: 1, active: 4, rejected: 0 }, results: [shop] } });
+    API.post.mockResolvedValue({ data: { id: 9, status: 'active' } });
+    render(<Shops />);
+    expect(await screen.findByText('New Xerox')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Pending (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Active (4)' })).toBeInTheDocument();
+    await userEvent.click(within(screen.getByText('New Xerox').closest('tr')).getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(API.post).toHaveBeenCalledWith('/shops/9/review/', { action: 'approve' }));
+  });
+});

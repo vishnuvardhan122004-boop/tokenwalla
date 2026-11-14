@@ -159,6 +159,7 @@ urlpatterns = [
     path('api/scans/',        include('scans.urls')),
     path('api/bookings/',     include('bookings.urls')),
     path('api/payment/',      include('payments.urls')),
+    path('api/shops/',        include('shops.urls')),
     path('api/notifications/', include('notifications.urls')),
 ]
 

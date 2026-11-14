@@ -94,7 +94,7 @@ class RateCounter(models.Model):
 class User(AbstractUser):
     mobile = models.CharField(max_length=15, unique=True)
     role   = models.CharField(max_length=20,
-               choices=[('patient','Patient'),('hospital','Hospital'),('admin','Admin')],
+               choices=[('patient','Patient'),('hospital','Hospital'),('admin','Admin'),('shop','Shop')],
                default='patient')
     status = models.CharField(max_length=20, default='active')
     whatsapp_opt_in = models.BooleanField(default=True)

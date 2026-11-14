@@ -53,6 +53,13 @@ PASS_REDEEM = 'REDEEM'   # a credit is paying the service fee (service fee → �
 PRIORITY_FEE_MIN = 20
 PRIORITY_FEE_MAX = 200
 
+# ── Stationery-shop discount (ROADMAP 72) ─────────────────────────────────────
+# An approved shop that books a token for a walk-in customer pays ₹5.00 LESS in
+# total. It comes out of TokenWalla's own platform fee only, taken BEFORE GST:
+# platform 20 − 4.24 = 15.76, GST 18% × (15.76 + 1.50) = 3.11, total 20.37 vs
+# 25.37. The doctor's fee, priority fee and payout are never touched.
+SHOP_PLATFORM_DISCOUNT = Decimal('4.24')
+
 # ── Staff incentive ───────────────────────────────────────────────────────────
 # ROADMAP 60. TokenWalla pays one front-desk person per hospital this much for
 # every booking where the patient paid our service fee online and the visit was
@@ -120,7 +127,7 @@ def pass_eligible(collection_mode) -> bool:
 
 
 def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
-                          pass_action=None, priority_fee=0) -> dict:
+                          pass_action=None, priority_fee=0, shop=False) -> dict:
     """Split a doctor's consultation fee into the full patient bill.
 
         gst          = 18% × (platform_fee + gateway_fee)   # doctor_fee exempt
@@ -160,6 +167,7 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
     online_doctor_fee  = _q(0) if service_only else doctor_fee
     offline_doctor_fee = doctor_fee if service_only else _q(0)
 
+    shop_discount = _q(0)
     if pass_action == PASS_BUY:
         # The service fee for this visit is replaced by the pass price.
         split = compute_pass_split()
@@ -171,7 +179,8 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         # bill ₹0, which is why redemption never touches the gateway.
         platform_fee = gateway_fee = taxable = gst_amount = _q(0)
     else:
-        platform_fee = _q(PLATFORM_FEE)
+        shop_discount = SHOP_PLATFORM_DISCOUNT if shop else _q(0)
+        platform_fee = _q(PLATFORM_FEE) - shop_discount
         gateway_fee  = _q(GATEWAY_FEE)
         taxable      = platform_fee + gateway_fee        # doctor_fee is exempt
         gst_amount   = _q(taxable * GST_RATE)
@@ -182,6 +191,10 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         gst_amount = _q(gst_amount + _q(priority_fee * GST_RATE))
         online_doctor_fee = online_doctor_fee + priority_fee
     final_amount = _q(online_doctor_fee + platform_fee + gateway_fee + gst_amount)
+    shop_saving = _q(0)
+    if shop_discount:
+        full = compute_fee_breakdown(doctor_fee, collection_mode, pass_action, priority_fee)
+        shop_saving = _q(full['final_amount'] - final_amount)
     return {
         # `doctor_fee` is the amount charged ONLINE and owed to the provider
         # (what payout logic reads) — consultation fee + any priority fee.
@@ -199,6 +212,8 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         'gst_rate':     GST_RATE,
         'sac_code':     SAC_CODE,
         'pass_action':  pass_action or '',
+        'shop_discount': shop_discount,
+        'shop_saving':   shop_saving,
     }
 
 
