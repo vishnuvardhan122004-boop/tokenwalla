@@ -57,7 +57,8 @@ export default function ShopBook() {
   // Land on the doctor's first bookable day.
   useEffect(() => { if (doctor) setDate(days[0]?.full || ''); }, [doctor, days]);
 
-  const pickDoctor = d => { setDoctor(d); setSlot(''); setAvail({}); };
+  // Re-tapping the chosen doctor must not blank availability (no refetch follows).
+  const pickDoctor = d => { if (d.id === doctor?.id) return; setDoctor(d); setSlot(''); setAvail({}); };
 
   const toStep3 = async () => {
     setError('');
@@ -143,11 +144,14 @@ export default function ShopBook() {
               </div>
               <div className="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Slot">
                 {doctor.slots.map(s => {
-                  const full = !!avail[s]?.full || !!avail[s]?.on_leave;
+                  const a = avail[s] || {};
+                  const full = !!a.full || !!a.on_leave;
+                  // A passed slot is Closed, not Full (same words as the patient page).
+                  const label = a.on_leave ? 'On leave' : (a.too_soon || a.too_far) ? 'Closed' : 'Full';
                   return (
                     <button type="button" key={s} disabled={full} onClick={() => setSlot(s)}
                       className={`btn btn-sm ${slot === s ? 'btn-primary' : 'btn-outline-secondary'}`}>
-                      {s}{full ? ' · Full' : ''}
+                      {s}{full ? ` · ${label}` : ''}
                     </button>
                   );
                 })}

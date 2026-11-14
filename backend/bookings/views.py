@@ -486,7 +486,8 @@ class CancelBookingView(APIView):
         else:
             booking = get_object_or_404(Booking, pk=pk, user=request.user)
             if booking.booked_by_shop_id:
-                shop = booking.booked_by_shop.shop_profile.shop_name
+                profile = getattr(booking.booked_by_shop, 'shop_profile', None)
+                shop = profile.shop_name if profile else 'a shop'
                 return Response(
                     {'code': 'shop_booking',
                      'message': f'This token was booked at {shop}. '

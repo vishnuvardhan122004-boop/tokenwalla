@@ -168,6 +168,19 @@ describe('ShopBook', () => {
     expect(screen.queryByText(/You save/)).toBeNull();
   });
 
+  it('a passed slot says Closed, and re-tapping the doctor keeps it closed', async () => {
+    API.get.mockImplementation(url => {
+      if (url === '/shops/me/') return Promise.resolve({ data: ME });
+      if (url === '/doctors/') return Promise.resolve({ data: [DOCTOR] });
+      return Promise.resolve({ data: { '09:00 AM': { full: true, too_soon: true } } });
+    });
+    at('/shop/book', <ShopBook />);
+    await userEvent.click(await screen.findByText('Dr Rao'));
+    expect(await screen.findByRole('button', { name: /09:00 AM · Closed/ })).toBeDisabled();
+    await userEvent.click(screen.getByText('Dr Rao'));
+    expect(screen.getByRole('button', { name: /09:00 AM · Closed/ })).toBeDisabled();
+  });
+
   it('a successful payment verifies the ORDER only and opens the slip', async () => {
     await walk('5.00');
     window.Razorpay = jest.fn(function (opts) { this.on = jest.fn(); this.open = () => opts.handler({}); });
