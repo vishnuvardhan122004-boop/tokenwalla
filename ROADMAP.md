@@ -7,7 +7,8 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
+- **Last updated:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
+- **Before that:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
   web #226 (doctor photo viewer, hospital number on the token), #220, #236 (staff incentive never paid for the flag-off window), #237 (ROADMAP 67:
   inactive accounts can't log in), #238 (item 60's stranded follow-up: payout cycle, staff phone, dashboard, paid WhatsApp; `hospitals.0019`),
   #239 and app #83 (staff-incentive copy), #240 (docs). Vishnu deleted `ADMIN_SETUP_KEY`. Counts on `main` `3a7f3c9`: backend **1131** (3 skipped),
@@ -992,8 +993,11 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟢 **2026-11-14: UI audit + security check. Web #269 and app #111 are open, waiting on Vishnu's merge.** #269 (one commit per fix): slots in clock order, the Django admin login under the five-try cap, one counted tap per IP per hour (the ranking can't be scripted), readable My Bookings badges, a contrast pass, the payments example, "Closed" for passed slots, page `h1`s, "1 doctor", and "Andhra Pradesh" instead of "AP & Telangana". No migration, nothing on `/api/payment/*` or `/api/bookings/*`. App #111: axios 1.21.0 (December build). Counts: backend **1245** (3 skipped), web **491**.
-> **After merge:** open a doctor page and My Bookings on the live site (slot order, badge colours).
+> 🟢 **2026-11-14: UI audit + security check. Web #269 is merged and live (`5dec7e7`); app #111 and #112 are open.** #269 (one commit per fix): slots in clock order, the Django admin login under the five-try cap, one counted tap per IP per hour (the ranking can't be scripted), readable My Bookings badges, a contrast pass, the payments example, "Closed" for passed slots, page `h1`s, "1 doctor", and "Andhra Pradesh" instead of "AP & Telangana". No migration, nothing on `/api/payment/*` or `/api/bookings/*`. App #111: axios 1.21.0 (December build). Counts: backend **1245** (3 skipped), web **491**.
+> **Live check after the merge (read-only):** the API `/health/` reports `5dec7e79`; all 22 doctors with 2+ slots come back in clock order; the site's HTML and JS say Andhra Pradesh only, and the live CSS has the new grey and the `.badge.badge-*` rule. The admin login cap and the tap limit were not exercised live on purpose (it would lock the real admin out / inflate real taps).
+> **App #112 (open): text no longer runs out of buttons on phones** (Vishnu saw it). On a device a label beside an icon or an amount keeps its full width and runs past the edge; Expo web wraps it, so it never showed there. Worst: the Telugu Pay button label (13pt past the button at normal size) and the doctor card's walk-in footer pushing "Book now" 44pt off the card; also My Bookings' call line, the Contact email, and more at a large system font. Plus "Andhra Pradesh" in the app's four languages. App jest **756**. Ships with the next store build (December); **then look at the Telugu Payment screen and Doctors list on a phone.**
+> **Open, waiting on Vishnu (2026-11-14 wrap):** merge web #270 (docs, CI green) and app #112, then app #111. App merges don't release anything; both ship in the first December build.
+> **App hospital dashboard, left unchecked (Vishnu: "no need", 2026-11-14):** the queue's Today/Tomorrow views, Services → Doctors, Payments, Profile, Users and Analytics were checked (only Poster/Edit overflowed, fixed in #112). Not checked: the All filter, Services → Scans, and the pop-ups (Add/Edit doctor, On leave, Share, desk staff, Poster, scan editor, bulk edit, import). If he reports overflow there, the method is in memory `ui-audit-recipe` (Expo web + phone text layout emulated).
 > **Vishnu, 2026-11-14:** deleted `ADMIN_SETUP_KEY` on Railway; read back live (`/api/auth/create-admin/` → 503 "not enabled").
 > **Small follow-ups, none urgent:** the scan page titles a passed slot "fully booked"; borderline contrast (date strip 4.4:1, home "Booking Fee" 4.2:1); app tokens could move to SecureStore with a native build; refresh the local `backend/venv` from `requirements.txt` (Vishnu's machine). **The biggest security gap is still item 57's rotations** (open since 2026-10-22), then the 2026-12-01 Railway deadline (14b).
 
@@ -7734,6 +7738,7 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
+- **2026-11-14** — **UI audit + security check, web #269 merged and live (`5dec7e7`).** Slots in clock order, the Django admin login under the five-try cap, one counted tap per IP per hour, readable My Bookings badges, a contrast pass, copy fixes, "Andhra Pradesh" only. Read-only live check after the merge: API on `5dec7e79`, all 22 multi-slot doctors in clock order, the live HTML/JS/CSS carry the changes. Vishnu deleted `ADMIN_SETUP_KEY` (create-admin → 503). App #111 (axios) and #112 (text overflow on phones) are open, not done.
 - **2026-11-08 (end of day)** — **Open PRs cleared and item 60 finished.** Web **#226** (`1616250`: doctor photo viewer, mobile UI fixes, admin
   booking counts, hospital number on the token; `main` merged in, +6 backend / +5 web tests), **#220** (bulk-select test timeout), **#236**
   (`run_daily_payouts` writes the ₹0 row for no-UPI hospitals while the flag is off; `STAFF_INCENTIVE_FROM` → 8 Nov; plus the item 60–62 docs),
