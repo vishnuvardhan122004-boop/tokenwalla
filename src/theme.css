@@ -99,6 +99,12 @@
   transform: translateY(0);
 }
 
+/* Bootstrap's warning and info outlines put #ffc107 / #0dcaf0 text on white
+   (1.6:1 and 1.9:1): "On leave…" and the queue's "Tomorrow" were unreadable.
+   Text only; borders and the filled hover state keep Bootstrap's colours. */
+.btn-outline-warning { --bs-btn-color: var(--bs-warning-text-emphasis); }
+.btn-outline-info    { --bs-btn-color: var(--bs-info-text-emphasis); }
+
 /* ── Type ─────────────────────────────────────────────────────────────────
    Headings were pure black at default tracking. Slightly-off-black with a
    touch of negative tracking is the single biggest "premium" tell. */

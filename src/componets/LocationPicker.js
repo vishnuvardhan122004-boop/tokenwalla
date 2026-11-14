@@ -309,7 +309,7 @@ const S = {
   error:   { fontSize: 12.5, color: '#B42318', background: '#FEF3F2', border: '1px solid #FEE4E2', borderRadius: 10, padding: '8px 10px', marginBottom: 10 },
   addrRow: { display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: 14 },
   addr:    { fontSize: 14, color: '#0F172A', fontWeight: 600, lineHeight: '20px' },
-  coords:  { fontSize: 11.5, color: '#94A3B8', marginTop: 2, fontVariantNumeric: 'tabular-nums' },
+  coords:  { fontSize: 11.5, color: '#687789', marginTop: 2, fontVariantNumeric: 'tabular-nums' },
   actions: { display: 'flex', gap: 10, justifyContent: 'flex-end' },
   btnGhost: { borderRadius: 10, padding: '9px 16px', fontWeight: 600, fontSize: 14 },
   btnPrimary: {

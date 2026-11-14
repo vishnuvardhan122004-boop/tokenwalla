@@ -159,7 +159,7 @@ export default function ForgotPassword({ type = 'patient' }) {
         .fp-field { margin-bottom: 16px; }
         .fp-field label { display:block; font-size:12px; font-weight:600; color:#64748B; margin-bottom:7px; }
         .fp-wrap { position: relative; }
-        .fp-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:15px; color:#94A3B8; pointer-events:none; }
+        .fp-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:15px; color:#687789; pointer-events:none; }
         .fp-input {
           width: 100%; background: #F8FAFC; border: 1px solid #B5D4F4;
           border-radius: 12px; padding: 12px 14px 12px 42px;
@@ -168,13 +168,13 @@ export default function ForgotPassword({ type = 'patient' }) {
           scroll-margin-top: 90px; scroll-margin-bottom: 110px;
         }
         .fp-input.has-eye { padding-right: 44px; }
-        .fp-input::placeholder { color: #94A3B8; }
+        .fp-input::placeholder { color: #687789; }
         .fp-input:focus { border-color: #378ADD; background: #fff; box-shadow: 0 0 0 3px rgba(55,138,221,0.14); }
 
         .fp-eye {
           position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
           background: none; border: none; cursor: pointer;
-          padding: 6px; font-size: 16px; line-height: 1; color: #94A3B8;
+          padding: 6px; font-size: 16px; line-height: 1; color: #687789;
           display: flex; align-items: center; justify-content: center;
         }
         .fp-eye:hover { opacity: 0.75; }
@@ -215,7 +215,7 @@ export default function ForgotPassword({ type = 'patient' }) {
 
         .fp-back-link {
           display: flex; align-items: center; justify-content: center; gap: 6px;
-          margin-top: 18px; font-size: 13px; color: #94A3B8;
+          margin-top: 18px; font-size: 13px; color: #687789;
           text-decoration: none; transition: color 0.15s;
         }
         .fp-back-link:hover { color: #185FA5; }

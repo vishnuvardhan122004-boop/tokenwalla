@@ -42,7 +42,7 @@ const socialBtn = {
   borderRadius: 10, padding: '8px 14px', fontSize: 13, fontWeight: 600, textDecoration: 'none',
 };
 const sectionLabel = {
-  fontSize: 11, fontWeight: 700, color: '#94a3b8', letterSpacing: 1, marginBottom: 8, marginTop: 4,
+  fontSize: 11, fontWeight: 700, color: '#687789', letterSpacing: 1, marginBottom: 8, marginTop: 4,
 };
 
 export default function ProviderAboutPanel({ info, title, icon = 'bi-hospital' }) {

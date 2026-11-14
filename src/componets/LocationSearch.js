@@ -80,7 +80,7 @@ export default function LocationSearch({
   return (
     <div ref={boxRef} style={{ position: 'relative' }}>
       {icon && (
-        <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: '#94A3B8', pointerEvents: 'none', zIndex: 1 }}><i className={`bi ${icon}`} /></span>
+        <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: '#687789', pointerEvents: 'none', zIndex: 1 }}><i className={`bi ${icon}`} /></span>
       )}
       <input
         className={inputClassName}
@@ -95,7 +95,7 @@ export default function LocationSearch({
       {open && (results.length > 0 || loading) && (
         <div style={dropStyle}>
           {loading && results.length === 0 && (
-            <div style={{ ...itemStyle, color: '#94A3B8', cursor: 'default' }}>Searching…</div>
+            <div style={{ ...itemStyle, color: '#687789', cursor: 'default' }}>Searching…</div>
           )}
           {results.map((f, i) => (
             <button

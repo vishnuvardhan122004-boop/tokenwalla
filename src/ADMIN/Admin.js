@@ -221,11 +221,11 @@ export default function Admin() {
         .al-wrap { position: relative; }
         .al-icon {
           position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
-          font-size: 15px; color: #94A3B8; pointer-events: none;
+          font-size: 15px; color: #687789; pointer-events: none;
         }
         .al-eye {
           position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
-          font-size: 14px; color: #94A3B8; cursor: pointer; user-select: none;
+          font-size: 14px; color: #687789; cursor: pointer; user-select: none;
           background: none; border: none; padding: 0;
         }
         .al-input {
@@ -235,7 +235,7 @@ export default function Admin() {
           outline: none; transition: all 0.15s;
         }
         .al-input.has-eye { padding-right: 42px; }
-        .al-input::placeholder { color: #94A3B8; }
+        .al-input::placeholder { color: #687789; }
         .al-input:focus {
           border-color: #378ADD; background: #fff;
           box-shadow: 0 0 0 3px rgba(55,138,221,0.14);
@@ -257,7 +257,7 @@ export default function Admin() {
         /* ── Divider ── */
         .al-divider {
           display: flex; align-items: center; gap: 10px;
-          font-size: 11px; color: #94A3B8; margin: 14px 0 16px;
+          font-size: 11px; color: #687789; margin: 14px 0 16px;
         }
         .al-divider::before, .al-divider::after {
           content: ''; flex: 1; height: 1px; background: #E6F1FB;
@@ -296,7 +296,7 @@ export default function Admin() {
         /* ── Footer ── */
         .al-footer {
           text-align: center; margin-top: 22px;
-          font-size: 13px; color: #94A3B8;
+          font-size: 13px; color: #687789;
         }
         .al-footer a { color: #185FA5; text-decoration: none; font-weight: 500; }
         .al-footer a:hover { color: #0C447C; }
@@ -569,9 +569,9 @@ export default function Admin() {
 
         <div style={{
           position: 'fixed', bottom: 16, left: 0, right: 0,
-          textAlign: 'center', zIndex: 1, fontSize: 12, color: '#94A3B8',
+          textAlign: 'center', zIndex: 1, fontSize: 12, color: '#687789',
         }}>
-          <Link to="/" style={{ color: '#94A3B8', textDecoration: 'none' }}>
+          <Link to="/" style={{ color: '#687789', textDecoration: 'none' }}>
             ← Back to TokenWalla
           </Link>
         </div>

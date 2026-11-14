@@ -99,12 +99,13 @@ const Contact = () => {
         .ct-wa-btn {
           display: flex; align-items: center; justify-content: center; gap: 10px;
           width: 100%; padding: 13px;
-          background: #25D366; color: #fff; border: none; border-radius: 12px;
+          /* WhatsApp's #25D366 under white text is 2:1; this green is 5.4:1. */
+          background: #137A42; color: #fff; border: none; border-radius: 12px;
           font-family: var(--font-body); font-size: 14px; font-weight: 600;
           cursor: pointer; text-decoration: none; margin-top: 22px;
           transition: all 0.2s;
         }
-        .ct-wa-btn:hover { background: #1ebe5a; transform: translateY(-1px); color: #fff; }
+        .ct-wa-btn:hover { background: #0F6A39; transform: translateY(-1px); color: #fff; }
 
         .ct-form-card {
           background: #fff; border: 1px solid var(--blue-100);

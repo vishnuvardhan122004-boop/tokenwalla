@@ -157,7 +157,7 @@ const Husercreate = () => {
         .kind-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 22px; }
         .also-offer { margin: 4px 0 18px; }
         .also-offer-title { font-size: 13px; font-weight: 700; color: var(--gray-700,#334155); }
-        .also-offer-hint  { font-size: 11.5px; color: var(--gray-400,#94A3B8); margin: 2px 0 8px; line-height: 1.4; }
+        .also-offer-hint  { font-size: 11.5px; color: var(--gray-400,#687789); margin: 2px 0 8px; line-height: 1.4; }
         .also-offer-row {
           display: flex; align-items: center; gap: 9px; cursor: pointer;
           border: 1px solid var(--gray-200,#E2E8F0); border-radius: 11px;
@@ -180,7 +180,7 @@ const Husercreate = () => {
         }
         .kind-card-icon  { font-size: 20px; line-height: 1.2; }
         .kind-card-label { font-size: 13.5px; font-weight: 700; color: var(--gray-800, #1E293B); }
-        .kind-card-sub   { font-size: 11.5px; color: var(--gray-400, #94A3B8); line-height: 1.35; }
+        .kind-card-sub   { font-size: 11.5px; color: var(--gray-400, #687789); line-height: 1.35; }
         @media (max-width: 420px) { .kind-choice { grid-template-columns: 1fr; } }
         @media (max-width: 767.98px) {
           .also-offer-row { min-height: 44px; }

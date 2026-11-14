@@ -1104,7 +1104,7 @@ export default function DoctorDetails() {
                   <div className="dd-block-title-icon"><i className="bi bi-clock me-1" /></div>
                   {t(walkIn ? 'doctorDetails.visitingHours' : 'doctorDetails.selectTimeSlot')}
                   {availLoading && (
-                    <span style={{ marginLeft: 8, fontSize: 11, color: '#94A3B8', display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ marginLeft: 8, fontSize: 11, color: '#687789', display: 'flex', alignItems: 'center', gap: 5 }}>
                       <span style={{ width: 12, height: 12, border: '2px solid #B5D4F4', borderTopColor: '#185FA5', borderRadius: '50%', display: 'inline-block', animation: 'ddSpin 0.7s linear infinite' }} />
                       {t('doctorDetails.checkingAvailability')}
                     </span>
