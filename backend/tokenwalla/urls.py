@@ -117,6 +117,30 @@ admin.site.site_header = 'TokenWalla Admin'
 admin.site.site_title  = 'TokenWalla'
 admin.site.index_title = 'Administration'
 
+_django_admin_login = admin.site.login
+
+
+def _capped_admin_login(request, extra_context=None):
+    """The Django admin login, under the same wrong-password cap as /api/auth/login/.
+
+    Django's own form has no lockout, so the admin password could be guessed
+    here without limit while the API login locks after five tries. Same
+    RateCounter key (the username is the mobile), so both doors share one budget.
+    Must be set before admin.site.urls is read below.
+    """
+    from django.http import HttpResponse
+    from users.auth_views import clear_login_failures, login_password_allowed
+    username = (request.POST.get('username') or '').strip() if request.method == 'POST' else ''
+    if username and not login_password_allowed(username):
+        return HttpResponse('Too many failed attempts. Try again in 30 minutes.', status=429)
+    response = _django_admin_login(request, extra_context)
+    if username and request.user.is_authenticated:
+        clear_login_failures(username)
+    return response
+
+
+admin.site.login = _capped_admin_login
+
 # Django will automatically add a trailing slash if APPEND_SLASH = True (default)
 urlpatterns = [
     # ── Internal / infra ──────────────────────────────────────────────────────
