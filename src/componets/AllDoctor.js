@@ -286,8 +286,8 @@ export default function AllDoctor() {
     <>
       <SEO
   title="Find Doctors Near You — Book Appointment Token Online"
-  description="Browse doctors by specialization, city, and hospital in Andhra Pradesh & Telangana. Book your OPD slot online and get a confirmed digital token instantly."
-  keywords="doctor appointment token, find doctors online AP, book doctor near me Telangana, OPD appointment booking, specialist doctor Hindupur, cardiologist appointment online"
+  description="Browse doctors by specialization, city, and hospital in Andhra Pradesh. Book your OPD slot online and get a confirmed digital token instantly."
+  keywords="doctor appointment token, find doctors online AP, book doctor near me Hindupur, OPD appointment booking, specialist doctor Hindupur, cardiologist appointment online"
   url="/alldoctor"
     />
       <style>{`
@@ -477,7 +477,7 @@ export default function AllDoctor() {
           box-shadow: 0 1px 3px rgba(15,23,42,.12);
         }
 
-        .centre-empty { text-align: center; padding: 64px 24px; color: var(--gray-400, #94A3B8); }
+        .centre-empty { text-align: center; padding: 64px 24px; color: var(--gray-400, #687789); }
         .centre-empty i { font-size: 34px; opacity: .5; }
         .centre-empty-title { margin-top: 12px; font-size: 17px; font-weight: 700; color: var(--gray-800, #1E293B); }
         .centre-empty-sub { margin-top: 4px; font-size: 13.5px; }

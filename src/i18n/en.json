@@ -25,7 +25,7 @@
     "kn": "ಕನ್ನಡ"
   },
   "hero": {
-    "badge": "Now live in Andhra Pradesh & Telangana",
+    "badge": "Now live in Andhra Pradesh",
     "titleLine1": "Skip the Queue.",
     "titleLine2": "Book Your Token",
     "titleLine3": "Online.",
@@ -298,11 +298,11 @@
     "contactToVisit": "Contact the hospital directly to visit.",
     "morning": "Morning",
     "afternoonEvening": "Afternoon / Evening",
-    "tooSoon": "Too soon",
+    "tooSoon": "Closed",
     "full": "Full",
     "slotsLeft_one": "{{count}} left",
     "slotsLeft_other": "{{count}} left",
-    "tooSoonTitle": "Too close to now to book",
+    "tooSoonTitle": "Booking for this slot has closed",
     "onLeave": "Doctor on leave",
     "fullTitle": "This slot is fully booked",
     "slotsRemaining_one": "{{count}} slot remaining",
@@ -332,7 +332,7 @@
   },
   "footer": {
     "desc": "Smart hospital token & queue management platform helping patients and hospitals reduce waiting time.",
-    "liveBadge": "Live in AP & Telangana",
+    "liveBadge": "Live in Andhra Pradesh",
     "product": "Product",
     "hospital": "Hospital",
     "company": "Company",

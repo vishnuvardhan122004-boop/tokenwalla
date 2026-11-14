@@ -255,7 +255,7 @@ const Privacy = () => {
           border-radius: 11px; padding: 12px 14px;
         }
         .pp-contact-item-icon { font-size: 18px; }
-        .pp-contact-item-label { font-size: 11px; color: #94A3B8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .pp-contact-item-label { font-size: 11px; color: #687789; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
         .pp-contact-item-val { font-size: 13px; color: #185FA5; font-weight: 600; }
 
         /* ── Divider ── */

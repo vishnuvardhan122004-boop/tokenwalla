@@ -1338,7 +1338,7 @@ const Hdashboard = () => {
                     onClick={() => setDayFilter(key)}
                   >
                     {label}
-                    <span className={`badge ms-2 ${active ? "bg-white text-dark" : `bg-${cls}`} ${active ? "" : "text-white"}`}>
+                    <span className={`badge ms-2 ${active ? "bg-white text-dark" : `text-bg-${cls}`}`}>
                       {countForDay(key)}
                     </span>
                   </button>

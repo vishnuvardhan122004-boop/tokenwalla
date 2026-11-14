@@ -71,7 +71,7 @@ const Overview = ({ pendingCount }) => {
       <style>{`
         .ov-heading { margin-bottom: 22px; }
         .ov-heading h2 { font-family:'Plus Jakarta Sans',sans-serif; font-size:1.35rem; font-weight:800; color:#0F172A; margin-bottom:3px; }
-        .ov-heading p  { font-size:13px; color:#94A3B8; }
+        .ov-heading p  { font-size:13px; color:#687789; }
         .ov-alert { display:flex; align-items:flex-start; gap:12px; background:#FAEEDA; border:1px solid #EF9F27; border-radius:14px; padding:14px 18px; margin-bottom:20px; }
         .ov-alert-icon { font-size:1.2rem; flex-shrink:0; margin-top:1px; }
         .ov-alert-text { font-size:14px; font-weight:600; color:#854F0B; margin-bottom:2px; }
@@ -87,15 +87,15 @@ const Overview = ({ pendingCount }) => {
         .ov-table-wrap { background:#fff; border:1px solid #B5D4F4; border-radius:16px; overflow:hidden; }
         .ov-table-head { padding:16px 20px; border-bottom:1px solid #E6F1FB; display:flex; align-items:center; justify-content:space-between; }
         .ov-table-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:700; color:#0F172A; }
-        .ov-table-sub   { font-size:12px; color:#94A3B8; }
+        .ov-table-sub   { font-size:12px; color:#687789; }
         table.ov-table  { width:100%; border-collapse:collapse; }
-        table.ov-table th { padding:10px 18px; text-align:left; font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#94A3B8; background:#F8FAFC; border-bottom:1px solid #E6F1FB; }
+        table.ov-table th { padding:10px 18px; text-align:left; font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#687789; background:#F8FAFC; border-bottom:1px solid #E6F1FB; }
         table.ov-table td { padding:12px 18px; font-size:14px; border-bottom:1px solid #E6F1FB; color:#1E293B; vertical-align:middle; }
         table.ov-table tr:last-child td { border-bottom:none; }
         table.ov-table tr:hover td { background:#F4F9FF; }
         .ov-token  { font-family:'DM Mono',monospace; font-size:13px; color:#185FA5; font-weight:500; }
         .ov-badge  { display:inline-flex; align-items:center; padding:3px 10px; border-radius:100px; font-size:12px; font-weight:600; border:1px solid transparent; }
-        .ov-empty  { text-align:center; padding:48px 20px; color:#94A3B8; font-size:14px; }
+        .ov-empty  { text-align:center; padding:48px 20px; color:#687789; font-size:14px; }
         @media(max-width:900px){ .ov-grid{grid-template-columns:repeat(2,1fr);} }
         @media(max-width:500px){ .ov-grid{grid-template-columns:1fr 1fr;} }
         @media(max-width:767.98px){
@@ -107,7 +107,7 @@ const Overview = ({ pendingCount }) => {
           table.ov-table td { padding:5px 0; border:none; text-align:right; }
           table.ov-table tr:hover td { background:none; }
           table.ov-table td[data-label] { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-          table.ov-table td[data-label]::before { content:attr(data-label); font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#94A3B8; text-align:left; }
+          table.ov-table td[data-label]::before { content:attr(data-label); font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:#687789; text-align:left; }
           table.ov-table td.ov-main { text-align:left; padding-bottom:8px; }
         }
       `}</style>

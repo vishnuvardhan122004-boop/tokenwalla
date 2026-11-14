@@ -92,6 +92,39 @@ def is_valid_landline(value) -> bool:
     return bool(LANDLINE_RE.fullmatch((value or '').strip()))
 
 
+def sort_slots(slots):
+    """Slots in clock order: '09:00 AM', '12:30 PM', '05:00 PM', '11:00 PM'.
+
+    The dashboard saves slots in the order they were ticked, so a doctor page
+    listed 11:00 PM before 09:30 PM. Sorting the API output fixes the website,
+    the dashboard and installed apps at once. A slot that doesn't parse keeps
+    its relative place after the ones that do (sorted() is stable).
+    """
+    def key(slot):
+        try:
+            return (0, datetime.strptime(str(slot).strip(), SLOT_TIME_FORMAT).time())
+        except (ValueError, TypeError):
+            return (1, datetime.min.time())
+    return sorted(slots or [], key=key)
+
+
+TAP_WINDOW = 60 * 60   # one counted page tap per visitor per page per hour
+
+
+def claim_tap(request, kind, pk):
+    """The cache key if this is the visitor's first tap on this page this hour, else None.
+
+    Taps rank doctors (#266) and the counter is public, so ~300 scripted POSTs
+    would buy a doctor the top spot. Per hour, not per day: carrier NAT puts
+    many real patients behind one IP. The caller deletes the key on a 404 so
+    random ids can't fill the cache and evict the throttle counters.
+    """
+    from django.core.cache import cache
+    from rest_framework.throttling import BaseThrottle
+    key = f'tap:{kind}:{pk}:{BaseThrottle().get_ident(request)}'
+    return key if cache.add(key, 1, TAP_WINDOW) else None
+
+
 def parse_slot_datetime(date_val, slot_str):
     """
     Combine a date (date object or 'YYYY-MM-DD' string) and a slot string

@@ -1007,7 +1007,7 @@ export default function DoctorDetails() {
             )}
             <div className="dd-profile-info">
               <span className="dd-spec-badge">{doctor.specialization}</span>
-              <div className="dd-doctor-name">{providerLabel(doctor.name)}</div>
+              <h1 className="dd-doctor-name">{providerLabel(doctor.name)}</h1>
               <div className="dd-profile-pills">
                 <span className="dd-pill"><i className="bi bi-geo-alt me-1" />{doctor.city}</span>
                 <span className="dd-pill"><i className="bi bi-hourglass-split me-1" />{t('doctorDetails.yearsExp', { count: doctor.experience })}</span>
@@ -1104,7 +1104,7 @@ export default function DoctorDetails() {
                   <div className="dd-block-title-icon"><i className="bi bi-clock me-1" /></div>
                   {t(walkIn ? 'doctorDetails.visitingHours' : 'doctorDetails.selectTimeSlot')}
                   {availLoading && (
-                    <span style={{ marginLeft: 8, fontSize: 11, color: '#94A3B8', display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ marginLeft: 8, fontSize: 11, color: '#687789', display: 'flex', alignItems: 'center', gap: 5 }}>
                       <span style={{ width: 12, height: 12, border: '2px solid #B5D4F4', borderTopColor: '#185FA5', borderRadius: '50%', display: 'inline-block', animation: 'ddSpin 0.7s linear infinite' }} />
                       {t('doctorDetails.checkingAvailability')}
                     </span>

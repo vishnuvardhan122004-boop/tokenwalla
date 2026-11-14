@@ -8,7 +8,7 @@ const Refund = () => {
         description="TokenWalla's cancellation and refund policy: when you can cancel a booking and how refunds are processed."
         url="/refund"
       />
-      <h2 className="fw-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Refund Policy</h2>
+      <h1 className="h2 fw-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Refund Policy</h1>
       <p className="text-muted mb-4" style={{ fontSize: 13 }}>Last updated: November 2026</p>
 
       {[

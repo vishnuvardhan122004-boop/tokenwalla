@@ -250,8 +250,17 @@ class SlotAvailabilityTests(ScanApiMixin, TestCase):
 
 class RecordViewTests(ScanApiMixin, TestCase):
     def setUp(self):
+        from django.core.cache import cache
+        cache.clear()   # tap keys live in the cache; ids repeat across tests
         self.make_world()
         self.client = APIClient()
+
+    def test_same_visitor_counts_once_an_hour(self):
+        for _ in range(5):
+            self.assertEqual(self.client.post(f'{URL}{self.mri.id}/view/').status_code, 204)
+        self.client.post(f'{URL}{self.mri.id}/view/', REMOTE_ADDR='10.0.0.9')
+        self.mri.refresh_from_db()
+        self.assertEqual(self.mri.view_count, 2)
 
     def test_view_count_increments_and_is_not_client_settable(self):
         self.assertEqual(self.client.post(f'{URL}{self.mri.id}/view/').status_code, 204)

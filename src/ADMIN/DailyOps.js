@@ -92,13 +92,13 @@ const DailyOps = () => {
         .dops { background:#fff; border:1px solid #B5D4F4; border-radius:16px; padding:18px 20px; margin-bottom:20px; }
         .dops-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
         .dops-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:800; color:#0F172A; }
-        .dops-date { font-size:12px; color:#94A3B8; margin-left:8px; font-weight:500; }
+        .dops-date { font-size:12px; color:#687789; margin-left:8px; font-weight:500; }
         .dops-clear { display:inline-flex; align-items:center; gap:6px; background:#EAF3DE; border:1px solid #97C459; color:#3B6D11; border-radius:100px; padding:4px 12px; font-size:12px; font-weight:700; }
         .dops-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
         .dops-card { border:1px solid #E6F1FB; border-radius:12px; padding:14px; background:#F8FAFC; }
-        .dops-card-label { font-size:11px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; color:#94A3B8; margin-bottom:6px; }
+        .dops-card-label { font-size:11px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; color:#687789; margin-bottom:6px; }
         .dops-card-val { font-family:'Plus Jakarta Sans',sans-serif; font-size:1.35rem; font-weight:800; line-height:1.1; margin-bottom:4px; }
-        .dops-card-sub { font-size:11px; color:#94A3B8; line-height:1.35; }
+        .dops-card-sub { font-size:11px; color:#687789; line-height:1.35; }
         .dops-att { margin-bottom:14px; display:flex; flex-direction:column; gap:8px; }
         .dops-item { display:flex; align-items:flex-start; gap:10px; border-radius:10px; padding:10px 13px; font-size:13px; line-height:1.4; }
         .dops-link { display:inline-block; margin-top:12px; font-size:12px; font-weight:700; color:#185FA5; text-decoration:none; }

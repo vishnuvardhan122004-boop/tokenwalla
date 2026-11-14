@@ -3,6 +3,17 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-14 — UI audit + security check (web #269, app #111)
+
+- **Audited:** every public page of the live site in Chrome (read-only: no booking, no OTP; Vishnu's patient session), the hospital dashboard (queue, doctors, payments, profile) and the admin pages on a local copy at desktop and 375px, and the backend code added since the 2026-11-08 review (desk-staff PINs, handled-by, earnings, taps).
+- **Fixed in web #269 (open, one commit per fix):** slots in clock order (serializer output, so installed apps too); the Django admin login under the five-try password cap; one counted doctor/scan tap per IP per hour (the ranking could be scripted); My Bookings status badges readable; contrast pass (`--gray-500`, `--gray-400`, outline warning/info buttons, the WhatsApp button); payments example copy, "Closed" for passed slots, `h1` on doctor/terms/refund, "1 doctor"; "Andhra Pradesh" instead of "AP & Telangana" (Vishnu's call).
+- **App #111 (open):** axios 1.15.2 → 1.21.0; ships with December's build.
+- **Proof:** backend **1245** OK (3 skipped), zero `graph.facebook.com` lines; web **491**; app jest **748**, `tsc`, `expo lint .` and `expo export` clean. New backend tests red-checked on the old code; 4 web assertions red on the old copy and markup. Checked in a local browser (computed colours, slot order, headings).
+- **Security, no change needed:** live headers strong (HSTS preload, CSP, frame DENY, nosniff); CORS refuses a foreign origin; production `requirements.txt` has zero OSV advisories; the web `npm audit` findings are all `react-scripts` build tooling; desk-staff PINs are hashed with a DB-counted lockout; the app has `allowBackup: false`.
+- **Not done / not verified:** the live site after deploy; the scan page still titles a passed slot "fully booked"; borderline contrast left (date strip 4.4:1, home "Booking Fee" 4.2:1, step numbers 3.6:1); app tokens sit in AsyncStorage (SecureStore needs a native build); the local `backend/venv` is stale against `requirements.txt`.
+- **No production change by a session.** Local test data (throwaway passwords, seeded bookings, a test login session) restored.
+- **Vishnu did (2026-11-14, after the PR opened):** deleted the admin setup key (`ADMIN_SETUP_KEY`) on Railway so nobody can create an admin account. Read back live: `POST /api/auth/create-admin/` with an empty body → **503** "Admin setup is not enabled". ROADMAP had it deleted on 2026-11-08 but unverified; this is the first live check. It does not stop an existing admin logging in (password + five-try cap; the Django admin login gets the cap with #269).
+
 ## 2026-11-14 — Config-as-Code deadline sheet (docs only)
 
 - **Done:** ROADMAP 14b gets one runbook sheet for all THREE services (API `railway.json`, reminders cron, payouts cron) with every value read from the files in `backend/`, what breaks if each field is left empty, and the order (fill and read back the dashboard, then one PR deleting the three files, then check logs). Top-of-Now banner with the 2026-12-01 deadline (17 days). Item 14b's old open question is settled: the API can use the dashboard's Pre-deploy Command field, no `.railway/railway.ts` needed.

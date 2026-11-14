@@ -1,5 +1,6 @@
 """Popularity ranking: the view counter and the ordering it drives."""
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -11,6 +12,7 @@ User = get_user_model()
 
 class RecordViewTests(TestCase):
     def setUp(self):
+        cache.clear()   # tap keys live in the cache; ids repeat across tests
         self.client = APIClient()
         self.hospital = Hospital.objects.create(
             name='Apollo', city='Hyd', mobile='9000000301', password='x')
@@ -30,10 +32,22 @@ class RecordViewTests(TestCase):
         self.assertEqual(self.doctor.view_count, 1)
 
     def test_views_accumulate(self):
-        for _ in range(5):
-            self.client.post(self.url())
+        for i in range(5):
+            self.client.post(self.url(), REMOTE_ADDR=f'10.0.0.{i}')
         self.doctor.refresh_from_db()
         self.assertEqual(self.doctor.view_count, 5)
+
+    def test_same_visitor_counts_once_an_hour(self):
+        """~300 scripted POSTs used to buy a doctor the top of the ranking."""
+        for _ in range(300):
+            self.assertEqual(self.client.post(self.url()).status_code, 204)
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.view_count, 1)
+
+    def test_unknown_doctor_stays_404_and_leaves_no_cache_key(self):
+        for _ in range(2):
+            self.assertEqual(self.client.post('/api/doctors/999999/view/').status_code, 404)
+        self.assertFalse(any('999999' in k for k in cache._cache))
 
     def test_increment_is_a_single_atomic_update(self):
         """F() means the database does the arithmetic. A read-modify-write in
