@@ -12,6 +12,7 @@ Newest entry on top. Update the **Status** columns as things land.
 - **Security, no change needed:** live headers strong (HSTS preload, CSP, frame DENY, nosniff); CORS refuses a foreign origin; production `requirements.txt` has zero OSV advisories; the web `npm audit` findings are all `react-scripts` build tooling; desk-staff PINs are hashed with a DB-counted lockout; the app has `allowBackup: false`.
 - **Not done / not verified:** the live site after deploy; the scan page still titles a passed slot "fully booked"; borderline contrast left (date strip 4.4:1, home "Booking Fee" 4.2:1, step numbers 3.6:1); app tokens sit in AsyncStorage (SecureStore needs a native build); the local `backend/venv` is stale against `requirements.txt`.
 - **No production change by a session.** Local test data (throwaway passwords, seeded bookings, a test login session) restored.
+- **Vishnu did (2026-11-14, after the PR opened):** deleted the admin setup key (`ADMIN_SETUP_KEY`) on Railway so nobody can create an admin account. Read back live: `POST /api/auth/create-admin/` with an empty body → **503** "Admin setup is not enabled". ROADMAP had it deleted on 2026-11-08 but unverified; this is the first live check. It does not stop an existing admin logging in (password + five-try cap; the Django admin login gets the cap with #269).
 
 ## 2026-11-14 — Config-as-Code deadline sheet (docs only)
 
