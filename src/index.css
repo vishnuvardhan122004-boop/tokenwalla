@@ -250,11 +250,17 @@ textarea:focus-visible {
   box-shadow: 0 0 0 3px rgba(55,138,221,0.15);
 }
 
-/* Badges */
+/* Badges. The colour rules carry `.badge` too: this file loads BEFORE
+   Bootstrap, whose `.badge { color: #fff }` won the equal-specificity tie, so
+   My Bookings showed white "Completed" / "Cancelled" on pale green and red. */
 .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 500; }
+.badge.badge-blue,
 .badge-blue    { background: var(--blue-50);    color: var(--blue-600);   border: 1px solid var(--blue-200);    }
+.badge.badge-green,
 .badge-green   { background: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border); }
+.badge.badge-amber,
 .badge-amber   { background: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); }
+.badge.badge-red,
 .badge-red     { background: var(--color-error-bg);   color: var(--color-error-text);   border: 1px solid var(--color-error-border);   }
 
 /* Pulse animation */
