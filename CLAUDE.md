@@ -44,6 +44,7 @@ there to stop.
 |---|---|
 | `PASS_ENABLED` | the Appointment Pass stops selling and stops redeeming |
 | `STAFF_INCENTIVE_ENABLED` | no new incentive is earned; bookings completed while off are recorded at ₹0 |
+| `SHOP_DISCOUNT_ENABLED` | shops pay the normal price; shop bookings still work |
 
 Every time, all four:
 
@@ -241,6 +242,12 @@ salaried doctor's money goes to their hospital) and *on which rail*
   pass. Both notification functions already combine the two lines when both
   apply — that generic handling is why the `FULL` paid-redemption path needed
   no changes here.
+- **The stationery-shop discount** (ROADMAP 72, `SHOP_DISCOUNT_ENABLED`) is
+  ₹5.00 off the TOTAL, taken from TokenWalla's own platform fee only
+  (`SHOP_PLATFORM_DISCOUNT` ₹4.24 before GST) — never the doctor's fee or
+  payout. Only an approved (`active`) shop gets it; the price is bound in the
+  order tags (`shop: '1'`) and rebuilt at verify. A patient can't cancel a shop
+  booking (`code: 'shop_booking'`) because the refund goes to the shop that paid.
 - Gateway fee and GST are **never refunded** (the gateway doesn't return them).
 - **A late cancellation's unrefunded provider fee is the provider's**
   (decided 2026-10-10, ROADMAP 35). A `FULL` booking cancelled inside the
