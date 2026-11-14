@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from hospitals.models import Hospital
 
-from tokenwalla.utils import MAX_BOOKING_CUTOFF_HOURS, MAX_DAYS_AHEAD
+from tokenwalla.utils import MAX_BOOKING_CUTOFF_HOURS, MAX_DAYS_AHEAD, sort_slots
 from .models import Scan, ScanReport
 
 
@@ -169,6 +169,8 @@ class ScanSerializer(serializers.ModelSerializer):
         rep = super().to_representation(instance)
         rep['image'] = self.get_image_url(instance)
         rep.pop('image_url', None)
+        if 'slots' in rep:
+            rep['slots'] = sort_slots(rep['slots'])
         return rep
 
 

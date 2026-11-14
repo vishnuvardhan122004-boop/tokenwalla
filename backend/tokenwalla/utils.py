@@ -92,6 +92,22 @@ def is_valid_landline(value) -> bool:
     return bool(LANDLINE_RE.fullmatch((value or '').strip()))
 
 
+def sort_slots(slots):
+    """Slots in clock order: '09:00 AM', '12:30 PM', '05:00 PM', '11:00 PM'.
+
+    The dashboard saves slots in the order they were ticked, so a doctor page
+    listed 11:00 PM before 09:30 PM. Sorting the API output fixes the website,
+    the dashboard and installed apps at once. A slot that doesn't parse keeps
+    its relative place after the ones that do (sorted() is stable).
+    """
+    def key(slot):
+        try:
+            return (0, datetime.strptime(str(slot).strip(), SLOT_TIME_FORMAT).time())
+        except (ValueError, TypeError):
+            return (1, datetime.min.time())
+    return sorted(slots or [], key=key)
+
+
 def parse_slot_datetime(date_val, slot_str):
     """
     Combine a date (date object or 'YYYY-MM-DD' string) and a slot string

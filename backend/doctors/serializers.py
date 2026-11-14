@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from tokenwalla.permissions import IsDoctorOwnerHospitalOrAdmin
 from tokenwalla.utils import (
-    MAX_BOOKING_CUTOFF_HOURS, MAX_DAYS_AHEAD, is_valid_landline, is_valid_mobile,
+    MAX_BOOKING_CUTOFF_HOURS, MAX_DAYS_AHEAD, is_valid_landline, is_valid_mobile, sort_slots,
 )
 
 from .models import DELAY_REASONS, Doctor
@@ -265,6 +265,8 @@ class DoctorSerializer(serializers.ModelSerializer):
         # Remove the extra url fields
         rep.pop('image_url', None)
         rep.pop('hospital_image_url', None)
+        if 'slots' in rep:
+            rep['slots'] = sort_slots(rep['slots'])
         # The doctor's own handset is not public. This serializer feeds the
         # anonymous doctor list/detail, so the number is stripped for everyone
         # except the hospital that entered it (and admins), who need to read it
