@@ -288,8 +288,8 @@ const HPayments = ({ hospital, showToast }) => {
           TokenWalla charges the <em>patient</em> a service fee on top — we never
           deduct from a doctor's fee and never bill the hospital.
           <span className="hp-explain__eg">
-            Example: ₹500 consultation → patient pays {inr(computeFeeBreakdown(500).final_amount)},
-            doctor receives ₹500.00, TokenWalla keeps {inr(computeFeeBreakdown(500).service_total)}.
+            Example: ₹500 consultation → patient pays ₹500 + {inr(computeFeeBreakdown(500).service_total)} service
+            fee, doctor receives ₹500.00, TokenWalla keeps {inr(computeFeeBreakdown(500).service_total)}.
           </span>
         </div>
       </div>

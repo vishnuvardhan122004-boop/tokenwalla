@@ -709,7 +709,7 @@ const Hospitals = () => {
 
                   {h.status === 'active' && (
                     <div style={{ fontSize: 12, color: 'var(--color-success-text)', fontWeight: 500, alignSelf: 'center' }}>
-                      Live · {docCount} doctors
+                      Live · {docCount} {docCount === 1 ? 'doctor' : 'doctors'}
                     </div>
                   )}
 

@@ -1007,7 +1007,7 @@ export default function DoctorDetails() {
             )}
             <div className="dd-profile-info">
               <span className="dd-spec-badge">{doctor.specialization}</span>
-              <div className="dd-doctor-name">{providerLabel(doctor.name)}</div>
+              <h1 className="dd-doctor-name">{providerLabel(doctor.name)}</h1>
               <div className="dd-profile-pills">
                 <span className="dd-pill"><i className="bi bi-geo-alt me-1" />{doctor.city}</span>
                 <span className="dd-pill"><i className="bi bi-hourglass-split me-1" />{t('doctorDetails.yearsExp', { count: doctor.experience })}</span>

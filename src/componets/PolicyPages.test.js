@@ -45,3 +45,11 @@ test('Privacy states the real token lifetime and hosting, not Render', () => {
   expect(container.textContent).not.toMatch(/Render/);
   expect(container.textContent).toMatch(/WhatsApp/);
 });
+
+test('Terms and Refund each open with one main heading (search and screen readers)', () => {
+  const { unmount } = show(<Terms />);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Terms & Conditions');
+  unmount();
+  show(<Refund />);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Refund Policy');
+});

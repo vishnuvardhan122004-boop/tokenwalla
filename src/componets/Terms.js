@@ -8,7 +8,7 @@ const Terms = () => {
         description="Terms and conditions for using TokenWalla's hospital token booking services."
         url="/terms"
       />
-      <h2 className="fw-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Terms &amp; Conditions</h2>
+      <h1 className="h2 fw-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Terms &amp; Conditions</h1>
       <p className="text-muted mb-4" style={{ fontSize: 13 }}>Last updated: November 2026</p>
 
       {[

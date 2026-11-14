@@ -133,3 +133,11 @@ test('a phone error appears under the phone box and not under the UPI box', asyn
   expect(screen.getByLabelText(/staff upi id/i)).not.toHaveClass('is-invalid');
   expect(msg.previousSibling).toBe(screen.getByLabelText(/staff whatsapp number/i));
 });
+
+test('the ₹500 example says the patient pays the fee PLUS the service charge', async () => {
+  // It read "₹500 consultation → patient pays ₹25.37", which no patient does.
+  setup();
+  const eg = await screen.findByText(/Example: ₹500 consultation/);
+  expect(eg.textContent).toMatch(/patient pays ₹500 \+ ₹25\.37 service\s+fee/);
+  expect(eg.textContent).toMatch(/TokenWalla keeps ₹25\.37/);
+});
