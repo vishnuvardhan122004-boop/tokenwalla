@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-14 — Config-as-Code deadline sheet (docs only)
+
+- **Done:** ROADMAP 14b gets one runbook sheet for all THREE services (API `railway.json`, reminders cron, payouts cron) with every value read from the files in `backend/`, what breaks if each field is left empty, and the order (fill and read back the dashboard, then one PR deleting the three files, then check logs). Top-of-Now banner with the 2026-12-01 deadline (17 days). Item 14b's old open question is settled: the API can use the dashboard's Pre-deploy Command field, no `.railway/railway.ts` needed.
+- **Checked in Railway's docs 2026-11-14 (read in the browser, the docs fetch tool kept failing):** the IaC reference has `preDeploy` and no cron-schedule field; the Cron Jobs page says the schedule is the service's **Cron Schedule** setting (UTC, runs at least 5 min apart); the pre-deploy page describes a service-settings field with a timeout.
+- **Found:** the 2026-10-10 note that the runbook never covered the API's `railway.json` was still unresolved; the latest Now blocks did not mention the deadline at all.
+- **Not verified:** the dashboard's current fields (no session access). Nothing changed in Railway; no config file touched.
+- **Vishnu:** do the sheet before 2026-12-01, not on the day.
+
 ## 2026-11-13 — wrap
 
 - **Merged (web #266, `1ea6415`):** doctor ranking rebuilt: taps + completed bookings (log-scaled, capped), experience and slots capped; shared `src/services/doctorRank.js` for `/alldoctor`, home and `/doctors/:city`; admin doctors table Taps and Done columns; additive read-only `booking_count` on the doctor list (one aggregate, no N+1). **Merged (app #110):** same weights in `(patient)/doctors.tsx`, in no build yet.

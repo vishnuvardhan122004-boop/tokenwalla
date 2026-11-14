@@ -992,6 +992,8 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🔴 **2026-11-14: DEADLINE 2026-12-01 (17 days): Railway stops reading `railway.json`, `railway.cron.json` and `railway.payouts.cron.json`.** Without the dashboard fields filled first, migrations stop running before deploys and both crons (reminders, no-shows, nightly payout ledger) go dark with no error. **Vishnu's, ~30 minutes, one sheet: item 14b, "THE SINGLE SHEET".** Docs-only change this session; nothing in Railway was touched. Item 57's rotations are still open beside it.
+
 > 🟢 **2026-11-13: doctor ranking fixed and merged (web #266 `1ea6415`, app #110).** The list ordered by raw experience + slots, so a newly added doctor out-ranked one patients had opened. Now: availability 100 + city 50 + experience (max 10) + slots (max 5 x 2) + taps (max 30) + completed bookings (max 40), log-scaled; one shared `src/services/doctorRank.js` used by `/alldoctor`, the home page and `/doctors/:city`; the admin doctors table shows Taps and Done; additive read-only `booking_count` on `/api/doctors/`. No migration, nothing on `/api/payment/*`. Counts on the PR branch: backend **1233** (3 skipped), web **483**, app jest **748**.
 > **Not done / not seen:** the live site after deploy (admin Taps/Done columns, `/alldoctor` order, `booking_count` in the live `/api/doctors/`); the app change is JS-only and ships with the next production build (**November: 2 of 2 used, so it waits for December**). Weights are a guess: with 4 lifetime bookings the booking term is ~0 today, so revisit once there are real bookings.
 > **Everything in the 2026-11-11 block below still stands** (Vishnu's list: item 57 rotations, region compare, Meta `staff_incentive_weekly`).
@@ -3319,6 +3321,40 @@ repo keeps the whole schedule reviewable in a PR. A half-created service
 (`invigorating-light`) was discarded rather than left staged.
 
 ### 14b. Config-as-code dies on 2026-12-01 🟡 — runbook written 2026-09-09, **table corrected 2026-10-10**; dashboard steps still Vishnu's
+
+**▶ 2026-11-14: THE SINGLE SHEET (read this first; the older text below is the history). Deadline 2026-12-01, 17 days out. Every step is Vishnu's.**
+
+Three services read a config file today. On 2026-12-01 Railway stops reading all three, and each silently falls back to whatever its *dashboard* fields hold, which nobody has looked at since before Config as Code was switched on. Re-read in Railway's docs 2026-11-14: the settings page has a **Cron Schedule** field and a **Pre-deploy Command** field (with a timeout), so **all three services can be moved by typing values into the dashboard. The API does not need `.railway/railway.ts`** (IaC does have `preDeploy`, but it needs a new file format and a `railway config migrate` run that drops the cron schedule; one mechanism, the dashboard, is simpler and the same for all three). Schedules are UTC, runs must be at least 5 minutes apart.
+
+**Copy each value from the file on the day** (the three files are in `backend/`; these were read from them 2026-11-14):
+
+| Service | File | Build | Start command | Pre-deploy | Cron schedule | Restart |
+|---|---|---|---|---|---|---|
+| **API** | `railway.json` | `python manage.py collectstatic --no-input` | `gunicorn tokenwalla.wsgi --bind 0.0.0.0:$PORT --workers 3 --threads 8 --timeout 60` | `python manage.py migrate && python manage.py createcachetable tw_cache_table && python manage.py create_admin_user` | none | On failure, 10 retries |
+| **reminders cron** | `railway.cron.json` | none | `python manage.py send_appointment_reminders; python manage.py send_pass_expiry_reminders; python manage.py close_stale_bookings; python manage.py mark_daily_no_shows` | none | `*/10 * * * *` | Never |
+| **payouts cron** | `railway.payouts.cron.json` | none | `python manage.py run_daily_payouts` | none | `0 15 * * *` | Never |
+
+Root Directory `backend` on all three. The cron services use the 18 shared variables and nothing else.
+
+**What breaks if a field is skipped:**
+- **API pre-deploy empty** → migrations stop running before deploys. The next PR with a migration deploys code against an unmigrated database (a 500 on every route that touches the new column). Also `createcachetable` and `create_admin_user` stop. This is the highest-stakes line on the sheet.
+- **API build empty** → `collectstatic` stops running at build; the Django admin loses its CSS.
+- **API start empty** → `backend/Procfile` has the same gunicorn line (workers 3, threads 8, timeout 60) without `--bind`, so the API would still start. Set it anyway.
+- **A cron's schedule empty** → it never fires, with **no error**. Reminders, pass-expiry nudges, stale-booking close, no-shows (reminders cron) and the nightly `DoctorLedger` writes (payouts cron) all stop silently.
+
+**Order (do not delete a file before its dashboard form is saved and read back):**
+1. For each of the three services: Settings, type the values from the table, **save, then reload the page and read every field back.** A file still wins while it exists, so this step changes nothing live.
+2. Note any custom **Config File** path on each service (the cron services use `/backend/railway.cron.json` and its payouts twin). Clear it only in step 4.
+3. In one PR, delete the three files from `backend/`. Merging is the deploy (CI green first). Do this **before 2026-12-01 and not on the day**, so a mistake is found while there is time.
+4. After the deploy: API `/health/` answers, and the Railway deploy log shows the pre-deploy command ran (`Operations to perform` / `No migrations to apply`).
+5. After the next tick: reminders cron Logs show `Reminder run complete`; after 15:00 UTC the payouts cron shows `Ledgered N booking(s)` (or none to do). `Starting Container` alone proves nothing.
+6. Update this item and WORKLOG with the dates and what each log showed.
+
+**What a session can do, and not:** a session may prepare the deletion PR (three files, nothing else) once step 1 is read back. It must not touch Railway variables, services or the dashboard, and must not run `railway run`. The `Procfile` stays.
+
+**Not seen:** the dashboard's current fields (no session has access), and whether the dashboard copy is blank or stale. Step 1 overwrites them either way.
+
+**Older text, kept as history. Where it differs from the sheet above, the sheet wins** (it said the API "may be able to migrate to `.railway/railway.ts`" and left it open; that is settled: use the dashboard).
 
 **⚠️ Corrected 2026-10-10 (eighth session). The table below listed 2 of the
 4 commands the reminders cron actually runs.** `backend/railway.cron.json`
