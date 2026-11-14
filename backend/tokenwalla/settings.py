@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'scans',
     'bookings',
     'payments',
+    'shops',
     'notifications',
 ]
 
@@ -241,6 +242,12 @@ PASS_ENABLED = config('PASS_ENABLED', default=False, cast=bool)
 if not DEBUG and 'test' not in sys.argv and config('PASS_ENABLED', default=None) is None:
     print('WARNING: PASS_ENABLED is not set — the Appointment Pass is OFF. '
           'Set it explicitly on Railway to sell or redeem passes.')
+
+# ── Stationery-shop discount (ROADMAP 72) ───────────────────────────────────
+# Off = approved shops still book, at the normal price. On = ₹5.00 off the
+# total (from TokenWalla's platform fee only). Default False: it moves real
+# money, so it is switched on deliberately (Vishnu's call).
+SHOP_DISCOUNT_ENABLED = config('SHOP_DISCOUNT_ENABLED', default=False, cast=bool)
 
 # ── Staff incentive (ROADMAP 60) ─────────────────────────────────────────────
 # Off means no new incentive is earned: bookings completed while it is off are

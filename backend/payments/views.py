@@ -91,6 +91,44 @@ def _refuse_non_booking_role(request):
         status=403)
 
 
+def _shop_patient_problem(mobile):
+    """Why a shop can't book for this mobile, or None. The customer's account is
+    found by mobile or created (as the walk-in does), so a number that already
+    belongs to a hospital, admin or shop — or a blocked patient — is refused."""
+    from users.models import User
+    user = User.objects.filter(mobile=mobile).first()
+    if user is not None and user.role != 'patient':
+        return 'This number belongs to a hospital, shop or admin account.'
+    if user is not None and user.status != 'active':
+        return "This customer's account is blocked."
+    return None
+
+
+def _shop_patient_user(name, mobile, consent):
+    """Find or create the customer's patient account, exactly as WalkInBookingView
+    does (password-less; consent becomes whatsapp_opt_in only for a NEW account —
+    an existing one keeps its own setting). Raises SlotUnavailable so a mobile that
+    went bad after payment takes the refund path, never a stranded capture."""
+    from users.models import User
+    problem = _shop_patient_problem(mobile)
+    if problem:
+        raise SlotUnavailable(problem, reason='patient_account')
+    user = User.objects.filter(mobile=mobile).first()
+    if user is None:
+        try:
+            with transaction.atomic():   # savepoint: a lost signup race isn't fatal
+                user = User(username=mobile, mobile=mobile, first_name=name,
+                            whatsapp_opt_in=consent)
+                user.set_unusable_password()
+                user.save()
+        except IntegrityError:
+            user = User.objects.get(mobile=mobile)
+            if user.role != 'patient':
+                raise SlotUnavailable(_shop_patient_problem(mobile) or 'Account unavailable.',
+                                      reason='patient_account')
+    return user
+
+
 def _closed_for_booking(provider, date_val, *, is_scan):
     """Why a NEW booking can't be made with this provider right now, or None.
 
@@ -274,6 +312,10 @@ def _serialize_breakdown(b):
         'gst_rate':      str(b['gst_rate']),
         'sac_code':      b['sac_code'],
         'pass_action':   b.get('pass_action', ''),
+        # ROADMAP 72, additive: ₹ taken off the platform fee for an approved
+        # shop, and the whole saving (that plus its GST), server-computed.
+        'shop_discount': str(b.get('shop_discount', '0')),
+        'shop_saving':   str(b.get('shop_saving', '0')),
     }
 
 
@@ -422,6 +464,11 @@ class CreateOrderView(APIView):
         }
 
     def post(self, request):
+        # A stationery shop has its own narrow door (new doctor booking only);
+        # BOOKING_ROLES is deliberately NOT widened for it.
+        if getattr(request.user, 'role', None) == 'shop':
+            return self._create_shop_order(request)
+
         refused = _refuse_non_booking_role(request)
         if refused:
             return refused
@@ -527,6 +574,43 @@ class CreateOrderView(APIView):
             'currency':  'INR',
         })
 
+    def _create_shop_order(self, request):
+        """ROADMAP 72: an approved shop pays for a walk-in customer's token.
+
+        Doctor bookings only — the pass, scans, priority, reschedules and the
+        fixed-amount plans are refused here before anything is priced. The
+        customer's details are bound into the order tags and re-read at verify.
+        """
+        import re
+        from shops.models import ShopProfile
+        from shops.views import discount_applies
+        d = request.data
+        doctor_id = d.get('doctorId') or d.get('doctor_id')
+        if (not doctor_id or any(d.get(k) for k in (
+                'scanId', 'scan_id', 'priority', 'buyPass', 'buy_pass', 'redeemPass',
+                'redeem_pass', 'booking_id', 'bookingId', 'amount'))):
+            return Response({'code': 'shop_booking_only',
+                             'message': 'Shops can only book a doctor token.'}, status=400)
+        profile = ShopProfile.objects.filter(user=request.user).first()
+        if profile is None or profile.status != ShopProfile.ACTIVE:
+            return Response({'code': 'shop_not_active',
+                             'message': 'Your shop has not been approved yet.'}, status=403)
+        name   = ' '.join(str(d.get('patient_name', '')).split())[:100]
+        mobile = str(d.get('patient_mobile', '')).strip()
+        if len(name) < 2:
+            return Response({'message': "Enter the customer's name."}, status=400)
+        if not re.match(r'^[6-9]\d{9}$', mobile):
+            return Response({'message': 'Enter a valid 10-digit mobile number.'}, status=400)
+        if not (str(d.get('date', '') or '').strip() and str(d.get('slot', '') or '').strip()):
+            return Response({'message': 'Pick a date and slot.'}, status=400)
+        problem = _shop_patient_problem(mobile)
+        if problem:
+            return Response({'message': problem}, status=400)
+        return self._create_booking_order(
+            request, doctor_id, shop=discount_applies(profile),
+            patient={'name': name, 'mobile': mobile,
+                     'consent': d.get('whatsapp_consent') is True})
+
     def _create_scan_order(self, request, scan_id):
         """Create a Razorpay order for a scan booking.
 
@@ -608,7 +692,7 @@ class CreateOrderView(APIView):
             'breakdown': _serialize_breakdown(breakdown),
         })
 
-    def _create_booking_order(self, request, doctor_id):
+    def _create_booking_order(self, request, doctor_id, shop=False, patient=None):
         """Create a Razorpay order for the full patient bill of a new booking.
 
         Amount = doctor_fee + platform + gateway + GST, computed from the
@@ -702,7 +786,11 @@ class CreateOrderView(APIView):
 
         pass_action = PASS_BUY if buy_pass else (PASS_REDEEM if redeem_pass else None)
         breakdown = compute_fee_breakdown(doctor.fee, collection_mode, pass_action,
-                                          priority_fee)
+                                          priority_fee, shop=shop)
+        shop_tags = ({'shop': '1' if shop else '', 'shop_id': str(request.user.id),
+                      'patient_name': patient['name'], 'patient_mobile': patient['mobile'],
+                      'patient_consent': '1' if patient['consent'] else ''}
+                     if patient else {})
         order_id  = f'tw_{uuid.uuid4().hex}'
         try:
             order = create_order(
@@ -723,6 +811,7 @@ class CreateOrderView(APIView):
                     # The price as quoted, like doctor_fee: verify charges what
                     # the patient saw, never the doctor's price at verify time.
                     'priority_fee': str(priority_fee),
+                    **shop_tags,
                 },
             )
         except Exception as exc:
@@ -887,11 +976,23 @@ class VerifyPaymentView(APIView):
         buy_pass    = (tags.get('pass') == 'buy')
         redeem_pass = (tags.get('pass') == 'redeem')
         pass_action = PASS_BUY if buy_pass else (PASS_REDEEM if redeem_pass else None)
+        # A stationery shop's order: the customer and the ₹5 price are whatever
+        # the ORDER says (written by create-order), never the client's re-send.
+        shop_patient = None
+        if tags.get('shop_id'):
+            if str(tags['shop_id']) != str(request.user.id):
+                return Response({'success': False,
+                                 'message': 'This payment belongs to another account.'},
+                                status=403)
+            shop_patient = {'name': tags.get('patient_name') or '',
+                            'mobile': tags.get('patient_mobile') or '',
+                            'consent': tags.get('patient_consent') == '1'}
         breakdown = compute_fee_breakdown(
             tags.get('doctor_fee') or 0,
             tags.get('collection_mode') or 'FULL',
             pass_action,
             tags.get('priority_fee') or 0,
+            shop=(tags.get('shop') == '1'),
         )
         # The amount actually captured must match the split we computed —
         # otherwise the doctor's fee changed mid-checkout or the amount was
@@ -929,13 +1030,15 @@ class VerifyPaymentView(APIView):
             queue_access=True, breakdown=breakdown, buy_pass=buy_pass,
             appointment_pass=appointment_pass,
             priority=breakdown['priority_fee'] > 0,
+            shop_patient=shop_patient,
         )
 
     # ── Handler: new appointment booking ─────────────────────────────────────
 
     def _handle_new_booking(self, request, booking_data, payment_id, order_id,
                             amount_inr, queue_access, breakdown,
-                            buy_pass=False, appointment_pass=None, priority=False):
+                            buy_pass=False, appointment_pass=None, priority=False,
+                            shop_patient=None):
         """Create the booking (and its Payment) for a captured payment.
 
         `buy_pass` mints an Appointment Pass from this checkout;
@@ -1064,10 +1167,21 @@ class VerifyPaymentView(APIView):
                     appointment_pass.used_bookings += 1
                     appointment_pass.save(update_fields=['used_bookings'])
 
+                # A shop's booking belongs to the CUSTOMER (so every message and
+                # My Bookings path reaches them); the shop is only the payer.
+                booking_user = request.user
+                if shop_patient:
+                    booking_user = _shop_patient_user(
+                        shop_patient['name'], shop_patient['mobile'], shop_patient['consent'])
+                    booked_for_name = ('' if shop_patient['name'] == booking_user.first_name
+                                       else shop_patient['name'])
+                    booked_for_mobile = ''
+
                 token = _generate_token()
 
                 new_booking = Booking.objects.create(
-                    user         = request.user,
+                    user         = booking_user,
+                    booked_by_shop = request.user if shop_patient else None,
                     doctor       = None if is_scan else provider,
                     scan         = provider if is_scan else None,
                     hospital     = hospital,
@@ -1120,6 +1234,7 @@ class VerifyPaymentView(APIView):
                         gateway_fee  = breakdown['gateway_fee'],
                         gst_amount   = breakdown['gst_amount'],
                         final_amount = breakdown['final_amount'],
+                        shop_discount = breakdown.get('shop_discount', 0),
                     )
                 else:
                     payment_kwargs['final_amount'] = amount_inr

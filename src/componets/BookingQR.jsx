@@ -4,6 +4,15 @@ import { QRCodeSVG } from "qrcode.react";
 
 // Install if not already: npm install qrcode.react
 
+// What the QR holds, so the shop's print slip carries exactly the same one.
+export const bookingQrValue = ({ token, doctorName, hospital, date, slot }) => JSON.stringify({
+  token_code:  token,
+  doctor_name: doctorName,
+  hospital:    hospital,
+  date:        date,
+  slot:        slot,
+});
+
 export default function BookingQR({
   token,
   doctorName,
@@ -16,13 +25,7 @@ export default function BookingQR({
 
   if (!token) return null;
 
-  const qrValue = JSON.stringify({
-    token_code:  token,
-    doctor_name: doctorName,
-    hospital:    hospital,
-    date:        date,
-    slot:        slot,
-  });
+  const qrValue = bookingQrValue({ token, doctorName, hospital, date, slot });
 
   return (
     <div>

@@ -99,6 +99,12 @@ class Booking(models.Model):
     queue_payment_id = models.CharField(max_length=100, blank=True)
     queue_order_id   = models.CharField(max_length=100, blank=True)
     reminder_sent = models.BooleanField(default=False)
+    # The stationery shop that booked this token for a walk-in customer
+    # (ROADMAP 72). `user` is the PATIENT; the shop paid, so a cancellation
+    # refund goes back to it and only it may cancel (CancelBookingView).
+    booked_by_shop = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='shop_bookings')
     # Set True when the hospital marks the doctor unavailable — grants the
     # patient a ONE-TIME reschedule with the ₹5 fee waived. Consumed (reset to
     # False) once they reschedule.
