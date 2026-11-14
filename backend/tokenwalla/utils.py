@@ -108,6 +108,23 @@ def sort_slots(slots):
     return sorted(slots or [], key=key)
 
 
+TAP_WINDOW = 60 * 60   # one counted page tap per visitor per page per hour
+
+
+def claim_tap(request, kind, pk):
+    """The cache key if this is the visitor's first tap on this page this hour, else None.
+
+    Taps rank doctors (#266) and the counter is public, so ~300 scripted POSTs
+    would buy a doctor the top spot. Per hour, not per day: carrier NAT puts
+    many real patients behind one IP. The caller deletes the key on a 404 so
+    random ids can't fill the cache and evict the throttle counters.
+    """
+    from django.core.cache import cache
+    from rest_framework.throttling import BaseThrottle
+    key = f'tap:{kind}:{pk}:{BaseThrottle().get_ident(request)}'
+    return key if cache.add(key, 1, TAP_WINDOW) else None
+
+
 def parse_slot_datetime(date_val, slot_str):
     """
     Combine a date (date object or 'YYYY-MM-DD' string) and a slot string

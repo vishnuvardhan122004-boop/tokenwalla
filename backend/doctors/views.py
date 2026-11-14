@@ -17,7 +17,7 @@ from hospitals.models import (
 from payments.payout_utils import payout_target
 from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin
-from tokenwalla.utils import cutoff_hours_for, is_slot_bookable, within_booking_window
+from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, within_booking_window
 
 import logging
 import threading
@@ -273,10 +273,16 @@ class DoctorViewSet(viewsets.ModelViewSet):
         count with staff traffic and rank whichever doctor staff edit most.
 
         Returns 204 with no body. The clients fire this and ignore the result,
-        so there is nothing worth serialising back.
+        so there is nothing worth serialising back. A repeat from the same
+        visitor within the hour is a 204 that counts nothing (claim_tap).
         """
+        key = claim_tap(request, 'doctor', pk)
+        if key is None:
+            return Response(status=status.HTTP_204_NO_CONTENT)
         updated = Doctor.objects.filter(pk=pk).update(view_count=F('view_count') + 1)
         if not updated:
+            from django.core.cache import cache
+            cache.delete(key)
             return Response({'message': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
         return Response(status=status.HTTP_204_NO_CONTENT)
 

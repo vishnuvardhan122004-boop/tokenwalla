@@ -25,7 +25,7 @@ from hospitals.models import (
 )
 from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsScanOwnerCenterOrAdmin
-from tokenwalla.utils import cutoff_hours_for, is_slot_bookable, within_booking_window
+from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, within_booking_window
 
 from . import importer
 from .models import Scan, ScanReport
@@ -94,9 +94,15 @@ class ScanViewSet(viewsets.ModelViewSet):
     def record_view(self, request, pk=None):
         """Count one patient opening this scan. Mirrors DoctorViewSet.record_view:
         public (most browsing happens before login) and a single atomic UPDATE
-        via F() so two concurrent opens can't lose a count."""
+        via F() so two concurrent opens can't lose a count, at most once per
+        visitor per hour (claim_tap)."""
+        key = claim_tap(request, 'scan', pk)
+        if key is None:
+            return Response(status=status.HTTP_204_NO_CONTENT)
         updated = Scan.objects.filter(pk=pk).update(view_count=F('view_count') + 1)
         if not updated:
+            from django.core.cache import cache
+            cache.delete(key)
             return Response(status=status.HTTP_404_NOT_FOUND)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
