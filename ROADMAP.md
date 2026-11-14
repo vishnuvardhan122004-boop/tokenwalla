@@ -7445,6 +7445,8 @@ is untouched; every API change is additive).
 - **Cancelling:** the refund goes back to whoever paid, which is the shop. So a **patient can't cancel** a shop-booked token online
   (400, `code: 'shop_booking'`, "This token was booked at <shop>. Please ask the shop to cancel it.") and the **shop can**, from its
   dashboard, through the existing cancel path and refund tiers. Patient reschedule is left as it is (they pay for it themselves).
+  **Confirmed by Vishnu 2026-11-14:** a shop cancel refunds the tiers on the platform fee the shop actually paid (₹15.76), not
+  ₹20, since the shop never paid the other ₹4.24.
 - **WhatsApp consent:** the shop must tick "Customer agreed to get WhatsApp updates on this number" (unchecked by default). New account →
   stored as `whatsapp_opt_in`; an existing account keeps its own setting, as with the walk-in.
 
