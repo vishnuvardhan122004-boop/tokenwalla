@@ -992,6 +992,10 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-13: doctor ranking fixed and merged (web #266 `1ea6415`, app #110).** The list ordered by raw experience + slots, so a newly added doctor out-ranked one patients had opened. Now: availability 100 + city 50 + experience (max 10) + slots (max 5 x 2) + taps (max 30) + completed bookings (max 40), log-scaled; one shared `src/services/doctorRank.js` used by `/alldoctor`, the home page and `/doctors/:city`; the admin doctors table shows Taps and Done; additive read-only `booking_count` on `/api/doctors/`. No migration, nothing on `/api/payment/*`. Counts on the PR branch: backend **1233** (3 skipped), web **483**, app jest **748**.
+> **Not done / not seen:** the live site after deploy (admin Taps/Done columns, `/alldoctor` order, `booking_count` in the live `/api/doctors/`); the app change is JS-only and ships with the next production build (**November: 2 of 2 used, so it waits for December**). Weights are a guess: with 4 lifetime bookings the booking term is ~0 today, so revisit once there are real bookings.
+> **Everything in the 2026-11-11 block below still stands** (Vishnu's list: item 57 rotations, region compare, Meta `staff_incentive_weekly`).
+
 > 🟢 **2026-11-11 (end of day): capacity measured, three small PRs merged, vc56 live. What is left is Vishnu's, then a post-deploy look.**
 > Merged and live today: #254 (CAPACITY.md), #255 (`USER_RATE` env var, default unchanged), #256 (doctor list: leave days prefetched, was one query per doctor; ~67 to ~217 req/s locally on a local database).
 > **Vishnu did today:** vc56 (1.9.0) uploaded to Play and `APP_LATEST_VERSION=1.9.0` set (read back from `/api/app-version/`: `latest_version 1.9.0`, `min_version` empty); `ANON_RATE` and `USER_RATE` set on Railway (both together, value his).
