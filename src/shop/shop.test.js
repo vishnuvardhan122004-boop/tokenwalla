@@ -23,9 +23,10 @@ jest.mock('react-router', () => ({ ...jest.requireActual('react-router'), useNav
 jest.mock('../services/razorpay', () => ({ __esModule: true, default: jest.fn() }));
 
 const ME = { shop_name: 'Sri Xerox', owner_name: 'Ravi', city: 'Hindupur', status: 'active',
-  discount_enabled: true, stats: { today: 2, month: 9, saved_month: '45.00' } };
+  discount_enabled: true, whatsapp_mobile: '9111100001', whatsapp_mobile_is_login: true,
+  stats: { today: 2, month: 9, saved_month: '45.00' } };
 const ROW = { id: 5, token: 'TW-111-ABC', status: 'CONFIRMED', patient_name: 'Lakshmi', patient_mobile: '9876500001',
-  doctor_name: 'Dr Rao', hospital_name: 'Apollo', date: '2026-12-01', slot: '09:00 AM', paid: '20.37', refund_preview: '11.03' };
+  doctor_name: 'Dr Rao', hospital_name: 'Apollo', date: '2026-12-01', slot: '09:00 AM', paid: '20.37', refund_preview: '11.03', whatsapp_to: 'shop' };
 
 const at = (path, ui, route = path) => render(
   <MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={ui} /></Routes></MemoryRouter>);
@@ -106,6 +107,34 @@ describe('ShopDashboard', () => {
     expect(screen.queryByText('₹5 off every booking')).toBeNull();
   });
 
+  it('the WhatsApp number card: edit with a tel box, save, toast, then use the login number again', async () => {
+    API.patch.mockImplementation((u, body) => Promise.resolve({ data: {
+      whatsapp_mobile: body.whatsapp_mobile || '9111100001', whatsapp_mobile_is_login: !body.whatsapp_mobile } }));
+    load(ME);
+    expect(await screen.findByText('9111100001')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use my login number' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const box = screen.getByLabelText('WhatsApp number');
+    expect(box).toHaveAttribute('type', 'tel');
+    expect(box).not.toHaveAttribute('maxLength');
+    await userEvent.clear(box);
+    await userEvent.type(box, '922220000299');                // sliced to 10 digits
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(API.patch).toHaveBeenCalledWith('/shops/me/', { whatsapp_mobile: '9222200002' });
+    expect(await screen.findByText('WhatsApp number saved')).toBeInTheDocument();
+    expect(screen.getByText('9222200002')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Use my login number' }));
+    expect(API.patch).toHaveBeenLastCalledWith('/shops/me/', { whatsapp_mobile: '' });
+    expect(await screen.findByText('9111100001')).toBeInTheDocument();
+  });
+
+  it('each booking says who gets its WhatsApp', async () => {
+    load(ME, [ROW, { ...ROW, id: 6, token: 'TW-2', whatsapp_to: 'both' }]);
+    await screen.findByRole('heading', { name: 'Sri Xerox' });
+    expect(screen.getAllByText('WhatsApp: Shop').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('WhatsApp: Both').length).toBeGreaterThan(0);
+  });
+
   it('cancel states the refund the server worked out, and only a confirmed booking has the button', async () => {
     const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
     API.patch.mockResolvedValue({ data: {} });
@@ -146,7 +175,7 @@ describe('ShopBook', () => {
 
     const mobile = screen.getByLabelText('Customer mobile');
     expect(mobile).not.toHaveAttribute('maxLength');
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.queryByRole('checkbox')).toBeNull();          // Shop only is the default: no consent to tick
     await userEvent.type(screen.getByLabelText('Customer name'), 'Lakshmi');
     await userEvent.type(mobile, '98765000019999');
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
@@ -159,7 +188,31 @@ describe('ShopBook', () => {
     expect(screen.getByText(/pay at clinic/)).toBeInTheDocument();
     const body = API.post.mock.calls.find(c => c[0] === '/payment/create-order/')[1];
     expect(body).toEqual({ doctorId: 3, date: expect.any(String), slot: '09:00 AM',
-      patient_name: 'Lakshmi', patient_mobile: '9876500001', whatsapp_consent: false });
+      patient_name: 'Lakshmi', patient_mobile: '9876500001', whatsapp_to: 'shop', whatsapp_consent: false });
+  });
+
+  it('Customer and Both need the consent tick before Continue; the choice is sent and summarised', async () => {
+    API.get.mockImplementation(url => (url === '/shops/me/' ? Promise.resolve({ data: ME })
+      : url === '/doctors/' ? Promise.resolve({ data: [DOCTOR] }) : Promise.resolve({ data: {} })));
+    API.post.mockResolvedValue({ data: orderWith('5.00') });
+    at('/shop/book', <ShopBook />);
+    await userEvent.click(await screen.findByText('Dr Rao'));
+    await userEvent.click(await screen.findByRole('button', { name: '09:00 AM' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await userEvent.type(screen.getByLabelText('Customer name'), 'Lakshmi');
+    await userEvent.type(screen.getByLabelText('Customer mobile'), '9876500001');
+    expect(screen.getByLabelText(/Shop only \(your number ••••0001\)/)).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    for (const choice of ['Customer', 'Both']) {
+      await userEvent.click(screen.getByLabelText(choice));
+      expect(screen.getByText('Ask the customer first.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    }
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('WhatsApp updates: Shop and customer')).toBeInTheDocument();
+    expect(API.post.mock.calls.find(c => c[0] === '/payment/create-order/')[1])
+      .toMatchObject({ whatsapp_to: 'both', whatsapp_consent: true });
   });
 
   it('flag off: no saving line, the normal price', async () => {

@@ -8,6 +8,8 @@ import ShopShell, { rupees } from './ShopShell';
 
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const STEPS = ['Doctor', 'Customer', 'Pay'];
+const WA_CHOICES = [['shop', 'Shop only'], ['customer', 'Customer'], ['both', 'Both']];
+const WA_SUMMARY = { shop: 'Shop', customer: 'Customer', both: 'Shop and customer' };
 
 export default function ShopBook() {
   const navigate = useNavigate();
@@ -23,6 +25,7 @@ export default function ShopBook() {
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [consent, setConsent] = useState(false);
+  const [waTo, setWaTo] = useState('shop');      // Shop only needs no consent from the customer
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +71,8 @@ export default function ShopBook() {
     try {
       const { data } = await API.post('/payment/create-order/', {
         doctorId: doctor.id, date, slot,
-        patient_name: name.trim(), patient_mobile: mobile, whatsapp_consent: consent,
+        patient_name: name.trim(), patient_mobile: mobile, whatsapp_to: waTo,
+        whatsapp_consent: waTo !== 'shop' && consent,
       });
       setOrder(data); setStep(3);
     } catch (err) { setError(err?.response?.data?.message || 'Could not start the payment.'); } finally { setBusy(false); }
@@ -169,13 +173,27 @@ export default function ShopBook() {
           <label htmlFor="sb-mobile" className="form-label mb-1">Customer mobile</label>
           <input id="sb-mobile" className="form-control mb-3" type="tel" inputMode="numeric" value={mobile}
             onChange={e => setMobile(tenDigitMobile(e.target.value))} />
-          <div className="form-check mb-3">
-            <input id="sb-consent" className="form-check-input" type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
-            <label htmlFor="sb-consent" className="form-check-label">Customer agreed to get WhatsApp updates on this number</label>
-          </div>
+          <fieldset className="mb-3">
+            <legend className="form-label fs-6 mb-1">Send WhatsApp updates to</legend>
+            {WA_CHOICES.map(([v, text]) => (
+              <div className="form-check" key={v}>
+                <input id={`sb-wa-${v}`} className="form-check-input" type="radio" name="wa_to" checked={waTo === v} onChange={() => setWaTo(v)} />
+                <label htmlFor={`sb-wa-${v}`} className="form-check-label">
+                  {text}{v === 'shop' && me ? ` (your number ••••${String(me.whatsapp_mobile || '').slice(-4)})` : ''}
+                </label>
+              </div>
+            ))}
+          </fieldset>
+          {waTo !== 'shop' && (
+            <div className="form-check mb-3">
+              <input id="sb-consent" className="form-check-input" type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
+              <label htmlFor="sb-consent" className="form-check-label">Customer agreed to get WhatsApp updates on this number</label>
+              {!consent && <div className="small text-muted">Ask the customer first.</div>}
+            </div>
+          )}
           <div className="d-flex gap-2">
             <button type="button" className="btn btn-outline-secondary" onClick={() => setStep(1)}>Back</button>
-            <button type="button" className="btn btn-primary flex-fill" disabled={busy} onClick={toStep3}>Continue</button>
+            <button type="button" className="btn btn-primary flex-fill" disabled={busy || (waTo !== 'shop' && !consent)} onClick={toStep3}>Continue</button>
           </div>
         </>
       )}
@@ -196,6 +214,7 @@ export default function ShopBook() {
               <tr className="fw-bold"><td>Total</td><td className="text-end">{rupees(b.final_amount)}</td></tr>
             </tbody></table>
           </div></div>
+          <div className="small text-muted mb-2">WhatsApp updates: {WA_SUMMARY[waTo]}</div>
           {saving > 0 && <div className="alert alert-success py-2">You save {rupees(saving)}</div>}
           <div className="d-flex gap-2">
             <button type="button" className="btn btn-outline-secondary" onClick={() => setStep(2)} disabled={busy}>Back</button>
