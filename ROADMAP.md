@@ -7540,6 +7540,14 @@ confirmation and cancellation templates with the customer's name in `{{1}}`, so 
    number" when a different number is set. Saved → green toast "WhatsApp number saved".
 4. **Bookings list:** each row/card shows a muted "WhatsApp: Shop / Customer / Both".
 
+**72c, added the same day (Vishnu: "while printing it need to show 25 charged and while billing … stationery discount"):**
+the **print slip** shows "Amount charged ₹25.37", the normal price the customer pays the shop, never the shop's ₹20.37. The
+**Pay step** shows the normal bill (platform ₹20.00, gateway, GST ₹3.87), then "Customer price ₹25.37", "Stationery discount −₹5.00"
+and "You pay ₹20.37", plus "Charge the customer ₹25.37". The server sends both bills (`customer_breakdown` on a shop's create-order,
+`customer_price` on the shop bookings list and slip, = paid + the ₹4.24 discount with its GST), so the browser does no money math.
+The GST receipt (`/api/payment/receipt/`) is unchanged: it shows what TokenWalla actually charged the shop. With the flag off the
+bill is the plain one and the slip shows ₹25.37 anyway.
+
 **Done when:** backend + web green with new tests (the shop copy sent for `shop`/`both` and not for `customer`; sent even when the
 customer opted out; the custom number used, blank falls back to login; the customer's cancellation line names the shop; `whatsapp_to`
 bound in the tags; `customer`/`both` without consent refused; PATCH validation), zero `graph.facebook.com` lines in `-v 2`,

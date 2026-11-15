@@ -155,7 +155,9 @@ describe('ShopBook', () => {
   const orderWith = saving => ({ order_id: 'order_1', key: 'rzp_test_x', amount: saving === '5.00' ? '20.37' : '25.37',
     currency: 'INR', breakdown: { collection_mode: 'SERVICE_ONLY', doctor_fee: '0.00', offline_doctor_fee: '200.00',
       platform_fee: saving === '5.00' ? '15.76' : '20.00', gateway_fee: '1.50', gst_amount: saving === '5.00' ? '3.11' : '3.87',
-      final_amount: saving === '5.00' ? '20.37' : '25.37', shop_saving: saving } });
+      final_amount: saving === '5.00' ? '20.37' : '25.37', shop_saving: saving },
+    customer_breakdown: { collection_mode: 'SERVICE_ONLY', doctor_fee: '0.00', offline_doctor_fee: '200.00',
+      platform_fee: '20.00', gateway_fee: '1.50', gst_amount: '3.87', final_amount: '25.37', shop_saving: '0.00' } });
 
   const walk = async saving => {
     API.get.mockImplementation(url => {
@@ -185,6 +187,13 @@ describe('ShopBook', () => {
     await walk('5.00');
     expect(await screen.findByText('You save ₹5.00')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pay ₹20.37' })).toBeInTheDocument();
+    // ROADMAP 72c: the normal bill, then the stationery discount, then what the shop pays.
+    const row = label => screen.getByText(label).closest('tr').textContent;
+    expect(row('Platform fee')).toContain('₹20.00');
+    expect(row('Customer price')).toContain('₹25.37');
+    expect(row('Stationery discount')).toContain('−₹5.00');
+    expect(row('You pay')).toContain('₹20.37');
+    expect(screen.getByText('Charge the customer ₹25.37')).toBeInTheDocument();
     expect(screen.getByText(/pay at clinic/)).toBeInTheDocument();
     const body = API.post.mock.calls.find(c => c[0] === '/payment/create-order/')[1];
     expect(body).toEqual({ doctorId: 3, date: expect.any(String), slot: '09:00 AM',
@@ -219,6 +228,8 @@ describe('ShopBook', () => {
     await walk('0.00');
     expect(await screen.findByRole('button', { name: 'Pay ₹25.37' })).toBeInTheDocument();
     expect(screen.queryByText(/You save/)).toBeNull();
+    expect(screen.queryByText('Stationery discount')).toBeNull();
+    expect(screen.getByText('Total')).toBeInTheDocument();
   });
 
   it('a passed slot says Closed, and re-tapping the doctor keeps it closed', async () => {
@@ -251,14 +262,16 @@ describe('ShopSlip', () => {
   it('prints the token, QR, hospital, "Booked at" and the reception line', async () => {
     API.get.mockResolvedValue({ data: { id: 5, token: 'TW-111-ABC', patient_name: 'Lakshmi', doctor_name: 'Dr Rao',
       hospital_name: 'Apollo', hospital_address: '1 Main Rd', hospital_mobile: '9000000002', date: '2026-12-01',
-      slot: '09:00 AM', paid: '20.37', shop_name: 'Sri Xerox' } });
+      slot: '09:00 AM', paid: '20.37', customer_price: '25.37', shop_name: 'Sri Xerox' } });
     const print = jest.spyOn(window, 'print').mockImplementation(() => {});
     const { container } = at('/shop/slip/5', <ShopSlip />, '/shop/slip/:id');
     expect(await screen.findByText('TW-111-ABC')).toBeInTheDocument();
     expect(container.querySelector('svg')).not.toBeNull();            // the QR
     expect(screen.getByText('Booked at Sri Xerox')).toBeInTheDocument();
     expect(screen.getByText('Show this slip at the hospital reception.')).toBeInTheDocument();
-    expect(screen.getByText('₹20.37')).toBeInTheDocument();
+    // The slip shows the normal price the customer is charged, never the shop's own price.
+    expect(screen.getByText('Amount charged').nextSibling.textContent).toBe('₹25.37');
+    expect(screen.queryByText('₹20.37')).toBeNull();
     expect(screen.getByText('1 Main Rd')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Print' }));
     expect(print).toHaveBeenCalled();

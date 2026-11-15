@@ -124,6 +124,15 @@ class ShopMeView(APIView):
         })
 
 
+def _customer_price(pay):
+    """The normal price of this token: what the shop paid plus its saving
+    (the ₹4.24 discount plus its GST = ₹5.00). The slip shows this, since the
+    customer pays the shop the normal price (ROADMAP 72c)."""
+    if pay is None:
+        return '0'
+    return str(_q(pay.final_amount + _q((pay.shop_discount or 0) * (1 + GST_RATE))))
+
+
 def _wa_to(b):
     """Who this booking's WhatsApp goes to, for the list: shop / customer / both."""
     customer = b.user.whatsapp_opt_in
@@ -164,6 +173,7 @@ class ShopBookingsView(APIView):
                 'doctor_name': b.provider_name, 'hospital_name': b.hospital.name,
                 'date': str(b.date), 'slot': b.slot,
                 'paid': str(pay.final_amount) if pay else '0',
+                'customer_price': _customer_price(pay),
                 'refund_preview': _refund_preview(b),
                 'whatsapp_to': _wa_to(b),
             })
@@ -189,6 +199,7 @@ class ShopBookingDetailView(APIView):
             'hospital_mobile': b.hospital.mobile,
             'date': str(b.date), 'slot': b.slot,
             'paid': str(pay.final_amount) if pay else '0',
+            'customer_price': _customer_price(pay),
             'shop_name': request.user.shop_profile.shop_name,
         })
 

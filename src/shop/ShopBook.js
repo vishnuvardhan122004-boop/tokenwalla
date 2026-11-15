@@ -104,6 +104,7 @@ export default function ShopBook() {
 
   const b = order?.breakdown;
   const saving = Number(b?.shop_saving || 0);
+  const full = (saving > 0 && order?.customer_breakdown) || b;
 
   return (
     <ShopShell>
@@ -208,14 +209,20 @@ export default function ShopBook() {
               {b.collection_mode === 'FULL'
                 ? <tr><td>Consultation fee</td><td className="text-end">{rupees(Number(b.doctor_fee))}</td></tr>
                 : <tr><td>Consultation fee</td><td className="text-end text-muted">{rupees(b.offline_doctor_fee)} — pay at clinic</td></tr>}
-              <tr><td>Platform fee</td><td className="text-end">{rupees(b.platform_fee)}</td></tr>
-              <tr><td>Gateway fee</td><td className="text-end">{rupees(b.gateway_fee)}</td></tr>
-              <tr><td>GST</td><td className="text-end">{rupees(b.gst_amount)}</td></tr>
-              <tr className="fw-bold"><td>Total</td><td className="text-end">{rupees(b.final_amount)}</td></tr>
+              {/* With the discount on: the normal bill first, then the stationery
+                  discount, so the shop sees what to charge and what it pays. */}
+              <tr><td>Platform fee</td><td className="text-end">{rupees(full.platform_fee)}</td></tr>
+              <tr><td>Gateway fee</td><td className="text-end">{rupees(full.gateway_fee)}</td></tr>
+              <tr><td>GST</td><td className="text-end">{rupees(full.gst_amount)}</td></tr>
+              {saving > 0 && <>
+                <tr className="fw-semibold"><td>Customer price</td><td className="text-end">{rupees(full.final_amount)}</td></tr>
+                <tr className="text-success"><td>Stationery discount</td><td className="text-end">−{rupees(saving)}</td></tr>
+              </>}
+              <tr className="fw-bold"><td>{saving > 0 ? 'You pay' : 'Total'}</td><td className="text-end">{rupees(b.final_amount)}</td></tr>
             </tbody></table>
           </div></div>
           <div className="small text-muted mb-2">WhatsApp updates: {WA_SUMMARY[waTo]}</div>
-          {saving > 0 && <div className="alert alert-success py-2">You save {rupees(saving)}</div>}
+          {saving > 0 && <div className="alert alert-success py-2">You save {rupees(saving)}<div className="small">Charge the customer {rupees(full.final_amount)}</div></div>}
           <div className="d-flex gap-2">
             <button type="button" className="btn btn-outline-secondary" onClick={() => setStep(2)} disabled={busy}>Back</button>
             <button type="button" className="btn btn-primary flex-fill" onClick={pay} disabled={busy}>Pay {rupees(order.amount)}</button>

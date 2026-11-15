@@ -140,7 +140,7 @@ export default function ShopDashboard() {
                   <td className="fw-semibold">{b.token}</td><td>{b.patient_name}</td><td>{b.patient_mobile}</td>
                   <td>{b.doctor_name}</td><td>{b.date} · {b.slot}</td>
                   <td><span className={`badge ${BADGE[b.status] || 'badge-blue'}`}>{label(b.status)}</span></td>
-                  <td>{rupees(b.paid)}<div className="text-muted small">WhatsApp: {WA[b.whatsapp_to]}</div></td>
+                  <td>{rupees(b.paid)}<div className="text-muted small">Customer price {rupees(b.customer_price || b.paid)}</div><div className="text-muted small">WhatsApp: {WA[b.whatsapp_to]}</div></td>
                   <td className="text-end text-nowrap"><Actions b={b} navigate={navigate} cancel={cancel} /></td>
                 </tr>
               ))}
@@ -157,7 +157,7 @@ export default function ShopDashboard() {
             </div>
             <div>{b.patient_name} · {b.patient_mobile}</div>
             <div className="text-muted small">{b.doctor_name} · {b.date} · {b.slot}</div>
-            <div className="small">Paid {rupees(b.paid)}</div>
+            <div className="small">Paid {rupees(b.paid)} · Customer price {rupees(b.customer_price || b.paid)}</div>
             <div className="text-muted small mb-2">WhatsApp: {WA[b.whatsapp_to]}</div>
             <Actions b={b} navigate={navigate} cancel={cancel} />
           </div></div>

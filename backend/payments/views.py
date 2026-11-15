@@ -833,6 +833,10 @@ class CreateOrderView(APIView):
             'amount':     str(breakdown['final_amount']),
             'currency':   'INR',
             'breakdown':  _serialize_breakdown(breakdown),
+            # Shop orders only (additive): the normal price, so the shop's bill can
+            # show "Customer price" then "Stationery discount" (ROADMAP 72c).
+            **({'customer_breakdown': _serialize_breakdown(compute_fee_breakdown(
+                doctor.fee, collection_mode, pass_action, priority_fee))} if patient else {}),
         })
 
 
