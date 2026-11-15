@@ -122,6 +122,44 @@ Sessions are ~3 hours. One slice per session, merged before it ends.
 - `/ship` — the pre-merge gate (tests, money paths, migrations, secrets, API contract)
 - `/wrap` — update ROADMAP + WORKLOG, write tomorrow's first move
 
+### Building rules (set by Vishnu 2026-11-15)
+
+Every new idea or change, before any code — `/idea` runs this on demand:
+
+1. **Demand:** does it help get more hospitals or bookings? Say yes/no and why.
+   A "no" is a nice-to-have, not a priority.
+2. **Web + app:** does `tokenwalla.app` need a change too? Does the
+   `/api/payment/*` or `/api/bookings/*` contract change?
+3. **Money/safety:** does it touch payments, refunds, payouts, live data or a
+   migration? Name the money rules above it goes near.
+4. **Smallest slice:** the smallest version that proves the idea, and what is
+   deliberately left out.
+
+While building, before calling it done:
+
+- **Red-check:** every fix or feature gets a test shown failing without the
+  change and passing with it. Commit first, then red-check against `HEAD~1`
+  — never swap old source in over uncommitted work.
+- **See it:** any UI change is opened locally and screenshotted at desktop and
+  phone width. Local backend has live WhatsApp/SMS creds: never press
+  Call / Hold / No-show / Get OTP while checking.
+- **Reuse before writing:** search the codebase for an existing helper or
+  pattern first, and say what was reused.
+- **Mobile-first UI:** every UI change works at phone width first — most
+  patients and hospitals are on phones.
+- **Plain-English text:** anything a patient or hospital sees is short, plain
+  English, no jargon or error codes.
+- **Small commits:** commit after each working step with a clear message, not
+  one big commit at the end.
+- **Full suite each time:** run the FULL backend and web suites before every
+  commit, not just the touched tests.
+- **Progress updates:** one line to Vishnu as each step finishes.
+- **ROADMAP as you go:** update `ROADMAP.md` the moment the plan or scope
+  changes, not only at `/wrap`.
+
+**If a check fails, or an idea looks low value: stop and ask Vishnu.** Don't
+warn-and-continue.
+
 `ROADMAP.md` is the single source of truth for what's next. If a plan lives in a
 chat message and not in ROADMAP.md, it doesn't exist — tomorrow's session won't
 see it.
