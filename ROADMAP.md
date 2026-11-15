@@ -7414,7 +7414,7 @@ clawback, no code); motivation = an instant toast and a weekly WhatsApp.
   complete are credited to this person"), and the app's staff screen got Delete and the mobile rule (a pasted +91 number was saved as
   `9198765432`; 6-9 start enforced).
 
-### 72. Stationery shop login: shops book tokens for walk-in customers at ₹5 off 🟡 — specced 2026-11-14 (Vishnu's answers in session), building on `feat/stationery-shop`
+### 72. Stationery shop login: shops book tokens for walk-in customers at ₹5 off 🟢 — LIVE 2026-11-14 (web #271 → `394cbc1`); `SHOP_DISCOUNT_ENABLED=True` set by Vishnu 2026-11-15
 
 **Why.** Demand is the bottleneck (4 lifetime bookings). A stationery / xerox shop near a hospital already serves people who have no
 smartphone or don't trust online payment. The shop books the token for them, the customer pays the shop in cash, and the shop pays
@@ -7500,6 +7500,51 @@ refused on pass/scan/priority/reschedule, verify creates the booking on the pati
 booking and the shop can, the admin approve/reject, no live outbound call in `-v 2`), `makemigrations --check` clean, the CLAUDE.md
 flag table gains the `SHOP_DISCOUNT_ENABLED` row **as its own commit**, the UI checked in the browser pane on localhost, PR open for
 Vishnu. **Turning the flag on is Vishnu's call** (it moves ₹5 a booking off TokenWalla's fee).
+
+### 72b. Shop WhatsApp: the shop picks who gets the messages, per booking 🟡 — specced 2026-11-15 (Vishnu's answers in session), building on `feat/shop-whatsapp`
+
+**Why.** Many walk-in customers have no WhatsApp, or no smartphone. The shop that booked for them needs the confirmation (to hand
+over or read out) and needs to know when a booking is cancelled, because the refund goes back to the shop, not the customer.
+
+**Decided by Vishnu, 2026-11-15:** the shop **picks per booking** who gets WhatsApp (Customer / Shop / Both); the shop gets **only the
+booking-confirmed and the cancelled + refund messages** (not the queue, delay or doctor-away ones); the shop's number is its **login
+mobile by default, changeable** on the dashboard. Website only. **No new Meta template:** the shop's copy reuses the approved
+confirmation and cancellation templates with the customer's name in `{{1}}`, so nothing waits on Meta.
+
+**Backend (all additive):**
+
+- `ShopProfile.whatsapp_mobile` (CharField, blank, `default=''`, `db_default=''`); blank = the login mobile. `PATCH /api/shops/me/`
+  `{whatsapp_mobile}` sets it (10 digits, starts 6-9; `''` resets to the login mobile). `GET /api/shops/me/` returns
+  `whatsapp_mobile` (the effective number) and `whatsapp_mobile_is_login`.
+- `Booking.shop_whatsapp` (BooleanField, `default=False`, `db_default=False`): the shop gets this booking's WhatsApp.
+- Create-order (shop path only) takes `whatsapp_to`: `'customer' | 'shop' | 'both'` (missing → `'customer'`, the v1 behaviour, so an
+  old web tab keeps working). `customer` and `both` still need `whatsapp_consent: true` (else 400 "Tick the box if the customer agreed
+  to WhatsApp updates, or pick Shop only."); `shop` ignores consent and a new customer account is created with `whatsapp_opt_in=False`.
+  Bound in the order tags (`wa_to`) and read back at verify, never from the client re-send. Verify sets `shop_whatsapp` for `shop`/`both`.
+- `notifications/whatsapp.py`: `send_booking_confirmation` and `send_booking_cancelled` also send the same template to the shop's
+  effective number when `booking.shop_whatsapp` is set — **not gated on the customer's `whatsapp_opt_in`** (the shop asked for it;
+  like the hospital copy). `{{1}}` = the customer's name (`booked_for_name` or the account's first name). Each send writes its own
+  `WhatsAppLog` row, telling the shop's copy apart (a new event type, or the recipient column if the log has one).
+- **Refund line on a shop booking** (`{{6}}` is pre-rendered free text, so no Meta change): the shop's copy says "A refund of ₹X will
+  reach you in 5-7 working days"; the **customer's** copy says "The ₹X refund goes back to <shop name>, who booked this token" instead
+  of telling them money is coming to them. This also fixes v1, where a shop cancel told the customer the refund would reach them.
+
+**UI (website):**
+
+1. **Wizard step 2 (Customer):** under the mobile box, a labelled radio group "Send WhatsApp updates to": **Shop only (your number
+   ••••1234)** / **Customer** / **Both**. Default: **Shop only** (always valid; no consent needed). Picking Customer or Both shows the
+   existing consent checkbox, and Continue stays disabled until it is ticked, with the hint "Ask the customer first."
+2. **Wizard step 3 (Pay):** one muted line under the bill: "WhatsApp updates: Shop / Customer / Shop and customer".
+3. **Dashboard:** a small "WhatsApp number" card above the bookings list: "Booking and cancellation messages for your customers go
+   to **98xxxxxx34**", an **Edit** link that turns it into a `type="tel"` input (no `maxLength`) with Save / Cancel, and "Use my login
+   number" when a different number is set. Saved → green toast "WhatsApp number saved".
+4. **Bookings list:** each row/card shows a muted "WhatsApp: Shop / Customer / Both".
+
+**Done when:** backend + web green with new tests (the shop copy sent for `shop`/`both` and not for `customer`; sent even when the
+customer opted out; the custom number used, blank falls back to login; the customer's cancellation line names the shop; `whatsapp_to`
+bound in the tags; `customer`/`both` without consent refused; PATCH validation), zero `graph.facebook.com` lines in `-v 2`,
+`makemigrations --check` clean, checked in the browser on localhost, PR open for Vishnu. Each extra message costs a Meta utility
+conversation (a few paise to under ₹1); at today's volume that's nothing, but it's why the shop doesn't get the queue messages.
 
 ## Next
 
