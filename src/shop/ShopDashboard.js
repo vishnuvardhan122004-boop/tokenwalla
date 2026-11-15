@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
+import { tenDigitMobile } from '../services/phone';
 import ShopShell, { rupees } from './ShopShell';
 
 const BADGE = { CONFIRMED: 'badge-blue', IN_PROGRESS: 'badge-blue', ON_HOLD: 'badge-amber',
   COMPLETED: 'badge-green', CANCELLED: 'badge-red', NO_SHOW: 'badge-red' };
+const WA = { shop: 'Shop', customer: 'Customer', both: 'Both' };
 const label = s => s.replace('_', ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
 
 export default function ShopDashboard() {
@@ -15,6 +17,9 @@ export default function ShopDashboard() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);   // the WhatsApp number card
+  const [waNumber, setWaNumber] = useState('');
+  const [toast, setToast] = useState('');
 
   const loadMe = useCallback(() => API.get('/shops/me/').then(({ data }) => setMe(data)).catch(() => setError('Could not load your shop.')), []);
   const loadRows = useCallback(async (search, p) => {
@@ -30,6 +35,14 @@ export default function ShopDashboard() {
     const t = setTimeout(() => loadRows(q, page), q && page === 1 ? 300 : 0);
     return () => clearTimeout(t);
   }, [q, page, loadRows]);
+
+  const saveNumber = async number => {
+    try {
+      const { data } = await API.patch('/shops/me/', { whatsapp_mobile: number });
+      setMe(m => ({ ...m, ...data })); setEditing(false); setError('');
+      setToast('WhatsApp number saved'); setTimeout(() => setToast(''), 3000);
+    } catch (err) { setError(err?.response?.data?.message || 'Could not save the number.'); }
+  };
 
   const search = e => { setQ(e.target.value); setPage(1); };
 
@@ -90,6 +103,27 @@ export default function ShopDashboard() {
         ))}
       </div>
 
+      {toast && <div className="alert alert-success py-2" role="status">{toast}</div>}
+      <div className="card shadow-sm mb-3"><div className="card-body py-3">
+        <div className="text-muted small">WhatsApp number</div>
+        {editing ? (
+          <div className="d-flex flex-wrap gap-2 mt-1">
+            <input className="form-control w-auto" type="tel" inputMode="numeric" aria-label="WhatsApp number" value={waNumber}
+              onChange={e => setWaNumber(tenDigitMobile(e.target.value))} />
+            <button type="button" className="btn btn-primary" onClick={() => saveNumber(waNumber)}>Save</button>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+        ) : (
+          <div>
+            Booking and cancellation messages for your customers go to <strong>{me.whatsapp_mobile}</strong>{' '}
+            <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => { setWaNumber(me.whatsapp_mobile || ''); setEditing(true); }}>Edit</button>
+            {!me.whatsapp_mobile_is_login && (
+              <> · <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => saveNumber('')}>Use my login number</button></>
+            )}
+          </div>
+        )}
+      </div></div>
+
       <input className="form-control mb-3" type="search" placeholder="Search by name or mobile" aria-label="Search bookings"
         value={q} onChange={search} />
 
@@ -106,7 +140,7 @@ export default function ShopDashboard() {
                   <td className="fw-semibold">{b.token}</td><td>{b.patient_name}</td><td>{b.patient_mobile}</td>
                   <td>{b.doctor_name}</td><td>{b.date} · {b.slot}</td>
                   <td><span className={`badge ${BADGE[b.status] || 'badge-blue'}`}>{label(b.status)}</span></td>
-                  <td>{rupees(b.paid)}</td>
+                  <td>{rupees(b.paid)}<div className="text-muted small">Customer price {rupees(b.customer_price || b.paid)}</div><div className="text-muted small">WhatsApp: {WA[b.whatsapp_to]}</div></td>
                   <td className="text-end text-nowrap"><Actions b={b} navigate={navigate} cancel={cancel} /></td>
                 </tr>
               ))}
@@ -123,7 +157,8 @@ export default function ShopDashboard() {
             </div>
             <div>{b.patient_name} · {b.patient_mobile}</div>
             <div className="text-muted small">{b.doctor_name} · {b.date} · {b.slot}</div>
-            <div className="small mb-2">Paid {rupees(b.paid)}</div>
+            <div className="small">Paid {rupees(b.paid)} · Customer price {rupees(b.customer_price || b.paid)}</div>
+            <div className="text-muted small mb-2">WhatsApp: {WA[b.whatsapp_to]}</div>
             <Actions b={b} navigate={navigate} cancel={cancel} />
           </div></div>
         ))}

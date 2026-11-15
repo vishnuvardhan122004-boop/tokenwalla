@@ -52,7 +52,7 @@ export default function ShopSlip() {
               {b.hospital_mobile && <div><dt>Phone</dt><dd>{b.hospital_mobile}</dd></div>}
               <div><dt>Date</dt><dd>{b.date}</dd></div>
               <div><dt>Slot</dt><dd>{b.slot}</dd></div>
-              <div><dt>Amount paid</dt><dd>{rupees(b.paid)}</dd></div>
+              <div><dt>Amount charged</dt><dd>{rupees(b.customer_price || b.paid)}</dd></div>
             </dl>
             <div className="small mt-2">Booked at {b.shop_name}</div>
             <div className="small fw-semibold mt-1">Show this slip at the hospital reception.</div>

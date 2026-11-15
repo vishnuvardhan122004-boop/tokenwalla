@@ -3,6 +3,12 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-15 — Stationery shop live, shop discount switched ON (web #271)
+
+- **Merged and live: web #271** (ROADMAP 72, merge `394cbc1`, merged 2026-11-14 14:33 UTC). Live API `/health/` → `394cbc1d`. Approved stationery shops book doctor tokens for walk-in customers from `/shop`; the booking lands on the customer's own account; only the shop can cancel; the admin approves shops at `/Adashboard/shops`. Website only, the app repo untouched (Vishnu: "no need to build the app").
+- **Production config, 2026-11-15: `SHOP_DISCOUNT_ENABLED=True`** on the Railway `tokenwalla` service, **set by Vishnu in the dashboard** (the session's read of the current value was blocked by permissions, so it handed the change over instead of setting it). Direction: **ON**. Every booking by an approved shop now gives up ₹5.00 of TokenWalla's fee (₹4.24 platform + its GST): ₹20.37 instead of ₹25.37. The doctor's fee and payout are unchanged. Off again = set it to `False` or delete it. **Not verified by the session:** the old value (almost certainly unset = off) and the exact time; the live effect is only visible from an approved shop's Pay step.
+- **Decided by Vishnu (2026-11-14):** a shop cancel refunds the tiers on the platform fee the shop paid (₹15.76), not ₹20.
+
 ## 2026-11-14 — UI audit + security check (web #269, app #111, app #112)
 
 - **Audited:** every public page of the live site in Chrome (read-only: no booking, no OTP; Vishnu's patient session), the hospital dashboard (queue, doctors, payments, profile) and the admin pages on a local copy at desktop and 375px, and the backend code added since the 2026-11-08 review (desk-staff PINs, handled-by, earnings, taps).

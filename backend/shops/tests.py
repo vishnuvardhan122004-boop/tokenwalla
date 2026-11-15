@@ -108,6 +108,10 @@ class ShopCheckoutTests(ShopWorld, TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual(r.json()['amount'], '20.37')
         self.assertEqual(r.json()['breakdown']['shop_saving'], '5.00')
+        # ROADMAP 72c: the normal bill rides along for the "Customer price" lines.
+        full = r.json()['customer_breakdown']
+        self.assertEqual((full['platform_fee'], full['gst_amount'], full['final_amount']),
+                         ('20.00', '3.87', '25.37'))
         self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('20.37'))
         tags = mock_create.call_args.kwargs['tags']
         self.assertEqual(tags['shop'], '1')
@@ -185,6 +189,7 @@ class ShopCheckoutTests(ShopWorld, TestCase):
                     'patient_name': 'x y', 'patient_mobile': CUSTOMER}, format='json')
         self.assertEqual(r.json()['amount'], '25.37')
         self.assertNotIn('shop_id', mock_create.call_args.kwargs['tags'])
+        self.assertNotIn('customer_breakdown', r.json())   # patient response unchanged
 
 
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
@@ -373,13 +378,14 @@ class ShopAccountTests(ShopWorld, TestCase):
         self.assertEqual(row['patient_name'], 'Gopal')        # newest first
         self.assertEqual(row['refund_preview'], '11.03')
         self.assertEqual(row['paid'], '20.37')
+        self.assertEqual(row['customer_price'], '25.37')     # what the slip says was charged
         self.assertEqual([x['patient_name'] for x in
                           self.client.get('/api/shops/bookings/?q=lak').json()['results']],
                          ['Lakshmi'])
         self.assertEqual(self.client.get('/api/shops/bookings/?q=88880000').json()['count'], 2)
         detail = self.client.get(f"/api/shops/bookings/{row['id']}/").json()
-        self.assertEqual((detail['shop_name'], detail['hospital_name'], detail['paid']),
-                         ('Sri Xerox', 'Apollo', '20.37'))
+        self.assertEqual((detail['shop_name'], detail['hospital_name'], detail['paid'],
+                          detail['customer_price']), ('Sri Xerox', 'Apollo', '20.37', '25.37'))
         other = User.objects.create(username='9333300001', mobile='9333300001', role='shop')
         self.client.force_authenticate(other)
         self.assertEqual(self.client.get(f"/api/shops/bookings/{row['id']}/").status_code, 404)

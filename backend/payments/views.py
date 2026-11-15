@@ -606,10 +606,18 @@ class CreateOrderView(APIView):
         problem = _shop_patient_problem(mobile)
         if problem:
             return Response({'message': problem}, status=400)
+        # ROADMAP 72b: who gets WhatsApp. Missing = the v1 behaviour (customer).
+        wa_to = d.get('whatsapp_to') or 'customer'
+        consent = d.get('whatsapp_consent') is True
+        if wa_to not in ('customer', 'shop', 'both'):
+            return Response({'message': 'Pick who gets the WhatsApp updates.'}, status=400)
+        if wa_to != 'shop' and not consent:
+            return Response({'message': 'Tick the box if the customer agreed to WhatsApp '
+                                        'updates, or pick Shop only.'}, status=400)
         return self._create_booking_order(
             request, doctor_id, shop=discount_applies(profile),
-            patient={'name': name, 'mobile': mobile,
-                     'consent': d.get('whatsapp_consent') is True})
+            patient={'name': name, 'mobile': mobile, 'wa_to': wa_to,
+                     'consent': consent and wa_to != 'shop'})
 
     def _create_scan_order(self, request, scan_id):
         """Create a Razorpay order for a scan booking.
@@ -789,7 +797,8 @@ class CreateOrderView(APIView):
                                           priority_fee, shop=shop)
         shop_tags = ({'shop': '1' if shop else '', 'shop_id': str(request.user.id),
                       'patient_name': patient['name'], 'patient_mobile': patient['mobile'],
-                      'patient_consent': '1' if patient['consent'] else ''}
+                      'patient_consent': '1' if patient['consent'] else '',
+                      'wa_to': patient['wa_to']}
                      if patient else {})
         order_id  = f'tw_{uuid.uuid4().hex}'
         try:
@@ -824,6 +833,10 @@ class CreateOrderView(APIView):
             'amount':     str(breakdown['final_amount']),
             'currency':   'INR',
             'breakdown':  _serialize_breakdown(breakdown),
+            # Shop orders only (additive): the normal price, so the shop's bill can
+            # show "Customer price" then "Stationery discount" (ROADMAP 72c).
+            **({'customer_breakdown': _serialize_breakdown(compute_fee_breakdown(
+                doctor.fee, collection_mode, pass_action, priority_fee))} if patient else {}),
         })
 
 
@@ -986,7 +999,8 @@ class VerifyPaymentView(APIView):
                                 status=403)
             shop_patient = {'name': tags.get('patient_name') or '',
                             'mobile': tags.get('patient_mobile') or '',
-                            'consent': tags.get('patient_consent') == '1'}
+                            'consent': tags.get('patient_consent') == '1',
+                            'wa_to': tags.get('wa_to') or 'customer'}
         breakdown = compute_fee_breakdown(
             tags.get('doctor_fee') or 0,
             tags.get('collection_mode') or 'FULL',
@@ -1182,6 +1196,8 @@ class VerifyPaymentView(APIView):
                 new_booking = Booking.objects.create(
                     user         = booking_user,
                     booked_by_shop = request.user if shop_patient else None,
+                    shop_whatsapp = bool(shop_patient
+                                         and shop_patient['wa_to'] in ('shop', 'both')),
                     doctor       = None if is_scan else provider,
                     scan         = provider if is_scan else None,
                     hospital     = hospital,

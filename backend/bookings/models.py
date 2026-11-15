@@ -105,6 +105,8 @@ class Booking(models.Model):
     booked_by_shop = models.ForeignKey(
         User, null=True, blank=True, on_delete=models.SET_NULL,
         related_name='shop_bookings')
+    # ROADMAP 72b: the shop also gets this booking's confirmation and cancellation.
+    shop_whatsapp = models.BooleanField(default=False, db_default=False)
     # Set True when the hospital marks the doctor unavailable — grants the
     # patient a ONE-TIME reschedule with the ₹5 fee waived. Consumed (reset to
     # False) once they reschedule.

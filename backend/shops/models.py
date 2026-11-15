@@ -19,6 +19,12 @@ class ShopProfile(models.Model):
     status      = models.CharField(max_length=10, choices=STATUS, default=PENDING)
     created     = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    # ROADMAP 72b: where the shop's WhatsApp copies go. Blank = the login mobile.
+    whatsapp_mobile = models.CharField(max_length=10, blank=True, default='', db_default='')
+
+    @property
+    def effective_whatsapp_mobile(self):
+        return self.whatsapp_mobile or self.user.mobile
 
     def __str__(self):
         return f'{self.shop_name} ({self.status})'

@@ -136,14 +136,31 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
         return {'success': False, 'message_id': None, 'error': str(exc)}
 
 
+def _send_shop_copy(booking, event, template, params):
+    """ROADMAP 72b: the same approved template to the shop that booked for a
+    walk-in customer, with the customer's name in {{1}}. Not gated on the
+    customer's opt-in (the shop asked for it, like the hospital copy) and
+    logged as its own row."""
+    from .models import WhatsAppLog
+
+    profile = getattr(booking.booked_by_shop, 'shop_profile', None)
+    if not (booking.shop_whatsapp and profile):
+        return
+    result = send_template(to_mobile=profile.effective_whatsapp_mobile, template_name=template,
+                           params=[booking.patient_display_name] + list(params[1:]))
+    WhatsAppLog.objects.create(
+        booking=booking, event_type=event,
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )
+
+
 def send_booking_confirmation(booking):
     """booking: Booking instance with related doctor, hospital, user accessible."""
     from .models import WhatsAppLog
 
     user = booking.user
-    if not getattr(user, 'whatsapp_opt_in', True):
-        return
-
     patient_name = user.first_name or user.username
     # The "Book again" templates (§19, priority twin §20) take the same six
     # params plus the provider's public page as the button's URL suffix. Each
@@ -156,26 +173,29 @@ def send_booking_confirmation(booking):
         template = link_template
         suffix = (f'scan-center/{booking.hospital_id}' if booking.is_scan
                   else f'doctor/{booking.doctor_id}')
-    result = send_template(
-        to_mobile=user.mobile,
-        template_name=template,
-        params=[
-            patient_name,
-            booking.provider_name,
-            booking.hospital.name,
-            str(booking.date),
-            booking.slot,
-            booking.token,
-        ],
-        button_url_suffix=suffix,
-    )
-    WhatsAppLog.objects.create(
-        booking=booking,
-        event_type='booking_confirmation',
-        status='sent' if result['success'] else 'failed',
-        wa_message_id=result.get('message_id') or '',
-        error=result.get('error') or '',
-    )
+    params = [
+        patient_name,
+        booking.provider_name,
+        booking.hospital.name,
+        str(booking.date),
+        booking.slot,
+        booking.token,
+    ]
+    if getattr(user, 'whatsapp_opt_in', True):
+        result = send_template(
+            to_mobile=user.mobile,
+            template_name=template,
+            params=params,
+            button_url_suffix=suffix,
+        )
+        WhatsAppLog.objects.create(
+            booking=booking,
+            event_type='booking_confirmation',
+            status='sent' if result['success'] else 'failed',
+            wa_message_id=result.get('message_id') or '',
+            error=result.get('error') or '',
+        )
+    _send_shop_copy(booking, 'shop_booking_confirmation', template, params)
 
 
 def send_doctor_unavailable(booking):
@@ -364,8 +384,6 @@ def send_booking_cancelled(booking, refund_info=None, pass_result=None):
     from .models import WhatsAppLog
 
     user = booking.user
-    if not getattr(user, 'whatsapp_opt_in', True):
-        return
 
     # {{6}} is pre-rendered free text, so the pass sentence rides along without
     # needing a second Meta template — see payments.pass_utils.cancellation_line.
@@ -384,25 +402,33 @@ def send_booking_cancelled(booking, refund_info=None, pass_result=None):
     else:
         refund_line = 'No refund was due on this booking'
 
-    result = send_template(
-        to_mobile=user.mobile,
-        template_name=settings.WHATSAPP_TEMPLATE_BOOKING_CANCELLED,
-        params=[
-            user.first_name or user.username,
-            booking.provider_name,
-            booking.hospital.name,
-            str(booking.date),
-            booking.token,
-            refund_line,
-        ],
-    )
-    WhatsAppLog.objects.create(
-        booking=booking,
-        event_type='booking_cancelled',
-        status='sent' if result['success'] else 'failed',
-        wa_message_id=result.get('message_id') or '',
-        error=result.get('error') or '',
-    )
+    params = [
+        user.first_name or user.username,
+        booking.provider_name,
+        booking.hospital.name,
+        str(booking.date),
+        booking.token,
+        refund_line,
+    ]
+    template = settings.WHATSAPP_TEMPLATE_BOOKING_CANCELLED
+    _send_shop_copy(booking, 'shop_booking_cancelled', template, params)
+
+    if getattr(user, 'whatsapp_opt_in', True):
+        if booking.booked_by_shop_id and info.get('refunded'):
+            # The shop paid, so the refund goes back to it, not to the customer.
+            shop = getattr(booking.booked_by_shop, 'shop_profile', None)
+            params[5] = (f'The ₹{info.get("amount", "0")} refund goes back to '
+                         f'{shop.shop_name if shop else "the shop"}, who booked this token')
+            if pass_line:
+                params[5] += f'. {pass_line}'
+        result = send_template(to_mobile=user.mobile, template_name=template, params=params)
+        WhatsAppLog.objects.create(
+            booking=booking,
+            event_type='booking_cancelled',
+            status='sent' if result['success'] else 'failed',
+            wa_message_id=result.get('message_id') or '',
+            error=result.get('error') or '',
+        )
 
 
 def send_booking_no_show(booking):

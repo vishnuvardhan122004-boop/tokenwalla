@@ -6,6 +6,7 @@ reject. Booking itself goes through the payment endpoints (create-order and
 verify have a narrow shop path); cancelling goes through the existing cancel
 view. Login is the ordinary /api/auth/login/.
 """
+import re
 from decimal import Decimal
 
 from django.conf import settings
@@ -88,6 +89,16 @@ class ShopMeView(APIView):
     live, and the dashboard numbers (cancelled bookings don't count)."""
     permission_classes = [IsAuthenticated, IsShop]
 
+    def patch(self, request):
+        """{whatsapp_mobile}: where the shop's WhatsApp copies go; '' = login number."""
+        number = str(request.data.get('whatsapp_mobile', '')).strip()
+        if number and not re.match(r'^[6-9]\d{9}$', number):
+            return Response({'message': 'Enter a valid 10-digit mobile number.'}, status=400)
+        profile = request.user.shop_profile
+        profile.whatsapp_mobile = number
+        profile.save(update_fields=['whatsapp_mobile'])
+        return self.get(request)
+
     def get(self, request):
         profile = request.user.shop_profile
         today = timezone.localdate()
@@ -103,12 +114,29 @@ class ShopMeView(APIView):
             'shop_name': profile.shop_name, 'owner_name': profile.owner_name,
             'city': profile.city, 'address': profile.address, 'status': profile.status,
             'discount_enabled': bool(settings.SHOP_DISCOUNT_ENABLED),
+            'whatsapp_mobile': profile.effective_whatsapp_mobile,
+            'whatsapp_mobile_is_login': not profile.whatsapp_mobile,
             'stats': {
                 'today': mine.filter(created__date=today).count(),
                 'month': month.count(),
                 'saved_month': str(_q(saved)),
             },
         })
+
+
+def _customer_price(pay):
+    """The normal price of this token: what the shop paid plus its saving
+    (the ₹4.24 discount plus its GST = ₹5.00). The slip shows this, since the
+    customer pays the shop the normal price (ROADMAP 72c)."""
+    if pay is None:
+        return '0'
+    return str(_q(pay.final_amount + _q((pay.shop_discount or 0) * (1 + GST_RATE))))
+
+
+def _wa_to(b):
+    """Who this booking's WhatsApp goes to, for the list: shop / customer / both."""
+    customer = b.user.whatsapp_opt_in
+    return 'both' if (b.shop_whatsapp and customer) else 'shop' if b.shop_whatsapp else 'customer'
 
 
 def _refund_preview(b):
@@ -145,7 +173,9 @@ class ShopBookingsView(APIView):
                 'doctor_name': b.provider_name, 'hospital_name': b.hospital.name,
                 'date': str(b.date), 'slot': b.slot,
                 'paid': str(pay.final_amount) if pay else '0',
+                'customer_price': _customer_price(pay),
                 'refund_preview': _refund_preview(b),
+                'whatsapp_to': _wa_to(b),
             })
         return Response({'count': pager.page.paginator.count,
                          'next': pager.get_next_link(), 'results': rows})
@@ -169,6 +199,7 @@ class ShopBookingDetailView(APIView):
             'hospital_mobile': b.hospital.mobile,
             'date': str(b.date), 'slot': b.slot,
             'paid': str(pay.final_amount) if pay else '0',
+            'customer_price': _customer_price(pay),
             'shop_name': request.user.shop_profile.shop_name,
         })
 
