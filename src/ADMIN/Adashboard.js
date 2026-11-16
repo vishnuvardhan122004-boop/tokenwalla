@@ -261,6 +261,7 @@ const Adashboard = () => {
     '/Adashboard/shops':           'Stationery Shops',
     '/Adashboard/reports':         'Reports',
     '/Adashboard/payouts':         'Doctor Payouts',
+    '/Adashboard/hospital-staff':  'Hospital Staff',
     '/Adashboard/support':         'Support',
     '/Adashboard/settings':        'Settings',
   };
@@ -272,6 +273,7 @@ const Adashboard = () => {
     { to: 'shops',           icon: 'bi-shop', label: 'Shops',                badge: shopsPending },
     { to: 'reports',         icon: 'bi-clipboard', label: 'Reports',              badge: null         },
     { to: 'payouts',         icon: 'bi-cash-stack', label: 'Doctor Payouts',       badge: null         },
+    { to: 'hospital-staff',  icon: 'bi-person-badge', label: 'Hospital Staff',     badge: null         },
     { to: 'support',         icon: 'bi-headset', label: 'Support',              badge: null         },
     { to: 'settings',        icon: 'bi-gear', label: 'Settings',             badge: null         },
   ];

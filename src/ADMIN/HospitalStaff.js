@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useState } from 'react';
+import API from '../services/api';
+import StaffManager from '../hospital/StaffManager';
+
+// Every hospital's front-desk staff, ranked by the incentive they earned.
+// Read from /payment/incentives/leaderboard/; adding, editing and removing
+// people reuses the hospital's own StaffManager (admins pass its owner check).
+// Paying stays in Doctor Payouts.
+
+const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
+const rupees = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const HospitalStaff = () => {
+  const [period, setPeriod] = useState('month');
+  const [cards, setCards] = useState(null);
+  const [error, setError] = useState('');
+  const [open, setOpen] = useState(null);   // hospital_id whose Manage panel is open
+
+  const load = useCallback(() => {
+    API.get('/payment/incentives/leaderboard/', { params: { period } })
+      .then(({ data }) => { setCards(data.hospitals || []); setError(''); })
+      .catch(() => setError('Could not load hospital staff. Try again.'));
+  }, [period]);
+  useEffect(load, [load]);
+
+  return (
+    <>
+      <style>{`
+        .hs-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+        .hs-chip { padding:7px 14px; border-radius:100px; border:1px solid var(--blue-200); background:#fff; color:var(--blue-700); font-size:13px; font-weight:600; cursor:pointer; }
+        .hs-chip.on { background:var(--blue-600); border-color:var(--blue-600); color:#fff; }
+        .hs-card { background:#fff; border:1px solid var(--blue-100); border-radius:16px; margin-bottom:16px; overflow:hidden; }
+        .hs-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 16px; border-bottom:1px solid var(--blue-50); }
+        .hs-name { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:16px; color:var(--gray-900); }
+        .hs-meta { font-size:13px; color:var(--gray-500); }
+        .hs-btn { padding:7px 12px; border-radius:10px; border:1px solid var(--blue-200); background:#fff; color:var(--blue-700); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+        .hs-row { display:flex; gap:12px; align-items:flex-start; padding:12px 16px; border-bottom:1px solid var(--blue-50); }
+        .hs-row:last-child { border-bottom:none; }
+        .hs-rank { width:28px; height:28px; flex-shrink:0; border-radius:50%; background:var(--blue-50); color:var(--blue-700); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+        .hs-rank.top { background:#FAEEDA; color:#854F0B; }
+        .hs-who { flex:1; min-width:0; }
+        .hs-person { font-weight:600; color:var(--gray-900); }
+        .hs-contact { font-size:12px; color:var(--gray-500); word-break:break-all; }
+        .hs-tag { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:100px; font-size:11px; font-weight:600; background:var(--blue-50); color:var(--blue-700); }
+        .hs-tag.warn { background:var(--color-warning-bg); color:var(--color-warning-text); }
+        .hs-money { text-align:right; flex-shrink:0; }
+        .hs-earned { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; color:var(--blue-600); }
+        .hs-split { font-size:12px; color:var(--gray-500); white-space:nowrap; }
+        .hs-empty { padding:16px; font-size:14px; color:var(--gray-400); }
+        .hs-manage { padding:12px 16px; background:var(--gray-50); border-top:1px solid var(--blue-50); }
+        @media (max-width:520px) { .hs-row { flex-wrap:wrap; } .hs-money { text-align:left; width:100%; padding-left:40px; } }
+      `}</style>
+
+      <div className="po-header" style={{ marginBottom: 16 }}>
+        <div className="po-sub">Front-desk staff at each hospital, top earner first. Pay them from Doctor Payouts.</div>
+      </div>
+
+      <div className="hs-chips" role="group" aria-label="Period">
+        {PERIODS.map(([key, label]) => (
+          <button key={key} type="button" className={`hs-chip${period === key ? ' on' : ''}`}
+                  aria-pressed={period === key} onClick={() => setPeriod(key)}>{label}</button>
+        ))}
+      </div>
+
+      {error && <div className="alert alert-danger">{error}</div>}
+      {!cards && !error && <div className="hs-empty">Loading…</div>}
+
+      {cards && cards.map((h) => (
+        <div className="hs-card" key={h.hospital_id}>
+          <div className="hs-head">
+            <div>
+              <div className="hs-name">{h.hospital_name}</div>
+              <div className="hs-meta">
+                {h.city ? `${h.city} · ` : ''}{h.bookings} booking{h.bookings === 1 ? '' : 's'} · {rupees(h.earned)} earned
+              </div>
+            </div>
+            <button type="button" className="hs-btn" aria-expanded={open === h.hospital_id}
+                    onClick={() => setOpen(open === h.hospital_id ? null : h.hospital_id)}>
+              {open === h.hospital_id ? 'Close' : 'Manage staff'}
+            </button>
+          </div>
+
+          {h.staff.length === 0 && <div className="hs-empty">No desk staff yet.</div>}
+          {h.staff.map((p, i) => (
+            <div className="hs-row" key={p.staff_id ?? 'main'}>
+              <div className={`hs-rank${i === 0 && Number(p.earned) > 0 ? ' top' : ''}`}>{i + 1}</div>
+              <div className="hs-who">
+                <span className="hs-person">{p.name}</span>
+                {p.main_desk && <span className="hs-tag">Main desk</span>}
+                {p.removed && <span className="hs-tag warn">Removed</span>}
+                {!p.removed && !p.active && <span className="hs-tag warn">Paused</span>}
+                <div className="hs-contact">{[p.phone, p.upi].filter(Boolean).join(' · ') || 'No phone or UPI'}</div>
+              </div>
+              <div className="hs-money">
+                <div className="hs-earned">{rupees(p.earned)}</div>
+                <div className="hs-split">{p.bookings} booking{p.bookings === 1 ? '' : 's'}</div>
+                <div className="hs-split">Paid {rupees(p.paid)} · Owed {rupees(p.unpaid)}</div>
+              </div>
+            </div>
+          ))}
+
+          {open === h.hospital_id && (
+            <div className="hs-manage">
+              <div className="hs-meta" style={{ marginBottom: 8 }}>
+                The main desk person is set on the hospital's own Payments page.
+              </div>
+              <StaffManager hospitalId={h.hospital_id} onChanged={load} />
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+};
+
+export default HospitalStaff;
