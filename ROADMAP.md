@@ -7,7 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** App #113 (the shop link) is merged and waits for the first December build. Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
+- **Last updated:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
 - **Before that:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
 - **Previously:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
   web #226 (doctor photo viewer, hospital number on the token), #220, #236 (staff incentive never paid for the flag-off window), #237 (ROADMAP 67:
@@ -998,8 +998,13 @@ the things that can lose money or break a live booking come first.
 > A shop picks Stationery / Xerox or Medical store when it signs up; same ₹5 deal, same flag, doctor tokens only. No money path changed;
 > `shops.0003` adds `shop_type` (`db_default='stationery'`). **Live check:** `/health/` → `6650f037`; the "Type of shop" sign-up is in the live
 > bundle (lazy chunk 176). **Not seen:** a real shop's dashboard on live, a real medical store signing up.
-> **App #113** ("Stationery or medical shop? Register here →" on the login screen, opens the website) waits for the **first December build**
-> (November is 2 of 2). **Before that build:** a native reader checks the hi/te/kn `shop_register_link` lines (the session wrote them).
+> **App #113** ("Stationery or medical shop? Register here →" on the login screen, opens the website) ~~waits for the first December build~~
+> **ships in vc60 / 1.11.0**, built later the same day as November's **3rd** release on Vishnu's explicit go-ahead (vc59 was uploaded, the 2nd).
+> vc60 = app `main` `32e80df`, EAS build `7ebf2999`, file `~/Desktop/app/releases/tokenwalla-1.11.0-vc60.aab` (checked: 1.11.0, Railway API,
+> publishable live key, same signing cert). Also in it: #110 (ranking), #111 (axios), #112 (text overflow), #114 (password eye inside the field
+> beside Get OTP, patient + hospital login). **Vishnu's:** upload to Play; after it's live set `APP_LATEST_VERSION=1.11.0`; merge app #116 (tally).
+> **Still open:** a native reader checks the hi/te/kn `shop_register_link` lines (the session wrote them); on a phone, the Telugu Payment screen
+> and Doctors list (#112). No device run of vc60. November is now **3 of 2**: the next production build waits for December.
 > **Also merged today, by another session:** #275 (item 73, admin Hospital Staff page, `d166b0c`). Not checked by this session.
 > **Still true, from the 2026-11-14 blocks below:** the Railway deadline (item 14b) is now **15 days** away and is still Vishnu's.
 
@@ -7564,7 +7569,7 @@ bound in the tags; `customer`/`both` without consent refused; PATCH validation),
 `makemigrations --check` clean, checked in the browser on localhost, PR open for Vishnu. Each extra message costs a Meta utility
 conversation (a few paise to under ₹1); at today's volume that's nothing, but it's why the shop doesn't get the queue messages.
 
-### 72d. Medical stores join the shop login: a shop picks Stationery or Medical store 🟢 — LIVE 2026-11-16 (web #274 → `6650f03`); app #113 → `af50759` merged, waits for the first December build
+### 72d. Medical stores join the shop login: a shop picks Stationery or Medical store 🟢 — LIVE 2026-11-16 (web #274 → `6650f03`); app #113 → `af50759` merged, ships in vc60 / 1.11.0 (built 2026-11-16, pending Play upload)
 
 **Why.** Demand is the bottleneck. A medical store near a hospital sees the same walk-in patients a xerox shop does, often more of them,
 and there are more medical stores than xerox shops. Same channel, same deal, more doors.
