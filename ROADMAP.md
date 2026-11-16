@@ -7554,7 +7554,7 @@ bound in the tags; `customer`/`both` without consent refused; PATCH validation),
 `makemigrations --check` clean, checked in the browser on localhost, PR open for Vishnu. Each extra message costs a Meta utility
 conversation (a few paise to under ₹1); at today's volume that's nothing, but it's why the shop doesn't get the queue messages.
 
-### 72d. Medical stores join the shop login: a shop picks Stationery or Medical store 🟡 — specced 2026-11-16 (Vishnu's answers in session), building on `feat/medical-store`
+### 72d. Medical stores join the shop login: a shop picks Stationery or Medical store 🟡 — built 2026-11-16, PRs open for Vishnu: web #274, app #113 (the link rides the next normal store release)
 
 **Why.** Demand is the bottleneck. A medical store near a hospital sees the same walk-in patients a xerox shop does, often more of them,
 and there are more medical stores than xerox shops. Same channel, same deal, more doors.
