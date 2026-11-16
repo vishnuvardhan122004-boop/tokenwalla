@@ -7611,6 +7611,58 @@ and `/api/hospitals/<pk>/staff/`, which already let an admin through (`_is_owner
 the Payouts warning. Paying stays in Doctor Payouts. No migration, no money moves from this page. The main desk payee is
 still edited on the hospital's own Payments page.
 
+### 74. Pages that crawlers without JavaScript can read (ChatGPT search, Bing) 🟡 — building 2026-11-16 on `feat/crawlable-pages`
+
+Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
+"online doctor appointment Hindupur", digital tokens and live queue. Follows item 55.
+
+**Found (live, read-only curl):** every URL serves the same `index.html`, so a crawler that does not run
+JavaScript (OpenAI's OAI-SearchBot, often Bingbot, WhatsApp link previews) reads `/doctor/12` and
+`/doctors/hindupur` as the home page: home title, and a canonical that **points at the home page**. Google
+renders JS so it sees the right tags later; the others never do. Also: unknown URLs answer 200 (the SPA
+rewrite), and the apex redirect is 307 not 308 (already on Vishnu's list, a Vercel domain setting).
+robots.txt already lets every bot in, OAI-SearchBot included, and a request with its user agent gets 200.
+
+**Cross-check (building rules):** demand yes (search is how a new patient finds a doctor, and a shared
+doctor link previews as the doctor, not the home page); web only, no app change, no `/api/*` contract
+change; no money path, no migration; smallest slice below.
+
+**Slice:** at build time `scripts/sitemap.js` (it already fetches the public doctor list) also writes a
+static HTML file per doctor and per city: that page's own title, description, canonical, share tags,
+JSON-LD (IndividualPhysician + its hospital, BreadcrumbList; the city page lists its hospitals as
+MedicalOrganization) and the page's text and links in plain HTML. React replaces it on load. Plus a
+`noscript` summary of what TokenWalla is, `llms.txt`, the Android app as SoftwareApplication, the
+shell's home-only canonical removed, and robots.txt naming the signed-in pages.
+Only fields the public `/api/doctors/` already returns; no fee, rating, hours or qualification invented.
+
+**Left out on purpose:** `/doctors-in-hindupur`, `/hospitals-in-hindupur`, `/online-doctor-appointment-hindupur`
+(each would repeat `/doctors/hindupur`; duplicate pages hurt, the brief says so too); hospital profile
+pages (none exist yet); specialty pages (Hindupur has 6 paediatricians and 2 gynaecologists today, so
+paediatricians might hold a real page: next slice); IndexNow; true 404s.
+
+**Built (2026-11-16):** a local production build against the live public doctor list wrote **25 pages** (24 doctors +
+`/doctors/hindupur`): 25 different titles, one canonical each, no phone number, fee or rating in any of them. The Schema.org
+validator reads the doctor page and the city page with **0 errors, 0 warnings**. Served locally, React replaces the pre-built text
+on load and keeps exactly one canonical. Web 514 → **522**; backend untouched. Red-check: 8 of the new tests fail on `main`.
+**Not seen yet:** Vercel serving `/doctor/12` (no trailing slash) from `doctor/12/index.html`. Vercel answers a file before a
+rewrite, but check the live page after merge: `curl -s https://www.tokenwalla.com/doctor/12 | grep canonical` must print
+`/doctor/12`, not the home page. If it prints nothing, the shell answered (harmless, but the slice did nothing).
+**Known limits:** pages are as fresh as the last deploy (a doctor added today gets a page on the next merge; until then the
+app shell answers, as now). Titles copy the React pages, so they carry the hospitals' own text: "Dr. Dr.Narendra"
+(`providerLabel` misses "Dr." with no space, both repos, also on the live page today), "Nuro", "General Physician,".
+
+**Vishnu, after merge (each a few minutes, nothing a session can do):**
+1. Search Console → URL inspection on `/doctor/12` and `/doctors/hindupur` → *Test live URL*: the HTML should show the
+   doctor, then *Request indexing*. Rich Results Test on the same URL: Breadcrumbs should be detected.
+2. Bing Webmaster Tools (bing.com/webmasters) → sign in → *Import from Google Search Console* (verifies the site and
+   brings the sitemap over). ChatGPT search has drawn on Bing's results alongside OpenAI's own crawler, so this
+   likely matters for ChatGPT too.
+3. Vercel → Domains → `tokenwalla.com` → redirect to `www` as **308 permanent**, not 307 (already on the list).
+4. Optional, not built: IndexNow (pings Bing when a page changes). Worth it only once doctors change weekly.
+5. In 2–4 weeks: Search Console → Pages (indexed count, baseline 13 on 2026-10-25) and Performance for
+   "doctor appointment hindupur". ChatGPT: ask it "doctors in Hindupur, book online" and see if tokenwalla.com is cited.
+   Nothing guarantees ChatGPT lists the site.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
