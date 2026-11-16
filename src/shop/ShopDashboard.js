@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
 import { tenDigitMobile } from '../services/phone';
-import ShopShell, { rupees } from './ShopShell';
+import ShopShell, { rupees, SHOP_TYPES } from './ShopShell';
 
 const BADGE = { CONFIRMED: 'badge-blue', IN_PROGRESS: 'badge-blue', ON_HOLD: 'badge-amber',
   COMPLETED: 'badge-green', CANCELLED: 'badge-red', NO_SHOW: 'badge-red' };
@@ -79,7 +79,7 @@ export default function ShopDashboard() {
       <div className="d-flex justify-content-between align-items-start gap-2 mb-3">
         <div>
           <h1 className="h4 fw-bold mb-0">{me.shop_name}</h1>
-          <div className="text-muted small">{me.city}</div>
+          <div className="text-muted small">{SHOP_TYPES[me.shop_type] || SHOP_TYPES.stationery} · {me.city}</div>
         </div>
         {me.discount_enabled
           ? <span className="badge badge-green">₹5 off every booking</span>

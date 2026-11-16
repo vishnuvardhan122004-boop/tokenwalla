@@ -258,7 +258,7 @@ const Adashboard = () => {
   const PAGE_LABELS = {
     '/Adashboard/user-management': 'User Management',
     '/Adashboard/hospitals':       'Hospitals & Doctors',
-    '/Adashboard/shops':           'Stationery Shops',
+    '/Adashboard/shops':           'Shops',
     '/Adashboard/reports':         'Reports',
     '/Adashboard/payouts':         'Doctor Payouts',
     '/Adashboard/support':         'Support',
