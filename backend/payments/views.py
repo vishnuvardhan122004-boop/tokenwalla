@@ -2320,6 +2320,81 @@ class IncentiveDetailView(APIView):
         })
 
 
+class IncentiveLeaderboardView(APIView):
+    """Admin-only: every hospital's desk staff, ranked by what they earned.
+
+    GET /api/payment/incentives/leaderboard/?period=week|month|all (default
+    month; by booking date, week from Monday). One card per hospital: the main
+    desk payee plus every HospitalStaff row, removed people included and
+    flagged. `bookings` counts every credited booking (₹0 rows written while
+    STAFF_INCENTIVE_ENABLED was off too); refunded bookings count for nothing,
+    the same rule as `earned_incentives`, so `unpaid` matches Payouts.
+    Read-only: staff are edited through /api/hospitals/<pk>/staff/, paid
+    through Payouts.
+    """
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.db.models import Count, Q, Sum
+        from hospitals.models import Hospital, HospitalStaff
+        from payments.models import StaffIncentive
+
+        period = request.query_params.get('period', 'month')
+        today = timezone.localdate()
+        since = {'week': today - timedelta(days=today.weekday()),
+                 'month': today.replace(day=1), 'all': None}.get(period, 'bad')
+        if since == 'bad':
+            return Response({'message': 'period must be week, month or all.'}, status=400)
+
+        rows = StaffIncentive.objects.exclude(booking__payment__refunds__isnull=False)
+        if since:
+            rows = rows.filter(booking__date__gte=since)
+        zero = Decimal('0')
+        totals = {(t['hospital_id'], t['staff_id']): t for t in (
+            rows.order_by().values('hospital_id', 'staff_id').annotate(
+                n=Count('id', distinct=True), earned=Sum('amount'),
+                paid=Sum('amount', filter=Q(paid_at__isnull=False))))}
+
+        def money(v):
+            return str((v or zero).quantize(Decimal('0.01')))
+
+        def person(h, s):
+            t = totals.get((h.id, s.id if s else None), {})
+            earned, paid = t.get('earned') or zero, t.get('paid') or zero
+            return {
+                'staff_id': s.id if s else None,
+                'name': s.name if s else (h.incentive_name or 'Main desk'),
+                'main_desk': s is None,
+                'phone': s.phone if s else h.incentive_phone,
+                'upi': s.upi if s else h.incentive_upi,
+                'removed': bool(s and s.deleted_at),
+                'active': s.active if s else True,
+                'bookings': t.get('n', 0),
+                'earned': money(earned), 'paid': money(paid), 'unpaid': money(earned - paid),
+            }
+
+        staff_by_h = {}
+        for s in HospitalStaff.objects.all():
+            staff_by_h.setdefault(s.hospital_id, []).append(s)
+        out = []
+        for h in Hospital.objects.exclude(status='rejected').order_by('name'):
+            people = [person(h, None)] + [person(h, s) for s in staff_by_h.get(h.id, [])]
+            # The main desk only shows when it is set up or has earned something.
+            if not (h.incentive_name or h.incentive_upi or people[0]['bookings']):
+                people = people[1:]
+            people.sort(key=lambda p: (-Decimal(p['earned']), -p['bookings'], p['name'].lower()))
+            out.append({
+                'hospital_id': h.id, 'hospital_name': h.name, 'city': h.city,
+                'earned': money(sum((Decimal(p['earned']) for p in people), zero)),
+                'bookings': sum(p['bookings'] for p in people),
+                'staff': people,
+            })
+        out.sort(key=lambda c: (-Decimal(c['earned']), -c['bookings'], c['hospital_name'].lower()))
+        return Response({'period': period, 'since': str(since) if since else None, 'hospitals': out})
+
+
 class ReassignIncentiveView(APIView):
     """Admin-only: credit a booking to the person who really handled it.
 
