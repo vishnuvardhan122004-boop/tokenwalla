@@ -3,6 +3,16 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-16 — Medical stores join the shop login (web #274, app #113)
+
+- **Decided by Vishnu (in session):** a medical store gets the stationery deal unchanged (₹5 off, `SHOP_DISCOUNT_ENABLED`, doctor tokens only); one sign-up page with a type choice; the app gets a link to the website, not a shop login.
+- **Merged and live: web #274** (ROADMAP 72d, merge `6650f03`, 2026-11-16 13:41 UTC). `ShopProfile.shop_type` (`stationery` | `medical`, migration `shops.0003`, `db_default='stationery'`); register takes it (missing = stationery, bad = 400); `me/` and the admin list return it. Web: "Register your shop" with a Stationery / Medical store choice, the login link, the dashboard ("Medical store · Hindupur"), the Pay step's "Medical store discount", the admin Type column. No money path, order tag or `/api/payment/*` / `/api/bookings/*` change.
+- **Merged: app #113** (`af50759`): "Stationery or medical shop? Register here →" on the login screen opens `www.tokenwalla.com/shop/register`. In no build; waits for December (November is 2 of 2). The hi/te/kn lines were written by the session and need a native reader.
+- **Proof:** backend **1292** OK (3 skipped), zero `graph.facebook.com` lines in `-v 2`; web **510**; app jest **757**, `tsc` and `expo lint .` clean; `makemigrations --check` clean. Red-check against the pre-change source: backend 2 failing, web 6, app 1. Seen on localhost at desktop and 375px: the sign-up, the login link, a local test medical store's dashboard; the app login on Expo web. The admin Shops table was checked by tests only.
+- **Live check (read-only):** `/health/` → `6650f037`; "Type of shop" is in the live bundle's lazy chunk.
+- **No production change by a session.** Local only: migrated the local SQLite, added a test shop "Sai Medicals (test)" (mobile 9000072004, throwaway password) to see the dashboard; it is still in the local database.
+- **Also merged today, another session:** #275 (ROADMAP 73, admin Hospital Staff page, `d166b0c`).
+
 ## 2026-11-15 — Stationery shop live, shop discount switched ON (web #271)
 
 - **Merged and live: web #271** (ROADMAP 72, merge `394cbc1`, merged 2026-11-14 14:33 UTC). Live API `/health/` → `394cbc1d`. Approved stationery shops book doctor tokens for walk-in customers from `/shop`; the booking lands on the customer's own account; only the shop can cancel; the admin approves shops at `/Adashboard/shops`. Website only, the app repo untouched (Vishnu: "no need to build the app").
@@ -240,14 +250,15 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-14 wrap):** website `main` **`5dec7e7`** (#269); app `main` **`eaf36e5`** (#110). **Open:** web #270 (this wrap's docs), app #111, app #112. Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-16 wrap):** website `main` **`d166b0c`** (#275; #274 `6650f03` before it; this wrap's docs PR lands on top); app `main` **`af50759`** (#113). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-14 wrap, before this):** website `main` **`5dec7e7`** (#269); app `main` **`eaf36e5`** (#110). **Open:** web #270 (this wrap's docs), app #111, app #112. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-13, before this):** website `main` **`1ea6415`** (#266, 2026-11-13; older: `3a7f3c9`) (#240; this wrap's docs PR lands on top); app `main` **`6cc1be6`** (#83). **Nothing is open in
   either repo** apart from that docs PR. Before this: website `main` `7551b97` (#234). Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
   `gh pr list` before assuming anything.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-16 (end of day) — medical stores live (web #274), the app's shop link merged (app #113, waits for December); see the top entry. Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 

@@ -7,8 +7,9 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
-- **Before that:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
+- **Last updated:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** App #113 (the shop link) is merged and waits for the first December build. Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
+- **Before that:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
+- **Previously:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
   web #226 (doctor photo viewer, hospital number on the token), #220, #236 (staff incentive never paid for the flag-off window), #237 (ROADMAP 67:
   inactive accounts can't log in), #238 (item 60's stranded follow-up: payout cycle, staff phone, dashboard, paid WhatsApp; `hospitals.0019`),
   #239 and app #83 (staff-incentive copy), #240 (docs). Vishnu deleted `ADMIN_SETUP_KEY`. Counts on `main` `3a7f3c9`: backend **1131** (3 skipped),
@@ -993,10 +994,19 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-16: medical stores join the shop login (item 72d). Web #274 is merged and live (`6650f03`); app #113 is merged (`af50759`), in no build.**
+> A shop picks Stationery / Xerox or Medical store when it signs up; same ₹5 deal, same flag, doctor tokens only. No money path changed;
+> `shops.0003` adds `shop_type` (`db_default='stationery'`). **Live check:** `/health/` → `6650f037`; the "Type of shop" sign-up is in the live
+> bundle (lazy chunk 176). **Not seen:** a real shop's dashboard on live, a real medical store signing up.
+> **App #113** ("Stationery or medical shop? Register here →" on the login screen, opens the website) waits for the **first December build**
+> (November is 2 of 2). **Before that build:** a native reader checks the hi/te/kn `shop_register_link` lines (the session wrote them).
+> **Also merged today, by another session:** #275 (item 73, admin Hospital Staff page, `d166b0c`). Not checked by this session.
+> **Still true, from the 2026-11-14 blocks below:** the Railway deadline (item 14b) is now **15 days** away and is still Vishnu's.
+
 > 🟢 **2026-11-14: UI audit + security check. Web #269 is merged and live (`5dec7e7`); app #111 and #112 are open.** #269 (one commit per fix): slots in clock order, the Django admin login under the five-try cap, one counted tap per IP per hour (the ranking can't be scripted), readable My Bookings badges, a contrast pass, the payments example, "Closed" for passed slots, page `h1`s, "1 doctor", and "Andhra Pradesh" instead of "AP & Telangana". No migration, nothing on `/api/payment/*` or `/api/bookings/*`. App #111: axios 1.21.0 (December build). Counts: backend **1245** (3 skipped), web **491**.
 > **Live check after the merge (read-only):** the API `/health/` reports `5dec7e79`; all 22 doctors with 2+ slots come back in clock order; the site's HTML and JS say Andhra Pradesh only, and the live CSS has the new grey and the `.badge.badge-*` rule. The admin login cap and the tap limit were not exercised live on purpose (it would lock the real admin out / inflate real taps).
 > **App #112 (open): text no longer runs out of buttons on phones** (Vishnu saw it). On a device a label beside an icon or an amount keeps its full width and runs past the edge; Expo web wraps it, so it never showed there. Worst: the Telugu Pay button label (13pt past the button at normal size) and the doctor card's walk-in footer pushing "Book now" 44pt off the card; also My Bookings' call line, the Contact email, and more at a large system font. Plus "Andhra Pradesh" in the app's four languages. App jest **756**. Ships with the next store build (December); **then look at the Telugu Payment screen and Doctors list on a phone.**
-> **Open, waiting on Vishnu (2026-11-14 wrap):** merge web #270 (docs, CI green) and app #112, then app #111. App merges don't release anything; both ship in the first December build.
+> ~~**Open, waiting on Vishnu (2026-11-14 wrap):** merge web #270 (docs, CI green) and app #112, then app #111.~~ ✅ all three merged (checked 2026-11-16). App merges don't release anything; both ship in the first December build.
 > **App hospital dashboard, left unchecked (Vishnu: "no need", 2026-11-14):** the queue's Today/Tomorrow views, Services → Doctors, Payments, Profile, Users and Analytics were checked (only Poster/Edit overflowed, fixed in #112). Not checked: the All filter, Services → Scans, and the pop-ups (Add/Edit doctor, On leave, Share, desk staff, Poster, scan editor, bulk edit, import). If he reports overflow there, the method is in memory `ui-audit-recipe` (Expo web + phone text layout emulated).
 > **Vishnu, 2026-11-14:** deleted `ADMIN_SETUP_KEY` on Railway; read back live (`/api/auth/create-admin/` → 503 "not enabled").
 > **Small follow-ups, none urgent:** the scan page titles a passed slot "fully booked"; borderline contrast (date strip 4.4:1, home "Booking Fee" 4.2:1); app tokens could move to SecureStore with a native build; refresh the local `backend/venv` from `requirements.txt` (Vishnu's machine). **The biggest security gap is still item 57's rotations** (open since 2026-10-22), then the 2026-12-01 Railway deadline (14b).
@@ -7554,7 +7564,7 @@ bound in the tags; `customer`/`both` without consent refused; PATCH validation),
 `makemigrations --check` clean, checked in the browser on localhost, PR open for Vishnu. Each extra message costs a Meta utility
 conversation (a few paise to under ₹1); at today's volume that's nothing, but it's why the shop doesn't get the queue messages.
 
-### 72d. Medical stores join the shop login: a shop picks Stationery or Medical store 🟡 — built 2026-11-16, PRs open for Vishnu: web #274, app #113 (the link rides the next normal store release)
+### 72d. Medical stores join the shop login: a shop picks Stationery or Medical store 🟢 — LIVE 2026-11-16 (web #274 → `6650f03`); app #113 → `af50759` merged, waits for the first December build
 
 **Why.** Demand is the bottleneck. A medical store near a hospital sees the same walk-in patients a xerox shop does, often more of them,
 and there are more medical stores than xerox shops. Same channel, same deal, more doors.
