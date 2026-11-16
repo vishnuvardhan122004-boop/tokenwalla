@@ -4,6 +4,7 @@ from .views import (
     PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView,
     PassView, RedeemPassView,
     PendingIncentivesView, MarkIncentivesPaidView, IncentiveDetailView, ReassignIncentiveView,
+    IncentiveLeaderboardView,
 )
 
 urlpatterns = [
@@ -22,6 +23,7 @@ urlpatterns = [
     path('incentives/mark-paid/', MarkIncentivesPaidView.as_view()),
     path('incentives/detail/',    IncentiveDetailView.as_view()),
     path('incentives/reassign/',  ReassignIncentiveView.as_view()),
+    path('incentives/leaderboard/', IncentiveLeaderboardView.as_view()),
     # Additive, admin-only, read-only. The mobile app never calls this, so it
     # carries no API-contract risk.
     path('daily-summary/',      DailyOpsSummaryView.as_view()),
