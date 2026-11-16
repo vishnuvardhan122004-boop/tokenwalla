@@ -7585,7 +7585,7 @@ admin can change it in Django admin).
 admin list return it; the picker sends it, the discount line follows it), `makemigrations --check` clean, seen at desktop and phone width
 on localhost, app link tested, PRs open in both repos for Vishnu.
 
-### 73. Admin "Hospital Staff" page: every hospital's desk staff, ranked by earnings 🟡 — built 2026-11-16 on `feat/admin-hospital-staff` (Vishnu's answers in session)
+### 73. Admin "Hospital Staff" page: every hospital's desk staff, ranked by earnings 🟢 — LIVE 2026-11-16 (web #275 → `d166b0c`), checked live by Vishnu
 
 **Why.** Vishnu wants to see, in the admin panel, who is earning the most at each hospital. Payouts only shows what is
 still owed, one row per person, mixed across hospitals.
