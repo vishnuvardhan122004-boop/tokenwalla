@@ -4,8 +4,9 @@ import API from '../services/api';
 import { tenDigitMobile } from '../services/phone';
 import { passwordComplaint } from '../services/password';
 import useOtpCooldown from '../componets/useOtpCooldown';
+import { SHOP_TYPES } from './ShopShell';
 
-const EMPTY = { shop_name: '', owner_name: '', mobile: '', password: '', address: '', city: '' };
+const EMPTY = { shop_type: 'stationery', shop_name: '', owner_name: '', mobile: '', password: '', address: '', city: '' };
 
 export default function ShopRegister() {
   const [f, setF] = useState(EMPTY);
@@ -66,9 +67,18 @@ export default function ShopRegister() {
             </div>
           ) : (
             <form onSubmit={submit}>
-              <h1 className="h4 fw-bold">Register your stationery shop</h1>
+              <h1 className="h4 fw-bold">Register your shop</h1>
               <p className="text-muted">Book doctor tokens for your customers and save ₹5 on every booking.</p>
               {error && <div className="alert alert-danger py-2" role="alert">{error}</div>}
+
+              <div className="form-label mb-1" id="sr-type">Type of shop</div>
+              <div className="btn-group w-100 mb-3" role="radiogroup" aria-labelledby="sr-type">
+                {Object.entries(SHOP_TYPES).map(([k, name]) => [
+                  <input key={k} id={`sr-type-${k}`} type="radio" className="btn-check" name="shop_type" value={k}
+                    checked={f.shop_type === k} onChange={set} />,
+                  <label key={`${k}-l`} htmlFor={`sr-type-${k}`} className="btn btn-outline-primary">{name}</label>,
+                ])}
+              </div>
 
               <label htmlFor="sr-shop" className="form-label mb-1">Shop name</label>
               <input id="sr-shop" className="form-control mb-3" name="shop_name" value={f.shop_name} onChange={set} />

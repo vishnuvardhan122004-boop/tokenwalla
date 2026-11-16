@@ -1,5 +1,5 @@
 /**
- * Stationery shop pages (ROADMAP 72): sign-up, the dashboard's banners, the
+ * Shop pages, stationery and medical (ROADMAP 72, 72d): sign-up, the dashboard's banners, the
  * booking wizard's bill (₹5 saving comes from the SERVER, never computed here),
  * the print slip, and the admin's Approve.
  */
@@ -42,7 +42,7 @@ describe('ShopRegister', () => {
       '/shops/register/': Promise.resolve({ data: { message: 'Thanks! TokenWalla will check your shop and approve it within 24 hours.' } }),
     }[url]));
     at('/shop/register', <ShopRegister />);
-    expect(screen.getByText('Register your stationery shop')).toBeInTheDocument();
+    expect(screen.getByText('Register your shop')).toBeInTheDocument();
     const mobile = screen.getByLabelText('Mobile');
     expect(mobile).toHaveAttribute('type', 'tel');
     expect(mobile).not.toHaveAttribute('maxLength');
@@ -66,10 +66,34 @@ describe('ShopRegister', () => {
 
     expect(await screen.findByText(/approve it within 24 hours/)).toBeInTheDocument();
     expect(API.post).toHaveBeenCalledWith('/shops/register/', expect.objectContaining({
-      shop_name: 'New Xerox', mobile: '9876543210', otp_token: 'proof' }));
+      shop_name: 'New Xerox', mobile: '9876543210', otp_token: 'proof', shop_type: 'stationery' }));
     // The role is never something the client sends.
     expect(API.post.mock.calls.find(c => c[0] === '/shops/register/')[1]).not.toHaveProperty('role');
   });
+});
+
+it('ShopRegister: a medical store picks its type and it is sent (ROADMAP 72d)', async () => {
+  API.post.mockImplementation(url => ({
+    '/auth/otp/request/': Promise.resolve({ data: {} }),
+    '/auth/otp/verify/': Promise.resolve({ data: { verified: true, otp_token: 'proof' } }),
+    '/shops/register/': Promise.resolve({ data: { message: 'Thanks!' } }),
+  }[url]));
+  at('/shop/register', <ShopRegister />);
+  const stationery = screen.getByRole('radio', { name: 'Stationery / Xerox' });
+  expect(stationery).toBeChecked();
+  await userEvent.click(screen.getByRole('radio', { name: 'Medical store' }));
+  expect(screen.getByRole('radio', { name: 'Medical store' })).toBeChecked();
+  expect(stationery).not.toBeChecked();
+  for (const [label, v] of [['Shop name', 'Sai Medicals'], ['Owner name', 'Suresh'], ['Mobile', '9876543210'],
+    ['Password', 'Strong1pass'], ['Shop address', 'Main road'], ['City', 'Hindupur']]) {
+    await userEvent.type(screen.getByLabelText(label), v);
+  }
+  await userEvent.click(screen.getByRole('button', { name: 'Get OTP' }));
+  await userEvent.type(await screen.findByLabelText('OTP'), '123456');
+  await userEvent.click(screen.getByRole('button', { name: 'Verify OTP' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Register shop' }));
+  await waitFor(() => expect(API.post).toHaveBeenCalledWith('/shops/register/', expect.objectContaining({
+    shop_name: 'Sai Medicals', shop_type: 'medical' })));
 });
 
 describe('ShopDashboard', () => {
@@ -84,6 +108,16 @@ describe('ShopDashboard', () => {
     load({ ...ME, status: 'pending' }, []);
     expect(await screen.findByText(/waiting for approval/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Book a token' })).toBeDisabled();
+  });
+
+  it('shows the shop type beside the city', async () => {
+    load({ ...ME, shop_type: 'medical' });
+    expect(await screen.findByText('Medical store · Hindupur')).toBeInTheDocument();
+  });
+
+  it('a profile with no type reads Stationery / Xerox', async () => {
+    load(ME);
+    expect(await screen.findByText('Stationery / Xerox · Hindupur')).toBeInTheDocument();
   });
 
   it('rejected: red banner', async () => {
@@ -159,9 +193,9 @@ describe('ShopBook', () => {
     customer_breakdown: { collection_mode: 'SERVICE_ONLY', doctor_fee: '0.00', offline_doctor_fee: '200.00',
       platform_fee: '20.00', gateway_fee: '1.50', gst_amount: '3.87', final_amount: '25.37', shop_saving: '0.00' } });
 
-  const walk = async saving => {
+  const walk = async (saving, me = ME) => {
     API.get.mockImplementation(url => {
-      if (url === '/shops/me/') return Promise.resolve({ data: ME });
+      if (url === '/shops/me/') return Promise.resolve({ data: me });
       if (url === '/doctors/') return Promise.resolve({ data: [DOCTOR, { ...DOCTOR, id: 4, name: 'Dr Far', city: 'Anantapur' }] });
       return Promise.resolve({ data: { '10:00 AM': { full: true, booked: 5, max: 5 } } });
     });
@@ -224,6 +258,13 @@ describe('ShopBook', () => {
       .toMatchObject({ whatsapp_to: 'both', whatsapp_consent: true });
   });
 
+  it('a medical store sees "Medical store discount" (ROADMAP 72d)', async () => {
+    await walk('5.00', { ...ME, shop_type: 'medical' });
+    const row = await screen.findByText('Medical store discount');
+    expect(row.closest('tr').textContent).toContain('−₹5.00');
+    expect(screen.queryByText('Stationery discount')).toBeNull();
+  });
+
   it('flag off: no saving line, the normal price', async () => {
     await walk('0.00');
     expect(await screen.findByRole('button', { name: 'Pay ₹25.37' })).toBeInTheDocument();
@@ -283,11 +324,13 @@ describe('ShopSlip', () => {
 describe('Admin Shops', () => {
   it('lists pending shops with counts and approves one', async () => {
     const shop = { id: 9, shop_name: 'New Xerox', owner_name: 'Suresh', mobile: '9444400001', city: 'Hindupur',
-      address: 'Main road', status: 'pending', created: '2026-11-14T10:00:00Z', bookings: 0 };
+      address: 'Main road', status: 'pending', created: '2026-11-14T10:00:00Z', bookings: 0, shop_type: 'medical' };
     API.get.mockResolvedValue({ data: { counts: { pending: 1, active: 4, rejected: 0 }, results: [shop] } });
     API.post.mockResolvedValue({ data: { id: 9, status: 'active' } });
     render(<Shops />);
     expect(await screen.findByText('New Xerox')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Type' })).toBeInTheDocument();
+    expect(within(screen.getByText('New Xerox').closest('tr')).getByText('Medical store')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Pending (1)' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Active (4)' })).toBeInTheDocument();
     await userEvent.click(within(screen.getByText('New Xerox').closest('tr')).getByRole('button', { name: 'Approve' }));

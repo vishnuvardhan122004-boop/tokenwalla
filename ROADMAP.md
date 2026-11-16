@@ -7554,6 +7554,37 @@ bound in the tags; `customer`/`both` without consent refused; PATCH validation),
 `makemigrations --check` clean, checked in the browser on localhost, PR open for Vishnu. Each extra message costs a Meta utility
 conversation (a few paise to under ₹1); at today's volume that's nothing, but it's why the shop doesn't get the queue messages.
 
+### 72d. Medical stores join the shop login: a shop picks Stationery or Medical store 🟡 — built 2026-11-16, PRs open for Vishnu: web #274, app #113 (the link rides the next normal store release)
+
+**Why.** Demand is the bottleneck. A medical store near a hospital sees the same walk-in patients a xerox shop does, often more of them,
+and there are more medical stores than xerox shops. Same channel, same deal, more doors.
+
+**Decided by Vishnu, 2026-11-16:** a medical store gets **exactly the stationery deal**: ₹5 off from TokenWalla's platform fee, the
+customer charged ₹25.37, behind the same `SHOP_DISCOUNT_ENABLED` flag; **doctor tokens only** (no scans, same as 72); **one sign-up
+page** with a Stationery / Medical store choice, existing shops marked Stationery; **the app gets a link only** ("Stationery or medical
+shop? Register here" on its login screen, opening the website's `/shop/register`), not a shop login of its own.
+
+**No money change.** `fees.py`, the order tags, verify, refunds and the WhatsApp copies are untouched: the type is a label. Nothing on
+`/api/payment/*` or `/api/bookings/*` changes.
+
+**Backend (additive):** `ShopProfile.shop_type` (`stationery` | `medical`, `default='stationery'`, `db_default='stationery'`, so every
+existing row reads Stationery). `POST /api/shops/register/` takes `shop_type` (missing → `stationery`, so an old web tab keeps working;
+anything else → 400). `GET /api/shops/me/` and the admin list return it.
+
+**Web:** the sign-up page becomes "Register your shop" with a "Type of shop" choice (Stationery / Xerox, Medical store; Stationery picked
+by default); the login link reads "Stationery or medical shop? Register here"; the dashboard shows the type beside the city; the Pay
+step's discount line says "Stationery discount" or "Medical store discount"; the admin Shops page shows a Type column, and its title
+drops "Stationery".
+
+**App:** one link under the login form, opened with `Linking.openURL`. Ships in the next normal store release (no release of its own).
+
+**Not in this slice:** a shop login in the app, scans through a shop, a different price per type, changing the type after sign-up (the
+admin can change it in Django admin).
+
+**Done when:** backend + web green with new tests (register stores the type, missing = stationery, a bad type refused, `me/` and the
+admin list return it; the picker sends it, the discount line follows it), `makemigrations --check` clean, seen at desktop and phone width
+on localhost, app link tested, PRs open in both repos for Vishnu.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

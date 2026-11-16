@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import API from '../services/api';
+import { SHOP_TYPES } from '../shop/ShopShell';
 
 const TABS = [['pending', 'Pending'], ['active', 'Active'], ['rejected', 'Rejected']];
 
@@ -34,11 +35,11 @@ export default function Shops() {
       {data.results.length === 0 ? <p className="text-muted">No {tab} shops.</p> : (
         <div className="table-responsive">
           <table className="table table-sm align-middle bg-white">
-            <thead><tr><th>Shop</th><th>Owner</th><th>Mobile</th><th>City</th><th>Address</th><th>Registered</th><th>Bookings</th><th /></tr></thead>
+            <thead><tr><th>Shop</th><th>Type</th><th>Owner</th><th>Mobile</th><th>City</th><th>Address</th><th>Registered</th><th>Bookings</th><th /></tr></thead>
             <tbody>
               {data.results.map(s => (
                 <tr key={s.id}>
-                  <td className="fw-semibold">{s.shop_name}</td><td>{s.owner_name}</td><td>{s.mobile}</td><td>{s.city}</td>
+                  <td className="fw-semibold">{s.shop_name}</td><td>{SHOP_TYPES[s.shop_type] || SHOP_TYPES.stationery}</td><td>{s.owner_name}</td><td>{s.mobile}</td><td>{s.city}</td>
                   <td>{s.address}</td><td>{String(s.created).slice(0, 10)}</td><td>{s.bookings}</td>
                   <td className="text-nowrap text-end">
                     {s.status !== 'active' && <button type="button" className="btn btn-sm btn-success me-1" onClick={() => review(s, 'approve')}>Approve</button>}

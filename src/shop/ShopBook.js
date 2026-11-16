@@ -209,14 +209,14 @@ export default function ShopBook() {
               {b.collection_mode === 'FULL'
                 ? <tr><td>Consultation fee</td><td className="text-end">{rupees(Number(b.doctor_fee))}</td></tr>
                 : <tr><td>Consultation fee</td><td className="text-end text-muted">{rupees(b.offline_doctor_fee)} — pay at clinic</td></tr>}
-              {/* With the discount on: the normal bill first, then the stationery
+              {/* With the discount on: the normal bill first, then the shop's
                   discount, so the shop sees what to charge and what it pays. */}
               <tr><td>Platform fee</td><td className="text-end">{rupees(full.platform_fee)}</td></tr>
               <tr><td>Gateway fee</td><td className="text-end">{rupees(full.gateway_fee)}</td></tr>
               <tr><td>GST</td><td className="text-end">{rupees(full.gst_amount)}</td></tr>
               {saving > 0 && <>
                 <tr className="fw-semibold"><td>Customer price</td><td className="text-end">{rupees(full.final_amount)}</td></tr>
-                <tr className="text-success"><td>Stationery discount</td><td className="text-end">−{rupees(saving)}</td></tr>
+                <tr className="text-success"><td>{`${me?.shop_type === 'medical' ? 'Medical store' : 'Stationery'} discount`}</td><td className="text-end">−{rupees(saving)}</td></tr>
               </>}
               <tr className="fw-bold"><td>{saving > 0 ? 'You pay' : 'Total'}</td><td className="text-end">{rupees(b.final_amount)}</td></tr>
             </tbody></table>

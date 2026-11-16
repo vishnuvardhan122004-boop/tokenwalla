@@ -1,5 +1,5 @@
 """
-backend/shops/views.py — stationery shops (ROADMAP 72).
+backend/shops/views.py — stationery shops and medical stores (ROADMAP 72, 72d).
 
 Registration, the shop's own profile/stats/bookings, and the admin's approve /
 reject. Booking itself goes through the payment endpoints (create-order and
@@ -67,6 +67,10 @@ class ShopRegisterView(APIView):
                                   ('address', address), ('city', city)) if not v]
         if missing:
             return Response({k: ['This field is required.'] for k in missing}, status=400)
+        # Missing = stationery, so a web tab opened before 72d still registers.
+        shop_type = d.get('shop_type') or ShopProfile.STATIONERY
+        if shop_type not in dict(ShopProfile.TYPES):
+            return Response({'shop_type': ['Pick Stationery or Medical store.']}, status=400)
 
         s = RegisterSerializer(data={'name': owner, 'mobile': mobile,
                                      'password': d.get('password', '')})
@@ -77,7 +81,7 @@ class ShopRegisterView(APIView):
             user.role = 'shop'
             user.save(update_fields=['role'])
             ShopProfile.objects.create(user=user, shop_name=shop_name, owner_name=owner,
-                                       address=address, city=city)
+                                       address=address, city=city, shop_type=shop_type)
         clear_otp_proof(mobile)
         return Response({'status': ShopProfile.PENDING,
                          'message': 'Thanks! TokenWalla will check your shop and approve '
@@ -113,6 +117,7 @@ class ShopMeView(APIView):
         return Response({
             'shop_name': profile.shop_name, 'owner_name': profile.owner_name,
             'city': profile.city, 'address': profile.address, 'status': profile.status,
+            'shop_type': profile.shop_type,
             'discount_enabled': bool(settings.SHOP_DISCOUNT_ENABLED),
             'whatsapp_mobile': profile.effective_whatsapp_mobile,
             'whatsapp_mobile_is_login': not profile.whatsapp_mobile,
@@ -224,6 +229,7 @@ class AdminShopListView(APIView):
                 'id': s.id, 'shop_name': s.shop_name, 'owner_name': s.owner_name,
                 'mobile': s.user.mobile, 'city': s.city, 'address': s.address,
                 'status': s.status, 'created': s.created, 'bookings': s.booking_count,
+                'shop_type': s.shop_type,
             } for s in qs],
         })
 

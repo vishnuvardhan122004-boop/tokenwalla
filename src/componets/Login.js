@@ -250,7 +250,7 @@ export default function Login() {
           </div>
 
           <div style={{ marginTop: 16, textAlign: 'center', fontSize: 13, color: 'var(--gray-400)' }}>
-            Stationery shop?{' '}
+            Stationery or medical shop?{' '}
             <Link to="/shop/register" style={{ color: 'var(--blue-600)', fontWeight: 600, textDecoration: 'none' }}>
               Register here
             </Link>

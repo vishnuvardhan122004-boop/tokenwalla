@@ -25,3 +25,5 @@ export default function ShopShell({ children, wide }) {
 }
 
 export const rupees = v => `₹${Number(v || 0).toFixed(2)}`;
+// ROADMAP 72d: the shop's type is a label only; the deal is the same.
+export const SHOP_TYPES = { stationery: 'Stationery / Xerox', medical: 'Medical store' };
