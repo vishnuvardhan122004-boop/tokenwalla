@@ -7644,9 +7644,9 @@ paediatricians might hold a real page: next slice); IndexNow; true 404s.
 `/doctors/hindupur`): 25 different titles, one canonical each, no phone number, fee or rating in any of them. The Schema.org
 validator reads the doctor page and the city page with **0 errors, 0 warnings**. Served locally, React replaces the pre-built text
 on load and keeps exactly one canonical. Web 514 → **522**; backend untouched. Red-check: 8 of the new tests fail on `main`.
-**Not seen yet:** Vercel serving `/doctor/12` (no trailing slash) from `doctor/12/index.html`. Vercel answers a file before a
-rewrite, but check the live page after merge: `curl -s https://www.tokenwalla.com/doctor/12 | grep canonical` must print
-`/doctor/12`, not the home page. If it prints nothing, the shell answered (harmless, but the slice did nothing).
+**Seen on the PR's Vercel preview (2026-11-16):** `/doctor/12` (no trailing slash) is served from `doctor/12/index.html`
+with its own title, canonical and JSON-LD; `/my-bookings` still gets the plain shell, now with no canonical. After merge,
+`curl -s https://www.tokenwalla.com/doctor/12 | grep canonical` should print `/doctor/12` on live too.
 **Known limits:** pages are as fresh as the last deploy (a doctor added today gets a page on the next merge; until then the
 app shell answers, as now). Titles copy the React pages, so they carry the hospitals' own text: "Dr. Dr.Narendra"
 (`providerLabel` misses "Dr." with no space, both repos, also on the live page today), "Nuro", "General Physician,".
