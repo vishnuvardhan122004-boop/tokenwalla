@@ -1,0 +1,43 @@
+# TokenWalla
+
+> TokenWalla is a website and Android app for booking a doctor appointment token online in Hindupur, Andhra Pradesh, India, and tracking the hospital's live queue from your phone.
+
+Every doctor and hospital listed today is in Hindupur. The current list is at https://www.tokenwalla.com/doctors/hindupur, and each doctor has a page at https://www.tokenwalla.com/doctor/<id>.
+
+## How booking works
+
+1. Find a doctor by city, hospital or speciality.
+2. Pick a day and a time slot.
+3. Pay online. The doctor's consultation fee and TokenWalla's service fee are shown separately before you pay. At most doctors the consultation fee is paid at the clinic; where the hospital has chosen to collect it online, it is paid with the booking.
+4. You get a token number (your appointment number) on your phone.
+
+## The live queue
+
+The token page shows which token the doctor is seeing now and how many patients are ahead of you, refreshed every 15 seconds. You come in when your turn is close instead of waiting at the hospital. If the doctor is running late, the hospital can post the delay and you see it in My Bookings.
+
+## For hospitals
+
+Hospitals and clinics register for free and run their queue from a dashboard on any phone or computer: call the next token, scan a patient's QR code when they arrive, and see the day's bookings. TokenWalla charges patients only; it never bills a hospital or doctor.
+
+## Access
+
+- Website: https://www.tokenwalla.com
+- Android app: https://play.google.com/store/apps/details?id=com.vishnu2004.Tokenwalla
+- Languages: English, Hindi, Telugu, Kannada
+
+## Contact
+
+- Email: support@tokenwalla.com
+- Phone: +91 7286995933
+- Address: Hindupur – Nimpalli Road, Hindupur, Andhra Pradesh 515201
+- Videos: https://www.youtube.com/@tokenwalla-2026
+- Instagram: https://www.instagram.com/tokenwalla
+
+## Pages
+
+- [Doctors in Hindupur](https://www.tokenwalla.com/doctors/hindupur)
+- [All doctors](https://www.tokenwalla.com/alldoctor)
+- [About](https://www.tokenwalla.com/about)
+- [Refund policy](https://www.tokenwalla.com/refund)
+- [Terms](https://www.tokenwalla.com/terms)
+- [Privacy](https://www.tokenwalla.com/privacy)

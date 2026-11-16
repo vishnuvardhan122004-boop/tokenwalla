@@ -7,6 +7,16 @@ Disallow: /Hdashboard
 Disallow: /2004
 Disallow: /booking-token
 Disallow: /payment
+Disallow: /my-bookings
+Disallow: /my-documents
+Disallow: /Hprofile
+Disallow: /shop$
+Disallow: /shop/book
+Disallow: /shop/slip
+Disallow: /poster
+
+# AI search (ChatGPT's OAI-SearchBot and others) reads the same rules above.
+# A plain-text summary of the site is at /llms.txt.
 
 # Sitemap
 Sitemap: https://www.tokenwalla.com/sitemap.xml
