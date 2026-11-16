@@ -7554,6 +7554,23 @@ bound in the tags; `customer`/`both` without consent refused; PATCH validation),
 `makemigrations --check` clean, checked in the browser on localhost, PR open for Vishnu. Each extra message costs a Meta utility
 conversation (a few paise to under ₹1); at today's volume that's nothing, but it's why the shop doesn't get the queue messages.
 
+
+### 73. Admin "Hospital Staff" page: every hospital's desk staff, ranked by earnings 🟡 — built 2026-11-16 on `feat/admin-hospital-staff` (Vishnu's answers in session)
+
+**Why.** Vishnu wants to see, in the admin panel, who is earning the most at each hospital. Payouts only shows what is
+still owed, one row per person, mixed across hospitals.
+
+**Decided by Vishnu, 2026-11-16:** one card per hospital, staff ranked top earner first; each person shows bookings handled,
+₹ earned, paid vs owed, phone + UPI, and removed people flagged; This week / This month / All time buttons (default This month);
+and the admin can **add, edit and remove** a hospital's staff from the page. Only the owner admin account sees it (there is one
+admin account; no sub-admin logins were asked for).
+
+**Built:** `GET /api/payment/incentives/leaderboard/?period=` (admin only, read-only, additive: the app never calls it).
+Refunded bookings earn nothing, the same rule as Payouts, so "Owed" matches. Editing reuses the hospital's own `StaffManager`
+and `/api/hospitals/<pk>/staff/`, which already let an admin through (`_is_owner_or_admin`) and already stamp a changed UPI for
+the Payouts warning. Paying stays in Doctor Payouts. No migration, no money moves from this page. The main desk payee is
+still edited on the hospital's own Payments page.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
