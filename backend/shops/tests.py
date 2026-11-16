@@ -321,6 +321,32 @@ class ShopAccountTests(ShopWorld, TestCase):
         self.assertEqual(self._register(password='abc').status_code, 400)
         self.assertEqual(self._register(city='').status_code, 400)
 
+    def test_register_stores_the_shop_type_and_missing_means_stationery(self):
+        """ROADMAP 72d: a medical store signs up on the same page."""
+        self.assertEqual(self._register(shop_type='medical').status_code, 201)
+        medical = User.objects.get(mobile='9444400001').shop_profile
+        self.assertEqual(medical.shop_type, ShopProfile.MEDICAL)
+        # An old web tab sends no type: it registers as stationery.
+        self.assertEqual(self._register(mobile='9444400003').status_code, 201)
+        self.assertEqual(User.objects.get(mobile='9444400003').shop_profile.shop_type,
+                         ShopProfile.STATIONERY)
+        r = self._register(mobile='9444400004', shop_type='bakery')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('shop_type', r.json())
+        self.assertFalse(User.objects.filter(mobile='9444400004').exists())
+
+    def test_me_and_the_admin_list_return_the_shop_type(self):
+        self.assertEqual(self.client.get('/api/shops/me/').json()['shop_type'], 'stationery')
+        profile = self.shop_user.shop_profile
+        profile.shop_type = ShopProfile.MEDICAL
+        profile.save(update_fields=['shop_type'])
+        self.assertEqual(self.client.get('/api/shops/me/').json()['shop_type'], 'medical')
+        admin = APIClient()
+        admin.force_authenticate(User.objects.create(
+            username='9777700002', mobile='9777700002', role='admin'))
+        self.assertEqual([s['shop_type'] for s in admin.get('/api/shops/list/').json()['results']],
+                         ['medical'])
+
     def test_admin_approves_and_rejects_and_nobody_else_can(self):
         pending = ShopProfile.objects.create(
             user=User.objects.create(username='9555500001', mobile='9555500001', role='shop'),
