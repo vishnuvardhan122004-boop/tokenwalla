@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-16 (evening) — App vc60 / 1.11.0 built (November's 3rd release)
+
+- **Decided by Vishnu (in session):** vc59 (1.10.0) was uploaded to Play, so November was 2 of 2; he gave the explicit go-ahead for a 3rd ("Yes, build 3rd") instead of waiting for December 1.
+- **Merged (app):** #114 (`a382b13`, the password eye stays inside the field beside Get OTP: `minWidth: 0` on the input in patient login, hospital login, register and Huser; red-check 4 failing on the old source), release #115 (`32e80df`, 1.11.0, and vc59 tallied as uploaded).
+- **Built: vc60 / 1.11.0** from app `main` `32e80df` (EAS build `7ebf2999`). File `~/Desktop/app/releases/tokenwalla-1.11.0-vc60.aab`, 74,000,333 bytes, SHA-256 `e2631d9d…84bbf0`; baked version 1.11.0, Railway API, publishable live key, Sentry; signing cert the same as vc55–vc59. Ships app #110–#114. Tally PR app #116 (open).
+- **Proof:** app jest **761**, `tsc`, `expo lint .`, `expo export --platform android`, expo-doctor 18/18, no dev URLs; login, home and doctors list on Expo web at 360px (en + te) and desktop. Live `/health/` = web `main` `faf0c0e`, and `/api/doctors/` already returns `booking_count` and `view_count`.
+- **Not done / Vishnu's:** upload vc60 to Play (release notes given in session); then `APP_LATEST_VERSION=1.11.0` on Railway; merge app #116. **Not seen:** any device run; a native reader for the hi/te/kn shop-link lines. November is now 3 of 2, so the next production build waits for December.
+
 ## 2026-11-16 — Medical stores join the shop login (web #274, app #113)
 
 - **Decided by Vishnu (in session):** a medical store gets the stationery deal unchanged (₹5 off, `SHOP_DISCOUNT_ENABLED`, doctor tokens only); one sign-up page with a type choice; the app gets a link to the website, not a shop login.
@@ -258,7 +266,7 @@ are still open.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-11-16 (end of day) — medical stores live (web #274), the app's shop link merged (app #113, waits for December); see the top entry. Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-16 (evening) — app vc60 / 1.11.0 built as November's 3rd release (carries the shop link, app #113, and #110–#114), pending Vishnu's Play upload; see the top entry. Before that: 2026-11-16 (end of day) — medical stores live (web #274). Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 
