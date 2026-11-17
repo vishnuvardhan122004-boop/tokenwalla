@@ -624,9 +624,6 @@ export default function DoctorDetails() {
           border-color: var(--gray-200);
           color: #B0BAC6;
           cursor: not-allowed;
-          text-decoration: line-through;
-          text-decoration-color: #C4CCDA;
-          text-decoration-thickness: 1.5px;
           opacity: 0.7;
         }
         .dd-slot.full:hover {
@@ -666,11 +663,10 @@ export default function DoctorDetails() {
         .full     .dd-slot-sub { color: #B0BAC6; }
         .selected .dd-slot-sub { color: var(--blue-600); }
 
-        /* "Full" tag badge in top-right corner */
+        /* "Full" / "Closed" tag, under the time so neither covers the other */
         .dd-slot-full-tag {
-          position: absolute;
-          top: 3px; right: 4px;
-          font-size: 7px;
+          order: 2;
+          font-size: 8px;
           font-weight: 700;
           letter-spacing: 0.5px;
           text-transform: uppercase;
@@ -913,7 +909,22 @@ export default function DoctorDetails() {
 
           .dd-legend { gap: 10px; padding: 8px 10px; }
           .dd-legend-item { font-size: 10px; }
+
+          .dd-root { padding-bottom: 96px; }
+          .dd-mbar {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+            background: #fff; border-top: 1px solid var(--blue-100);
+            box-shadow: 0 -6px 20px rgba(24,95,165,0.10);
+          }
+          .dd-mbar-fee { flex-shrink: 0; line-height: 1.15; }
+          .dd-mbar-amt { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; color: var(--blue-700); }
+          .dd-mbar-sub { font-size: 11px; color: var(--gray-600); }
+          .dd-mbar .dd-book-btn { flex: 1; margin: 0; }
         }
+        .dd-mbar { display: none; }
+        @media (max-width: 640px) { .dd-mbar { display: flex; } }
 
         /* ── VERY SMALL (≤ 360px) ── */
         @media (max-width: 360px) {
@@ -1067,9 +1078,6 @@ export default function DoctorDetails() {
             </div>
           )}
 
-          {/* ── ABOUT THE HOSPITAL ── */}
-          <ProviderAboutPanel info={hospitalInfo} />
-
           {/* ── MAIN LAYOUT ── */}
           <div className="dd-layout">
 
@@ -1099,7 +1107,7 @@ export default function DoctorDetails() {
               )}
 
               {/* Slots */}
-              <div className="dd-block">
+              <div className="dd-block" id="dd-slots">
                 <div className="dd-block-title">
                   <div className="dd-block-title-icon"><i className="bi bi-clock me-1" /></div>
                   {t(walkIn ? 'doctorDetails.visitingHours' : 'doctorDetails.selectTimeSlot')}
@@ -1332,7 +1340,32 @@ export default function DoctorDetails() {
             </div>
 
           </div>
+
+          {/* ── ABOUT THE HOSPITAL ── after booking, so the patient picks a slot first */}
+          <div style={{ marginTop: 16 }}><ProviderAboutPanel info={hospitalInfo} /></div>
         </div>
+
+        {/* Phone: fee and the next step always in reach, not below every slot. */}
+        {!walkIn && (
+          <div className="dd-mbar">
+            <div className="dd-mbar-fee">
+              <div className="dd-mbar-amt">₹{doctor.fee}</div>
+              <div className="dd-mbar-sub">{selectedSlot || t('doctorDetails.consultationFee')}</div>
+            </div>
+            {!user ? (
+              <button className="dd-book-btn" onClick={() => navigate('/login')}>{t('doctorDetails.loginToBook')}</button>
+            ) : !doctor.available ? (
+              <button className="dd-book-btn" disabled>{t('doctorDetails.doctorUnavailable')}</button>
+            ) : selectedSlot ? (
+              <button className="dd-book-btn" onClick={handleBook}>{t('doctorDetails.payAndBook')}</button>
+            ) : (
+              <button className="dd-book-btn"
+                      onClick={() => document.getElementById('dd-slots')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                {t('doctorDetails.selectTimeSlot')}
+              </button>
+            )}
+          </div>
+        )}
 
         <style>{`@keyframes ddSpin { to { transform: rotate(360deg); } }`}</style>
       </div>

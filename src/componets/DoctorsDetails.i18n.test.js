@@ -91,7 +91,7 @@ test('English: the slot tooltip reads "1 slot remaining", and one year is singul
   expect(await screen.findByText('1 left')).toBeInTheDocument();
   expect(slot).toHaveAttribute('title', '1 slot remaining');   // was "1 left slots remaining"
   expect(screen.getByText('1 yr exp')).toBeInTheDocument();     // was "1 yrs exp"
-  expect(screen.getByText('Consultation Fee')).toBeInTheDocument();
+  expect(screen.getAllByText('Consultation Fee')[0]).toBeInTheDocument();   // card + phone bar
   expect(screen.getByText('Refundable if cancelled 2hrs before slot', { exact: false })).toBeInTheDocument();
 });
 
@@ -102,13 +102,13 @@ describe.each(Object.keys(DICTS))('%s', (lang) => {
     act(() => { i18n.changeLanguage(lang); });
     serve();
     show();
-    expect(await screen.findByText(d.selectTimeSlot)).toBeInTheDocument();
+    expect((await screen.findAllByText(d.selectTimeSlot))[0]).toBeInTheDocument();   // title + phone bar
     expect(await screen.findByText(i18n.t('doctorDetails.slotsLeft', { count: 1 }))).toBeInTheDocument();
-    expect(screen.getByText(d.consultationFee)).toBeInTheDocument();
+    expect(screen.getAllByText(d.consultationFee)[0]).toBeInTheDocument();
     expect(screen.getByText(d.selectSlotFirst)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /09:00 AM/ }));
-    expect(screen.getByText(d.payAndBook)).toBeInTheDocument();
+    expect(screen.getAllByText(d.payAndBook)[0]).toBeInTheDocument();
     // The money lines under the button, in this language.
     expect(screen.getByText(d.feesAtCheckout, { exact: false })).toBeInTheDocument();
     expect(screen.getByText(d.refundNote, { exact: false })).toBeInTheDocument();
