@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-17 — Unrequested OTPs to Vishnu's brother: Google Play's test robots (ROADMAP 75)
+
+- **Reported by Vishnu:** his brother got about 9 OTPs without touching his account (same number as item 27, `...8622`).
+- **Found (production logs, read-only `get-logs`; no database, no Railway change):** 8 requests on 10 Nov (`74.125.209.x`), 8 on 12 Nov and 12 on 16 Nov (`74.125.215.x`): 10 SMS on the 16th, then the 10/day cap refused 2. All with the Android app's `okhttp/4.12.0` user agent from Google's address space, each burst following a Play upload (vc56, vc59), and a wrong code typed on the 16th. That is Google Play's review and pre-launch robots signing in with his number. It is not in the app's code (searched `tokenwalla.app`), so it is almost certainly the **Play Console → App access** login. Every server cap held.
+- **Built:** `OTP_NO_SMS_NUMBERS` (backend `a5e38ba`). A listed number gets "OTP sent." but is never texted, spends no send cap and gets no code, so OTP can never pass for it. It signs in with its password. Default empty = no change.
+- **Proof:** backend **1308** OK (3 skipped, +8 in `users/tests_otp_no_sms_numbers.py`), zero `graph.facebook.com` lines in `-v 2`, `makemigrations --check` clean; web **577** (no JS touched). Red-check against `HEAD~1`: 4 of the 8 fail without the change (the other 4 pin behaviour that must not change).
+- **Not done / Vishnu's (before uploading vc60):** Play Console → App access: replace his brother's number with a test account he controls, with a password, and the note "Sign in with the password. Do not tap Get OTP"; register that account; then set `OTP_NO_SMS_NUMBERS=<that number>` on Railway (not in the flag table, so not a session's to set). No app change, no `/api/payment/*` or `/api/bookings/*` change.
+
 ## 2026-11-16 (evening) — App vc60 / 1.11.0 built (November's 3rd release)
 
 - **Decided by Vishnu (in session):** vc59 (1.10.0) was uploaded to Play, so November was 2 of 2; he gave the explicit go-ahead for a 3rd ("Yes, build 3rd") instead of waiting for December 1.
