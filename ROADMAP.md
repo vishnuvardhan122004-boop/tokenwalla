@@ -7819,6 +7819,20 @@ never moves money. Gateway calls are in `razorpay_utils.recent_paid_payments` / 
 `payments/tests_paid_no_token.py` (7), `src/ADMIN/PaidNoToken.test.js` (3). **Ceiling:** 1000 payments per look;
 fine at today's volume.
 
+### 77. A token booked for someone else shows in their account too 🟡 — built 2026-11-17 on `feat/shared-family-bookings`; app change next
+
+Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
+the number's account); show it in BOTH accounts, the other person read-only; match on mobile number only; no new
+account, it just appears once that number signs up. `GET /api/bookings/my/` also returns bookings whose
+`booked_for_mobile` ends with the viewer's 10-digit mobile (patients only; a blank mobile matches nothing), flagged
+`is_shared: true` (additive). Cancel, reschedule (free and paid) and the receipt still filter on the payer, so the
+other person can only look; the refund path is untouched. `bookedForMobile` is cleaned to 10 digits at booking
+(`hospitals.desk_staff.normalize_mobile`). Web: "Booked for you by <name>", no Cancel/Reschedule/Receipt. No
+migration. **Demand:** weak (a nice-to-have; Vishnu chose to build it). **App:** must hide the same buttons, or the
+other person taps Cancel and gets "not found". Left out: WhatsApp to the other person, moving ownership. **Ceiling:**
+the `endswith` is an unindexed scan; index `booked_for_mobile` if bookings grow. Tests:
+`bookings/tests_shared_bookings.py` (7), `src/componets/MyBookings.shared.test.js` (3).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
