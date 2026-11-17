@@ -18,6 +18,7 @@ from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
 from .utils import queue_sort_key
 from tokenwalla.pagination import OptionalPagination, StandardPagination
+from tokenwalla.utils import is_valid_mobile
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
 from payments.refunds import (
     process_cancellation_refund, RefundNotAllowed,
@@ -151,9 +152,21 @@ class MyBookingsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        # Also the tokens someone else booked FOR this patient's number ("Book
+        # for someone else"), read-only: cancel, reschedule and the receipt all
+        # still filter on user=request.user, so only the payer can touch them.
+        # endswith also catches rows saved before the number was cleaned
+        # ('+919876543210'). The is_valid_mobile guard is load-bearing: a blank
+        # mobile would endswith-match every booking.
+        # ponytail: unindexed LIKE scan, fine at today's volume; index
+        # booked_for_mobile and drop endswith once old rows are cleaned.
+        mine = Q(user=request.user)
+        mobile = request.user.mobile or ''
+        if request.user.role == 'patient' and is_valid_mobile(mobile):
+            mine |= Q(booked_for_mobile__endswith=mobile)
         bookings = (
             Booking.objects
-            .filter(user=request.user)
+            .filter(mine)
             # Tokens expire after 3 months (ROADMAP 68): older ones are hidden
             # from the patient, not deleted. Hospital and admin views are
             # untouched.

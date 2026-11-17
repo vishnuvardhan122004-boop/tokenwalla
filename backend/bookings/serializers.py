@@ -23,6 +23,9 @@ class BookingSerializer(serializers.ModelSerializer):
     user_mobile   = serializers.CharField(source='user.mobile',     read_only=True)
     # True when this booking was made on behalf of another person.
     is_for_other  = serializers.SerializerMethodField()
+    # Additive: true on My Bookings when someone else booked this token for the
+    # viewer's number. View-only: hide Cancel / Reschedule / Receipt.
+    is_shared     = serializers.SerializerMethodField()
     # True when an Appointment Pass paid for this booking's service fee.
     uses_pass     = serializers.SerializerMethodField()
     # Which SIDE of the pass this booking is: 'purchase' (the checkout that
@@ -62,7 +65,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'doctor', 'doctor_name', 'scan', 'provider_name', 'provider_kind',
             'hospital', 'hospital_name', 'hospital_mobile',
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
-            'booked_for_name', 'booked_for_mobile', 'is_for_other',
+            'booked_for_name', 'booked_for_mobile', 'is_for_other', 'is_shared',
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
             'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk',
@@ -102,6 +105,11 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def get_is_for_other(self, obj):
         return bool(obj.booked_for_name)
+
+    def get_is_shared(self, obj):
+        request = self.context.get('request')
+        return bool(request and getattr(request.user, 'role', None) == 'patient'
+                    and request.user.id != obj.user_id)
 
     def get_uses_pass(self, obj):
         return obj.appointment_pass_id is not None
