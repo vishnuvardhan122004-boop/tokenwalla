@@ -229,6 +229,23 @@ class LedgerCreditsThePersonTests(StaffDeskBase, TestCase):
         run_payouts()
         self.assertEqual(StaffIncentive.objects.get(booking=b).staff_id, quiet.id)
 
+    def test_a_upi_cleared_after_the_scan_still_holds_the_booking(self):
+        # The run lists bookings once, then locks each in turn. A UPI cleared
+        # (or a desk re-pick to someone with none) in between must still hold
+        # the booking, not write ₹7 to a person with nowhere to send it.
+        from types import SimpleNamespace
+        from django.db import transaction
+        b = self.stamped(self.night)
+
+        def atomic_after_upi_cleared(*a, **k):
+            HospitalStaff.objects.filter(pk=self.night.pk).update(upi='')
+            return transaction.atomic(*a, **k)
+
+        with mock.patch('payments.management.commands.run_daily_payouts.transaction',
+                        SimpleNamespace(atomic=atomic_after_upi_cleared)):
+            run_payouts()
+        self.assertFalse(StaffIncentive.objects.filter(booking=b).exists())   # held, not written
+
     def test_a_main_payee_with_no_upi_does_not_hold_a_staff_booking(self):
         self.hospital.incentive_upi = ''
         self.hospital.save()

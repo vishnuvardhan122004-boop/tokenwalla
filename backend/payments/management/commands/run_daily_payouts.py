@@ -173,11 +173,12 @@ class Command(BaseCommand):
         for booking in eligible:
             try:
                 with transaction.atomic():
-                    # Re-check under the lock: a refund or a status change that
-                    # landed since the scan above must win.
-                    locked = Booking.objects.select_for_update().get(pk=booking.pk)
-                    if (locked.status != Booking.COMPLETED
-                            or locked.payment.refunds.exists()):
+                    # Re-check under the lock with the scan's own rules: a refund,
+                    # a status change, a cleared UPI or a desk re-pick to someone
+                    # with no UPI that landed since the scan above must win.
+                    locked = (eligible.select_for_update(of=('self',))
+                              .filter(pk=booking.pk).first())
+                    if locked is None:
                         continue
                     _, created = StaffIncentive.objects.get_or_create(
                         booking=locked,
