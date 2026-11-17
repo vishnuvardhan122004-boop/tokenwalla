@@ -70,3 +70,8 @@ test('robots.txt keeps signed-in pages out and lets search bots in', () => {
 test("Bing's site-ownership file is served from public/ and holds the code Bing issued", () => {
   expect(read('BingSiteAuth.xml')).toMatch(/^<\?xml version="1\.0"\?>\s*<users>\s*<user>E5478CA5CB60CE39EBCB11F1FD072503<\/user>\s*<\/users>\s*$/);
 });
+
+test("the home page carries Bing's ownership meta tag, with the same code as BingSiteAuth.xml", () => {
+  const code = read('BingSiteAuth.xml').match(/<user>([A-F0-9]+)<\/user>/)[1];
+  expect(html).toContain(`<meta name="msvalidate.01" content="${code}" />`);
+});
