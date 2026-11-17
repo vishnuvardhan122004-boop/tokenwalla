@@ -7,7 +7,8 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
+- **Last updated:** 2026-11-17 (later). **Item 75: the unrequested OTPs to Vishnu's brother come from Google Play's test robots using his number as the App access login. Backend skip-list built; the Play Console change is Vishnu's and must happen before vc60 is uploaded.**
+- **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
 - **Before that:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
 - **Before that:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
 - **Previously:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
@@ -7727,6 +7728,41 @@ app shell answers, as now). Titles copy the React pages, so they carry the hospi
    "doctor appointment hindupur" and "pediatrician hindupur". ChatGPT: ask it "doctors in Hindupur, book online" and see if
    tokenwalla.com is cited.
    Nothing guarantees ChatGPT lists the site.
+
+### 75. Unrequested OTPs to a family member: Google Play's test robots, not an attack 🟡 — backend fix BUILT 2026-11-17 on `claude/intelligent-pasteur-sdunup`; the real fix is Vishnu's Play Console step
+
+**Reported:** "my brother got around 9 OTPs without touching his account." Same number as item 27 (`...8622`).
+
+**What the production logs showed (read-only `get-logs`, no database):**
+
+| Day (IST) | Requests for `...8622` | From |
+|---|---|---|
+| 10 Nov, 21:15–22:20 | 8 | `74.125.209.199–201` |
+| 12 Nov, 11:59–12:15 | 8 | `74.125.215.76–78` |
+| 16 Nov, 20:46–21:30 | 12: 10 SMS, then the 10/day cap refused 2 | `74.125.215.76–78` |
+
+`74.125.0.0/16` is Google's address space, and every request carries the Android app's `okhttp/4.12.0` user agent.
+Real patients come from Indian mobile ranges (`223.x`, `117.x`). Each burst follows an app upload to Play (vc56
+around 10 Nov, vc59 on 16 Nov): that's Google's review and pre-launch robots signing in with the login given to
+them. On 16 Nov they typed a wrong code (`OTP Mismatch`), because they never see the SMS. The number is **not** in
+the app's code (searched `tokenwalla.app`), so it almost certainly sits in **Play Console → App content → App
+access**. Item 27's 2026-10-03 burst was also a Play upload day; IPs weren't logged then, so it can't be proved,
+but it fits. **Every server cap held**: the 60s cooldown and the 10/day cap stopped it at exactly 10.
+
+**Backend fix:** `settings.OTP_NO_SMS_NUMBERS` (comma-separated, default empty = no change). `/auth/otp/request/`
+answers a listed number with the usual "OTP sent." but texts nobody, spends no send cap and **issues no code**, so
+OTP verify and OTP login can never pass for it. It is not a back door; the number signs in with its password, which
+the app's login already accepts. Each skip is logged with the requester's IP and user agent. Tests:
+`users/tests_otp_no_sms_numbers.py` (8).
+
+**Vishnu, before uploading vc60 (or the next upload texts him again):**
+1. Play Console → App content → **App access**: replace the brother's number with a test account you control
+   (a spare number), with a password. Note for reviewers: "Sign in with the mobile number and password. Do not
+   tap Get OTP."
+2. Create that patient account on the live site (register once with the spare SIM).
+3. Railway → `tokenwalla` → set `OTP_NO_SMS_NUMBERS=<that number>`. This is **not** in CLAUDE.md's flag table,
+   so a session can't set it; it is yours. Setting a variable restarts the service.
+4. Don't list the brother's own number unless he never signs in with an OTP: a listed number can't use OTP.
 
 ## Next
 
