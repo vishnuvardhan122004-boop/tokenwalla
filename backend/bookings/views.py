@@ -160,9 +160,12 @@ class MyBookingsView(APIView):
         # mobile would endswith-match every booking.
         # ponytail: unindexed LIKE scan, fine at today's volume; index
         # booked_for_mobile and drop endswith once old rows are cleaned.
+        # Opt-in (?shared=1) so installed app builds, which would show Cancel on
+        # a shared row and hit a 404, keep getting exactly what they got before.
         mine = Q(user=request.user)
         mobile = request.user.mobile or ''
-        if request.user.role == 'patient' and is_valid_mobile(mobile):
+        if (request.query_params.get('shared') == '1'
+                and request.user.role == 'patient' and is_valid_mobile(mobile)):
             mine |= Q(booked_for_mobile__endswith=mobile)
         bookings = (
             Booking.objects

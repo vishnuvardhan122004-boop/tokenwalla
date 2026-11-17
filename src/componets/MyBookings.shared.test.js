@@ -40,6 +40,8 @@ test('a token booked for you shows who booked it, with no Cancel, Reschedule or 
   expect(screen.queryByText('Cancel →')).not.toBeInTheDocument();
   expect(screen.queryByText('Reschedule →')).not.toBeInTheDocument();
   expect(screen.queryByText('Receipt')).not.toBeInTheDocument();
+  // Shared rows are opt-in, so installed app builds see no change.
+  expect(API.get).toHaveBeenCalledWith('/bookings/my/', { params: { shared: 1 } });
 });
 
 test('the payer still gets Cancel, Reschedule and Receipt', async () => {

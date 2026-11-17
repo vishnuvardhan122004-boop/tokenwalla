@@ -167,7 +167,7 @@ export default function MyBookings() {
   const fetchBookings = useCallback(async (silent = false) => {
     if (!silent) setLoading(true); else setRefreshing(true);
     try {
-      const { data } = await API.get('/bookings/my/');
+      const { data } = await API.get('/bookings/my/', { params: { shared: 1 } });
       setBookings(data);
     } catch {
       if (!silent) showToast('Failed to load bookings. Please refresh.', 'error');

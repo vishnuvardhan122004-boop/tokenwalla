@@ -41,13 +41,18 @@ class SharedBookingTests(TestCase):
     def my(self, user):
         c = APIClient()
         c.force_authenticate(user=user)
-        return c, c.get('/api/bookings/my/').data
+        return c, c.get('/api/bookings/my/?shared=1').data
 
     def test_the_other_person_sees_it_read_only(self):
         _, rows = self.my(self.mother)
         self.assertEqual([r['token'] for r in rows], ['TW-S1'])
         self.assertTrue(rows[0]['is_shared'])
         self.assertIsNone(rows[0]['paid_reschedules_left'])
+
+    def test_installed_apps_without_the_param_see_no_change(self):
+        c = APIClient()
+        c.force_authenticate(user=self.mother)
+        self.assertEqual(c.get('/api/bookings/my/').data, [])
 
     def test_the_payer_still_owns_it(self):
         _, rows = self.my(self.payer)

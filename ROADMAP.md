@@ -7823,15 +7823,16 @@ fine at today's volume.
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
 the number's account); show it in BOTH accounts, the other person read-only; match on mobile number only; no new
-account, it just appears once that number signs up. `GET /api/bookings/my/` also returns bookings whose
+account, it just appears once that number signs up. `GET /api/bookings/my/?shared=1` also returns bookings whose
 `booked_for_mobile` ends with the viewer's 10-digit mobile (patients only; a blank mobile matches nothing), flagged
-`is_shared: true` (additive). Cancel, reschedule (free and paid) and the receipt still filter on the payer, so the
+`is_shared: true` (additive). Opt-in: without `?shared=1` the response is unchanged, so installed app builds
+(which would show Cancel on a shared row) see nothing new. Cancel, reschedule (free and paid) and the receipt still filter on the payer, so the
 other person can only look; the refund path is untouched. `bookedForMobile` is cleaned to 10 digits at booking
 (`hospitals.desk_staff.normalize_mobile`). Web: "Booked for you by <name>", no Cancel/Reschedule/Receipt. No
-migration. **Demand:** weak (a nice-to-have; Vishnu chose to build it). **App:** must hide the same buttons, or the
-other person taps Cancel and gets "not found". Left out: WhatsApp to the other person, moving ownership. **Ceiling:**
+migration. **Demand:** weak (a nice-to-have; Vishnu chose to build it). **App:** send `?shared=1` and hide the same
+buttons. Left out: WhatsApp to the other person, moving ownership. **Ceiling:**
 the `endswith` is an unindexed scan; index `booked_for_mobile` if bookings grow. Tests:
-`bookings/tests_shared_bookings.py` (7), `src/componets/MyBookings.shared.test.js` (3).
+`bookings/tests_shared_bookings.py` (8), `src/componets/MyBookings.shared.test.js` (3).
 
 ## Next
 

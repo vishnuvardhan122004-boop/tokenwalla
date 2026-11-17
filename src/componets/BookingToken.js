@@ -44,7 +44,7 @@ export default function BookingToken() {
   // Initial fetch to get the booking ID
   useEffect(() => {
     if (!queue_access) return;
-    API.get('/bookings/my/')
+    API.get('/bookings/my/', { params: { shared: 1 } })
       .then(({ data }) => {
         const found = data.find(b => b.token === token);
         if (found) {
@@ -58,7 +58,7 @@ export default function BookingToken() {
   // Poll every 15 s — pauses when tab is hidden
   const hasBooking = !!bookingId && !!queue_access;
   useVisiblePolling(() => {
-    API.get('/bookings/my/')
+    API.get('/bookings/my/', { params: { shared: 1 } })
       .then(({ data }) => {
         const found = data.find(b => b.id === bookingId);
         if (found) setQueuePos(found.queue_position);
