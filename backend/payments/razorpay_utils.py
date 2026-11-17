@@ -121,7 +121,8 @@ def create_order(*, order_id, amount_rupees, customer, tags=None):
 def confirm_order_paid(order_id):
     """Server-side confirmation of a Razorpay payment — the new 'verify'.
 
-    Fetches the order and, when a payment against it was captured, that
+    Fetches the order and, when a payment against it was captured (or was
+    authorized and is captured here — see below), that
     payment's id. Returns (paid: bool, payment_ref: str, amount_rupees:
     Decimal, tags: dict). Raises on any gateway/network error — callers must
     wrap in try/except and treat a failure as "could not verify" (502), never
@@ -133,11 +134,28 @@ def confirm_order_paid(order_id):
     amount_rupees = _q2(Decimal(order.get('amount') or 0) / 100)
     tags          = dict(order.get('notes') or {})
 
-    payment_ref = ''
-    for p in (client.order.payments(order_id).get('items') or []):
-        if p.get('status') == 'captured':
-            payment_ref = str(p['id'])
-            break
+    items = client.order.payments(order_id).get('items') or []
+    payment_ref = next((str(p['id']) for p in items if p.get('status') == 'captured'), '')
+
+    # Checkout says "paid" once the bank AUTHORIZES — the patient's money has
+    # already left. Capture can follow seconds or minutes later (UPI lag, a
+    # late authorization Razorpay won't auto-capture), and a verify landing in
+    # that gap used to be refused for good: debited, no token. Capture it
+    # ourselves. Only one payment per order is captured; a second authorized
+    # one is left for Razorpay to auto-refund.
+    if not payment_ref:
+        authorized = next((p for p in items if p.get('status') == 'authorized'), None)
+        if authorized:
+            pid = str(authorized['id'])
+            try:
+                client.payment.capture(pid, authorized['amount'], {'currency': 'INR'})
+            except Exception:
+                # Auto-capture may have won the race. Anything else is a real
+                # failure — raise, so verify answers 502 and the client retries.
+                if client.payment.fetch(pid).get('status') != 'captured':
+                    raise
+            logger.info('Captured authorized payment %s on order %s at verify.', pid, order_id)
+            payment_ref = pid
 
     paid = bool(payment_ref)
     return paid, payment_ref, amount_rupees, tags
