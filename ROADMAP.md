@@ -7,7 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-17 (later). **Item 75: the unrequested OTPs to Vishnu's brother come from Google Play's test robots using his number as the App access login. Backend skip-list built; the Play Console change is Vishnu's and must happen before vc60 is uploaded.**
+- **Last updated:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged, Play Console changed and `OTP_NO_SMS_NUMBERS` set by Vishnu; one log line still to see.**
 - **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
 - **Before that:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
 - **Before that:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
@@ -7735,7 +7735,15 @@ app shell answers, as now). Titles copy the React pages, so they carry the hospi
    tokenwalla.com is cited.
    Nothing guarantees ChatGPT lists the site.
 
-### 75. Unrequested OTPs to a family member: Google Play's test robots, not an attack 🟡 — backend fix BUILT 2026-11-17 on `claude/intelligent-pasteur-sdunup`; the real fix is Vishnu's Play Console step
+### 75. Unrequested OTPs to a family member: Google Play's test robots, not an attack 🟢 — LIVE 2026-11-17 (#284 → `258dbfa`); Vishnu changed Play Console App access and set `OTP_NO_SMS_NUMBERS` the same day
+
+**Done by Vishnu, 2026-11-17 (in session):** Play Console → App access now gives reviewers a test account he
+controls instead of his brother's number, and `OTP_NO_SMS_NUMBERS` is set on Railway `tokenwalla`. Checked
+read-only: nothing staged in production, live deploy `870447e` (06:16 UTC) SUCCESS. The value was not read
+back (the variables tool returns every secret with it). **Still to see:** an `OTP not sent: ... no-SMS test number`
+line in the logs, either from Vishnu tapping Get OTP on the test number or from Google's robots after the vc60
+upload, and no new `OTP sent` lines for `...8622` from `74.125.x.x`.
+
 
 **Reported:** "my brother got around 9 OTPs without touching his account." Same number as item 27 (`...8622`).
 
