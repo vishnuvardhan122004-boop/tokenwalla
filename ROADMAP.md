@@ -7640,8 +7640,17 @@ inspection on `/doctors/hindupur/pediatricians` says *URL is unknown to Google*,
 made can't be read back. Bing Webmaster Tools: this Chrome is not signed in to it, so its import could not be checked.
 **Sitemap resubmitted 2026-11-17** (by the session in Chrome, on Vishnu's "yes, resubmit it"): Search Console now reads
 *Submitted 17 Nov, Last read 17 Nov, Success, **64** discovered pages*. **Vercel apex redirect is 308 (2026-11-17, Vishnu)**: `tokenwalla.com/` and
-`tokenwalla.com/doctor/12` both answer 308 to www (curl). Still open: Request indexing on the new pages, and Bing (sign-in
-needed to check).
+`tokenwalla.com/doctor/12` both answer 308 to www (curl).
+**Chrome check after Vishnu's indexing requests (2026-11-17):** URL inspection says **URL is on Google / Page is indexed**
+for `/doctors/hindupur`, `/doctors/hindupur/{pediatricians,gynecologists,dentists,general-physicians}` and `/Husercreate`;
+the specialty pages already show *Breadcrumbs: 1 valid item*; general-physicians: *Indexing requested*, crawled 17 Nov 09:26,
+Google-selected canonical = ours. Overview: **33 indexed** (13 on 2026-10-25), 18 not indexed: 8 *alternative page with
+proper canonical* (`/alldoctor?q=<hospital>` links and a `?from=AppAgg` tracking URL, correct), 5 *page with redirect*
+(`/doctor/30` crawled 12 Nov, `/doctor/2` a removed doctor, `http://` and apex, all expected; `/doctor/30` now has a
+pre-built page and should clear on recrawl), 1 *blocked by robots.txt* (`/Hdashboard`, intended), 4 *discovered, not yet
+crawled* (`/doctor/31`, `/doctor/32`, `/doctor/33`, `/profilecreate`). The unread messages are the same page-indexing notices.
+**Bing:** `https://www.tokenwalla.com/` was added manually on 17 Nov and reads **Not verified**; Bing ignores it until it is.
+Fix (Vishnu, needs his Google consent): Bing Webmaster → *Import your sites from GSC* → Import → sign in as vishnu.vy143.
 
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
