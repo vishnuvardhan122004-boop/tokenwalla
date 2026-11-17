@@ -7737,11 +7737,11 @@ app shell answers, as now). Titles copy the React pages, so they carry the hospi
 
 ### 75. Unrequested OTPs to a family member: Google Play's test robots, not an attack 🟢 — LIVE 2026-11-17 (#284 → `258dbfa`); `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access NOT changed yet
 
-**Done by Vishnu, 2026-11-17 (in session):** `OTP_NO_SMS_NUMBERS` is set on Railway `tokenwalla`. He could not
-find or open Play Console's App access, so **the reviewers' login is probably still his brother's number**: if the
-variable holds that number, the texts stop but the brother can't use OTP login or Forgot password (password only);
-if it holds a test number, Google's robots will keep texting the brother until App access (or the pre-launch report's
-sign-in credentials) is changed. Checked
+**Done by Vishnu, 2026-11-17 (in session):** `OTP_NO_SMS_NUMBERS` is set on Railway `tokenwalla` to **his
+brother's number** (`...8622`). Play Console App access was not changed (he couldn't open it), so Google's robots
+still type that number; they now get "OTP sent." and no SMS. **The cost, accepted:** that number can't sign in with an
+OTP or use Forgot password (both need an SMS); password sign-in still works. To give it back, remove the number from
+the variable, after App access and the pre-launch report's sign-in credentials stop using it. Checked
 read-only: nothing staged in production, live deploy `870447e` (06:16 UTC) SUCCESS. The value was not read
 back (the variables tool returns every secret with it). **Still to see:** an `OTP not sent: ... no-SMS test number`
 line in the logs, either from Vishnu tapping Get OTP on the test number or from Google's robots after the vc60
