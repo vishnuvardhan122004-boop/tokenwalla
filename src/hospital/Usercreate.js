@@ -6,6 +6,8 @@ import { authCSS } from '../componets/authStyles';
 import useAuthKeyboard from '../componets/useAuthKeyboard';
 import useOtpCooldown from '../componets/useOtpCooldown';
 import LocationSearch from '../componets/LocationSearch';
+import SEO from '../componets/SEO';
+import { staticSeo } from '../services/seoPages';
 
 // Leaflet is ~47kB gzipped — keep it out of the bundle until someone opens it.
 const LocationPicker = lazy(() => import('../componets/LocationPicker'));
@@ -152,6 +154,7 @@ const Husercreate = () => {
 
   return (
     <>
+      <SEO {...staticSeo('/Husercreate')} />
       <style>{authCSS}</style>
       <style>{`
         .kind-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 22px; }

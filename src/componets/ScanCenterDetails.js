@@ -187,6 +187,7 @@ export default function ScanCenterDetails() {
       <SEO
         title={kt('seoTitle', { name: centre.name })}
         description={t('centreDetails.seoDescription', { name: centre.name, city: centre.city })}
+        url={`/scan-center/${id}`}
       />
       <style>{css}</style>
 

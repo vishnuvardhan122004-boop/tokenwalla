@@ -8,6 +8,7 @@ import useAuthKeyboard from './useAuthKeyboard';
 import useOtpCooldown from './useOtpCooldown';
 import GoogleSignIn from './GoogleSignIn';
 import SEO from './SEO';
+import { staticSeo } from '../services/seoPages';
 
 export default function Profilecreate() {
   const navigate = useNavigate();
@@ -114,11 +115,7 @@ export default function Profilecreate() {
   return (                                  
     <>
       {/* SEO is the FIRST thing inside return() */}
-      <SEO
-        title="Register Free — TokenWalla Patient Account"
-        description="Create your free TokenWalla account to start booking doctor appointments online in Andhra Pradesh. OTP verification required."
-        url="/profilecreate"
-      />
+      <SEO {...staticSeo('/profilecreate')} />
 
       <style>{authCSS}</style>
       <div className="auth-page">
