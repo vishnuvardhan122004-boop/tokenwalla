@@ -4619,12 +4619,18 @@ before a staged rollout, that is the gap to close.
    the nag is two releases stale. Vishnu's variable, same as item 13/17.
 4. **Watch Sentry** for landscape crashes in the first day.
 
-**Parked, with a reason, not forgotten** — all four wait on the next Expo SDK
+**Parked, with a reason, not forgotten** — these three wait on the next Expo SDK
 bump: optimised resource shrinking (needs AGP ≥ 8.12; RN 0.81 pins 8.11),
-AGP 9 (needs a newer SDK), the manual bitmap decode (it is
-`expo-notifications`' own `downloadImage`), and **a retry of R8 optimisation —
-which must come with a full on-device pass including the authenticated flows,
-because expo-image proved it fails silently.**
+AGP 9 (needs a newer SDK), and the manual bitmap decode (it is
+`expo-notifications`' own `downloadImage`).
+
+**R8 optimisation retried 2026-11-17, ahead of the SDK bump** (app #118, on
+Vishnu's ask): the `-optimize` swap again, plus keep rules for what Expo's
+Kotlin reflection reads (`Signature`, `kotlin.Metadata`, `expo.modules.**`).
+The preview APK showed doctor photos on Vishnu's phone, and the dex is 12%
+smaller than vc60's. The rest of the logged-in flows weren't reported on that
+build, so give them a pass on the first production build that carries it
+(December's first release). No release is spent on it alone.
 
 **Loose end:** app `origin/docs/changelog-1.5.0` is the last remote branch and
 holds an unmerged 27-line `CHANGELOG.md` for 1.5.0 (no PR, `main` has no
