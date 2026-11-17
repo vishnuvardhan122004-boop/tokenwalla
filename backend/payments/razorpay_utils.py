@@ -161,6 +161,38 @@ def confirm_order_paid(order_id):
     return paid, payment_ref, amount_rupees, tags
 
 
+def recent_paid_payments(since_ts):
+    """Checkout payments since `since_ts` (unix) that took the patient's money:
+    `authorized` or `captured`. Read-only. Amounts in rupees. For the admin
+    "paid, no token" list (ROADMAP 76b). Raises on a gateway error."""
+    client, items, skip = get_client(), [], 0
+    while True:
+        page = client.payment.all({'from': int(since_ts), 'count': 100, 'skip': skip}).get('items') or []
+        items += page
+        if len(page) < 100 or skip >= 900:   # ponytail: 1000-payment cap, page further if volume grows
+            break
+        skip += 100
+    out = []
+    for p in items:
+        if p.get('status') not in ('authorized', 'captured') or not p.get('order_id'):
+            continue
+        out.append({
+            'payment_id': str(p['id']),
+            'order_id':   str(p['order_id']),
+            'status':     p['status'],
+            'amount':     _q2(Decimal(p.get('amount') or 0) / 100),
+            'refunded':   _q2(Decimal(p.get('amount_refunded') or 0) / 100),
+            'created_at': int(p.get('created_at') or 0),
+            'contact':    str(p.get('contact') or ''),
+        })
+    return out
+
+
+def order_notes(order_id):
+    """The server-written tags of one order (user_id, doctor_id, …)."""
+    return dict(get_client().order.fetch(order_id).get('notes') or {})
+
+
 def find_existing_refund(payment_id) -> str:
     """Id of any refund Razorpay already holds against this payment, or ''.
 
