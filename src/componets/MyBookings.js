@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
+import verifyPayment from '../services/verifyPayment';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import { downloadBookingTicket } from '../services/downloadTicket';
 import { downloadReport as fetchReportFile } from '../services/downloadReport';
@@ -303,7 +304,7 @@ export default function MyBookings() {
   // and we keep it for the next attempt instead of charging again.
   const confirmReschedule = async (orderId) => {
     try {
-      const { data } = await API.post('/payment/verify/', {
+      const { data } = await verifyPayment({
         order_id: orderId,
         booking: {
           booking_id: rescheduleBooking.id,

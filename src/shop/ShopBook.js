@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import API from '../services/api';
+import verifyPayment from '../services/verifyPayment';
 import { tenDigitMobile } from '../services/phone';
 import { stripLength } from '../services/bookingWindow';
 import loadRazorpay from '../services/razorpay';
@@ -85,7 +86,7 @@ export default function ShopBook() {
     if (!(await loadRazorpay())) { setError('Razorpay could not load. Check the internet.'); end(); return; }
     const verify = async () => {
       try {
-        const { data } = await API.post('/payment/verify/', {
+        const { data } = await verifyPayment({
           order_id: order.order_id, booking: { doctorId: doctor.id, date, slot },
         });
         if (data.success) navigate(`/shop/slip/${data.booking.id}`);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import API from '../services/api';
+import verifyPayment from '../services/verifyPayment';
 import { tenDigitMobile } from '../services/phone';
 import { computeFeeBreakdown } from '../services/fees';
 import { providerLabel } from '../services/providerLabel';
@@ -287,7 +288,7 @@ export default function Payment() {
 
       const verify = async () => {
         try {
-          const { data: verifyData } = await API.post('/payment/verify/', {
+          const { data: verifyData } = await verifyPayment({
             order_id: orderData.order_id,
             booking: {
               ...(isScan ? { scanId, scanName } : { doctorId, doctorName }),
