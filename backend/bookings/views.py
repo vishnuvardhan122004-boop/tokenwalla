@@ -174,7 +174,8 @@ class MyBookingsView(APIView):
             # from the patient, not deleted. Hospital and admin views are
             # untouched.
             .filter(date__gte=timezone.localdate() - timedelta(days=MY_BOOKINGS_DAYS))
-            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass', 'completed_by_staff')
+            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass',
+                            'completed_by_staff', 'payment')
             .annotate(paid_resched_used=Count(
                 'reschedule_payments', filter=Q(reschedule_payments__status='success')))
             .order_by('-created')
@@ -185,7 +186,7 @@ class MyBookingsView(APIView):
         queue_map  = build_queue_map(rows)
         serializer = BookingSerializer(
             rows, many=True,
-            context={'request': request, 'queue_map': queue_map}
+            context={'request': request, 'queue_map': queue_map, 'my_bookings': True}
         )
         if page is None:
             return Response(serializer.data)

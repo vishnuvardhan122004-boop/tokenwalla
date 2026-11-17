@@ -7819,7 +7819,7 @@ never moves money. Gateway calls are in `razorpay_utils.recent_paid_payments` / 
 `payments/tests_paid_no_token.py` (7), `src/ADMIN/PaidNoToken.test.js` (3). **Ceiling:** 1000 payments per look;
 fine at today's volume.
 
-### 77. A token booked for someone else shows in their account too 🟡 — built 2026-11-17 on `feat/shared-family-bookings`; app change next
+### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); app #119 → `7912d08` merged, ships in the next release. `offline_doctor_fee` + the app's My QR fixes missed both merges: follow-up PRs
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
 the number's account); show it in BOTH accounts, the other person read-only; match on mobile number only; no new
@@ -7833,6 +7833,13 @@ migration. **Demand:** weak (a nice-to-have; Vishnu chose to build it). **App:**
 buttons. Left out: WhatsApp to the other person, moving ownership. **Ceiling:**
 the `endswith` is an unindexed scan; index `booked_for_mobile` if bookings grow. Tests:
 `bookings/tests_shared_bookings.py` (8), `src/componets/MyBookings.shared.test.js` (3).
+
+**Same PRs, found while checking the app:** the app's My QR told every patient "the consultation fee is to be
+paid separately at the hospital", even one who paid it in full online, and told a family member "You have
+paid" when the payer had. My Bookings now carries `offline_doctor_fee` (additive, My Bookings only, read via
+`select_related`; null with no Payment row). The app hides the note at "0.00" and names the payer on a shared
+token; both versions are translated. Tests: `bookings/tests_my_bookings_offline_fee.py` (4), app
+`services/myQr.shared.test.tsx` (4).
 
 ## Next
 
