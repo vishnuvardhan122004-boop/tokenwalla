@@ -23,7 +23,11 @@ const DOCS = [
 
 const show = (path) => render(
   <MemoryRouter initialEntries={[path]}>
-    <Routes><Route path="/doctors/:city" element={<CityDoctors />} /></Routes>
+    <Routes>
+      <Route path="/doctors/:city" element={<CityDoctors />} />
+      <Route path="/doctors/:city/:specialty" element={<CityDoctors />} />
+      <Route path="/hospital/:id" element={<CityDoctors />} />
+    </Routes>
   </MemoryRouter>,
 );
 const head = (sel, attr) => document.querySelector(sel)?.getAttribute(attr);
@@ -71,5 +75,53 @@ test('a failed load is noindex too, not a "nobody here" claim', async () => {
   show('/doctors/hindupur');
   expect(await screen.findByText("Couldn't load doctors")).toBeInTheDocument();
   expect(screen.queryByText(/don't have any doctors/)).not.toBeInTheDocument();
+  await waitFor(() => expect(head('meta[name="robots"]', 'content')).toBe('noindex, nofollow'));
+});
+
+// ── Specialty and hospital pages (ROADMAP 74) ──
+
+test('the city page links each hospital and every specialty with enough doctors', async () => {
+  show('/doctors/hindupur');
+  expect(await screen.findByRole('link', { name: 'City Care' })).toHaveAttribute('href', '/hospital/3');
+  // Two dentists make a page; one pediatrician does not (a thin page).
+  expect(screen.getByRole('link', { name: 'Dentists' })).toHaveAttribute('href', '/doctors/hindupur/dentists');
+  expect(screen.queryByRole('link', { name: 'Pediatricians' })).not.toBeInTheDocument();
+});
+
+test("a specialty page lists only that specialty's doctors, with its own title and canonical", async () => {
+  show('/doctors/hindupur/dentists');
+  expect(await screen.findByRole('link', { name: 'Dr. Ravi K' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Dentists in Hindupur' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Dr. Meena' })).toBeInTheDocument();
+  expect(screen.queryByText(/Anita Rao/)).not.toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Home › Doctors in Hindupur');
+  await waitFor(() => expect(document.title).toBe('Dentists in Hindupur: Book an Appointment Token | TokenWalla'));
+  expect(head('link[rel="canonical"]', 'href')).toBe('https://www.tokenwalla.com/doctors/hindupur/dentists');
+  expect(head('meta[name="description"]', 'content')).toBe(
+    'Book an appointment token with 2 dentists at 1 hospital in Hindupur. Pick a slot online and track your live queue position.');
+  expect(head('meta[name="robots"]', 'content')).toBe('index, follow');
+});
+
+test('a specialty with one doctor, or an unknown one, is an empty noindex page', async () => {
+  show('/doctors/hindupur/pediatricians');
+  expect(await screen.findByText('No doctors to show on this page yet.')).toBeInTheDocument();
+  expect(screen.queryByText(/Anita Rao/)).not.toBeInTheDocument();
+  await waitFor(() => expect(head('meta[name="robots"]', 'content')).toBe('noindex, nofollow'));
+});
+
+test("a hospital page lists that hospital's doctors and its address", async () => {
+  API.get.mockResolvedValue({ data: DOCS.map((d) => (d.hospital === 4 ? { ...d, hospital_address: 'RPGT Road' } : d)) });
+  show('/hospital/4');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Smile Dental' })).toBeInTheDocument();
+  expect(screen.getByText('RPGT Road')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Dr. Meena' })).toBeInTheDocument();
+  expect(screen.queryByText(/Anita Rao/)).not.toBeInTheDocument();
+  await waitFor(() => expect(document.title).toBe('Smile Dental, Hindupur: Doctors and Appointment Tokens | TokenWalla'));
+  expect(head('link[rel="canonical"]', 'href')).toBe('https://www.tokenwalla.com/hospital/4');
+});
+
+test('an unknown or [TEST] hospital is an empty noindex page', async () => {
+  show('/hospital/6');
+  expect(await screen.findByRole('heading', { level: 1, name: 'No doctors to show on this page yet.' })).toBeInTheDocument();
   await waitFor(() => expect(head('meta[name="robots"]', 'content')).toBe('noindex, nofollow'));
 });

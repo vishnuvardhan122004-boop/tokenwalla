@@ -193,6 +193,8 @@ const Routing = () => (
       <Route path="/AllDoctor"     element={<Navigate to="/alldoctor" replace />} />
       <Route path="/doctor/:id"    element={<DoctorDetails />} />
       <Route path="/doctors/:city" element={<CityDoctors />} />
+      <Route path="/doctors/:city/:specialty" element={<CityDoctors />} />
+      <Route path="/hospital/:id" element={<CityDoctors />} />
       <Route path="/scan-center/:id" element={<ScanCenterDetails />} />
       <Route path="/poster/doctor/:id" element={<Poster kind="doctor" />} />
       <Route path="/poster/scan/:id"   element={<Poster kind="scan" />} />

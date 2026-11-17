@@ -7,26 +7,33 @@ import { filterTestDoctors } from '../services/testHospitals';
 import { citySlug } from '../services/citySlug';
 import { providerLabel } from '../services/providerLabel';
 import SEO from './SEO';
+import {
+  MIN_DOCTORS, listPageText, matchesSpecialty, specialtiesIn, specialtyBySlug,
+} from '../services/seoPages';
 
 /**
- * /doctors/:city — every doctor and hospital in one city, as plain linked text.
+ * /doctors/:city, /doctors/:city/:specialty and /hospital/:id: doctors as plain
+ * linked text, grouped by hospital.
  *
- * The landing page for "doctor appointment Hindupur" and the like. /alldoctor
- * keeps the chosen city in component state, so it has no URL per city to rank.
- * The city is matched against the free-text `city` the doctor list already
- * carries, so a city with a live hospital gets a page with no code change (the
- * sitemap picks it up on the next build, scripts/sitemap.js).
+ * The landing pages for "doctor appointment Hindupur", "pediatricians in
+ * Hindupur" and a hospital's name. /alldoctor keeps the chosen city in component
+ * state, so it has no URL per city to rank. The city is matched against the
+ * free-text `city` the doctor list already carries, so a city with a live
+ * hospital gets a page with no code change (the sitemap and the pre-built HTML
+ * pick it up on the next build, scripts/sitemap.js). Titles, descriptions and
+ * which specialties get a page come from services/seoPages.js, which the build
+ * script reads too.
  *
- * A city with no doctors, and a failed load, are noindex rather than a redirect
- * to the home page: the URL stays an honest "nothing here" instead of a soft 404.
+ * An empty page, and a failed load, are noindex rather than a redirect to the
+ * home page: the URL stays an honest "nothing here" instead of a soft 404. A
+ * specialty with fewer than MIN_DOCTORS doctors is empty on purpose (thin page).
  */
 const titleCase = (slug) =>
   slug.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 
 export default function CityDoctors() {
-  const { city: param } = useParams();
+  const { city: cityParam, specialty: specParam, id: hospitalParam } = useParams();
   const { t } = useTranslation();
-  const slug = citySlug(param);
 
   const [doctors, setDoctors] = useState(null); // null until the list arrives
   const [failed,  setFailed]  = useState(false);
@@ -41,48 +48,76 @@ export default function CityDoctors() {
     return () => { live = false; };
   }, []);
 
-  const inCity = useMemo(
-    () => (doctors || []).filter((d) => citySlug(d.city) === slug)
-      .sort((a, b) => rankDoctor(b) - rankDoctor(a)), // each hospital's doctors list best-first
-    [doctors, slug],
-  );
+  const all = useMemo(() => doctors || [], [doctors]);
+  const specialty = specParam ? specialtyBySlug(specParam) : null;
+  // A hospital page finds its city from its own doctors.
+  const slug = hospitalParam
+    ? citySlug(all.find((d) => String(d.hospital) === hospitalParam)?.city)
+    : citySlug(cityParam);
+  const inCity = useMemo(() => all.filter((d) => citySlug(d.city) === slug), [all, slug]);
+
+  const shown = useMemo(() => {
+    let list;
+    if (hospitalParam) list = all.filter((d) => String(d.hospital) === hospitalParam);
+    else if (specParam) list = specialty ? inCity.filter((d) => matchesSpecialty(specialty, d)) : [];
+    else list = inCity;
+    if (specParam && list.length < MIN_DOCTORS) list = [];
+    return [...list].sort((a, b) => rankDoctor(b) - rankDoctor(a)); // each hospital's doctors list best-first
+  }, [all, inCity, hospitalParam, specParam, specialty]);
 
   const hospitals = useMemo(() => {
     const byId = new Map();
-    inCity.forEach((d) => {
-      const h = byId.get(d.hospital) || { id: d.hospital, name: d.hospital_name, doctors: [] };
+    shown.forEach((d) => {
+      const h = byId.get(d.hospital) || { id: d.hospital, name: d.hospital_name, address: d.hospital_address, doctors: [] };
       h.doctors.push(d);
       byId.set(d.hospital, h);
     });
     return [...byId.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  }, [inCity]);
+  }, [shown]);
 
-  const city = inCity[0]?.city?.trim() || titleCase(slug);
-  const found = inCity.length > 0;
-  // The three most common specialties go in the description, so a hospital's
-  // one-off typo ("Nuro") is not what a search result says the city offers.
-  const specCount = new Map();
-  inCity.forEach((d) => {
-    const s = (d.specialization || '').replace(/[\s,]+$/, '');
-    if (s) specCount.set(s, (specCount.get(s) || 0) + 1);
-  });
-  const specs = [...specCount].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s);
+  const city = (shown[0] || inCity[0])?.city?.trim() || titleCase(slug || '');
+  const found = shown.length > 0;
+  const hospital = hospitalParam && found ? hospitals[0] : null;
+  const seo = listPageText({ city, docs: shown, specialty, hospital: hospital?.name });
+  const url = hospitalParam ? `/hospital/${hospitalParam}` : `/doctors/${slug}${specialty ? `/${specialty.slug}` : ''}`;
+  const heading = hospital ? hospital.name
+    : specialty ? t('cityDoctors.specialtyTitle', { specialty: specialty.name, city })
+    : t('cityDoctors.title', { city });
+  const browse = hospitalParam || specParam ? [] : specialtiesIn(inCity);
+  const doctorRow = (d) => (
+    <li key={d.id}>
+      <div>
+        <Link className="cd-doc" to={`/doctor/${d.id}`}>{providerLabel(d.name)}</Link>
+        {d.specialization && <span className="cd-spec">{d.specialization}</span>}
+      </div>
+      <Link className="cd-book" to={`/doctor/${d.id}`}>{t('doctors.bookNow')}</Link>
+    </li>
+  );
 
   return (
     <>
       <SEO
-        title={`Doctor Appointment Token in ${city}`}
-        description={found
-          ? `Book a doctor appointment token with ${inCity.length} doctors at ${hospitals.length} hospitals in ${city}${specs.length ? `: ${specs.join(', ')}` : ''}. Pick a slot online and track your live queue position.`
-          : undefined}
-        url={`/doctors/${slug}`}
+        title={found || !hospitalParam ? seo.title : t('cityDoctors.pageNotFound')}
+        description={found ? seo.description : undefined}
+        url={url}
         noIndex={!found}
       />
       <style>{css}</style>
 
       <div className="cd-page">
         <div className="tw-container">
-          <h1 className="cd-title">{t('cityDoctors.title', { city })}</h1>
+          {found && (
+            <nav className="cd-crumbs" aria-label="Breadcrumb">
+              <Link to="/">{t('nav.home')}</Link>
+              {(specialty || hospital) && (
+                <> › <Link to={`/doctors/${slug}`}>{t('cityDoctors.title', { city })}</Link></>
+              )}
+            </nav>
+          )}
+          {/* A hospital's name is only known once its doctors arrive. */}
+          <h1 className="cd-title">
+            {found || !hospitalParam ? heading : (doctors !== null && !failed ? t('cityDoctors.pageNotFound') : '\u00a0')}
+          </h1>
 
           {failed && (
             <div className="cd-state">
@@ -91,32 +126,43 @@ export default function CityDoctors() {
             </div>
           )}
           {!failed && doctors === null && <div className="cd-state">{t('doctors.loading')}</div>}
-          {!failed && doctors !== null && !found && (
-            <div className="cd-state">{t('cityDoctors.notFound', { city })}</div>
+          {!failed && doctors !== null && !found && !hospitalParam && (
+            <div className="cd-state">
+              {specParam ? t('cityDoctors.pageNotFound') : t('cityDoctors.notFound', { city })}
+            </div>
           )}
 
           {found && (
             <>
-              <p className="cd-intro">{t('cityDoctors.intro', { city })}</p>
-              <div className="cd-stats">
-                <span><b>{inCity.length}</b> {t('centres.modeDoctors')}</span>
-                <span><b>{hospitals.length}</b> {t('hero.stats.hospitals')}</span>
-              </div>
+              <p className="cd-intro">
+                {hospital ? t('cityDoctors.hospitalIntro', { hospital: hospital.name })
+                  : specialty ? t('cityDoctors.specialtyIntro', { specialty: specialty.name, city })
+                  : t('cityDoctors.intro', { city })}
+              </p>
+              {hospital?.address && <p className="cd-address">{hospital.address}</p>}
+              {!hospital && (
+                <div className="cd-stats">
+                  <span><b>{shown.length}</b> {t('centres.modeDoctors')}</span>
+                  <span><b>{hospitals.length}</b> {t('hero.stats.hospitals')}</span>
+                </div>
+              )}
 
-              {hospitals.map((h) => (
+              {browse.length > 0 && (
+                <div className="cd-browse">
+                  <span>{t('hero.specialtiesLabel')}</span>
+                  {browse.map((s) => <Link key={s.slug} to={`/doctors/${slug}/${s.slug}`}>{s.name}</Link>)}
+                </div>
+              )}
+
+              {hospital ? (
+                <section className="cd-hospital">
+                  <h2>{t('cityDoctors.doctorsHeading')}</h2>
+                  <ul>{hospital.doctors.map(doctorRow)}</ul>
+                </section>
+              ) : hospitals.map((h) => (
                 <section className="cd-hospital" key={h.id}>
-                  <h2>{h.name}</h2>
-                  <ul>
-                    {h.doctors.map((d) => (
-                      <li key={d.id}>
-                        <div>
-                          <Link className="cd-doc" to={`/doctor/${d.id}`}>{providerLabel(d.name)}</Link>
-                          {d.specialization && <span className="cd-spec">{d.specialization}</span>}
-                        </div>
-                        <Link className="cd-book" to={`/doctor/${d.id}`}>{t('doctors.bookNow')}</Link>
-                      </li>
-                    ))}
-                  </ul>
+                  <h2><Link to={`/hospital/${h.id}`}>{h.name}</Link></h2>
+                  <ul>{h.doctors.map(doctorRow)}</ul>
                 </section>
               ))}
             </>
@@ -138,6 +184,13 @@ const css = `
 .cd-state { padding: 48px 0; color: var(--gray-500, #64748B); }
 .cd-hospital { background: #fff; border: 1px solid var(--blue-100, #DBEAFE); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
 .cd-hospital h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.cd-hospital h2 a { color: inherit; text-decoration: none; }
+.cd-crumbs { font-size: 13px; color: var(--gray-500, #64748B); margin-bottom: 8px; }
+.cd-crumbs a { color: var(--blue-600, #1565C0); text-decoration: none; }
+.cd-address { color: var(--gray-600, #475569); font-size: 14px; margin: -8px 0 16px; }
+.cd-browse { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 20px; font-size: 14px; }
+.cd-browse span { color: var(--gray-600, #475569); margin-right: 4px; }
+.cd-browse a { padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--blue-100, #DBEAFE); color: var(--blue-700, #0D47A1); text-decoration: none; font-weight: 600; }
 .cd-hospital ul { list-style: none; margin: 0; padding: 0; }
 .cd-hospital li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--gray-100, #F1F5F9); }
 .cd-hospital li:first-child { border-top: 0; }

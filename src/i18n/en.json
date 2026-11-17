@@ -142,7 +142,12 @@
   "cityDoctors": {
     "title": "Doctors in {{city}}",
     "intro": "Book a token with a doctor in {{city}}. Pick a slot, pay online and track your live queue position.",
-    "notFound": "We don't have any doctors in {{city}} yet."
+    "notFound": "We don't have any doctors in {{city}} yet.",
+    "specialtyTitle": "{{specialty}} in {{city}}",
+    "specialtyIntro": "{{specialty}} in {{city}} who take bookings on TokenWalla. Pick a slot, pay online and track your live queue position.",
+    "hospitalIntro": "Book a token with a doctor at {{hospital}}. Pick a slot, pay online and track your live queue position.",
+    "pageNotFound": "No doctors to show on this page yet.",
+    "doctorsHeading": "Doctors"
   },
   "centres": {
     "modeDoctors": "Doctors",
