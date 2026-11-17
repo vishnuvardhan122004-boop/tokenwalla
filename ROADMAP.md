@@ -7,7 +7,8 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
+- **Last updated:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
+- **Before that:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
 - **Before that:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
 - **Previously:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
   web #226 (doctor photo viewer, hospital number on the token), #220, #236 (staff incentive never paid for the flag-off window), #237 (ROADMAP 67:
@@ -993,6 +994,14 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟢 **2026-11-17: ChatGPT / Bing / Google discoverability is LIVE (item 74, web #279 → `7dcd6ad`).** Every doctor, the
+> city, 8 specialty pages, 19 hospital pages, the scan centre and the static pages now serve their own title, canonical,
+> text and JSON-LD to crawlers that run no JavaScript. `/doctors-in-hindupur` and the other asked-for URLs 308 to them.
+> **Vishnu, in order (item 74 has the detail):** Search Console URL inspection + Request indexing on three pages; Bing
+> Webmaster Tools → verified. (All done: IndexNow sent, 202; Google sitemap reads 64; six pages indexed; apex 308; Bing verified, sitemap submitted.) Then look at
+> Search Console → Pages in 2–4 weeks. **Open follow-ups:** `providerLabel` "Dr. Dr.Keerthi" (web + app, a proposed
+> session); a native reader for the new hi/te/kn `cityDoctors` lines.
 
 > 🟢 **2026-11-16: medical stores join the shop login (item 72d). Web #274 is merged and live (`6650f03`); app #113 is merged (`af50759`), in no build.**
 > A shop picks Stationery / Xerox or Medical store when it signs up; same ₹5 deal, same flag, doctor tokens only. No money path changed;
@@ -7616,7 +7625,37 @@ and `/api/hospitals/<pk>/staff/`, which already let an admin through (`_is_owner
 the Payouts warning. Paying stays in Doctor Payouts. No migration, no money moves from this page. The main desk payee is
 still edited on the hospital's own Payments page.
 
-### 74. Pages that crawlers without JavaScript can read (ChatGPT search, Bing) 🟡 — BUILT 2026-11-17, web #279 open (`feat/crawlable-pages`)
+### 74. Pages that crawlers without JavaScript can read (ChatGPT search, Bing) 🟢 — LIVE 2026-11-17 (web #279 → `7dcd6ad`); now waiting on Google, Bing and Vishnu's four steps
+
+**Live check (2026-11-17, read-only curl with OAI-SearchBot's user agent):** `/doctor/12`, `/doctors/hindupur`,
+`/doctors/hindupur/pediatricians`, `/hospital/14`, `/scan-center/24`, `/about` and `/Husercreate` each answer with their own
+title and canonical; `/my-bookings` gets the plain shell with no canonical. The five asked-for URLs answer **308** to the
+real pages. Sitemap **64** URLs; `llms.txt` 200; the IndexNow key file 200; every page loads the same app bundle
+(`main.f624617e.js`, 200). **IndexNow sent 2026-11-17** (`node scripts/indexnow.js`, on Vishnu's go-ahead in session): 64 URLs,
+**HTTP 202** (accepted, key check pending on Bing's side). Re-run it after a deploy that adds doctors.
+**Cross-check in Chrome (2026-11-17, read-only, after Vishnu said the steps were done):** Vercel → Domains still shows
+`tokenwalla.com` **307** → www (curl agrees), so the 308 change is not saved. Search Console (vishnu.vy143, `/u/1/`): URL
+inspection on `/doctors/hindupur/pediatricians` says *URL is unknown to Google*, and the sitemap was last read **16 Nov with
+35 pages**, before the 64-URL one went live; Search Console does not show past indexing requests, so whether they were
+made can't be read back. Bing Webmaster Tools: this Chrome is not signed in to it, so its import could not be checked.
+**Sitemap resubmitted 2026-11-17** (by the session in Chrome, on Vishnu's "yes, resubmit it"): Search Console now reads
+*Submitted 17 Nov, Last read 17 Nov, Success, **64** discovered pages*. **Vercel apex redirect is 308 (2026-11-17, Vishnu)**: `tokenwalla.com/` and
+`tokenwalla.com/doctor/12` both answer 308 to www (curl).
+**Chrome check after Vishnu's indexing requests (2026-11-17):** URL inspection says **URL is on Google / Page is indexed**
+for `/doctors/hindupur`, `/doctors/hindupur/{pediatricians,gynecologists,dentists,general-physicians}` and `/Husercreate`;
+the specialty pages already show *Breadcrumbs: 1 valid item*; general-physicians: *Indexing requested*, crawled 17 Nov 09:26,
+Google-selected canonical = ours. Overview: **33 indexed** (13 on 2026-10-25), 18 not indexed: 8 *alternative page with
+proper canonical* (`/alldoctor?q=<hospital>` links and a `?from=AppAgg` tracking URL, correct), 5 *page with redirect*
+(`/doctor/30` crawled 12 Nov, `/doctor/2` a removed doctor, `http://` and apex, all expected; `/doctor/30` now has a
+pre-built page and should clear on recrawl), 1 *blocked by robots.txt* (`/Hdashboard`, intended), 4 *discovered, not yet
+crawled* (`/doctor/31`, `/doctor/32`, `/doctor/33`, `/profilecreate`). The unread messages are the same page-indexing notices.
+**Bing:** `https://www.tokenwalla.com/` was added manually on 17 Nov and reads **Not verified**; Bing ignores it until it is.
+~~Fix: import from GSC.~~ **Bing VERIFIED 2026-11-17** by the meta-tag method: `public/BingSiteAuth.xml` (#281 → `e0d515d`)
+was served correctly but Bing's XML check answered *unexpected error*, so `<meta name="msvalidate.01">` went on the home page
+(#282 → `f3dad4e`) and Vishnu verified with it. Keep both. **Sitemap submitted in Bing** (session, in Chrome, on Vishnu's
+"yes, submit it"): *Success, Processing*; Bing says reports take up to 48 h. Look at Bing's **AI Performance** (Copilot
+citations) in about a week.
+
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
 "online doctor appointment Hindupur", digital tokens and live queue. Follows item 55.
