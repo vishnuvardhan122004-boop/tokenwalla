@@ -7638,6 +7638,9 @@ real pages. Sitemap **64** URLs; `llms.txt` 200; the IndexNow key file 200; ever
 inspection on `/doctors/hindupur/pediatricians` says *URL is unknown to Google*, and the sitemap was last read **16 Nov with
 35 pages**, before the 64-URL one went live; Search Console does not show past indexing requests, so whether they were
 made can't be read back. Bing Webmaster Tools: this Chrome is not signed in to it, so its import could not be checked.
+**Sitemap resubmitted 2026-11-17** (by the session in Chrome, on Vishnu's "yes, resubmit it"): Search Console now reads
+*Submitted 17 Nov, Last read 17 Nov, Success, **64** discovered pages*. Still open: Vercel 307 → 308 (not saved), Request
+indexing on the new pages, and Bing (sign-in needed to check).
 
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
