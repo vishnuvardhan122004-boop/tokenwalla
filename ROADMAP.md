@@ -7781,6 +7781,32 @@ the app's login already accepts. Each skip is logged with the requester's IP and
    so a session can't set it; it is yours. Setting a variable restarts the service.
 4. Don't list the brother's own number unless he never signs in with an OTP: a listed number can't use OTP.
 
+### 76. A patient paid and got no token 🟡 — reported 2026-11-17, fix on `fix/verify-captures-authorized`
+
+**Reported by Vishnu:** a patient paid for a booking and no token was made. The token is made only when the
+client calls `/verify/` after Checkout. There is no Razorpay webhook, so nothing on the server picks up a missed call.
+Two ways it failed:
+
+1. **Verify ran before capture.** Checkout shows success once the bank *authorizes* (the patient is already
+   debited). Capture comes later (UPI lag, or a late authorization Razorpay won't auto-capture), and
+   `confirm_order_paid` accepted only `captured`, so the answer was a final "Payment not completed".
+   **Fix:** `confirm_order_paid` captures an `authorized` payment itself (only one per order). If the capture call
+   fails and the payment is still not captured, it raises, so verify answers 502 and the client retries. This covers
+   web and app with no app release. Tests: `payments/tests_verify_capture.py` (6).
+2. **The website called verify once.** Any network error or 5xx ended in "Contact support". **Fix:**
+   `src/services/verifyPayment.js` retries a dropped connection or 5xx twice (1.5 s, 3 s), never a 4xx. All three
+   callers use it (Payment, MyBookings reschedule, ShopBook). Verify is idempotent by payment id, so a retry can't
+   double-book. Tests: `src/services/verifyPayment.test.js` (4).
+
+**Left out on purpose:** a backstop for a verify that never arrives (tab closed, app killed). The order tags don't
+hold the date or slot, so a server job couldn't create the token; it could only flag the payment to Vishnu or refund it.
+Build it if this happens again after the two fixes. **A side effect, accepted:** a verify that refuses an order after
+capture (amount mismatch, wrong account) used to leave an authorized-only payment for Razorpay to auto-refund. Now
+that payment is captured first. With auto-capture on, those branches already stranded captured money, so nothing
+gets worse in practice.
+
+**This patient:** handled by Vishnu in the Razorpay dashboard (refund, or book by hand).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
