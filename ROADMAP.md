@@ -999,7 +999,7 @@ the things that can lose money or break a live booking come first.
 > city, 8 specialty pages, 19 hospital pages, the scan centre and the static pages now serve their own title, canonical,
 > text and JSON-LD to crawlers that run no JavaScript. `/doctors-in-hindupur` and the other asked-for URLs 308 to them.
 > **Vishnu, in order (item 74 has the detail):** Search Console URL inspection + Request indexing on three pages; Bing
-> Webmaster Tools → Import from Search Console; `node scripts/indexnow.js`; Vercel apex redirect 307 → 308. Then look at
+> Webmaster Tools → Import from Search Console; Vercel apex redirect 307 → 308. (IndexNow already sent, 202.) Then look at
 > Search Console → Pages in 2–4 weeks. **Open follow-ups:** `providerLabel` "Dr. Dr.Keerthi" (web + app, a proposed
 > session); a native reader for the new hi/te/kn `cityDoctors` lines.
 
@@ -7631,7 +7631,8 @@ still edited on the hospital's own Payments page.
 `/doctors/hindupur/pediatricians`, `/hospital/14`, `/scan-center/24`, `/about` and `/Husercreate` each answer with their own
 title and canonical; `/my-bookings` gets the plain shell with no canonical. The five asked-for URLs answer **308** to the
 real pages. Sitemap **64** URLs; `llms.txt` 200; the IndexNow key file 200; every page loads the same app bundle
-(`main.f624617e.js`, 200). **Not run:** `scripts/indexnow.js` (it sends to Bing; Vishnu's step 4).
+(`main.f624617e.js`, 200). **IndexNow sent 2026-11-17** (`node scripts/indexnow.js`, on Vishnu's go-ahead in session): 64 URLs,
+**HTTP 202** (accepted, key check pending on Bing's side). Re-run it after a deploy that adds doctors.
 
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
