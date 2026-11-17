@@ -7819,7 +7819,7 @@ never moves money. Gateway calls are in `razorpay_utils.recent_paid_payments` / 
 `payments/tests_paid_no_token.py` (7), `src/ADMIN/PaidNoToken.test.js` (3). **Ceiling:** 1000 payments per look;
 fine at today's volume.
 
-### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); app #119 → `7912d08` merged, ships in the next release. `offline_doctor_fee` + the app's My QR fixes missed both merges: follow-up PRs
+### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
 the number's account); show it in BOTH accounts, the other person read-only; match on mobile number only; no new
