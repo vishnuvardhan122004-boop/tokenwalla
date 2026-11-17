@@ -999,7 +999,7 @@ the things that can lose money or break a live booking come first.
 > city, 8 specialty pages, 19 hospital pages, the scan centre and the static pages now serve their own title, canonical,
 > text and JSON-LD to crawlers that run no JavaScript. `/doctors-in-hindupur` and the other asked-for URLs 308 to them.
 > **Vishnu, in order (item 74 has the detail):** Search Console URL inspection + Request indexing on three pages; Bing
-> Webmaster Tools → Import from Search Console; Vercel apex redirect 307 → 308. (IndexNow already sent, 202.) Then look at
+> Webmaster Tools → Import from Search Console. (Done: IndexNow sent, 202; sitemap resubmitted, Google reads 64; apex redirect 308.) Then look at
 > Search Console → Pages in 2–4 weeks. **Open follow-ups:** `providerLabel` "Dr. Dr.Keerthi" (web + app, a proposed
 > session); a native reader for the new hi/te/kn `cityDoctors` lines.
 
@@ -7639,8 +7639,9 @@ inspection on `/doctors/hindupur/pediatricians` says *URL is unknown to Google*,
 35 pages**, before the 64-URL one went live; Search Console does not show past indexing requests, so whether they were
 made can't be read back. Bing Webmaster Tools: this Chrome is not signed in to it, so its import could not be checked.
 **Sitemap resubmitted 2026-11-17** (by the session in Chrome, on Vishnu's "yes, resubmit it"): Search Console now reads
-*Submitted 17 Nov, Last read 17 Nov, Success, **64** discovered pages*. Still open: Vercel 307 → 308 (not saved), Request
-indexing on the new pages, and Bing (sign-in needed to check).
+*Submitted 17 Nov, Last read 17 Nov, Success, **64** discovered pages*. **Vercel apex redirect is 308 (2026-11-17, Vishnu)**: `tokenwalla.com/` and
+`tokenwalla.com/doctor/12` both answer 308 to www (curl). Still open: Request indexing on the new pages, and Bing (sign-in
+needed to check).
 
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
