@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    { "source": "/doctors-in-:city",                 "destination": "/doctors/:city",               "permanent": true },
+    { "source": "/hospitals-in-:city",               "destination": "/doctors/:city",               "permanent": true },
+    { "source": "/online-doctor-appointment-:city",  "destination": "/doctors/:city",               "permanent": true },
+    { "source": "/pediatricians-in-:city",           "destination": "/doctors/:city/pediatricians", "permanent": true },
+    { "source": "/gynecologists-in-:city",           "destination": "/doctors/:city/gynecologists", "permanent": true }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/" }],
   "headers": [
     {
