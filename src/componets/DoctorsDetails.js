@@ -434,11 +434,11 @@ export default function DoctorDetails() {
           background: linear-gradient(90deg, var(--blue-600), var(--blue-400), var(--blue-200));
         }
         .dd-doctor-avatar {
-          width: 76px; height: 76px; border-radius: 14px;
-          object-fit: cover; border: 2px solid var(--blue-100); flex-shrink: 0;
+          width: 104px; height: 104px; border-radius: 16px;
+          object-fit: cover; object-position: center 20%; border: 2px solid var(--blue-100); flex-shrink: 0;
         }
         .dd-doctor-avatar-placeholder {
-          width: 76px; height: 76px; border-radius: 14px;
+          width: 104px; height: 104px; border-radius: 16px;
           background: var(--blue-50); border: 2px solid var(--blue-100);
           display: flex; align-items: center; justify-content: center;
           font-size: 2rem; flex-shrink: 0;
@@ -869,7 +869,7 @@ export default function DoctorDetails() {
           }
           .dd-doctor-avatar,
           .dd-doctor-avatar-placeholder {
-            width: 64px; height: 64px; border-radius: 11px; font-size: 1.6rem;
+            width: 88px; height: 88px; border-radius: 14px; font-size: 1.8rem;
           }
           .dd-doctor-name { font-size: 1.05rem; margin-bottom: 6px; }
           .dd-spec-badge  { font-size: 9px; margin-bottom: 3px; }
