@@ -7819,7 +7819,7 @@ never moves money. Gateway calls are in `razorpay_utils.recent_paid_payments` / 
 `payments/tests_paid_no_token.py` (7), `src/ADMIN/PaidNoToken.test.js` (3). **Ceiling:** 1000 payments per look;
 fine at today's volume.
 
-### 77. A token booked for someone else shows in their account too 🟡 — built 2026-11-17: web + backend #289, app #119 (merge after #289 is live; not yet seen on Expo web)
+### 77. A token booked for someone else shows in their account too 🟡 — built 2026-11-17: web + backend #289, app #119 (merge after #289 is live; seen on Expo web 2026-11-17)
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
 the number's account); show it in BOTH accounts, the other person read-only; match on mobile number only; no new
