@@ -243,6 +243,8 @@ export default function AllDoctor() {
   // every suggestion returns results.
   const keywordPool = [...new Set([
     ...doctors.map(d => d.specialization),
+    // The hospital's own search keywords ("fever, BP"), so typing "fev" offers them.
+    ...doctors.flatMap(d => (d.keywords || '').split(',').map(k => k.trim())),
     ...doctors.map(d => d.city),
     ...doctors.map(d => d.hospital_name),
   ].filter(Boolean))];
