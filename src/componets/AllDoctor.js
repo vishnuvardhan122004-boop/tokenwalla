@@ -243,6 +243,8 @@ export default function AllDoctor() {
   // every suggestion returns results.
   const keywordPool = [...new Set([
     ...doctors.map(d => d.specialization),
+    // The hospital's own search keywords ("fever, BP"), so typing "fev" offers them.
+    ...doctors.flatMap(d => (d.keywords || '').split(',').map(k => k.trim())),
     ...doctors.map(d => d.city),
     ...doctors.map(d => d.hospital_name),
   ].filter(Boolean))];
@@ -398,6 +400,9 @@ export default function AllDoctor() {
         .card-img-wrap { position: relative; height: 170px; background: var(--blue-50); overflow: hidden; }
         .card-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
         .doc-card:hover .card-img { transform: scale(1.04); }
+        /* Doctor photos are headshots: keep the face in frame, not the chest. */
+        .card-img-wrap.face { height: 200px; }
+        .card-img-wrap.face .card-img { object-position: center 20%; }
         .card-img-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 4rem; }
         .card-avail {
           position: absolute; top: 12px; right: 12px;
@@ -478,7 +483,7 @@ export default function AllDoctor() {
         .centre-empty-title { margin-top: 12px; font-size: 17px; font-weight: 700; color: var(--gray-800, #1E293B); }
         .centre-empty-sub { margin-top: 4px; font-size: 13.5px; }
 
-        @media (max-width: 600px) { .doc-grid { grid-template-columns: 1fr; } .filter-row { flex-wrap: wrap; } .spec-pill { min-height: 40px; } }
+        @media (max-width: 600px) { .doc-grid { grid-template-columns: 1fr; } .card-img-wrap.face { height: 230px; } .ad-filters { position: static; } .filter-row { flex-wrap: wrap; } .spec-pill { min-height: 40px; } }
       `}</style>
 
       <div className="ad-root">
@@ -781,7 +786,7 @@ export default function AllDoctor() {
                     key={doc.id}
                     style={{ animationDelay: `${idx * 0.05}s` }}
                   >
-                    <div className="card-img-wrap">
+                    <div className="card-img-wrap face">
                       {doc.image && !doc.image.includes('placehold')
                         ? <img className="card-img" src={doc.image} alt={providerLabel(doc.name)} style={{ cursor: 'zoom-in' }}
                                // The card is a <Link>: stop it navigating, open the photo instead.

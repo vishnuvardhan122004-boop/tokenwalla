@@ -8,6 +8,7 @@ import StaffIncentiveCard from './StaffIncentiveCard';
 import DeskStaffBar from './DeskStaffBar';
 import DeskPicker, { useDeskStaff, staffTodayMessage, changeHandledBy } from './DeskPicker';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
+import { appendKeyword, suggestKeywordsForList } from '../services/searchKeywords';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
 import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 import { useVisiblePolling } from '../services/useVisiblePolling';
@@ -2014,7 +2015,17 @@ const Hdashboard = () => {
                         value={formData.keywords}
                         onChange={e => handleChange("keywords", e.target.value)}
                       />
-                      <small className="text-muted">
+                      {/* Tap to add: completes the word after the last comma, like the app. */}
+                      <div className="d-flex flex-wrap gap-2 mt-2" aria-label="Suggested keywords">
+                        {suggestKeywordsForList(formData.keywords || "", 8, formData.specialization).map(k => (
+                          <button key={k} type="button" className="btn btn-sm btn-outline-primary rounded-pill"
+                                  style={{ minHeight: 36 }}
+                                  onClick={() => handleChange("keywords", appendKeyword(formData.keywords || "", k))}>
+                            + {k}
+                          </button>
+                        ))}
+                      </div>
+                      <small className="text-muted d-block mt-1">
                         Comma-separated terms patients might search — helps this doctor show up in results.
                       </small>
                     </div>
