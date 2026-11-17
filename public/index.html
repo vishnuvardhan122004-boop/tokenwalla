@@ -15,11 +15,13 @@
     <meta name="author" content="TokenWalla" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="googlebot" content="index, follow" />
-    <link rel="canonical" href="https://www.tokenwalla.com/" />
+    <!-- No canonical or og:url here: Vercel answers every unknown URL with this
+         file, so a fixed one told crawlers that skip JavaScript that every page
+         is the home page. SEO.js sets them in the browser; scripts/sitemap.js
+         writes them into the pre-built doctor and city pages. -->
 
     <!-- ── Open Graph (Facebook, WhatsApp, LinkedIn) ── -->
     <meta property="og:type"        content="website" />
-    <meta property="og:url"         content="https://www.tokenwalla.com/" />
     <meta property="og:site_name"   content="TokenWalla" />
     <meta property="og:title"       content="Doctor Appointment Token in Hindupur — Book Online | TokenWalla" />
     <meta property="og:description" content="Book doctor appointments online in Hindupur, Andhra Pradesh. Get your appointment token instantly, track your live queue position, and walk in right on time. No more waiting rooms." />
@@ -99,7 +101,8 @@
         "addressCountry": "IN"
       },
       "sameAs": [
-        "https://www.instagram.com/tokenwalla"
+        "https://www.instagram.com/tokenwalla",
+        "https://www.youtube.com/@tokenwalla-2026"
       ]
     }
     </script>
@@ -116,9 +119,28 @@
     }
     </script>
 
+    <!-- ── Structured Data: the Android app ── -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "TokenWalla",
+      "operatingSystem": "Android",
+      "applicationCategory": "MedicalApplication",
+      "url": "https://play.google.com/store/apps/details?id=com.vishnu2004.Tokenwalla",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+      "publisher": { "@type": "Organization", "name": "TokenWalla", "url": "https://www.tokenwalla.com" }
+    }
+    </script>
+
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
+    <noscript>
+      <p><strong>TokenWalla: doctor appointment tokens in Hindupur</strong></p>
+      <p>TokenWalla lets you book a doctor appointment online in Hindupur, Andhra Pradesh. You pick a doctor and a slot, pay online, and get a token number on your phone. The live queue shows how many patients are ahead of you, so you arrive when your turn is close instead of waiting at the hospital.</p>
+      <p><a href="/doctors/hindupur">Doctors in Hindupur</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="https://play.google.com/store/apps/details?id=com.vishnu2004.Tokenwalla">Android app</a></p>
+      <p>Turn on JavaScript to book a token.</p>
+    </noscript>
   </body>
 </html>

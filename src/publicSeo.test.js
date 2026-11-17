@@ -51,3 +51,18 @@ describe('public/ search and share assets', () => {
     locs.forEach((l) => expect(l.startsWith(ORIGIN)).toBe(true));
   });
 });
+
+test('the IndexNow key file is served from public/ and holds the key the script sends', () => {
+  const { KEY } = require('../scripts/indexnow');
+  expect(KEY).toMatch(/^[a-f0-9]{32}$/);
+  expect(read(`${KEY}.txt`)).toBe(KEY);
+});
+
+test('robots.txt keeps signed-in pages out and lets search bots in', () => {
+  const robots = read('robots.txt');
+  ['/Adashboard', '/Hdashboard', '/payment', '/booking-token', '/my-bookings', '/my-documents', '/Hprofile']
+    .forEach((p) => expect(robots).toContain(`Disallow: ${p}`));
+  expect(robots).toMatch(/User-agent: \*\nAllow: \//);
+  expect(robots).not.toMatch(/Disallow: \/\s*$/m); // never the whole site
+  expect(read('llms.txt')).toContain('https://www.tokenwalla.com/doctors/hindupur');
+});

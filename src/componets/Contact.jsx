@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import SEO from './SEO';
+import { staticSeo } from '../services/seoPages';
 import { tenDigitMobile } from '../services/phone';
 
 const WHATSAPP_NUMBER = '917286995933'; // Replace with real support number
@@ -57,11 +58,7 @@ const Contact = () => {
  
   return (
     <>
-    <SEO
-  title="Contact TokenWalla — Support & Help"
-  description="Get in touch with TokenWalla support. Email us at support@tokenwalla.com or call +91-7286995933 for help with bookings, hospitals, or technical issues."
-  url="/contact"
-     />
+    <SEO {...staticSeo('/contact')} />
       <style>{`
         .ct-root {
           font-family: var(--font-body);

@@ -1,13 +1,10 @@
 import SEO from './SEO';
+import { staticSeo } from '../services/seoPages';
 
 const Terms = () => {
   return (
     <div className="container py-5" style={{ maxWidth: 760, fontFamily: 'DM Sans, sans-serif' }}>
-      <SEO
-        title="Terms & Conditions"
-        description="Terms and conditions for using TokenWalla's hospital token booking services."
-        url="/terms"
-      />
+      <SEO {...staticSeo('/terms')} />
       <h1 className="h2 fw-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Terms &amp; Conditions</h1>
       <p className="text-muted mb-4" style={{ fontSize: 13 }}>Last updated: November 2026</p>
 

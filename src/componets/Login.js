@@ -8,6 +8,7 @@ import useOtpCooldown from './useOtpCooldown';
 import RegisterPrompt from './RegisterPrompt';
 import GoogleSignIn from './GoogleSignIn';
 import SEO from './SEO';
+import { staticSeo } from '../services/seoPages';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -125,12 +126,7 @@ export default function Login() {
 
   return (
     <>
-      <SEO
-        title="Patient Login — TokenWalla"
-        description="Log in to your TokenWalla account to view bookings, track your queue position, and book new doctor appointments online."
-        url="/login"
-        noIndex={false}
-      />
+      <SEO {...staticSeo('/login')} noIndex={false} />
       <style>{authCSS}</style>
       <div className="auth-page">
 

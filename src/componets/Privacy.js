@@ -8,15 +8,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import SEO from './SEO';
+import { staticSeo } from '../services/seoPages';
 
 const Privacy = () => {
   return (
     <>
-      <SEO
-        title="Privacy Policy"
-        description="How TokenWalla collects, uses and protects your data, and how to delete your account."
-        url="/privacy"
-      />
+      <SEO {...staticSeo('/privacy')} />
       <style>{`
         .pp-root {
           font-family: 'DM Sans', sans-serif;

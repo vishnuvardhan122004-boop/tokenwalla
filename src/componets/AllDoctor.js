@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import API from '../services/api';
 import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
+import { staticSeo } from '../services/seoPages';
 import { providerLabel } from '../services/providerLabel';
 import { matchesTest } from '../services/matchTest';
 import { rankDoctor } from '../services/doctorRank';
@@ -284,12 +285,7 @@ export default function AllDoctor() {
 
   return (
     <>
-      <SEO
-  title="Find Doctors Near You — Book Appointment Token Online"
-  description="Browse doctors by specialization, city, and hospital in Andhra Pradesh. Book your OPD slot online and get a confirmed digital token instantly."
-  keywords="doctor appointment token, find doctors online AP, book doctor near me Hindupur, OPD appointment booking, specialist doctor Hindupur, cardiologist appointment online"
-  url="/alldoctor"
-    />
+      <SEO {...staticSeo('/alldoctor')} keywords="doctor appointment token, find doctors online AP, book doctor near me Hindupur, OPD appointment booking, specialist doctor Hindupur, cardiologist appointment online" />
       <style>{`
         .ad-root { font-family: var(--font-body); background: #fff; min-height: 100vh; }
 

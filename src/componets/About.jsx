@@ -1,4 +1,5 @@
 import SEO from './SEO';
+import { staticSeo } from '../services/seoPages';
 const About = () => {
   // How it works, not made-up numbers: only say what the product does.
   const stats = [
@@ -19,11 +20,7 @@ const About = () => {
  
   return (
     <>
-       <SEO
-  title="About TokenWalla — Smart Hospital Queue Management"
-  description="Learn about TokenWalla — the platform that digitises hospital OPD queues in Andhra Pradesh, helping patients skip waiting rooms and hospitals run on schedule."
-  url="/about"
-      />
+       <SEO {...staticSeo('/about')} />
       <style>{`
         .ab-root { font-family: var(--font-body); background: #fff; }
 
