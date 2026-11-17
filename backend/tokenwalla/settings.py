@@ -179,6 +179,16 @@ else:
 OTP_IP_RATE                  = config('OTP_IP_RATE', default='20/minute')
 OTP_MAX_SENDS_PER_IP_PER_DAY = config('OTP_MAX_SENDS_PER_IP_PER_DAY', default=2000, cast=int)
 
+# Numbers /auth/otp/request/ never texts: the test login given to Google Play's
+# reviewers and pre-launch robots (Play Console → App content → App access).
+# After every app upload those robots sign in from Google's own data centres and
+# tap Get OTP over and over; they can never receive the SMS, so each tap texted a
+# real phone for nothing (ROADMAP 75: ten SMS to one family member on 2026-11-16).
+# A listed number gets the same "OTP sent." answer and NO code is created, so the
+# OTP path can never succeed for it — this is not a back door. It signs in with
+# its password. Comma-separated 10-digit numbers; empty (the default) changes nothing.
+OTP_NO_SMS_NUMBERS = config('OTP_NO_SMS_NUMBERS', default='', cast=Csv())
+
 # ── Google sign-in ────────────────────────────────────────────────────────────
 # The OAuth client IDs a Google ID token may be issued to (its `aud`), comma
 # separated: the Web client the website uses, and later the Android and iOS

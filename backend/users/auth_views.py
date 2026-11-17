@@ -613,6 +613,14 @@ class RequestOTPView(APIView):
         if not re.match(r'^[6-9]\d{9}$', mobile):
             return Response({'message': 'Invalid mobile number.'}, status=400)
 
+        # A store-review test number (settings.OTP_NO_SMS_NUMBERS): answer as if
+        # sent, but text nobody and issue no code, so verify can never pass for
+        # it. Checked before the caps because nothing is spent.
+        if mobile in {n.strip() for n in settings.OTP_NO_SMS_NUMBERS}:
+            logger.info('OTP not sent: ...%s is a no-SMS test number, request from %s',
+                        mobile[-4:], requester(request))
+            return Response({'message': 'OTP sent.'})
+
         if cache.get(f'otp_limit:{mobile}'):
             return Response({'message': 'Wait 60 seconds before requesting again.'}, status=429)
 
