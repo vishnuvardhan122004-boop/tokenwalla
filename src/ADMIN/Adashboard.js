@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router';
 import API from '../services/api';
 import DailyOps from './DailyOps';
+import PaidNoToken from './PaidNoToken';
 
 /* ── Overview panel ─────────────────────────────────────────────────────────── */
 const Overview = ({ pendingCount }) => {
@@ -121,6 +122,7 @@ const Overview = ({ pendingCount }) => {
           gets looked at every day. Renders nothing until it has loaded, so it
           never delays the rest of the dashboard. */}
       <DailyOps />
+      <PaidNoToken />
 
       {/* Pending hospitals alert on overview */}
       {pendingCount > 0 && (
