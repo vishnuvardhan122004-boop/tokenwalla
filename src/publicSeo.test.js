@@ -66,3 +66,7 @@ test('robots.txt keeps signed-in pages out and lets search bots in', () => {
   expect(robots).not.toMatch(/Disallow: \/\s*$/m); // never the whole site
   expect(read('llms.txt')).toContain('https://www.tokenwalla.com/doctors/hindupur');
 });
+
+test("Bing's site-ownership file is served from public/ and holds the code Bing issued", () => {
+  expect(read('BingSiteAuth.xml')).toMatch(/^<\?xml version="1\.0"\?>\s*<users>\s*<user>E5478CA5CB60CE39EBCB11F1FD072503<\/user>\s*<\/users>\s*$/);
+});
