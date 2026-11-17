@@ -7807,6 +7807,18 @@ gets worse in practice.
 
 **This patient:** handled by Vishnu in the Razorpay dashboard (refund, or book by hand).
 
+#### 76b. Admin "Paid, no token" card 🟡 — built 2026-11-17 on `feat/admin-paid-no-token`
+
+Asked by Vishnu: show who was hit by this. The card sits on the admin Overview, under Today's check. `GET
+/api/payment/paid-no-token/` (admin only, read-only) asks Razorpay for authorized or captured checkout payments in the
+last 30 days (`?days=` up to 90). It drops every payment we booked (`Payment`), rescheduled (`ReschedulePayment`) or
+claimed/refunded (`PaymentClaim`), and anything under 10 minutes old (it may still be verifying). Each row shows the patient's
+name and mobile (from the order tags), the doctor and hospital, the amount, when, the Razorpay payment id, and what
+to do: captured = refund or book by hand (red), authorized = Razorpay returns it on its own, refunded = done. It
+never moves money. Gateway calls are in `razorpay_utils.recent_paid_payments` / `order_notes`. Tests:
+`payments/tests_paid_no_token.py` (7), `src/ADMIN/PaidNoToken.test.js` (3). **Ceiling:** 1000 payments per look;
+fine at today's volume.
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
