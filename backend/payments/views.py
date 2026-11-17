@@ -43,6 +43,8 @@ from bookings.capacity import (
     check_scan_slot_available_locked,
 )
 from tokenwalla.permissions import IsAdmin
+from tokenwalla.utils import is_valid_mobile
+from hospitals.desk_staff import normalize_mobile
 # Shared, single-source-of-truth Razorpay PG helpers (see payments/razorpay_utils.py).
 from payments.razorpay_utils import (
     create_order, confirm_order_paid, plan_for_amount, VALID_PLAN_AMOUNTS,
@@ -1083,7 +1085,11 @@ class VerifyPaymentView(APIView):
 
         # "Book for someone else" — optional beneficiary details. Blank ⇒ self.
         booked_for_name   = str(booking_data.get('bookedForName', '')   or '').strip()[:100]
+        # Cleaned to 10 digits so My Bookings can find it on that number's
+        # account. Anything that still isn't a mobile is kept as typed.
         booked_for_mobile = str(booking_data.get('bookedForMobile', '') or '').strip()[:15]
+        if is_valid_mobile(normalize_mobile(booked_for_mobile)):
+            booked_for_mobile = normalize_mobile(booked_for_mobile)
         # A mobile with no name is meaningless — treat it as booking for self.
         if not booked_for_name:
             booked_for_mobile = ''
