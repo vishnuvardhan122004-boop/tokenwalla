@@ -2457,3 +2457,72 @@ class DailyOpsSummaryView(APIView):
     def get(self, request):
         from payments.daily_ops import build_daily_summary
         return Response(build_daily_summary())
+
+
+class PaidNoTokenView(APIView):
+    """Admin-only, READ-ONLY: patients whose money Razorpay took in the last
+    `days` (default 30) but who have no token — no booking, reschedule or
+    refund on our side for that payment (ROADMAP 76b). It never moves money:
+    a refund or a hand-made booking is done by Vishnu, as before.
+
+    Razorpay is the only record of these payments (verify never wrote a row),
+    so this asks the gateway, then drops every payment we did handle.
+    """
+    permission_classes = [IsAuthenticated, IsAdmin]
+    GRACE = timedelta(minutes=10)   # a checkout still verifying is not stranded
+
+    def get(self, request):
+        from payments.models import Payment, PaymentClaim, ReschedulePayment
+        from payments.razorpay_utils import order_notes, recent_paid_payments
+        from doctors.models import Doctor
+        from scans.models import Scan
+        from users.models import User
+
+        try:
+            days = min(max(int(request.query_params.get('days', 30)), 1), 90)
+        except ValueError:
+            days = 30
+        now = timezone.now()
+        try:
+            paid = recent_paid_payments((now - timedelta(days=days)).timestamp())
+            cutoff = (now - self.GRACE).timestamp()
+            ids = [p['payment_id'] for p in paid if p['created_at'] <= cutoff]
+            handled = (set(Payment.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True))
+                       | set(ReschedulePayment.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True))
+                       | set(PaymentClaim.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True)))
+            stranded = [p for p in paid if p['payment_id'] in ids and p['payment_id'] not in handled]
+            for p in stranded:
+                p['notes'] = order_notes(p['order_id'])
+        except Exception as exc:
+            logger.error('Paid-no-token check failed: %s', exc)
+            return Response({'message': 'Could not reach Razorpay. Try again.'}, status=502)
+
+        rows = []
+        for p in sorted(stranded, key=lambda p: -p['created_at']):
+            n = p['notes']
+            user = User.objects.filter(pk=n.get('user_id') or n.get('shop_id') or None).first()
+            doctor = Doctor.objects.select_related('hospital').filter(pk=n.get('doctor_id') or None).first()
+            scan = Scan.objects.select_related('center').filter(pk=n.get('scan_id') or None).first()
+            if p['status'] == 'authorized':
+                state = 'Not captured. Razorpay returns it to the patient on its own in a few days.'
+            elif p['refunded'] >= p['amount']:
+                state = 'Refunded.'
+            elif p['refunded'] > 0:
+                state = f'Part refunded (₹{p["refunded"]}). Check it.'
+            else:
+                state = 'Money taken. Refund it in Razorpay or book the token by hand.'
+            rows.append({
+                'payment_id':  p['payment_id'],
+                'order_id':    p['order_id'],
+                'paid_at':     datetime.fromtimestamp(p['created_at'], tz=timezone.get_current_timezone()).isoformat(),
+                'amount':      str(p['amount']),
+                'refunded':    str(p['refunded']),
+                'needs_action': p['status'] == 'captured' and p['refunded'] < p['amount'],
+                'state':       state,
+                'what':        'Booking' if n.get('plan') == 'booking' else 'Reschedule',
+                'patient_name':   n.get('patient_name') or (user and (user.get_full_name() or user.username)) or '',
+                'patient_mobile': n.get('patient_mobile') or (user and user.mobile) or p['contact'],
+                'provider':    (doctor and doctor.name) or (scan and scan.name) or '',
+                'hospital':    (doctor and doctor.hospital.name) or (scan and scan.center.name) or '',
+            })
+        return Response({'days': days, 'count': len(rows), 'payments': rows})

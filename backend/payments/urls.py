@@ -1,7 +1,7 @@
 from django.urls import path
 from .views import (
     CreateOrderView, VerifyPaymentView, AdminReportsView, BookingReceiptView,
-    PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView,
+    PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView, PaidNoTokenView,
     PassView, RedeemPassView,
     PendingIncentivesView, MarkIncentivesPaidView, IncentiveDetailView, ReassignIncentiveView,
     IncentiveLeaderboardView,
@@ -27,4 +27,5 @@ urlpatterns = [
     # Additive, admin-only, read-only. The mobile app never calls this, so it
     # carries no API-contract risk.
     path('daily-summary/',      DailyOpsSummaryView.as_view()),
+    path('paid-no-token/',      PaidNoTokenView.as_view()),
 ]
