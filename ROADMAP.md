@@ -7611,7 +7611,7 @@ and `/api/hospitals/<pk>/staff/`, which already let an admin through (`_is_owner
 the Payouts warning. Paying stays in Doctor Payouts. No migration, no money moves from this page. The main desk payee is
 still edited on the hospital's own Payments page.
 
-### 74. Pages that crawlers without JavaScript can read (ChatGPT search, Bing) 🟡 — building 2026-11-16 on `feat/crawlable-pages`
+### 74. Pages that crawlers without JavaScript can read (ChatGPT search, Bing) 🟡 — BUILT 2026-11-17, web #279 open (`feat/crawlable-pages`)
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
 "online doctor appointment Hindupur", digital tokens and live queue. Follows item 55.
@@ -7635,10 +7635,9 @@ MedicalOrganization) and the page's text and links in plain HTML. React replaces
 shell's home-only canonical removed, and robots.txt naming the signed-in pages.
 Only fields the public `/api/doctors/` already returns; no fee, rating, hours or qualification invented.
 
-**Left out on purpose:** `/doctors-in-hindupur`, `/hospitals-in-hindupur`, `/online-doctor-appointment-hindupur`
-(each would repeat `/doctors/hindupur`; duplicate pages hurt, the brief says so too); hospital profile
-pages (none exist yet); specialty pages (Hindupur has 6 paediatricians and 2 gynaecologists today, so
-paediatricians might hold a real page: next slice); IndexNow; true 404s.
+**First cut left out** the landing pages, hospital and specialty pages and IndexNow; Vishnu asked on 2026-11-17 to finish
+the whole brief, so they are now in (second half, below). Still left out: true 404s for unknown URLs (needs the SPA
+rewrite reworked), a visible breadcrumb on the doctor page (the pre-built HTML and JSON-LD carry it).
 
 **Built (2026-11-16):** a local production build against the live public doctor list wrote **25 pages** (24 doctors +
 `/doctors/hindupur`): 25 different titles, one canonical each, no phone number, fee or rating in any of them. The Schema.org
@@ -7651,6 +7650,26 @@ with its own title, canonical and JSON-LD; `/my-bookings` still gets the plain s
 app shell answers, as now). Titles copy the React pages, so they carry the hospitals' own text: "Dr. Dr.Narendra"
 (`providerLabel` misses "Dr." with no space, both repos, also on the live page today), "Nuro", "General Physician,".
 
+**Second half (2026-11-17, same PR):**
+- **Specialty pages** `/doctors/<city>/<specialty>`, only where 2+ doctors match (`src/services/seoPages.js`: `SPECIALTIES`,
+  `MIN_DOCTORS`). Hindupur today: pediatricians 5, gynecologists 2, dentists 5, ENT 2, general physicians 4, cardiologists 2,
+  diabetologists 2, orthopedic 2. The city page links them as chips.
+- **Hospital pages** `/hospital/<id>`: the hospital's doctors and address (19 today). The city page's hospital names link there.
+- **The brief's five URLs** are 308 redirects in `vercel.json` (`/doctors-in-:city`, `/hospitals-in-:city`,
+  `/online-doctor-appointment-:city` → `/doctors/:city`; `/pediatricians-in-:city`, `/gynecologists-in-:city` → the specialty page),
+  so they work without being duplicate pages.
+- **Static pages** (about, contact, terms, privacy, refund, alldoctor, login, profilecreate, Husercreate) get their own
+  pre-built title/description/canonical; their text now lives in `seoPages.STATIC_PAGES`, read by both the components and the
+  script. The hospital sign-up page (`/Husercreate`) had **no title or description at all**; it has one now.
+- **Bug fixed:** `/scan-center/<id>` set no `url`, so its canonical pointed at the home page. Scan centres are now in the
+  sitemap and pre-built too (`/scans/` + `/hospitals/<id>/`, both public).
+- **IndexNow:** `public/<key>.txt` + `scripts/indexnow.js`, run by hand after a deploy (never from the build).
+- No placeholder photo (`placehold.co`) goes into the markup. New hi/te/kn lines (`cityDoctors.specialtyTitle`,
+  `specialtyIntro`, `hospitalIntro`, `pageNotFound`, `doctorsHeading`) were written by the session: a native reader should check.
+- Checked: a local build against the live public lists wrote **63 pages**, all with their own canonical, unique titles and
+  descriptions, no phone, fee or rating; Schema.org validator 0 errors / 0 warnings on doctor, city, hospital and lab markup;
+  city, specialty and hospital pages screenshotted at phone and desktop width (no sideways scroll). Web **549**.
+
 **Vishnu, after merge (each a few minutes, nothing a session can do):**
 1. Search Console → URL inspection on `/doctor/12` and `/doctors/hindupur` → *Test live URL*: the HTML should show the
    doctor, then *Request indexing*. Rich Results Test on the same URL: Breadcrumbs should be detected.
@@ -7658,9 +7677,11 @@ app shell answers, as now). Titles copy the React pages, so they carry the hospi
    brings the sitemap over). ChatGPT search has drawn on Bing's results alongside OpenAI's own crawler, so this
    likely matters for ChatGPT too.
 3. Vercel → Domains → `tokenwalla.com` → redirect to `www` as **308 permanent**, not 307 (already on the list).
-4. Optional, not built: IndexNow (pings Bing when a page changes). Worth it only once doctors change weekly.
+4. After each deploy that adds doctors: `node scripts/indexnow.js` (sends the live sitemap to Bing via IndexNow; `HTTP 200` or
+   `202` = accepted, `403` = the key file is not live yet).
 5. In 2–4 weeks: Search Console → Pages (indexed count, baseline 13 on 2026-10-25) and Performance for
-   "doctor appointment hindupur". ChatGPT: ask it "doctors in Hindupur, book online" and see if tokenwalla.com is cited.
+   "doctor appointment hindupur" and "pediatrician hindupur". ChatGPT: ask it "doctors in Hindupur, book online" and see if
+   tokenwalla.com is cited.
    Nothing guarantees ChatGPT lists the site.
 
 ## Next
