@@ -700,7 +700,9 @@ export default function MyBookings() {
                         </div>
                         <div className="mb-doctor-name">{providerLabel(booking.doctor_name, booking.provider_kind) || '—'}</div>
                         <div className="mb-hospital-name"><i className="bi bi-hospital me-1" />{booking.hospital_name || '—'}</div>
-                        {booking.is_for_other && (
+                        {booking.is_shared ? (
+                          <div className="mb-for-other"><i className="bi bi-people me-1" />Booked for you by {booking.user_name || 'family'}</div>
+                        ) : booking.is_for_other && (
                           <div className="mb-for-other"><i className="bi bi-people me-1" />For {booking.patient_name}</div>
                         )}
                         {booking.is_priority && (
@@ -710,7 +712,7 @@ export default function MyBookings() {
                           <div className="mb-meta-chip"><div className="mb-meta-icon"><i className="bi bi-calendar-event me-1" /></div>{booking.date || '—'}</div>
                           <div className="mb-meta-chip"><div className="mb-meta-icon"><i className="bi bi-clock me-1" /></div>{booking.slot || '—'}</div>
                           <span className="mb-amount">₹{booking.amount || 0}</span>
-                          {booking.amount > 0 && (
+                          {booking.amount > 0 && !booking.is_shared && (
                             <button
                               type="button"
                               className="mb-receipt-link"
@@ -819,7 +821,7 @@ export default function MyBookings() {
                     {/* ── DOCTOR-UNAVAILABLE BANNER ── */}
                     {booking.status === 'CONFIRMED' && booking.free_reschedule && (
                       <div className="mb-unavail-banner">
-                        <i className="bi bi-exclamation-triangle me-1" />{providerLabel(booking.doctor_name, booking.provider_kind)} is unavailable{booking.leave_reason ? ` (${booking.leave_reason})` : ''}. Reschedule below at no charge.
+                        <i className="bi bi-exclamation-triangle me-1" />{providerLabel(booking.doctor_name, booking.provider_kind)} is unavailable{booking.leave_reason ? ` (${booking.leave_reason})` : ''}. {booking.is_shared ? `Ask ${booking.user_name || 'the person who booked'} to reschedule it at no charge.` : 'Reschedule below at no charge.'}
                       </div>
                     )}
 
@@ -827,7 +829,9 @@ export default function MyBookings() {
                         doctor's slots, so a scan always showed "No slots
                         available", and the app already hides it
                         (my-bookings.tsx canReschedule). */}
-                    {booking.status === 'CONFIRMED' && booking.provider_kind !== 'SCAN' && (
+                    {/* A token someone else booked for you (is_shared) is view-only:
+                        only the payer can reschedule or cancel it. */}
+                    {booking.status === 'CONFIRMED' && booking.provider_kind !== 'SCAN' && !booking.is_shared && (
                       <div className="mb-action-panel">
                         <div>
                           <div className="mb-action-title"><i className="bi bi-calendar-event me-1" />Reschedule Appointment</div>
@@ -851,7 +855,7 @@ export default function MyBookings() {
                     )}
 
                     {/* ── CANCEL PANEL ── */}
-                    {booking.status === 'CONFIRMED' && (
+                    {booking.status === 'CONFIRMED' && !booking.is_shared && (
                       <div className="mb-action-panel">
                         <div>
                           <div className="mb-action-title"><i className="bi bi-x-circle me-1" />Cancel Appointment</div>
