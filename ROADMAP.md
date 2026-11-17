@@ -999,7 +999,7 @@ the things that can lose money or break a live booking come first.
 > city, 8 specialty pages, 19 hospital pages, the scan centre and the static pages now serve their own title, canonical,
 > text and JSON-LD to crawlers that run no JavaScript. `/doctors-in-hindupur` and the other asked-for URLs 308 to them.
 > **Vishnu, in order (item 74 has the detail):** Search Console URL inspection + Request indexing on three pages; Bing
-> Webmaster Tools → Import from Search Console. (Done: IndexNow sent, 202; sitemap resubmitted, Google reads 64; apex redirect 308.) Then look at
+> Webmaster Tools → verified. (All done: IndexNow sent, 202; Google sitemap reads 64; six pages indexed; apex 308; Bing verified, sitemap submitted.) Then look at
 > Search Console → Pages in 2–4 weeks. **Open follow-ups:** `providerLabel` "Dr. Dr.Keerthi" (web + app, a proposed
 > session); a native reader for the new hi/te/kn `cityDoctors` lines.
 
@@ -7650,7 +7650,11 @@ proper canonical* (`/alldoctor?q=<hospital>` links and a `?from=AppAgg` tracking
 pre-built page and should clear on recrawl), 1 *blocked by robots.txt* (`/Hdashboard`, intended), 4 *discovered, not yet
 crawled* (`/doctor/31`, `/doctor/32`, `/doctor/33`, `/profilecreate`). The unread messages are the same page-indexing notices.
 **Bing:** `https://www.tokenwalla.com/` was added manually on 17 Nov and reads **Not verified**; Bing ignores it until it is.
-Fix (Vishnu, needs his Google consent): Bing Webmaster → *Import your sites from GSC* → Import → sign in as vishnu.vy143.
+~~Fix: import from GSC.~~ **Bing VERIFIED 2026-11-17** by the meta-tag method: `public/BingSiteAuth.xml` (#281 → `e0d515d`)
+was served correctly but Bing's XML check answered *unexpected error*, so `<meta name="msvalidate.01">` went on the home page
+(#282 → `f3dad4e`) and Vishnu verified with it. Keep both. **Sitemap submitted in Bing** (session, in Chrome, on Vishnu's
+"yes, submit it"): *Success, Processing*; Bing says reports take up to 48 h. Look at Bing's **AI Performance** (Copilot
+citations) in about a week.
 
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
