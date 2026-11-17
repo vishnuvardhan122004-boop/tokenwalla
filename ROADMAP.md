@@ -7,7 +7,8 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
+- **Last updated:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
+- **Before that:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
 - **Before that:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
 - **Previously:** 2026-11-08 (end of day). **Everything open is merged; nothing is open in either repo.** Today after the security review:
   web #226 (doctor photo viewer, hospital number on the token), #220, #236 (staff incentive never paid for the flag-off window), #237 (ROADMAP 67:
@@ -993,6 +994,14 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟢 **2026-11-17: ChatGPT / Bing / Google discoverability is LIVE (item 74, web #279 → `7dcd6ad`).** Every doctor, the
+> city, 8 specialty pages, 19 hospital pages, the scan centre and the static pages now serve their own title, canonical,
+> text and JSON-LD to crawlers that run no JavaScript. `/doctors-in-hindupur` and the other asked-for URLs 308 to them.
+> **Vishnu, in order (item 74 has the detail):** Search Console URL inspection + Request indexing on three pages; Bing
+> Webmaster Tools → Import from Search Console; `node scripts/indexnow.js`; Vercel apex redirect 307 → 308. Then look at
+> Search Console → Pages in 2–4 weeks. **Open follow-ups:** `providerLabel` "Dr. Dr.Keerthi" (web + app, a proposed
+> session); a native reader for the new hi/te/kn `cityDoctors` lines.
 
 > 🟢 **2026-11-16: medical stores join the shop login (item 72d). Web #274 is merged and live (`6650f03`); app #113 is merged (`af50759`), in no build.**
 > A shop picks Stationery / Xerox or Medical store when it signs up; same ₹5 deal, same flag, doctor tokens only. No money path changed;
@@ -7616,7 +7625,14 @@ and `/api/hospitals/<pk>/staff/`, which already let an admin through (`_is_owner
 the Payouts warning. Paying stays in Doctor Payouts. No migration, no money moves from this page. The main desk payee is
 still edited on the hospital's own Payments page.
 
-### 74. Pages that crawlers without JavaScript can read (ChatGPT search, Bing) 🟡 — BUILT 2026-11-17, web #279 open (`feat/crawlable-pages`)
+### 74. Pages that crawlers without JavaScript can read (ChatGPT search, Bing) 🟢 — LIVE 2026-11-17 (web #279 → `7dcd6ad`); now waiting on Google, Bing and Vishnu's four steps
+
+**Live check (2026-11-17, read-only curl with OAI-SearchBot's user agent):** `/doctor/12`, `/doctors/hindupur`,
+`/doctors/hindupur/pediatricians`, `/hospital/14`, `/scan-center/24`, `/about` and `/Husercreate` each answer with their own
+title and canonical; `/my-bookings` gets the plain shell with no canonical. The five asked-for URLs answer **308** to the
+real pages. Sitemap **64** URLs; `llms.txt` 200; the IndexNow key file 200; every page loads the same app bundle
+(`main.f624617e.js`, 200). **Not run:** `scripts/indexnow.js` (it sends to Bing; Vishnu's step 4).
+
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
 "online doctor appointment Hindupur", digital tokens and live queue. Follows item 55.
