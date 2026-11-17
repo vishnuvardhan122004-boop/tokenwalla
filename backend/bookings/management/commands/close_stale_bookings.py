@@ -41,6 +41,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from bookings.models import Booking
+from payments.incentive_utils import current_rate
 
 logger = logging.getLogger('tokenwalla')
 
@@ -56,7 +57,7 @@ class Command(BaseCommand):
         completed = (
             Booking.objects
             .filter(status=Booking.IN_PROGRESS, called_at__lte=cutoff)
-            .update(status=Booking.COMPLETED)
+            .update(status=Booking.COMPLETED, incentive_rate=current_rate())
         )
 
         msg = f'Closed {completed} stale in-progress booking(s).'

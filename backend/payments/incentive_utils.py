@@ -25,6 +25,13 @@ EARNS_Q = Q(date__gte=STAFF_INCENTIVE_FROM,
             payment__platform_fee__gt=0)
 
 
+def current_rate() -> Decimal:
+    """What a booking completed right now earns: ₹0 while the flag is off.
+
+    Stamped on the booking at completion (Booking.incentive_rate)."""
+    return STAFF_INCENTIVE if settings.STAFF_INCENTIVE_ENABLED else Decimal('0.00')
+
+
 def booking_earns_incentive(booking) -> bool:
     """Python twin of EARNS_Q + "no refund". Ignores status and the flag.
 
@@ -65,7 +72,7 @@ def staff_today(booking):
     staff = booking.completed_by_staff if booking.completed_by_staff_id else None
     count = today_count(booking.hospital_id, booking.date, booking.completed_by_staff_id)
     name = staff.name if staff else (booking.hospital.incentive_name or 'Main desk')
-    rate = STAFF_INCENTIVE if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')
+    rate = current_rate()
     # Display only (the toast); the ledger never reads this. float keeps 4.75 as 4.75.
     return {'name': name, 'count': count, 'amount': float(rate * count), 'per_booking': float(rate)}
 

@@ -17,7 +17,7 @@ Steps (see the feature spec §6):
 
   4. Staff incentive (ROADMAP 60): one StaffIncentive row per paid, COMPLETED,
      unrefunded booking whose hospital has a payee UPI — STAFF_INCENTIVE (₹7) with
-     STAFF_INCENTIVE_ENABLED on, ₹0 with it off. A separate table, never the
+     STAFF_INCENTIVE_ENABLED on when it was completed, ₹0 if it was off. A separate table, never the
      doctor ledger. See _ledger_staff_incentives.
 
 Payouts themselves are MANUAL from here — the admin payouts page
@@ -33,7 +33,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import DecimalField, Q, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from decimal import Decimal, ROUND_HALF_UP
@@ -41,8 +42,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from bookings.models import Booking
 from doctors.models import Doctor
 from hospitals.models import Hospital, HospitalStaff
-from payments.fees import STAFF_INCENTIVE
-from payments.incentive_utils import EARNS_Q, earned_incentives
+from payments.incentive_utils import EARNS_Q, current_rate, earned_incentives
 from payments.models import DoctorLedger, Payment, StaffIncentive
 from payments.payout_utils import ledger_owner
 # Housekeeping passengers at the end of run(); see the notes there.
@@ -142,33 +142,40 @@ class Command(BaseCommand):
         walk-ins, self check-ins (no Payment) and pass redemptions (fee waived)
         from ever earning anyone anything.
 
-        The amount is the server constant with the flag on and ₹0 with it off.
-        The ₹0 row still marks the booking handled, so switching the flag on
-        later never pays for bookings completed while it was off.
+        The amount is the rate stamped at completion: the server constant if the
+        flag was on then, ₹0 if it was off (the flag now, for a booking completed
+        before the stamp existed). The ₹0 row still marks the booking handled,
+        so switching the flag on later never pays for bookings completed while
+        it was off.
 
-        A hospital with no UPI yet: with the flag ON its bookings get no row
-        and wait, picked up and paid once a UPI is entered (the staff member
-        earned it; there was just nowhere to send it). With the flag OFF they
-        get the ₹0 row like everyone else. Skipping them while off left them
+        No UPI yet for whoever earned it: a booking that earned money gets no
+        row and waits, picked up and paid once a UPI is entered (the staff
+        member earned it; there was just nowhere to send it). A ₹0 one gets
+        its ₹0 row like everyone else. Skipping them while off left them
         unhandled, so entering a UPI after the flag went on paid the full amount for
         bookings completed while it was off (decided with Vishnu 2026-11-08).
         `booking` is unique, so a rerun or a concurrent run cannot ledger a
         booking twice.
         """
-        enabled = settings.STAFF_INCENTIVE_ENABLED
-        amount = STAFF_INCENTIVE if enabled else Decimal('0.00')
+        # The rate stamped when the booking was COMPLETED (Booking.incentive_rate),
+        # so a flag flipped since then never re-prices it: off mid-day still pays
+        # the visits finished while it was on, on mid-day pays nothing for the
+        # ones finished while it was off. NULL (completed before the stamp
+        # existed) falls back to the flag now, as before.
         eligible = (
             Booking.objects
             .filter(EARNS_Q, status=Booking.COMPLETED, staff_incentive__isnull=True)
             .exclude(payment__refunds__isnull=False)
-        )
-        if enabled:
+            .annotate(rate=Coalesce('incentive_rate', Value(current_rate()),
+                                    output_field=DecimalField(max_digits=6, decimal_places=2)))
             # No UPI for whoever earned it = held, not lost (ROADMAP 69): a
             # booking completed by a PIN-signed-in person needs THEIR UPI, one
-            # with nobody picked needs the hospital's main payee UPI.
-            eligible = eligible.exclude(
+            # with nobody picked needs the hospital's main payee UPI. Only money
+            # is held; a ₹0 booking gets its ₹0 row whatever the UPI.
+            .exclude(Q(rate__gt=0) & (
                 Q(completed_by_staff__isnull=True, hospital__incentive_upi='')
-                | Q(completed_by_staff__isnull=False, completed_by_staff__upi=''))
+                | Q(completed_by_staff__isnull=False, completed_by_staff__upi='')))
+        )
         written = 0
         for booking in eligible:
             try:
@@ -182,7 +189,7 @@ class Command(BaseCommand):
                         continue
                     _, created = StaffIncentive.objects.get_or_create(
                         booking=locked,
-                        defaults={'hospital_id': locked.hospital_id, 'amount': amount,
+                        defaults={'hospital_id': locked.hospital_id, 'amount': locked.rate,
                                   'staff_id': locked.completed_by_staff_id})
                 written += created
             except Exception as exc:

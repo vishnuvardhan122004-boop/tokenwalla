@@ -286,6 +286,62 @@ class LedgerCreditsThePersonTests(StaffDeskBase, TestCase):
             self.night.delete()
 
 
+ON = override_settings(STAFF_INCENTIVE_ENABLED=True)
+OFF = override_settings(STAFF_INCENTIVE_ENABLED=False)
+
+
+class RateStampedAtCompletionTests(StaffDeskBase, TestCase):
+    """The flag when the visit was COMPLETED sets the amount, not the flag at
+    the 20:30 ledger run: flipping it mid-day never re-prices finished visits."""
+
+    def test_switched_off_after_the_visit_still_pays_it(self):
+        b = self.book(status='CONFIRMED')
+        with ON:
+            self.assertEqual(self.complete(b).status_code, 200)
+        with OFF:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+    def test_switched_on_after_the_visit_pays_nothing_for_it(self):
+        b = self.book(status='CONFIRMED')
+        with OFF:
+            self.assertEqual(self.complete(b).status_code, 200)
+        with ON:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('0.00'))
+
+    def test_earned_with_no_upi_stays_held_after_the_flag_goes_off(self):
+        quiet = self.add_staff('Latha', upi='', phone='9222222222')
+        b = self.book(status='CONFIRMED')
+        with ON:
+            self.assertEqual(self.complete(b, issue_desk_token(quiet)).status_code, 200)
+        with OFF:
+            run_payouts()
+            self.assertFalse(StaffIncentive.objects.filter(booking=b).exists())   # held, not zeroed
+            quiet.upi = 'latha@okhdfc'
+            quiet.save()
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+    def test_the_auto_close_cron_stamps_the_rate_too(self):
+        from datetime import timedelta
+        from django.core.management import call_command
+        from django.utils import timezone
+        b = self.book(status='IN_PROGRESS')
+        Booking.objects.filter(pk=b.pk).update(called_at=timezone.now() - timedelta(hours=3))
+        with ON:
+            call_command('close_stale_bookings', stdout=mock.MagicMock())
+        with OFF:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+    def test_a_visit_completed_before_the_stamp_follows_the_flag_as_before(self):
+        b = self.book()                      # COMPLETED with incentive_rate NULL
+        with ON:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+
 @override_settings(STAFF_INCENTIVE_ENABLED=True)
 class PayEachPersonTests(StaffDeskBase, TestCase):
     PENDING = '/api/payment/incentives/pending/'
