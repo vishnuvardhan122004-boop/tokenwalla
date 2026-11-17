@@ -90,3 +90,20 @@ describe('keywordsForSpecialization', () => {
     expect(suggestKeywordsForList('kn', 5, 'Orthopedic Surgeon')[0]).toBe('knee pain');
   });
 });
+
+// Web only: a saved list with no trailing comma still gets chips on edit.
+describe('a finished last word', () => {
+  it('a saved list still gets suggestions, minus what it already has', () => {
+    const out = suggestKeywordsForList('bones, knee pain', 5, 'Orthopedic Surgeon');
+    expect(out).toEqual(['joint pain', 'back pain', 'fracture', 'fever', 'cold']);
+  });
+
+  it('a tap adds after it instead of replacing it', () => {
+    expect(appendKeyword('bones', 'fracture')).toBe('bones, fracture, ');
+    expect(appendKeyword('bone clinic', 'fracture')).toBe('bone clinic, fracture, ');
+  });
+
+  it('a half-typed word is still completed', () => {
+    expect(appendKeyword('bones, fra', 'fracture')).toBe('bones, fracture, ');
+  });
+});

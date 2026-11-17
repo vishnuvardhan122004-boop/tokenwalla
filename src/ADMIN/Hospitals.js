@@ -13,6 +13,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import API from '../services/api';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
+import { appendKeyword, suggestKeywordsForList } from '../services/searchKeywords';
 
 /* ─── Status config (unchanged) ─────────────────────────────────────────── */
 
@@ -385,6 +386,7 @@ const Hospitals = () => {
       const { data } = await API.patch(`/doctors/${editDoctor.id}/`, {
         name:           editDoctor.name,
         specialization: editDoctor.specialization,
+        keywords:       (editDoctor.keywords || '').trim(),
         city:           editDoctor.city,
         experience:     Number(editDoctor.experience) || 0,
         fee:            Number(editDoctor.fee) || 0,
@@ -512,6 +514,9 @@ const Hospitals = () => {
         .hp-field label   { display: block; font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
         .hp-field input, .hp-field select { width: 100%; background: var(--gray-50); border: 1px solid var(--blue-100); border-radius: 11px; padding: 11px 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900); outline: none; transition: all 0.15s; }
         .hp-field input:focus, .hp-field select:focus { border-color: var(--blue-400); background: #fff; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
+        .hp-kw-chips      { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .hp-kw-chip       { min-height: 36px; padding: 4px 12px; border-radius: 100px; border: 1px solid var(--blue-200); background: #fff; color: var(--blue-700); font-size: 13px; cursor: pointer; }
+        .hp-kw-chip:hover { background: var(--blue-50); }
         .hp-modal-row     { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .hp-modal-actions { display: flex; gap: 10px; margin-top: 20px; }
         .hp-modal-cancel  { flex: 1; padding: 12px; border-radius: 11px; border: 1px solid var(--blue-100); background: var(--gray-50); color: var(--gray-600); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.15s; }
@@ -817,6 +822,19 @@ const Hospitals = () => {
                   <datalist id="admin-specialization-options">
                     {SPECIALIZATION_OPTIONS.map(s => <option key={s} value={s} />)}
                   </datalist>
+                </div>
+              </div>
+              {/* Same tap-to-add keywords as the hospital's own doctor form. */}
+              <div className="hp-field">
+                <label htmlFor="ahosp-keywords">Search Keywords</label>
+                <input id="ahosp-keywords" value={editDoctor.keywords || ''} onChange={e => setEditDoctor(p => ({ ...p, keywords: e.target.value }))} placeholder="e.g. heart, chest pain, BP, ECG" />
+                <div className="hp-kw-chips">
+                  {suggestKeywordsForList(editDoctor.keywords || '', 8, editDoctor.specialization || '').map(k => (
+                    <button key={k} type="button" className="hp-kw-chip"
+                            onClick={() => setEditDoctor(p => ({ ...p, keywords: appendKeyword(p.keywords || '', k) }))}>
+                      + {k}
+                    </button>
+                  ))}
                 </div>
               </div>
               <div className="hp-modal-row">

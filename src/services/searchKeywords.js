@@ -98,8 +98,17 @@ export function keywordsForSpecialization(specialization = '') {
  *
  * `suggestForCommaList('heart, ch')` → suggestions for "ch" minus "heart".
  */
+// The last segment is "done" when nothing completes it: a saved list like
+// "bones, knee pain" (no trailing comma) or a word of the hospital's own. Then
+// the chips offer new terms and a tap adds after it instead of replacing it.
+// Web-only: the app still treats it as being typed, so it shows no chips there.
+const lastIsDone = (value) => {
+  const current = value.split(',').pop();
+  return Boolean(current.trim()) && suggestKeywords(current).length === 0;
+};
+
 export function suggestKeywordsForList(value, limit = 6, specialization = '') {
-  const parts   = value.split(',');
+  const parts   = (lastIsDone(value) ? `${value},` : value).split(',');
   const current = parts[parts.length - 1];
   const already = new Set(parts.slice(0, -1).map(norm).filter(Boolean));
   return suggestKeywords(current, keywordsForSpecialization(specialization), limit + already.size)
@@ -107,9 +116,9 @@ export function suggestKeywordsForList(value, limit = 6, specialization = '') {
     .slice(0, limit);
 }
 
-/** Replace the segment being typed with `term`, leaving a trailing ", ". */
+/** Replace the segment being typed with `term` (or add after a finished one), leaving a trailing ", ". */
 export function appendKeyword(value, term) {
-  const parts = value.split(',');
+  const parts = (lastIsDone(value) ? `${value.trimEnd()},` : value).split(',');
   parts[parts.length - 1] = ` ${term}`;
   return `${parts.join(',').replace(/^\s+/, '')}, `;
 }
