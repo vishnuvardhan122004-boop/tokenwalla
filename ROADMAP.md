@@ -7633,6 +7633,11 @@ title and canonical; `/my-bookings` gets the plain shell with no canonical. The 
 real pages. Sitemap **64** URLs; `llms.txt` 200; the IndexNow key file 200; every page loads the same app bundle
 (`main.f624617e.js`, 200). **IndexNow sent 2026-11-17** (`node scripts/indexnow.js`, on Vishnu's go-ahead in session): 64 URLs,
 **HTTP 202** (accepted, key check pending on Bing's side). Re-run it after a deploy that adds doctors.
+**Cross-check in Chrome (2026-11-17, read-only, after Vishnu said the steps were done):** Vercel → Domains still shows
+`tokenwalla.com` **307** → www (curl agrees), so the 308 change is not saved. Search Console (vishnu.vy143, `/u/1/`): URL
+inspection on `/doctors/hindupur/pediatricians` says *URL is unknown to Google*, and the sitemap was last read **16 Nov with
+35 pages**, before the 64-URL one went live; Search Console does not show past indexing requests, so whether they were
+made can't be read back. Bing Webmaster Tools: this Chrome is not signed in to it, so its import could not be checked.
 
 
 Asked for (pasted brief, 2026-11-16): be found on ChatGPT, Google and Bing for "doctors in Hindupur",
