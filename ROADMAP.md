@@ -7841,7 +7841,7 @@ paid" when the payer had. My Bookings now carries `offline_doctor_fee` (additive
 token; both versions are translated. Tests: `bookings/tests_my_bookings_offline_fee.py` (4), app
 `services/myQr.shared.test.tsx` (4).
 
-### 78. The doctor's "Before you come" note on the downloaded ticket, My Bookings and the shop slip 🟡 — web #293 and app #123 open 2026-11-18, waiting for Vishnu to merge
+### 78. The doctor's "Before you come" note on the downloaded ticket, My Bookings and the shop slip 🟢 — LIVE 2026-11-18 (web #293 → `2a4fee9`, `/health/` commit checked, the note code found in the live My Bookings, shop slip and ticket chunks); app #123 → `b15a519` merged, ships in the next release
 
 Asked by Vishnu: the note saved on Edit doctor showed only on the payment-done token screen, not on the
 downloaded QR ticket. Answers in session: show it on the downloaded ticket, the shop's printed slip and the My
