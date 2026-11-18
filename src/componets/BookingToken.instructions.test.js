@@ -39,3 +39,11 @@ test('a token from before this existed (no key at all) still renders', () => {
   expect(screen.getByText('TW-1')).toBeInTheDocument();
   expect(screen.queryByText('Before you come')).not.toBeInTheDocument();
 });
+
+test('the downloaded ticket carries the note too', async () => {
+  const { downloadBookingTicket } = require('../services/downloadTicket');
+  show({ instructions: 'Come fasting.' });
+  screen.getByRole('button', { name: 'Download Ticket' }).click();
+  expect(downloadBookingTicket).toHaveBeenCalledWith(
+    expect.objectContaining({ token: 'TW-1', instructions: 'Come fasting.' }));
+});

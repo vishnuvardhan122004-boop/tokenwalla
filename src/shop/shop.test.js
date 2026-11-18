@@ -319,6 +319,15 @@ describe('ShopSlip', () => {
     expect(screen.getByRole('link', { name: 'Book another' })).toHaveAttribute('href', '/shop/book');
     print.mockRestore();
   });
+
+  it("prints the doctor's Before you come note when there is one", async () => {
+    API.get.mockResolvedValue({ data: { id: 5, token: 'TW-111-ABC', patient_name: 'Lakshmi', doctor_name: 'Dr Rao',
+      hospital_name: 'Apollo', date: '2026-12-01', slot: '09:00 AM', paid: '20.37', customer_price: '25.37',
+      shop_name: 'Sri Xerox', instructions: 'Come fasting.' } });
+    at('/shop/slip/5', <ShopSlip />, '/shop/slip/:id');
+    expect(await screen.findByText('Before you come:')).toBeInTheDocument();
+    expect(screen.getByText(/Come fasting\./)).toHaveClass('note');
+  });
 });
 
 describe('Admin Shops', () => {

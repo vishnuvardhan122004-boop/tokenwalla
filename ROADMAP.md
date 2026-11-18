@@ -7828,7 +7828,7 @@ never moves money. Gateway calls are in `razorpay_utils.recent_paid_payments` / 
 `payments/tests_paid_no_token.py` (7), `src/ADMIN/PaidNoToken.test.js` (3). **Ceiling:** 1000 payments per look;
 fine at today's volume.
 
-### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); app #119 → `7912d08` merged, ships in the next release. `offline_doctor_fee` + the app's My QR fixes missed both merges: follow-up PRs
+### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
 the number's account); show it in BOTH accounts, the other person read-only; match on mobile number only; no new
@@ -7849,6 +7849,18 @@ paid" when the payer had. My Bookings now carries `offline_doctor_fee` (additive
 `select_related`; null with no Payment row). The app hides the note at "0.00" and names the payer on a shared
 token; both versions are translated. Tests: `bookings/tests_my_bookings_offline_fee.py` (4), app
 `services/myQr.shared.test.tsx` (4).
+
+### 78. The doctor's "Before you come" note on the downloaded ticket, My Bookings and the shop slip 🟡 — web #293 and app #123 open 2026-11-18, waiting for Vishnu to merge
+
+Asked by Vishnu: the note saved on Edit doctor showed only on the payment-done token screen, not on the
+downloaded QR ticket. Answers in session: show it on the downloaded ticket, the shop's printed slip and the My
+Bookings card; the full note (the ticket grows to fit, nothing cut); web and app both. Web: `downloadTicket.js`
+wraps it (`wrapLines`), My Bookings shows it on an upcoming token and passes it to Download, the shop slip prints
+it. Backend: `GET /api/shops/bookings/<id>/` adds `instructions` (additive, web-only endpoint), read live off the
+doctor like everywhere else. No migration, no money path, no `/api/payment/*` or `/api/bookings/*` change (My
+Bookings already returned `instructions`). **Demand:** small yes, patients arrive prepared, which hospitals ask for.
+**App (#123):** the token screen already captured it; now the My Bookings card, the ticket its Download saves and the My QR card show it too (`services/doctorNote.test.tsx`, 4). Ships in a later store release.
+Left out: the note in WhatsApp (a template change).
 
 ## Next
 
