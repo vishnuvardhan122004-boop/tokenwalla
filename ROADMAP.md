@@ -7841,6 +7841,18 @@ paid" when the payer had. My Bookings now carries `offline_doctor_fee` (additive
 token; both versions are translated. Tests: `bookings/tests_my_bookings_offline_fee.py` (4), app
 `services/myQr.shared.test.tsx` (4).
 
+### 78. The doctor's "Before you come" note on the downloaded ticket, My Bookings and the shop slip 🟡 — web PR open 2026-11-18; app PR to follow
+
+Asked by Vishnu: the note saved on Edit doctor showed only on the payment-done token screen, not on the
+downloaded QR ticket. Answers in session: show it on the downloaded ticket, the shop's printed slip and the My
+Bookings card; the full note (the ticket grows to fit, nothing cut); web and app both. Web: `downloadTicket.js`
+wraps it (`wrapLines`), My Bookings shows it on an upcoming token and passes it to Download, the shop slip prints
+it. Backend: `GET /api/shops/bookings/<id>/` adds `instructions` (additive, web-only endpoint), read live off the
+doctor like everywhere else. No migration, no money path, no `/api/payment/*` or `/api/bookings/*` change (My
+Bookings already returned `instructions`). **Demand:** small yes, patients arrive prepared, which hospitals ask for.
+**App:** the token screen already captures it; add it to the My Bookings ticket, My QR and the My Bookings card.
+Left out: the note in WhatsApp (a template change).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
