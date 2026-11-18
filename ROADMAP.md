@@ -998,11 +998,10 @@ the things that can lose money or break a live booking come first.
 
 > 🟡 **2026-11-18: full test sweep + Vishnu's answers.** Both suites green on `main` `2a4fee9` (backend 1334, 3 skipped; web 596),
 > `makemigrations --check` clean, every `/api/` endpoint has a test, and every public, patient, hospital, admin and shop screen loaded locally
-> with no console errors. **Two patient-facing bugs found, being fixed as item 79:** the My Bookings queue panel says "You're next! Head to the
+> with no console errors. **Two patient-facing bugs found and fixed as item 79 (LIVE, web #295; app #124 merged, in no build):** the My Bookings queue panel says "You're next! Head to the
 > clinic." on a FUTURE booking that is first in its slot (no date check, web and app), and a shop-booked token shows the customer "Cancel →
 > Refund in 5–7 days" that the server then refuses. **Vishnu's answers:** item 57 rotations all done (closed below); password floor stays 6;
-> item 59 not now; item 76's "verify never arrives" backstop stays unbuilt (watch the admin Paid, no token card); PR #292 to be brought up to
-> date with `main` by a session. **Still Vishnu's, and the top one: item 14b, the 2026-12-01 Railway deadline (13 days), NOT done.** Without it
+> item 59 not now; item 76's "verify never arrives" backstop stays unbuilt (watch the admin Paid, no token card); PR #292 merged (`92e8c32`, item 60x). **Still Vishnu's, and the top one: item 14b, the 2026-12-01 Railway deadline (13 days), NOT done.** Without it
 > the crons stop, past bookings stay Confirmed with Cancel showing, and the nightly payout ledger stops.
 > **Small polish found, not scheduled:** the doctor page says "Refundable if cancelled 2hrs before slot" while checkout says 70/60/50%;
 > "8 doctors across 1 cities"; the admin Support page has a made-up phone (`src/ADMIN/Support.js:5`); `/2004` still shows a dead Create Admin tab.
@@ -6600,7 +6599,7 @@ changes nothing in code. Which Hindupur hospital hears about it first.
 
 **Done when** one hospital's front desk has entered a UPI, the flag is on, and the first incentive has been marked paid with a UTR.
 
-**60x. Two ledger fixes from the 2026-11-17 staff money audit 🟡 — PR #292, waits on Vishnu.** The rest of the path held up:
+**60x. Two ledger fixes from the 2026-11-17 staff money audit 🟢 — LIVE 2026-11-18 (#292 → `92e8c32`, `/health/` → `92e8c328` checked).** Review added a third guard: the run now locks the booking, then the payee's row (staff member, or the hospital for the main desk), then re-reads the UPI, since a UPI edit never touches the booking. Migration `bookings/0020` (nullable `incentive_rate`) is additive. **After tonight's 20:30 run:** check `/Adashboard/payouts` shows one staff row per completed paid booking. SQLite can't prove the row locks; that is code review plus a manual Postgres run, as with the other lock paths. The rest of the path held up:
 one row per booking, locked mark-paid with `expected_amount`, picks scoped to the hospital, no refund on a COMPLETED booking.
 (1) The nightly run re-checked only status and refund under the lock, so a UPI cleared, or a desk re-pick to someone with no UPI, in the
 window between the scan and the lock wrote ₹7 to a person with nowhere to send it. The lock now re-runs the scan's own queryset.
@@ -7873,7 +7872,7 @@ Bookings already returned `instructions`). **Demand:** small yes, patients arriv
 **App (#123):** the token screen already captured it; now the My Bookings card, the ticket its Download saves and the My QR card show it too (`services/doctorNote.test.tsx`, 4). Ships in a later store release.
 Left out: the note in WhatsApp (a template change).
 
-### 79. My Bookings: no "head to the clinic" on a future token; a shop-booked token says ask the shop 🟡 — found by the 2026-11-18 test sweep: web #295, app #124 (ships in the next production build; hi/te/kn line wants a native reader)
+### 79. My Bookings: no "head to the clinic" on a future token; a shop-booked token says ask the shop 🟢 — LIVE 2026-11-18 (web #295 → `fcf57a4`, `/health/` commit checked); app #124 merged, ships in the next production build (December); its hi/te/kn line wants a native reader
 
 **Bug 1.** The queue panel showed whenever a booking was CONFIRMED with `queue_access`, whatever its date. A token for next week that
 is first in its slot read "You're next! Head to the clinic." today. **Fix (Vishnu: web + app pages, no API change):** the panel shows only
@@ -7882,7 +7881,7 @@ on the booking's own day. Web here; app mirror in its next build.
 **Bug 2.** A token a shop booked showed its customer "Cancel → Refund in 5–7 days"; the server then refused (`shop_booking`), because the
 shop paid and only it may cancel. **Fix (Vishnu: replace Cancel):** My Bookings gains `booked_by_shop_name` (additive, null on every
 booking no shop made and outside My Bookings, no extra query), and the page shows "Booked at <shop>. Ask the shop to cancel it." in place
-of the button. App mirror in its next build. Tests: `bookings/tests_my_bookings_shop.py` (4), `src/componets/MyBookings.queueShop.test.js` (4).
+of the button. App mirror in its next build. Tests: `bookings/tests_my_bookings_shop.py` (4), `src/componets/MyBookings.queueShop.test.js` (5). **Review fix:** the page now works out today's date on every render (`localToday()`), so one left open past midnight moves to the new day on its 15 s refresh (queue panel, Running Late banner, reschedule date picker). The app already did this. **Not seen live:** a real shop customer's My Bookings.
 
 ## Next
 
