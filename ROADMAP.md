@@ -7864,6 +7864,17 @@ Bookings already returned `instructions`). **Demand:** small yes, patients arriv
 **App (#123):** the token screen already captured it; now the My Bookings card, the ticket its Download saves and the My QR card show it too (`services/doctorNote.test.tsx`, 4). Ships in a later store release.
 Left out: the note in WhatsApp (a template change).
 
+### 79. My Bookings: no "head to the clinic" on a future token; a shop-booked token says ask the shop 🟡 — found by the 2026-11-18 test sweep: web #295, app #124 (ships in the next production build; hi/te/kn line wants a native reader)
+
+**Bug 1.** The queue panel showed whenever a booking was CONFIRMED with `queue_access`, whatever its date. A token for next week that
+is first in its slot read "You're next! Head to the clinic." today. **Fix (Vishnu: web + app pages, no API change):** the panel shows only
+on the booking's own day. Web here; app mirror in its next build.
+
+**Bug 2.** A token a shop booked showed its customer "Cancel → Refund in 5–7 days"; the server then refused (`shop_booking`), because the
+shop paid and only it may cancel. **Fix (Vishnu: replace Cancel):** My Bookings gains `booked_by_shop_name` (additive, null on every
+booking no shop made and outside My Bookings, no extra query), and the page shows "Booked at <shop>. Ask the shop to cancel it." in place
+of the button. App mirror in its next build. Tests: `bookings/tests_my_bookings_shop.py` (4), `src/componets/MyBookings.queueShop.test.js` (4).
+
 ## Next
 
 The older follow-up backlog (Aug–Sep). Several bullets are already done;

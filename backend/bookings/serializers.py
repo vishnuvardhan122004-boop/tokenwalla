@@ -30,6 +30,11 @@ class BookingSerializer(serializers.ModelSerializer):
     # row, e.g. a walk-in): the consultation fee still to pay at the clinic.
     # "0.00" = nothing due there, so the app hides its "pay at the hospital" note.
     offline_doctor_fee = serializers.SerializerMethodField()
+    # My Bookings only: the shop that booked and paid for this token (ROADMAP 79).
+    # Only the shop may cancel it (CancelBookingView 'shop_booking'), so the
+    # customer is told to ask the shop instead of seeing a Cancel button. null
+    # everywhere else and on every booking no shop made. Additive.
+    booked_by_shop_name = serializers.SerializerMethodField()
     # True when an Appointment Pass paid for this booking's service fee.
     uses_pass     = serializers.SerializerMethodField()
     # Which SIDE of the pass this booking is: 'purchase' (the checkout that
@@ -69,7 +74,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'doctor', 'doctor_name', 'scan', 'provider_name', 'provider_kind',
             'hospital', 'hospital_name', 'hospital_mobile',
             'user', 'user_name', 'patient_name', 'patient_mobile', 'user_mobile',
-            'booked_for_name', 'booked_for_mobile', 'is_for_other', 'is_shared', 'offline_doctor_fee',
+            'booked_for_name', 'booked_for_mobile', 'is_for_other', 'is_shared', 'offline_doctor_fee', 'booked_by_shop_name',
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
             'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk',
@@ -114,6 +119,13 @@ class BookingSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         return bool(request and getattr(request.user, 'role', None) == 'patient'
                     and request.user.id != obj.user_id)
+
+    def get_booked_by_shop_name(self, obj):
+        if not (self.context.get('my_bookings') and obj.booked_by_shop_id):
+            return None
+        # Same wording as CancelBookingView's refusal. select_related by MyBookingsView.
+        profile = getattr(obj.booked_by_shop, 'shop_profile', None)
+        return profile.shop_name if profile else 'a shop'
 
     def get_offline_doctor_fee(self, obj):
         if not self.context.get('my_bookings'):
