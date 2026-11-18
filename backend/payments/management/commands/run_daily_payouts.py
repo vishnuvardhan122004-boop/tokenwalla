@@ -180,11 +180,25 @@ class Command(BaseCommand):
         for booking in eligible:
             try:
                 with transaction.atomic():
-                    # Re-check under the lock with the scan's own rules: a refund,
+                    # Re-check under the locks with the scan's own rules: a refund,
                     # a status change, a cleared UPI or a desk re-pick to someone
                     # with no UPI that landed since the scan above must win.
-                    locked = (eligible.select_for_update(of=('self',))
-                              .filter(pk=booking.pk).first())
+                    # Lock order: the booking (freezes who handled it), then the
+                    # payee's row, then re-read. A UPI edit touches only the payee
+                    # row, so without its lock a UPI cleared between the re-read
+                    # and the write was still paid.
+                    pick = (Booking.objects.select_for_update()
+                            .filter(pk=booking.pk)
+                            .values('completed_by_staff_id', 'hospital_id').first())
+                    if pick is None:
+                        continue
+                    if pick['completed_by_staff_id']:
+                        HospitalStaff.objects.select_for_update().filter(
+                            pk=pick['completed_by_staff_id']).first()
+                    else:
+                        Hospital.objects.select_for_update().filter(
+                            pk=pick['hospital_id']).first()
+                    locked = eligible.filter(pk=booking.pk).first()
                     if locked is None:
                         continue
                     _, created = StaffIncentive.objects.get_or_create(

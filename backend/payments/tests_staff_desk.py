@@ -246,6 +246,32 @@ class LedgerCreditsThePersonTests(StaffDeskBase, TestCase):
             run_payouts()
         self.assertFalse(StaffIncentive.objects.filter(booking=b).exists())   # held, not written
 
+    def locked_models(self):
+        # SQLite ignores row locks, so record which tables the run asks to lock.
+        # The payee's row must be locked before its UPI is re-read: a UPI edit
+        # does not touch the booking, so a booking-only lock can't stop it
+        # clearing between the re-check and the write.
+        from django.db.models.query import QuerySet
+        seen, real = [], QuerySet.select_for_update
+
+        def spy(qs, *a, **k):
+            seen.append(qs.model.__name__)
+            return real(qs, *a, **k)
+
+        with mock.patch.object(QuerySet, 'select_for_update', spy):
+            run_payouts()
+        return seen
+
+    def test_a_staff_payee_row_is_locked_before_the_recheck(self):
+        b = self.stamped(self.night)
+        self.assertIn('HospitalStaff', self.locked_models())
+        self.assertTrue(StaffIncentive.objects.filter(booking=b).exists())
+
+    def test_the_main_payee_hospital_row_is_locked_before_the_recheck(self):
+        b = self.book()
+        self.assertIn('Hospital', self.locked_models())
+        self.assertTrue(StaffIncentive.objects.filter(booking=b).exists())
+
     def test_a_main_payee_with_no_upi_does_not_hold_a_staff_booking(self):
         self.hospital.incentive_upi = ''
         self.hospital.save()
