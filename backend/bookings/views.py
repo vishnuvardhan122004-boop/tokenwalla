@@ -175,7 +175,8 @@ class MyBookingsView(APIView):
             # untouched.
             .filter(date__gte=timezone.localdate() - timedelta(days=MY_BOOKINGS_DAYS))
             .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass',
-                            'completed_by_staff', 'payment')
+                            'completed_by_staff', 'payment',
+                            'booked_by_shop__shop_profile')
             .annotate(paid_resched_used=Count(
                 'reschedule_payments', filter=Q(reschedule_payments__status='success')))
             .order_by('-created')
