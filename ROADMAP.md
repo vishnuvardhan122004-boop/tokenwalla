@@ -996,6 +996,17 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-18: full test sweep + Vishnu's answers.** Both suites green on `main` `2a4fee9` (backend 1334, 3 skipped; web 596),
+> `makemigrations --check` clean, every `/api/` endpoint has a test, and every public, patient, hospital, admin and shop screen loaded locally
+> with no console errors. **Two patient-facing bugs found, being fixed as item 79:** the My Bookings queue panel says "You're next! Head to the
+> clinic." on a FUTURE booking that is first in its slot (no date check, web and app), and a shop-booked token shows the customer "Cancel →
+> Refund in 5–7 days" that the server then refuses. **Vishnu's answers:** item 57 rotations all done (closed below); password floor stays 6;
+> item 59 not now; item 76's "verify never arrives" backstop stays unbuilt (watch the admin Paid, no token card); PR #292 to be brought up to
+> date with `main` by a session. **Still Vishnu's, and the top one: item 14b, the 2026-12-01 Railway deadline (13 days), NOT done.** Without it
+> the crons stop, past bookings stay Confirmed with Cancel showing, and the nightly payout ledger stops.
+> **Small polish found, not scheduled:** the doctor page says "Refundable if cancelled 2hrs before slot" while checkout says 70/60/50%;
+> "8 doctors across 1 cities"; the admin Support page has a made-up phone (`src/ADMIN/Support.js:5`); `/2004` still shows a dead Create Admin tab.
+
 > 🟢 **2026-11-17: ChatGPT / Bing / Google discoverability is LIVE (item 74, web #279 → `7dcd6ad`).** Every doctor, the
 > city, 8 specialty pages, 19 hospital pages, the scan centre and the static pages now serve their own title, canonical,
 > text and JSON-LD to crawlers that run no JavaScript. `/doctors-in-hindupur` and the other asked-for URLs 308 to them.
@@ -6291,7 +6302,7 @@ products (item 50); the PR does not record why. `POST /api/bookings/walk-in/` st
 installed apps keep working until the November build. Web 341 → 336 (−5, the deleted
 `WalkInForm.test.js`), app jest 587 at the time.
 
-### 57. Railway's October security incident: rotate what lived in its environment 🔴 — OPEN; every step is Vishnu's
+### ~~57. Railway's October security incident: rotate what lived in its environment~~ ✅ 2026-11-18 — Vishnu reported in session: Razorpay keys, database password and `SECRET_KEY` all rotated (a session did not read or check them)
 
 Added 2026-10-28 from Railway's public notice. It is a checklist, **not a finding that anything leaked.**
 
@@ -8070,7 +8081,7 @@ item 41 lists which.
 - ~~**No component or screen tests in the app**~~ ✅ **closed** (found 2026-10-17): six `.test.tsx` render tests now, e.g. `services/hospitalScanner.auto.test.tsx`. As written: all 118 are pure logic. Nothing
   renders a screen; there is no `@testing-library/react-native`. This is why the
   `useAndroidBack` hook shipped without one.
-- **Raise the 6-char password floor** — note for whoever picks this up: the
+- ~~**Raise the 6-char password floor**~~ ❌ **Decided 2026-11-18 (Vishnu): keep 6** for patients and hospitals (admin stays 8). Don't reopen without him. Original note for whoever picks this up: the
   wiring is NOT missing. Item 4d closed 2026-08-22 and
   `tokenwalla.utils.check_password_strength` (which runs Django's
   `validate_password`) is called from all five entry points, patient signup
