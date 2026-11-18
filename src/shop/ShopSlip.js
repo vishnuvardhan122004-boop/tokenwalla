@@ -13,6 +13,7 @@ const CSS = `
   .slip dl { margin: 12px 0 0; text-align: left; font-size: 14px; }
   .slip dl div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
   .slip dt { color: #6B7280; font-weight: 400; } .slip dd { margin: 0; font-weight: 600; text-align: right; }
+  .slip .note { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #CBD5E1; text-align: left; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
   @media print {
     body * { visibility: hidden; }
     .slip, .slip * { visibility: visible; }
@@ -54,6 +55,9 @@ export default function ShopSlip() {
               <div><dt>Slot</dt><dd>{b.slot}</dd></div>
               <div><dt>Amount charged</dt><dd>{rupees(b.customer_price || b.paid)}</dd></div>
             </dl>
+            {b.instructions && (
+              <div className="note"><b>Before you come:</b> {b.instructions}</div>
+            )}
             <div className="small mt-2">Booked at {b.shop_name}</div>
             <div className="small fw-semibold mt-1">Show this slip at the hospital reception.</div>
           </div>
