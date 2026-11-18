@@ -6600,6 +6600,15 @@ changes nothing in code. Which Hindupur hospital hears about it first.
 
 **Done when** one hospital's front desk has entered a UPI, the flag is on, and the first incentive has been marked paid with a UTR.
 
+**60x. Two ledger fixes from the 2026-11-17 staff money audit 🟡 — PR #292, waits on Vishnu.** The rest of the path held up:
+one row per booking, locked mark-paid with `expected_amount`, picks scoped to the hospital, no refund on a COMPLETED booking.
+(1) The nightly run re-checked only status and refund under the lock, so a UPI cleared, or a desk re-pick to someone with no UPI, in the
+window between the scan and the lock wrote ₹7 to a person with nowhere to send it. The lock now re-runs the scan's own queryset.
+(2) The rate came from the flag at the 20:30 run, so a mid-day flip re-priced finished visits: off at 15:00 recorded the morning's
+earned visits at ₹0 (after the desk toast said ₹7), on at 15:00 paid ₹7 for visits finished while off. `Booking.incentive_rate` is now
+stamped by Complete and `close_stale_bookings` (additive nullable column, `bookings/0020`), and the ledger pays it. An earned booking
+with no UPI stays held whatever the flag does later. A NULL rate (completed before this) follows the flag as before. No API or app change.
+
 ### ~~61. Doctor on leave for a day: close it, tell the patients, free reschedule~~ ✅ 2026-11-07 — SHIPPED: web #217 → `41fd151` LIVE, app #81 → `f752bb7` merged (in no build as of 2026-11-07)
 
 **What shipped (carried from the unmerged wrap PR #218).** All of it, as planned. Two app-only limits: the app picks the day from chips covering

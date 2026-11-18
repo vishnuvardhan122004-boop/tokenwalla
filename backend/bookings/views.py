@@ -24,7 +24,7 @@ from payments.refunds import (
     process_cancellation_refund, RefundNotAllowed,
 )
 from payments.pass_utils import on_booking_cancelled
-from payments.incentive_utils import booking_earns_incentive, staff_today
+from payments.incentive_utils import booking_earns_incentive, current_rate, staff_today
 from notifications.push import (
     push_booking_cancelled,
     push_booking_in_progress,
@@ -351,6 +351,7 @@ class CompleteBookingView(APIView):
         if found:
             extra['completed_by_staff_id'] = staff.pk if staff else None
             extra['staff_picked_at'] = timezone.now()
+        extra['incentive_rate'] = current_rate()   # the flag NOW, not at the 20:30 ledger
 
         if not _claim_transition(booking, ('CONFIRMED', 'IN_PROGRESS'), 'COMPLETED', **extra):
             return Response(

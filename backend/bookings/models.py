@@ -129,6 +129,12 @@ class Booking(models.Model):
     # "main desk" (completed_by_staff stays NULL then). The only way to tell
     # "already picked" from "nobody asked yet", so Complete doesn't ask twice.
     staff_picked_at = models.DateTimeField(null=True, blank=True)
+    # The staff incentive rate at the moment this booking became COMPLETED
+    # (STAFF_INCENTIVE, or 0 while STAFF_INCENTIVE_ENABLED was off). The nightly
+    # ledger pays this, not whatever the flag says at 20:30, so flipping the flag
+    # mid-day never re-prices the visits already finished. NULL = completed
+    # before this existed; the ledger falls back to the flag for those.
+    incentive_rate = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     # Set the moment a booking moves CONFIRMED -> IN_PROGRESS (CallNextView, the
     # QR-scan endpoint). NULL means "never called" — that is what lets

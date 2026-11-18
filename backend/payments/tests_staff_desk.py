@@ -229,6 +229,49 @@ class LedgerCreditsThePersonTests(StaffDeskBase, TestCase):
         run_payouts()
         self.assertEqual(StaffIncentive.objects.get(booking=b).staff_id, quiet.id)
 
+    def test_a_upi_cleared_after_the_scan_still_holds_the_booking(self):
+        # The run lists bookings once, then locks each in turn. A UPI cleared
+        # (or a desk re-pick to someone with none) in between must still hold
+        # the booking, not write ₹7 to a person with nowhere to send it.
+        from types import SimpleNamespace
+        from django.db import transaction
+        b = self.stamped(self.night)
+
+        def atomic_after_upi_cleared(*a, **k):
+            HospitalStaff.objects.filter(pk=self.night.pk).update(upi='')
+            return transaction.atomic(*a, **k)
+
+        with mock.patch('payments.management.commands.run_daily_payouts.transaction',
+                        SimpleNamespace(atomic=atomic_after_upi_cleared)):
+            run_payouts()
+        self.assertFalse(StaffIncentive.objects.filter(booking=b).exists())   # held, not written
+
+    def locked_models(self):
+        # SQLite ignores row locks, so record which tables the run asks to lock.
+        # The payee's row must be locked before its UPI is re-read: a UPI edit
+        # does not touch the booking, so a booking-only lock can't stop it
+        # clearing between the re-check and the write.
+        from django.db.models.query import QuerySet
+        seen, real = [], QuerySet.select_for_update
+
+        def spy(qs, *a, **k):
+            seen.append(qs.model.__name__)
+            return real(qs, *a, **k)
+
+        with mock.patch.object(QuerySet, 'select_for_update', spy):
+            run_payouts()
+        return seen
+
+    def test_a_staff_payee_row_is_locked_before_the_recheck(self):
+        b = self.stamped(self.night)
+        self.assertIn('HospitalStaff', self.locked_models())
+        self.assertTrue(StaffIncentive.objects.filter(booking=b).exists())
+
+    def test_the_main_payee_hospital_row_is_locked_before_the_recheck(self):
+        b = self.book()
+        self.assertIn('Hospital', self.locked_models())
+        self.assertTrue(StaffIncentive.objects.filter(booking=b).exists())
+
     def test_a_main_payee_with_no_upi_does_not_hold_a_staff_booking(self):
         self.hospital.incentive_upi = ''
         self.hospital.save()
@@ -267,6 +310,62 @@ class LedgerCreditsThePersonTests(StaffDeskBase, TestCase):
         run_payouts()
         with self.assertRaises(ProtectedError):
             self.night.delete()
+
+
+ON = override_settings(STAFF_INCENTIVE_ENABLED=True)
+OFF = override_settings(STAFF_INCENTIVE_ENABLED=False)
+
+
+class RateStampedAtCompletionTests(StaffDeskBase, TestCase):
+    """The flag when the visit was COMPLETED sets the amount, not the flag at
+    the 20:30 ledger run: flipping it mid-day never re-prices finished visits."""
+
+    def test_switched_off_after_the_visit_still_pays_it(self):
+        b = self.book(status='CONFIRMED')
+        with ON:
+            self.assertEqual(self.complete(b).status_code, 200)
+        with OFF:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+    def test_switched_on_after_the_visit_pays_nothing_for_it(self):
+        b = self.book(status='CONFIRMED')
+        with OFF:
+            self.assertEqual(self.complete(b).status_code, 200)
+        with ON:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, Decimal('0.00'))
+
+    def test_earned_with_no_upi_stays_held_after_the_flag_goes_off(self):
+        quiet = self.add_staff('Latha', upi='', phone='9222222222')
+        b = self.book(status='CONFIRMED')
+        with ON:
+            self.assertEqual(self.complete(b, issue_desk_token(quiet)).status_code, 200)
+        with OFF:
+            run_payouts()
+            self.assertFalse(StaffIncentive.objects.filter(booking=b).exists())   # held, not zeroed
+            quiet.upi = 'latha@okhdfc'
+            quiet.save()
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+    def test_the_auto_close_cron_stamps_the_rate_too(self):
+        from datetime import timedelta
+        from django.core.management import call_command
+        from django.utils import timezone
+        b = self.book(status='IN_PROGRESS')
+        Booking.objects.filter(pk=b.pk).update(called_at=timezone.now() - timedelta(hours=3))
+        with ON:
+            call_command('close_stale_bookings', stdout=mock.MagicMock())
+        with OFF:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
+
+    def test_a_visit_completed_before_the_stamp_follows_the_flag_as_before(self):
+        b = self.book()                      # COMPLETED with incentive_rate NULL
+        with ON:
+            run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).amount, STAFF_INCENTIVE)
 
 
 @override_settings(STAFF_INCENTIVE_ENABLED=True)
