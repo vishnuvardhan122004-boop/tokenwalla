@@ -741,7 +741,8 @@ export default function MyBookings() {
                     )}
 
                     {/* ── QUEUE PANEL ── */}
-                    {isActive && booking.queue_access && (
+                    {/* The booking's own day only (ROADMAP 79): a future token first in its slot must not say "head to the clinic". */}
+                    {isActive && booking.queue_access && booking.date === today && (
                       <div className="mb-queue-panel">
                         <div className="mb-queue-circle">
                           {booking.status === 'IN_PROGRESS' ? <i className="bi bi-bell-fill" /> : (qPos ?? '…')}
@@ -859,8 +860,16 @@ export default function MyBookings() {
                       </div>
                     )}
 
-                    {/* ── CANCEL PANEL ── */}
-                    {booking.status === 'CONFIRMED' && !booking.is_shared && (
+                    {/* ── CANCEL PANEL ── A shop paid for it, so only the shop can cancel (ROADMAP 79). */}
+                    {booking.status === 'CONFIRMED' && !booking.is_shared && booking.booked_by_shop_name && (
+                      <div className="mb-action-panel">
+                        <div>
+                          <div className="mb-action-title"><i className="bi bi-shop me-1" />Cancel Appointment</div>
+                          <div className="mb-action-desc">Booked at {booking.booked_by_shop_name}. Ask the shop to cancel it.</div>
+                        </div>
+                      </div>
+                    )}
+                    {booking.status === 'CONFIRMED' && !booking.is_shared && !booking.booked_by_shop_name && (
                       <div className="mb-action-panel">
                         <div>
                           <div className="mb-action-title"><i className="bi bi-x-circle me-1" />Cancel Appointment</div>
