@@ -417,3 +417,12 @@ class ShopAccountTests(ShopWorld, TestCase):
         self.assertEqual(self.client.get(f"/api/shops/bookings/{row['id']}/").status_code, 404)
         self.client.force_authenticate(self.shop_user)
         self.assertEqual(self.client.get('/api/shops/bookings/?q=zzz').json()['count'], 0)
+
+    def test_slip_carries_the_doctors_note_live(self):
+        self.verify()
+        pk = Booking.objects.get().pk
+        self.assertEqual(self.client.get(f'/api/shops/bookings/{pk}/').json()['instructions'], '')
+        # Written after booking: the slip still shows it (read live off the doctor).
+        Doctor.objects.filter(pk=self.doctor.pk).update(instructions='Come fasting.')
+        self.assertEqual(self.client.get(f'/api/shops/bookings/{pk}/').json()['instructions'],
+                         'Come fasting.')

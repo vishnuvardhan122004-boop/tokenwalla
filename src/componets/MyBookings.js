@@ -236,6 +236,7 @@ export default function MyBookings() {
         date:        booking.date,
         slot:        booking.slot,
         amount:      booking.amount,
+        instructions: booking.instructions,
       });
     } catch {
       showToast('Could not prepare the ticket. Please try again.', 'error');
@@ -526,6 +527,7 @@ export default function MyBookings() {
         .mb-hospital-name { font-size: 13px; color: var(--gray-500); margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .mb-for-other { display: inline-block; margin-bottom: 12px; padding: 3px 10px; background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: 100px; font-size: 12px; font-weight: 600; color: var(--blue-700); }
         .mb-meta { display: flex; flex-wrap: wrap; gap: 12px; }
+        .mb-note { margin-top: 10px; font-size: 13px; color: var(--gray-600); white-space: pre-line; overflow-wrap: anywhere; }
         .mb-meta-chip { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--gray-500); }
         .mb-meta-icon { width: 22px; height: 22px; border-radius: 5px; background: var(--blue-50); display: flex; align-items: center; justify-content: center; font-size: 11px; }
         .mb-amount { font-size: 13px; font-weight: 600; color: var(--blue-600); background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: 7px; padding: 3px 10px; }
@@ -722,6 +724,9 @@ export default function MyBookings() {
                             </button>
                           )}
                         </div>
+                        {(booking.status === 'CONFIRMED' || booking.status === 'IN_PROGRESS') && booking.instructions && (
+                          <div className="mb-note"><strong>Before you come:</strong> {booking.instructions}</div>
+                        )}
                       </div>
                     </div>
 

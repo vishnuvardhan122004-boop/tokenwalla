@@ -67,6 +67,29 @@ function truncate(ctx, text, maxWidth) {
   return t + '…';
 }
 
+// Word-wrap `text` to `maxWidth`, keeping the writer's own line breaks; a word
+// too long for one line is split. Nothing is dropped.
+export function wrapLines(ctx, text, maxWidth) {
+  const fits = (t) => ctx.measureText(t).width <= maxWidth;
+  const out = [];
+  for (const para of String(text || '').trim().split('\n')) {
+    let line = '';
+    for (let word of para.split(/\s+/).filter(Boolean)) {
+      while (!fits(word) && word.length > 1) {
+        let i = word.length - 1;
+        while (i > 1 && !fits(word.slice(0, i))) i--;
+        if (line) { out.push(line); line = ''; }
+        out.push(word.slice(0, i));
+        word = word.slice(i);
+      }
+      const next = line ? `${line} ${word}` : word;
+      if (line && !fits(next)) { out.push(line); line = word; } else line = next;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
 /**
  * Build and download a booking ticket as a PNG.
  * @param {object} booking
@@ -78,11 +101,12 @@ function truncate(ctx, text, maxWidth) {
  * @param {string} [booking.slot]
  * @param {number|string} [booking.amount]     shown as "Amount paid" when present
  * @param {string} [booking.paymentId]         shown when present
+ * @param {string} [booking.instructions]      the doctor's "Before you come" note, shown in full
  */
 export async function downloadBookingTicket(booking) {
   const {
     token, doctorName, hospital, patientName,
-    date, slot, amount, paymentId,
+    date, slot, amount, paymentId, instructions,
   } = booking || {};
 
   if (!token) return;
@@ -105,12 +129,21 @@ export async function downloadBookingTicket(booking) {
   const hasAmount = amount !== undefined && amount !== null && amount !== '';
   const hasPay    = !!paymentId;
   const extraRows = (hasAmount ? 1 : 0) + (hasPay ? 1 : 0);
-  const H = 720 + extraRows * 54;
+  const contentW = W - 112;
+  const NOTE_FONT = '400 13px "DM Sans", sans-serif';
+  const NOTE_LH = 20;
 
   const canvas = document.createElement('canvas');
-  canvas.width  = W * S;
-  canvas.height = H * S;
   const ctx = canvas.getContext('2d');
+  // Measure the note before sizing: the ticket grows to fit all of it.
+  ctx.font = NOTE_FONT;
+  const noteLines = instructions && String(instructions).trim()
+    ? wrapLines(ctx, instructions, contentW) : [];
+  const noteH = noteLines.length ? 54 + (noteLines.length - 1) * NOTE_LH : 0;
+  const H = 720 + extraRows * 54 + noteH;
+
+  canvas.width  = W * S;     // resets the context, so scale after
+  canvas.height = H * S;
   ctx.scale(S, S);
 
   // Background
@@ -141,7 +174,6 @@ export async function downloadBookingTicket(booking) {
   ctx.restore();
 
   const contentX = cx + 28;
-  const contentW = cw - 56;
   const centerX  = W / 2;
 
   // Header — brand + confirmed dot
@@ -206,6 +238,16 @@ export async function downloadBookingTicket(booking) {
   y += 54;
   label('Hospital', contentX, y);
   value(hospital, contentX, y + 20, contentW);
+
+  if (noteLines.length) {
+    y += 54;
+    label('Before you come', contentX, y);
+    ctx.textAlign = 'left';
+    ctx.font = NOTE_FONT;
+    ctx.fillStyle = '#1F2937';
+    noteLines.forEach((line, i) => ctx.fillText(line, contentX, y + 20 + i * NOTE_LH));
+    y += (noteLines.length - 1) * NOTE_LH;
+  }
 
   if (hasAmount) {
     y += 54;

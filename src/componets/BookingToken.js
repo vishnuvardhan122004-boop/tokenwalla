@@ -33,6 +33,7 @@ export default function BookingToken() {
         date,
         slot,
         paymentId,
+        instructions,
       });
     } catch (err) {
       alert('Could not prepare the ticket. Please try again or screenshot this page.');

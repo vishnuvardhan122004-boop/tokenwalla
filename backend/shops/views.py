@@ -203,6 +203,7 @@ class ShopBookingDetailView(APIView):
             'hospital_address': b.hospital.address or b.hospital.location,
             'hospital_mobile': b.hospital.mobile,
             'date': str(b.date), 'slot': b.slot,
+            'instructions': b.instructions,
             'paid': str(pay.final_amount) if pay else '0',
             'customer_price': _customer_price(pay),
             'shop_name': request.user.shop_profile.shop_name,
