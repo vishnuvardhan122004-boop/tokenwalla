@@ -5,7 +5,7 @@
  * customer to ask the shop to cancel, instead of a Cancel button the server
  * refuses.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import API from '../services/api';
 import MyBookings, { today } from './MyBookings';
@@ -66,4 +66,25 @@ test('a shop booking says ask the shop, with no Cancel button', async () => {
 test('a patient booking still has its Cancel button', async () => {
   await show(booking());
   expect(screen.getByRole('button', { name: 'Cancel →' })).toBeInTheDocument();
+});
+
+test('a page left open past midnight shows the queue on the new day', async () => {
+  // `today` was worked out once when the page loaded, so a token for tomorrow
+  // stayed hidden after midnight until a reload. The 15 s refresh must pick
+  // up the new date.
+  jest.useFakeTimers({ now: new Date(`${today}T23:59:30`) });
+  const tomorrow = (() => {
+    const d = new Date(`${today}T12:00:00`);
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  try {
+    await show(booking({ date: tomorrow }));
+    expect(screen.queryByText('Your position in queue')).not.toBeInTheDocument();
+    jest.setSystemTime(new Date(`${tomorrow}T00:00:30`));
+    await act(async () => { jest.advanceTimersByTime(16000); });
+    expect(await screen.findByText('Your position in queue')).toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
 });

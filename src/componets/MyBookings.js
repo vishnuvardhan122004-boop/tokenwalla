@@ -57,10 +57,13 @@ function loadRazorpayScript() {
 
 // Local YYYY-MM-DD (avoid toISOString — it uses UTC and shifts the date back
 // a day for IST users at night, which would let a past date be picked).
-export const today = (() => {
+// Called on every render, not once at load: a page left open past midnight
+// re-renders on its 15 s refresh and must move to the new day (ROADMAP 79).
+export const localToday = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-})();
+};
+export const today = localToday();   // the date the page loaded; tests build bookings with it
 
 // "10:30 AM" + 15 -> "10:45 AM". Slot strings are always this hh:mm AM/PM
 // shape (see DEFAULT_SLOTS in Hdashboard.js); an unparseable one is returned
@@ -199,7 +202,7 @@ export default function MyBookings() {
   const [doctorDelays, setDoctorDelays] = useState({});
   useEffect(() => {
     const ids = [...new Set(
-      bookings.filter(b => b.status === 'CONFIRMED' && b.date === today).map(b => b.doctor)
+      bookings.filter(b => b.status === 'CONFIRMED' && b.date === localToday()).map(b => b.doctor)
     )].filter(Boolean);
     if (!ids.length) return;
     let alive = true;
@@ -731,7 +734,7 @@ export default function MyBookings() {
                     </div>
 
                     {/* ── DOCTOR RUNNING LATE BANNER ── */}
-                    {booking.status === 'CONFIRMED' && booking.date === today && doctorDelays[booking.doctor]?.minutes > 0 && (
+                    {booking.status === 'CONFIRMED' && booking.date === localToday() && doctorDelays[booking.doctor]?.minutes > 0 && (
                       <div className="mb-unavail-banner">
                         <i className="bi bi-exclamation-triangle-fill me-1" />
                         {providerLabel(booking.doctor_name, booking.provider_kind)} is running ~{formatDelay(doctorDelays[booking.doctor].minutes)} late
@@ -742,7 +745,7 @@ export default function MyBookings() {
 
                     {/* ── QUEUE PANEL ── */}
                     {/* The booking's own day only (ROADMAP 79): a future token first in its slot must not say "head to the clinic". */}
-                    {isActive && booking.queue_access && booking.date === today && (
+                    {isActive && booking.queue_access && booking.date === localToday() && (
                       <div className="mb-queue-panel">
                         <div className="mb-queue-circle">
                           {booking.status === 'IN_PROGRESS' ? <i className="bi bi-bell-fill" /> : (qPos ?? '…')}
@@ -907,7 +910,7 @@ export default function MyBookings() {
             <div className="mb-modal-sub">{providerLabel(rescheduleBooking.doctor_name, rescheduleBooking.provider_kind)} · {rescheduleBooking.hospital_name}</div>
             <label htmlFor="mb-select-new-date" className="mb-modal-label">Select New Date</label>
             <input id="mb-select-new-date"
-              type="date" className="mb-modal-input" min={today} value={newDate}
+              type="date" className="mb-modal-input" min={localToday()} value={newDate}
               onChange={e => { setNewDate(e.target.value); setNewSlot(''); }}
               disabled={rescheduling}
             />
