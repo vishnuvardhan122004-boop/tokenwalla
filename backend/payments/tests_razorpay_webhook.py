@@ -31,6 +31,7 @@ def _sign(body, secret=SECRET):
 
 @override_settings(RAZORPAY_WEBHOOK_SECRET=SECRET)
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
+@mock.patch('payments.views._notify_payment_refunded', lambda *a: None)
 class RazorpayWebhookTests(DailyOpsMixin, TestCase):
 
     def setUp(self):
@@ -191,6 +192,7 @@ class RazorpayWebhookTests(DailyOpsMixin, TestCase):
 
 @override_settings(RAZORPAY_WEBHOOK_SECRET=SECRET)
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
+@mock.patch('payments.views._notify_payment_refunded', lambda *a: None)
 class WebhookRescheduleTests(DailyOpsMixin, TestCase):
     """ROADMAP 76g: a paid reschedule whose verify never arrives is finished
     by the webhook (or the admin Move token button), once."""

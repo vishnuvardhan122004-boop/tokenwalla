@@ -69,8 +69,26 @@ export default function Payment() {
   // and a message that vanishes in four seconds is worse than a blocking dialog
   // when the patient's money has already moved. Those stay until dismissed.
   const [toast, setToast] = useState(null);
-  const showToast = (msg, type = 'error', sticky = false) => {
-    setToast({ msg, type, sticky });
+  // The card is already charged when verify fails, so the message must never
+  // read like a failed payment (the patient would pay again). The server says
+  // `refunded` when it has put the money back and words that itself; anything
+  // else gets the same plain line, because the webhook may already have made
+  // the token.
+  const showAfterPayFailure = (data, paid) => {
+    if (data?.refunded !== undefined && data.message) {
+      showToast(data.message, 'error', true);
+      return;
+    }
+    const id = paid?.razorpay_payment_id;
+    showToast(
+      "We received your payment, but your token isn't ready yet. Please don't pay again. "
+      + "Check My Bookings in a minute. If it isn't there, contact support"
+      + (id ? ` with Payment ID ${id}.` : '.'),
+      'error', true, true,
+    );
+  };
+  const showToast = (msg, type = 'error', sticky = false, bookings = false) => {
+    setToast({ msg, type, sticky, bookings });
     if (!sticky) setTimeout(() => setToast(null), 4000);
   };
 
@@ -289,7 +307,7 @@ export default function Payment() {
         ...(bookedForName ? { bookedForName, bookedForMobile } : {}),
       });
 
-      const verify = async () => {
+      const verify = async (paid) => {
         try {
           const { data: verifyData } = await verifyPayment({
             order_id: orderData.order_id,
@@ -301,11 +319,14 @@ export default function Payment() {
           if (verifyData.success) {
             goToToken(verifyData);
           } else {
-            showToast(verifyData.message || 'Verification failed. Contact support.', 'error', true);
+            showAfterPayFailure(verifyData, paid);
             endPay();
           }
-        } catch {
-          showToast('Verification error. Contact support.', 'error', true);
+        } catch (err) {
+          // A refusal (slot full, so refunded) is a 4xx, so it arrives HERE with
+          // the server's plain-English reply in the body: show that, not a
+          // generic error.
+          showAfterPayFailure(err?.response?.data, paid);
           endPay();
         }
       };
@@ -375,6 +396,11 @@ export default function Payment() {
           font-size: 20px; line-height: 1; color: inherit; opacity: .65; cursor: pointer;
         }
         .pay-toast-x:hover { opacity: 1; }
+        .pay-toast-link {
+          margin-left: 12px; padding: 4px 10px; border-radius: 6px; font-weight: 600;
+          border: 1px solid currentColor; background: transparent; color: inherit;
+          white-space: nowrap; cursor: pointer;
+        }
         @keyframes pay-toast-in {
           from { opacity: 0; transform: translate(-50%, 8px); }
           to   { opacity: 1; transform: translate(-50%, 0); }
@@ -907,6 +933,15 @@ export default function Payment() {
         >
           <i className={`bi ${toast.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'} me-2`} />
           <span>{toast.msg}</span>
+          {toast.bookings && (
+            <button
+              type="button"
+              className="pay-toast-link"
+              onClick={(e) => { e.stopPropagation(); navigate('/my-bookings'); }}
+            >
+              My Bookings
+            </button>
+          )}
           {toast.sticky && (
             <button
               type="button"

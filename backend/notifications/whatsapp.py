@@ -958,3 +958,30 @@ def send_doctor_delay_alert(booking, delay_minutes, updated_time, escalated=Fals
         wa_message_id=result.get('message_id') or '',
         error=result.get('error') or '',
     )
+
+
+def send_payment_refunded(user, text):
+    """Tell a patient their payment was refunded (or will be) when the phone
+    that paid is not the one being answered: the Razorpay webhook or the admin
+    Book button refunded it. Does nothing while WHATSAPP_TEMPLATE_PAYMENT_REFUND
+    is blank (not approved yet) or the patient opted out.
+    Template (notifications/WHATSAPP_TEMPLATES.md §23) params:
+      {{1}} patient name  {{2}} what happened and the refund, one line
+    """
+    from .models import WhatsAppLog
+
+    template = settings.WHATSAPP_TEMPLATE_PAYMENT_REFUND
+    if not template or not getattr(user, 'whatsapp_opt_in', True) or not user.mobile:
+        return
+    result = send_template(
+        to_mobile=user.mobile,
+        template_name=template,
+        params=[user.first_name or user.username, one_line(text, 400)],
+    )
+    WhatsAppLog.objects.create(
+        booking=None,
+        event_type='payment_refunded',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )

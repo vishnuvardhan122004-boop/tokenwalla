@@ -112,3 +112,10 @@ test('a paid reschedule that never finished can be moved from here', async () =>
   expect(window.confirm.mock.calls[0][0]).toMatch(/^Move the token for Ravi to 2026-11-21, 10:00 AM\?/);
   expect(screen.getByText('0 open · 1 done')).toBeInTheDocument();
 });
+
+test('a row with no saved date says why there is no Book button and what to do', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, payments: [row({ can_book: false })] } });
+  render(<PaidNoToken />);
+  expect(await screen.findByText(/no Book token button/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Book token' })).not.toBeInTheDocument();
+});

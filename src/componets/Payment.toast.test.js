@@ -128,11 +128,11 @@ test('a failure AFTER the card is charged stays until dismissed', async () => {
     await act(async () => { await captured.handler({}); });
 
     const toast = await screen.findByRole('alert');
-    expect(toast).toHaveTextContent(/verification failed/i);
+    expect(toast).toHaveTextContent(/received your payment/i);
 
     // Well past the 4s auto-dismiss — a sticky toast must still be there.
     await act(async () => { jest.advanceTimersByTime(30000); });
-    expect(screen.getByRole('alert')).toHaveTextContent(/verification failed/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/received your payment/i);
   } finally {
     jest.useRealTimers();
     delete window.Razorpay;
