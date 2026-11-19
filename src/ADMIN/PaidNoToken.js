@@ -115,6 +115,9 @@ const PaidNoToken = () => {
               </div>
               <div className="pnt-state">{p.state}</div>
               {p.can_book && <div>Picked {p.date}, {p.slot}</div>}
+              {p.needs_action && !p.can_book && (
+                <div>No date or slot was saved for this payment, so there is no Book token button. Return the money from the Razorpay dashboard, then press Mark done.</div>
+              )}
               {booked[p.payment_id]?.msg
                 ? <div className={`pnt-done ${booked[p.payment_id].ok ? 'ok' : 'no'}`}>{booked[p.payment_id].msg}</div>
                 : (

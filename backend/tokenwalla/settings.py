@@ -518,6 +518,10 @@ WHATSAPP_TEMPLATE_STAFF_INCENTIVE = config('WHATSAPP_TEMPLATE_STAFF_INCENTIVE', 
 # nothing: the template is not approved by Meta until Vishnu submits it
 # (notifications/WHATSAPP_TEMPLATES.md §22) and sets this to its name.
 WHATSAPP_TEMPLATE_STAFF_WEEKLY = config('WHATSAPP_TEMPLATE_STAFF_WEEKLY', default='')
+# Tells a patient their payment was refunded when no screen will (webhook or
+# admin Book refunded it). BLANK = push only: the template is not approved by
+# Meta until Vishnu submits it (notifications/WHATSAPP_TEMPLATES.md §23).
+WHATSAPP_TEMPLATE_PAYMENT_REFUND = config('WHATSAPP_TEMPLATE_PAYMENT_REFUND', default='')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')
 WHATSAPP_TEMPLATE_CENTRE_CANCELLED = config('WHATSAPP_TEMPLATE_CENTRE_CANCELLED', default='centre_cancellation')
 # The 3-days-before Appointment Pass nudge — WHATSAPP_TEMPLATES.md section 15.

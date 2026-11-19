@@ -7955,6 +7955,24 @@ rescheduled". A move whose slot has gone stays as before: 409, the fee left unus
 orders made before this merges hold nothing, so they stay manual. Tests: `payments/tests_razorpay_webhook.py`
 `WebhookRescheduleTests` (5), `src/ADMIN/PaidNoToken.test.js` (+1).
 
+#### 76h. A paid patient is never left guessing 🟡 — built 2026-11-19 on `fix/paid-patient-messages`
+
+Asked by Vishnu ("what all need to update so no user get confused", then "do all at once"). Four places a patient who
+had paid could be told nothing, or the wrong thing. (1) **A refund made while the patient's phone isn't the one asking**
+(the webhook, the admin Book button) used to reach nobody: it is now pushed to the app, and WhatsApped once
+`WHATSAPP_TEMPLATE_PAYMENT_REFUND` is set (blank = push only; template text is `WHATSAPP_TEMPLATES.md` §23, **Vishnu
+submits it to Meta**). Only the first refund notifies; a retried webhook does not repeat it, and a refund the patient's own
+phone asked for is read on screen so is not pushed. (2) **Website bug found while checking:** a slot-full refund comes
+back as a 409, which the checkout page's `catch` turned into "Verification error. Contact support", hiding the "refunded in
+full" reply. It now shows the server's words. (3) Every other failure after paying (dropped connection, 5xx, mismatch)
+now says "We received your payment, but your token isn't ready yet. Please don't pay again. Check My Bookings…" with the
+Payment ID and a My Bookings button, instead of "Verification failed", which invited a second payment. (4) The refund text
+now ends "You have not lost anything; you can book again whenever you like." and the admin card says why a row with no
+saved date has no Book button. **App:** same wording in all four languages (app PR, **not released**: batched into the next
+store release; vc62 is November's 4th). Not changed: the Reports "From" column already shows "—" for a webhook booking
+until the phone fills it in; the app's reschedule modal keeps its own wording. Tests: `payments/tests_refund_notice.py` (9),
+`src/componets/Payment.afterPay.test.js` (3), `PaidNoToken.test.js` (+1), app `utils/payment.afterPay.test.ts` (3).
+
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in

@@ -176,18 +176,55 @@ def _refund_status(reason_code):
     return {'invalid_slot': 400, 'provider_gone': 404}.get(reason_code, 409)
 
 
+def _refunded_text(message, amount):
+    return (f'{message} Your payment of ₹{amount} has been refunded '
+            f'in full — it should reach your account in 5–7 working days. '
+            f'You have not lost anything; you can book again whenever you like.')
+
+
 def _refunded_response(message, amount, status_code):
     return Response({
         'success': False,
         'refunded': True,
-        'message': (
-            f'{message} Your payment of ₹{amount} has been refunded '
-            f'in full — it should reach your account in 5–7 working days.'
-        ),
+        'message': _refunded_text(message, amount),
     }, status=status_code)
 
 
-def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown, reason, user_id):
+def _notify_payment_refunded(user_id, text):
+    """Tell a patient their payment was refunded when no screen will.
+
+    The webhook (or the admin button) can refund while the patient has closed
+    the app, so the plain-English reply to /verify/ reaches nobody. Push now;
+    WhatsApp too once its template is approved (WHATSAPP_TEMPLATE_PAYMENT_REFUND
+    blank = push only). Background thread, best effort: the refund is already
+    done, so a failure here is logged and never changes the outcome.
+    """
+    def _run():
+        try:
+            from django.contrib.auth import get_user_model
+            from notifications.push import push_to_user
+            from notifications.whatsapp import send_payment_refunded
+            user = get_user_model().objects.filter(pk=user_id).first()
+            if user is None:
+                return
+            try:
+                push_to_user(user, title='Payment refunded', body=text,
+                             data={'screen': 'my-bookings', 'type': 'payment_refunded',
+                                   'audience': 'patient'}, role='patient')
+            except Exception as exc:
+                logger.warning('Refund push failed for user %s: %s', user_id, exc)
+            try:
+                send_payment_refunded(user, text)
+            except Exception as exc:
+                logger.warning('Refund WhatsApp failed for user %s: %s', user_id, exc)
+        except Exception as exc:
+            logger.warning('Refund notice failed for user %s: %s', user_id, exc)
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
+def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown, reason, user_id,
+                                  tell_patient=False):
     """Refund a captured payment for a booking we could not create.
 
     Reached only when the slot filled between checkout opening and the payment
@@ -217,6 +254,10 @@ def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown
         and refund only if it holds nothing.
     The claim row is also the database record of the refund; the
     `oversold_refund` log lines stay for grepping.
+
+    `tell_patient` is for a refund made when the patient's phone is NOT the one
+    asking (the Razorpay webhook, the admin Book button): the answer below
+    goes to nobody, so the same words are pushed / WhatsApped to them instead.
     """
     from payments.models import PaymentClaim
 
@@ -278,14 +319,17 @@ def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown
                 '— REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD',
                 payment_id, amount, user_id, reason.reason, exc,
             )
+            failed_msg = (
+                f'{reason.message} Your payment could not be reversed '
+                f'automatically — our team has been alerted and will refund you '
+                f'within 24 hours.'
+            )
+            if tell_patient:
+                _notify_payment_refunded(user_id, failed_msg)
             return Response({
                 'success': False,
                 'refunded': False,
-                'message': (
-                    f'{reason.message} Your payment could not be reversed '
-                    f'automatically — our team has been alerted and will refund you '
-                    f'within 24 hours.'
-                ),
+                'message': failed_msg,
             }, status=status_code)
 
         claim.razorpay_refund_id = refund_id
@@ -295,6 +339,8 @@ def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown
         'oversold_refund OK payment_id=%s amount=%s user=%s reason=%s refund_id=%s',
         payment_id, amount, user_id, reason.reason, refund_id,
     )
+    if tell_patient:
+        _notify_payment_refunded(user_id, _refunded_text(reason.message, amount))
     return _refunded_response(reason.message, amount, status_code)
 
 
@@ -1017,7 +1063,7 @@ class VerifyPaymentView(APIView):
 
         # ── 4. Route to the correct handler ───────────────────────────────────
         if effective_plan == 'reschedule':
-            return self._handle_reschedule(request, booking_data, payment_id, order_id, plan_info)
+            return self._handle_reschedule(request, booking_data, payment_id, order_id, plan_info, via=via)
 
         # Everything else is a full-fee booking ('reschedule' returned above).
         # The doctor is whoever the ORDER was priced for — not whoever the
@@ -1104,7 +1150,7 @@ class VerifyPaymentView(APIView):
                     amount_inr=int(round(float(amount_rupees))),
                     breakdown=breakdown,
                     reason=PassUnavailable('Your Appointment Pass has no visits left.'),
-                    user_id=request.user.id,
+                    user_id=request.user.id, tell_patient=(via is not None),
                 )
 
         return self._handle_new_booking(
@@ -1391,7 +1437,7 @@ class VerifyPaymentView(APIView):
                 reason=SlotUnavailable(
                     f'This {noun} was removed by the hospital before your booking '
                     f'could be completed.', reason='provider_gone'),
-                user_id=request.user.id,
+                user_id=request.user.id, tell_patient=(via is not None),
             )
         except PassUnavailable as exc:
             logger.info('Pass redemption refused for user %s: %s', request.user.id, exc.message)
@@ -1405,7 +1451,7 @@ class VerifyPaymentView(APIView):
             # The patient paid — give it back, same as an oversold slot.
             return _refund_unfulfillable_booking(
                 payment_id=payment_id, order_id=order_id, amount_inr=amount_inr,
-                breakdown=breakdown, reason=exc, user_id=request.user.id,
+                breakdown=breakdown, reason=exc, user_id=request.user.id, tell_patient=(via is not None),
             )
         except SlotUnavailable as exc:
             # A pass redemption captured nothing, so there is nothing to give
@@ -1424,7 +1470,7 @@ class VerifyPaymentView(APIView):
                 amount_inr=amount_inr,
                 breakdown=breakdown,
                 reason=exc,
-                user_id=request.user.id,
+                user_id=request.user.id, tell_patient=(via is not None),
             )
         except IntegrityError as exc:
             # Most likely cause: a concurrent /verify/ for the SAME payment_id
@@ -1455,7 +1501,7 @@ class VerifyPaymentView(APIView):
                     amount_inr=amount_inr, breakdown=breakdown,
                     reason=SlotUnavailable(_REPLAY_MESSAGE,
                                            reason=refund_claim.reason or 'full'),
-                    user_id=request.user.id,
+                    user_id=request.user.id, tell_patient=(via is not None),
                 )
             logger.error('Booking IntegrityError: %s', exc)
             return Response({'success': False, 'message': 'Booking conflict. Please try again.'}, status=409)
@@ -1468,7 +1514,7 @@ class VerifyPaymentView(APIView):
 
     # ── Handler: reschedule an existing booking ───────────────────────────────
 
-    def _handle_reschedule(self, request, booking_data, payment_id, order_id, plan_info):
+    def _handle_reschedule(self, request, booking_data, payment_id, order_id, plan_info, via=None):
         """
         Reschedule an existing 'CONFIRMED' booking after the reschedule fee is verified.
 
@@ -1603,7 +1649,7 @@ class VerifyPaymentView(APIView):
                 return _refund_unfulfillable_booking(
                     payment_id=payment_id, order_id=order_id,
                     amount_inr=plan_info['fee'], breakdown=None, reason=exc,
-                    user_id=request.user.id)
+                    user_id=request.user.id, tell_patient=(via is not None))
             # The ₹5 is captured and stays captured — deliberately. Nothing was
             # written (the atomic block rolled back), so the booking still holds
             # its ORIGINAL slot and the patient has lost nothing.
