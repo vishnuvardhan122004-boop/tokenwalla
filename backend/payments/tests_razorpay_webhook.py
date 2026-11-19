@@ -143,3 +143,47 @@ class RazorpayWebhookTests(DailyOpsMixin, TestCase):
         admin.force_authenticate(user=self.admin)
         admin.post('/api/payment/paid-no-token/book/', {'order_id': 'order_lost'}, format='json')
         self.assertEqual(Booking.objects.get().booked_via, '')
+
+    # ── ROADMAP 76f: the gaps ────────────────────────────────────────────────
+
+    def test_create_order_saves_book_for_someone_else_in_the_notes(self):
+        with mock.patch('payments.views.create_order',
+                        return_value={'order_id': 'o1', 'key': 'k'}) as co:
+            self.phone.post('/api/payment/create-order/', {
+                'doctorId': self.doctor.id, 'date': self.tomorrow, 'slot': '09:00 AM',
+                'bookedForName': 'Amma', 'bookedForMobile': '+91 98765 43210'}, format='json')
+            tags = co.call_args.kwargs['tags']
+            self.assertEqual((tags['for_name'], tags['for_mobile']), ('Amma', '9876543210'))
+            self.phone.post('/api/payment/create-order/', {
+                'doctorId': self.doctor.id, 'date': self.tomorrow, 'slot': '09:00 AM'}, format='json')
+            self.assertNotIn('for_name', co.call_args.kwargs['tags'])
+
+    def test_the_webhook_books_for_someone_else_from_the_notes(self):
+        self.notes.update(for_name='Amma', for_mobile='9876543210')
+        seen = []
+        with mock.patch('payments.views._dispatch_booking_notifications',
+                        lambda b: seen.append(b.patient_display_name)):
+            self._hook()
+        b = Booking.objects.get()
+        self.assertEqual((b.booked_for_name, b.booked_for_mobile), ('Amma', '9876543210'))
+        self.assertEqual(seen, ['Amma'])   # the WhatsApp names the right person
+
+    def test_a_phone_verify_landing_at_the_same_instant_still_fills_in(self):
+        # The webhook's booking committed between the phone's duplicate check and
+        # its own insert: _handle_new_booking hits IntegrityError on the claim.
+        from decimal import Decimal
+        from rest_framework.request import Request
+        from rest_framework.test import APIRequestFactory
+        from payments.fees import compute_fee_breakdown
+        from payments.views import VerifyPaymentView
+        self._hook()
+        req = Request(APIRequestFactory().post('/x', HTTP_USER_AGENT=APP_UA))
+        req.user = self.user
+        res = VerifyPaymentView()._handle_new_booking(
+            req, {'doctorId': self.doctor.id, 'date': self.tomorrow, 'slot': '09:00 AM',
+                  'bookedForName': 'Amma'},
+            'pay_lost', 'order_lost', amount_inr=225, queue_access=True,
+            breakdown=compute_fee_breakdown(Decimal('200'), 'FULL'))
+        self.assertTrue(res.data['success'])
+        b = Booking.objects.get()
+        self.assertEqual((res.data['token'], b.booked_for_name, b.booked_via), (b.token, 'Amma', 'app'))

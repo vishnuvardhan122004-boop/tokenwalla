@@ -704,6 +704,8 @@ class CreateOrderView(APIView):
 
         collection_mode = scan.payment_collection_mode
         breakdown = compute_fee_breakdown(scan.price, collection_mode)
+        for_name, for_mobile = _booked_for(request.data)
+        for_tags = {'for_name': for_name, 'for_mobile': for_mobile} if for_name else {}
         order_id  = f'tw_{uuid.uuid4().hex}'
         try:
             order = create_order(
@@ -723,6 +725,7 @@ class CreateOrderView(APIView):
                     'collection_mode': collection_mode,
                     'date': date_val,   # for the admin Book button (ROADMAP 76c)
                     'slot': slot_val,
+                    **for_tags,         # book for someone else (ROADMAP 76f)
                 },
             )
         except Exception as exc:
@@ -837,6 +840,12 @@ class CreateOrderView(APIView):
                       'patient_consent': '1' if patient['consent'] else '',
                       'wa_to': patient['wa_to']}
                      if patient else {})
+        # "Book for someone else", so the webhook books it with the right name
+        # and the WhatsApp says it (ROADMAP 76f). Optional: an older client
+        # sends it only at verify. Never on a shop order: its customer is
+        # already in the notes, which use all 15 Razorpay allows.
+        for_name, for_mobile = ('', '') if patient else _booked_for(request.data)
+        for_tags = {'for_name': for_name, 'for_mobile': for_mobile} if for_name else {}
         order_id  = f'tw_{uuid.uuid4().hex}'
         try:
             order = create_order(
@@ -863,6 +872,7 @@ class CreateOrderView(APIView):
                     'date': date_val,
                     'slot': slot_val,
                     **shop_tags,
+                    **for_tags,
                 },
             )
         except Exception as exc:
@@ -2622,7 +2632,9 @@ def _book_from_notes(request, order_id):
     # verify_order reads the payer off request.user, as the real verify does.
     request.user = payer
     return VerifyPaymentView().verify_order(
-        request, order_id, {'date': notes['date'], 'slot': notes['slot']}, via='')
+        request, order_id, {'date': notes['date'], 'slot': notes['slot'],
+                            'bookedForName': notes.get('for_name', ''),
+                            'bookedForMobile': notes.get('for_mobile', '')}, via='')
 
 
 class BookPaidNoTokenView(APIView):
