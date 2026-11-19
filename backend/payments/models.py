@@ -469,3 +469,25 @@ class PaymentClaim(models.Model):
 
     def __str__(self):
         return f'{self.kind} {self.payment_id} ₹{self.amount}'
+
+
+class PaidNoTokenDone(models.Model):
+    """A "Paid, no token" row that is dealt with (ROADMAP 76d), so it leaves the
+    admin list and counts as done. BOOKED / REFUNDED are written by the Book
+    token button; MANUAL is an admin's "Mark done" after refunding in Razorpay
+    or booking by hand. Never moves money and nothing on the money path reads it.
+    """
+    BOOKED   = 'BOOKED'
+    REFUNDED = 'REFUNDED'
+    MANUAL   = 'MANUAL'
+    HOW_CHOICES = [(BOOKED, 'Booked with the button'), (REFUNDED, 'Refunded by the button'),
+                   (MANUAL, 'Marked done by hand')]
+
+    order_id = models.CharField(max_length=100, unique=True)
+    how      = models.CharField(max_length=10, choices=HOW_CHOICES)
+    done_by  = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                 on_delete=models.SET_NULL, related_name='+')
+    done_at  = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.how} {self.order_id}'

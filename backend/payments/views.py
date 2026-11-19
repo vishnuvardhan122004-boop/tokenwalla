@@ -2495,7 +2495,7 @@ class PaidNoTokenView(APIView):
     GRACE = timedelta(minutes=10)   # a checkout still verifying is not stranded
 
     def get(self, request):
-        from payments.models import Payment, PaymentClaim, ReschedulePayment
+        from payments.models import PaidNoTokenDone, Payment, PaymentClaim, ReschedulePayment
         from payments.razorpay_utils import order_notes, recent_paid_payments
         from doctors.models import Doctor
         from scans.models import Scan
@@ -2514,6 +2514,10 @@ class PaidNoTokenView(APIView):
                        | set(ReschedulePayment.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True))
                        | set(PaymentClaim.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True)))
             stranded = [p for p in paid if p['payment_id'] in ids and p['payment_id'] not in handled]
+            # Rows an admin already dealt with (ROADMAP 76d) leave the list.
+            done = set(PaidNoTokenDone.objects.filter(
+                order_id__in=[p['order_id'] for p in stranded]).values_list('order_id', flat=True))
+            stranded = [p for p in stranded if p['order_id'] not in done]
             for p in stranded:
                 p['notes'] = order_notes(p['order_id'])
         except Exception as exc:
@@ -2554,7 +2558,13 @@ class PaidNoTokenView(APIView):
                 'can_book':    bool(n.get('plan') == 'booking' and n.get('date') and n.get('slot')
                                     and p['refunded'] == 0),
             })
-        return Response({'days': days, 'count': len(rows), 'payments': rows})
+        return Response({
+            'days': days, 'count': len(rows), 'payments': rows,
+            # Additive (ROADMAP 76d): still needing a refund or a token, and
+            # dealt with (booked, refunded or marked done) in the same window.
+            'open': sum(1 for r in rows if r['needs_action']),
+            'done': PaidNoTokenDone.objects.filter(done_at__gte=now - timedelta(days=days)).count(),
+        })
 
 
 class BookPaidNoTokenView(APIView):
@@ -2586,8 +2596,36 @@ class BookPaidNoTokenView(APIView):
         if payer is None:
             return Response({'success': False, 'message': 'The patient account is gone. Refund it in Razorpay.'},
                             status=400)
-        logger.info('Admin %s is booking paid order %s for user %s.', request.user.id, order_id, payer.id)
+        admin = request.user
+        logger.info('Admin %s is booking paid order %s for user %s.', admin.id, order_id, payer.id)
         # verify_order reads the payer off request.user, as the real verify does.
         request.user = payer
-        return VerifyPaymentView().verify_order(
+        res = VerifyPaymentView().verify_order(
             request, order_id, {'date': notes['date'], 'slot': notes['slot']})
+        # Counted as done (ROADMAP 76d): booked, or refunded because the slot was gone.
+        from payments.models import PaidNoTokenDone, PaymentClaim
+        how = (PaidNoTokenDone.BOOKED if res.data.get('success')
+               else PaidNoTokenDone.REFUNDED if PaymentClaim.objects.filter(
+                   order_id=order_id, kind=PaymentClaim.REFUND).exists()
+               else None)
+        if how:
+            PaidNoTokenDone.objects.get_or_create(order_id=order_id,
+                                                  defaults={'how': how, 'done_by': admin})
+        return res
+
+
+class MarkPaidNoTokenDoneView(APIView):
+    """Admin-only (ROADMAP 76d): "I refunded this in Razorpay, or booked it by
+    hand". Takes the row off the Paid, no token list and counts it as done.
+    Moves no money; pressing it twice is harmless."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request):
+        from payments.models import PaidNoTokenDone
+        order_id = str(request.data.get('order_id') or '').strip()
+        if not order_id:
+            return Response({'success': False, 'message': 'Missing order_id.'}, status=400)
+        PaidNoTokenDone.objects.get_or_create(
+            order_id=order_id, defaults={'how': PaidNoTokenDone.MANUAL, 'done_by': request.user})
+        logger.info('Admin %s marked paid-no-token order %s done.', request.user.id, order_id)
+        return Response({'success': True})

@@ -4,6 +4,8 @@ import API from '../services/api';
 // Patients whose money Razorpay took but who never got a token (ROADMAP 76b).
 // A row whose order saved the date and slot gets a Book token button (76c):
 // the server books it exactly as verify would, or refunds if the slot is gone.
+// Mark done (76d) clears a row you refunded in Razorpay or booked by hand, and
+// the header counts what is still open against what got done.
 // Its own fetch, so a slow Razorpay call never holds up the rest of Overview.
 
 const when = (iso) => new Date(iso).toLocaleString('en-IN', {
@@ -16,6 +18,26 @@ const PaidNoToken = () => {
   // payment_id → { busy } while booking, then { ok, msg } with the outcome.
   const [booked, setBooked] = useState({});
 
+  // One more row dealt with: the open count drops (if it needed action) and
+  // the done count rises, without asking Razorpay again.
+  const countDone = (p) => setData((d) => ({
+    ...d, open: Math.max(0, (d.open || 0) - (p.needs_action ? 1 : 0)), done: (d.done || 0) + 1,
+  }));
+
+  const markDone = async (p) => {
+    if (!window.confirm('Mark this as done?\n\nOnly after you have refunded it in Razorpay '
+      + 'or booked the token by hand.')) return;
+    setBooked((b) => ({ ...b, [p.payment_id]: { busy: true } }));
+    try {
+      await API.post('/payment/paid-no-token/done/', { order_id: p.order_id });
+      setBooked((b) => ({ ...b, [p.payment_id]: { ok: true, msg: 'Marked done.' } }));
+      countDone(p);
+    } catch (e) {
+      setBooked((b) => ({ ...b, [p.payment_id]: {
+        ok: false, msg: e?.response?.data?.message || 'Could not mark it done. Try again.' } }));
+    }
+  };
+
   const book = async (p) => {
     const who = p.patient_name || 'this patient';
     if (!window.confirm(`Book the token for ${who} on ${p.date}, ${p.slot}?\n\n`
@@ -26,6 +48,7 @@ const PaidNoToken = () => {
       setBooked((b) => ({ ...b, [p.payment_id]: d.success
         ? { ok: true, msg: `Token ${d.token} booked. The patient gets it on WhatsApp.` }
         : { ok: false, msg: d.message || 'Could not book it.' } }));
+      if (d.success) countDone(p);
     } catch (e) {
       setBooked((b) => ({ ...b, [p.payment_id]: {
         ok: false, msg: e?.response?.data?.message || 'Could not book it. Try again.' } }));
@@ -57,7 +80,10 @@ const PaidNoToken = () => {
         .pnt-row.act .pnt-state { color:#A32D2D; }
         .pnt-id { font-size:11px; color:#687789; word-break:break-all; margin-top:4px; user-select:all; }
         .pnt-book { margin-top:8px; background:#185FA5; color:#fff; border:none; border-radius:10px; padding:10px 16px; font-size:13px; font-weight:700; cursor:pointer; min-height:40px; }
-        .pnt-book:disabled { opacity:.6; cursor:default; }
+        .pnt-book:disabled, .pnt-mark:disabled { opacity:.6; cursor:default; }
+        .pnt-acts { display:flex; gap:8px; flex-wrap:wrap; }
+        .pnt-mark { margin-top:8px; background:#fff; color:#185FA5; border:1px solid #85B7EB; border-radius:10px; padding:10px 16px; font-size:13px; font-weight:700; cursor:pointer; min-height:40px; }
+        .pnt-count { font-size:12px; font-weight:700; color:#334155; }
         .pnt-done { margin-top:8px; font-weight:700; }
         .pnt-done.ok { color:#3B6D11; }
         .pnt-done.no { color:#A32D2D; }
@@ -68,6 +94,9 @@ const PaidNoToken = () => {
           <div className="pnt-sub">Razorpay took the money but no token was made · last {data?.days || 30} days</div>
         </div>
         {data && data.count === 0 && <span className="pnt-clear">✓ Nobody</span>}
+        {data && typeof data.open === 'number' && (
+          <span className="pnt-count">{data.open} open · {data.done || 0} done</span>
+        )}
       </div>
       {error && <div className="pnt-err">{error}</div>}
       {data?.count > 0 && (
@@ -85,11 +114,19 @@ const PaidNoToken = () => {
               {p.can_book && <div>Picked {p.date}, {p.slot}</div>}
               {booked[p.payment_id]?.msg
                 ? <div className={`pnt-done ${booked[p.payment_id].ok ? 'ok' : 'no'}`}>{booked[p.payment_id].msg}</div>
-                : p.can_book && (
-                  <button type="button" className="pnt-book" disabled={!!booked[p.payment_id]?.busy}
-                    onClick={() => book(p)}>
-                    {booked[p.payment_id]?.busy ? 'Booking…' : 'Book token'}
-                  </button>
+                : (
+                  <div className="pnt-acts">
+                    {p.can_book && (
+                      <button type="button" className="pnt-book" disabled={!!booked[p.payment_id]?.busy}
+                        onClick={() => book(p)}>
+                        {booked[p.payment_id]?.busy ? 'Working…' : 'Book token'}
+                      </button>
+                    )}
+                    <button type="button" className="pnt-mark" disabled={!!booked[p.payment_id]?.busy}
+                      onClick={() => markDone(p)}>
+                      Mark done
+                    </button>
+                  </div>
                 )}
               <div className="pnt-id">Razorpay payment {p.payment_id}</div>
             </div>

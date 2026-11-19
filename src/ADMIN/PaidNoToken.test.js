@@ -68,3 +68,35 @@ test('an older order with no date saved gets no button', async () => {
   await screen.findByText('Ravi · 9000000001');
   expect(screen.queryByRole('button', { name: 'Book token' })).not.toBeInTheDocument();
 });
+
+test('the header counts what is open and what is done', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, open: 1, done: 4, payments: [row()] } });
+  render(<PaidNoToken />);
+  expect(await screen.findByText('1 open · 4 done')).toBeInTheDocument();
+});
+
+test('Mark done asks first, clears the row and moves the count', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, open: 1, done: 0, payments: [row()] } });
+  API.post.mockResolvedValue({ data: { success: true } });
+  window.confirm = jest.fn(() => false);
+  render(<PaidNoToken />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark done' }));
+  expect(API.post).not.toHaveBeenCalled();
+  window.confirm = jest.fn(() => true);
+  fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+  expect(await screen.findByText('Marked done.')).toBeInTheDocument();
+  expect(API.post).toHaveBeenCalledWith('/payment/paid-no-token/done/', { order_id: 'order_1' });
+  expect(window.confirm.mock.calls[0][0]).toMatch(/refunded it in Razorpay/);
+  expect(screen.getByText('0 open · 1 done')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Mark done' })).not.toBeInTheDocument();
+});
+
+test('booking a token also counts as done', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, open: 1, done: 0, payments: [
+    row({ can_book: true, date: '2026-11-20', slot: '09:00 AM' })] } });
+  API.post.mockResolvedValue({ data: { success: true, token: 'TW-7' } });
+  window.confirm = jest.fn(() => true);
+  render(<PaidNoToken />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Book token' }));
+  expect(await screen.findByText('0 open · 1 done')).toBeInTheDocument();
+});
