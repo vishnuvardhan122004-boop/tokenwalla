@@ -122,7 +122,7 @@ class CheckoutTests(World, TestCase):
         self.assertEqual(r.json()['amount'], '25.37')
         self.assertNotIn('influencer', mock_create.call_args.kwargs['tags'])
 
-    @mock.patch('payments.views.create_order')
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_every_refusal_is_plain_and_creates_no_order(self, mock_create):
         # unknown code
         r = self.order(promoCode='NOPE')
@@ -146,7 +146,7 @@ class CheckoutTests(World, TestCase):
         mock_create.assert_not_called()
 
     @override_settings(INFLUENCER_CODES_ENABLED=False)
-    @mock.patch('payments.views.create_order')
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_flag_off_refuses_every_code_at_the_old_price(self, mock_create):
         r = self.order(promoCode='STAR5')
         self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_off'))
@@ -170,16 +170,16 @@ class CheckoutTests(World, TestCase):
         r = self.order(promoCode='STAR5', bookedForName='Amma', bookedForMobile='9444400001')
         self.assertEqual(r.json()['code'], 'promo_not_first')
 
-    @mock.patch('payments.views.create_order')
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_a_shop_cannot_use_a_code(self, mock_create):
         shop = User.objects.create(username='9111100001', mobile='9111100001',
                                    first_name='Ravi', role='shop')
         ShopProfile.objects.create(user=shop, shop_name='Sri Xerox', owner_name='Ravi',
                                    address='x', city='Hindupur', status=ShopProfile.ACTIVE)
         self.client.force_authenticate(shop)
-        r = self.order(promoCode='STAR5', patient_name='L', patient_mobile='9876500001',
+        r = self.order(promoCode='STAR5', patient_name='Lakshmi', patient_mobile='9876500001',
                        whatsapp_consent=True)
-        self.assertEqual(r.status_code, 400)
+        self.assertEqual((r.status_code, r.json().get('code')), (400, 'promo_not_for_shop'))
         mock_create.assert_not_called()
 
 
