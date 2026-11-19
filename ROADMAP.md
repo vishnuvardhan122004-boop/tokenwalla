@@ -7913,10 +7913,22 @@ sends them (ships on merge); the app sends them from its next store build (app `
 an installed app's booking is still corrected by the phone's verify afterwards (76e), just not its first WhatsApp.
 (2) **The simultaneous webhook + phone path** (IntegrityError on the claim) is now tested without Postgres by calling
 the booking step once the webhook's booking exists. (3) **Orders from before #298** hold no date and can't be fixed by
-code; `pay_U1w0RW2YorZvKK` is Vishnu's to refund or book by hand. **Still open, left out:** a paid *reschedule*
-whose verify never arrives (its notes hold no booking or slot; the app sends none at create-order). Tests:
+code; `pay_U1w0RW2YorZvKK` is Vishnu's to refund or book by hand. (4) **A paid reschedule whose verify never arrives** is now finished too (76g, below). Tests:
 `payments/tests_razorpay_webhook.py` (+3), `src/componets/Payment.bookedForOrder.test.js` (2), app
 `services/payment.bookedForOrder.test.ts` (1).
+
+#### 76g. The webhook finishes a paid reschedule too 🟡 — built 2026-11-19 on `fix/webhook-gaps` (same PR as 76f)
+
+Asked by Vishnu: "cover the reschedule gap too". The website (`MyBookings`) and the app (`RescheduleModal`) already
+send `booking_id`, `date` and `slot` to create-order for the ₹12 fee; the server only checked the slot with them. The
+reschedule order's notes now keep them, so the webhook (and the admin card, whose button reads **Move token** on a
+reschedule row) finish the move through the same `_handle_reschedule`, as the booking's owner. **No app release
+needed.** Found and fixed on the way: the phone's verify and the webhook could both pass the "fee already used?"
+check before either wrote; the loser then hit the unique `ReschedulePayment.payment_id` and told a patient whose move
+had worked "Internal error during reschedule". It now re-checks under the booking lock and answers "Already
+rescheduled". A move whose slot has gone stays as before: 409, the fee left unused for the phone to retry. Reschedule
+orders made before this merges hold nothing, so they stay manual. Tests: `payments/tests_razorpay_webhook.py`
+`WebhookRescheduleTests` (5), `src/ADMIN/PaidNoToken.test.js` (+1).
 
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
