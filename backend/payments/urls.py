@@ -2,7 +2,7 @@ from django.urls import path
 from .views import (
     CreateOrderView, VerifyPaymentView, AdminReportsView, BookingReceiptView,
     PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView, PaidNoTokenView,
-    BookPaidNoTokenView, MarkPaidNoTokenDoneView,
+    BookPaidNoTokenView, MarkPaidNoTokenDoneView, RazorpayWebhookView,
     PassView, RedeemPassView,
     PendingIncentivesView, MarkIncentivesPaidView, IncentiveDetailView, ReassignIncentiveView,
     IncentiveLeaderboardView,
@@ -32,4 +32,6 @@ urlpatterns = [
     # Admin-only, web-only (ROADMAP 76c): make the token for one of those payments.
     path('paid-no-token/book/', BookPaidNoTokenView.as_view()),
     path('paid-no-token/done/', MarkPaidNoTokenDoneView.as_view()),
+    # Called by Razorpay, signed (ROADMAP 76e). Never by the website or the app.
+    path('razorpay-webhook/',   RazorpayWebhookView.as_view()),
 ]

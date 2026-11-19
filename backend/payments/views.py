@@ -343,7 +343,39 @@ def _idempotent_booking_response(existing):
             'amount':       existing.amount,
             'queue_access': existing.queue_access,
         },
+        # Additive (ROADMAP 76e): with the webhook this reply is now common,
+        # and the web token page reads the pass's visits left off it.
+        'pass': serialize_pass(existing.appointment_pass),
     })
+
+
+def _booked_for(booking_data):
+    """"Book for someone else" from the client's verify body: (name, mobile).
+    Blank name ⇒ self. The mobile is cleaned to 10 digits so My Bookings can
+    find it on that number's account; anything that still isn't a mobile is
+    kept as typed, and a mobile with no name is dropped."""
+    name   = str(booking_data.get('bookedForName', '')   or '').strip()[:100]
+    mobile = str(booking_data.get('bookedForMobile', '') or '').strip()[:15]
+    if is_valid_mobile(normalize_mobile(mobile)):
+        mobile = normalize_mobile(mobile)
+    return (name, mobile) if name else ('', '')
+
+
+def _fill_in_from_client(existing, request, booking_data):
+    """The Razorpay webhook, or the admin Book button, can make the token from
+    the order notes before the patient's own verify arrives (ROADMAP 76e).
+    Those leave `booked_via` blank. When the patient's verify lands, add what
+    only it knows: which client it came from, and "book for someone else".
+    One UPDATE, only while booked_via is still blank, so it happens once."""
+    if existing.booked_via:
+        return
+    updates = {'booked_via': booked_via(request)}
+    name, mobile = _booked_for(booking_data)
+    if name and not existing.booked_by_shop_id and not existing.booked_for_name:
+        updates.update(booked_for_name=name, booked_for_mobile=mobile)
+    Booking.objects.filter(pk=existing.pk, booked_via='').update(**updates)
+    for field, value in updates.items():
+        setattr(existing, field, value)
 
 
 def _generate_token() -> str:
@@ -876,9 +908,11 @@ class VerifyPaymentView(APIView):
             return Response({'success': False, 'message': 'Missing order_id.'}, status=400)
         return self.verify_order(request, order_id, booking_data)
 
-    def verify_order(self, request, order_id, booking_data):
-        """Everything verify does once it has an order id. Also run by the admin
-        Book button (BookPaidNoTokenView) with request.user set to the payer."""
+    def verify_order(self, request, order_id, booking_data, via=None):
+        """Everything verify does once it has an order id. Also run, with
+        request.user set to the payer, by the admin Book button and the Razorpay
+        webhook (`_book_from_notes`). They pass via='' (no client): the booking's
+        `booked_via` stays blank until the patient's own verify fills it in."""
         # ── 1. Confirm the payment with Razorpay (server-side) ────────────────
         try:
             paid, payment_ref, amount_rupees, tags = confirm_order_paid(order_id)
@@ -956,6 +990,8 @@ class VerifyPaymentView(APIView):
                         .filter(payment_id=payment_id).first())
             if existing:
                 logger.warning('Duplicate verify attempt for payment_id %s', payment_id)
+                if via is None:
+                    _fill_in_from_client(existing, request, booking_data)
                 return _idempotent_booking_response(existing)
 
         # ── 4. Route to the correct handler ───────────────────────────────────
@@ -1058,7 +1094,7 @@ class VerifyPaymentView(APIView):
             queue_access=True, breakdown=breakdown, buy_pass=buy_pass,
             appointment_pass=appointment_pass,
             priority=breakdown['priority_fee'] > 0,
-            shop_patient=shop_patient,
+            shop_patient=shop_patient, via=via,
         )
 
     # ── Handler: new appointment booking ─────────────────────────────────────
@@ -1066,7 +1102,7 @@ class VerifyPaymentView(APIView):
     def _handle_new_booking(self, request, booking_data, payment_id, order_id,
                             amount_inr, queue_access, breakdown,
                             buy_pass=False, appointment_pass=None, priority=False,
-                            shop_patient=None):
+                            shop_patient=None, via=None):
         """Create the booking (and its Payment) for a captured payment.
 
         `buy_pass` mints an Appointment Pass from this checkout;
@@ -1100,15 +1136,7 @@ class VerifyPaymentView(APIView):
         is_scan = bool(scan_id)
 
         # "Book for someone else" — optional beneficiary details. Blank ⇒ self.
-        booked_for_name   = str(booking_data.get('bookedForName', '')   or '').strip()[:100]
-        # Cleaned to 10 digits so My Bookings can find it on that number's
-        # account. Anything that still isn't a mobile is kept as typed.
-        booked_for_mobile = str(booking_data.get('bookedForMobile', '') or '').strip()[:15]
-        if is_valid_mobile(normalize_mobile(booked_for_mobile)):
-            booked_for_mobile = normalize_mobile(booked_for_mobile)
-        # A mobile with no name is meaningless — treat it as booking for self.
-        if not booked_for_name:
-            booked_for_mobile = ''
+        booked_for_name, booked_for_mobile = _booked_for(booking_data)
 
         try:
             # Inside the try so a provider deleted mid-checkout takes the same
@@ -1235,7 +1263,7 @@ class VerifyPaymentView(APIView):
                     booked_for_name   = booked_for_name,
                     booked_for_mobile = booked_for_mobile,
                     appointment_pass  = appointment_pass,
-                    booked_via   = booked_via(request),
+                    booked_via   = booked_via(request) if via is None else via,
                 )
 
                 # Buying one. The purchasing booking spends the first credit,
@@ -1389,6 +1417,8 @@ class VerifyPaymentView(APIView):
                 logger.info('Concurrent duplicate verify for payment_id %s — '
                             'returning already-created booking %s.',
                             payment_id, existing.id)
+                if via is None:
+                    _fill_in_from_client(existing, request, booking_data)
                 return _idempotent_booking_response(existing)
             # Or a concurrent request found its slot unavailable and claimed
             # the payment for a refund (ROADMAP 64a). This payment gets that
@@ -2567,6 +2597,34 @@ class PaidNoTokenView(APIView):
         })
 
 
+def _book_from_notes(request, order_id):
+    """Make the token for a paid order from its own notes (ROADMAP 76c/76e):
+    the date and slot saved at create-order, the payer in `user_id`. Runs verify
+    as the payer, so it gets the same capture, price check, slot lock, refund-if-
+    full and WhatsApp as any booking, and is idempotent with the patient's own
+    verify. Returns a Response; 502 means Razorpay couldn't be reached."""
+    from payments.razorpay_utils import order_notes
+    from users.models import User
+    try:
+        notes = order_notes(order_id)
+    except Exception as exc:
+        logger.error('Book from notes: could not read order %s: %s', order_id, exc)
+        return Response({'success': False, 'message': 'Could not reach Razorpay. Try again.'},
+                        status=502)
+    if notes.get('plan') != 'booking' or not notes.get('date') or not notes.get('slot'):
+        return Response({'success': False,
+                         'message': 'This payment has no date or slot saved. Refund it in Razorpay, '
+                                    'or ask the patient and book by hand.'}, status=400)
+    payer = User.objects.filter(pk=notes.get('user_id') or None).first()
+    if payer is None:
+        return Response({'success': False, 'message': 'The patient account is gone. Refund it in Razorpay.'},
+                        status=400)
+    # verify_order reads the payer off request.user, as the real verify does.
+    request.user = payer
+    return VerifyPaymentView().verify_order(
+        request, order_id, {'date': notes['date'], 'slot': notes['slot']}, via='')
+
+
 class BookPaidNoTokenView(APIView):
     """Admin-only (ROADMAP 76c): make the token for a paid order whose verify
     never arrived. Runs verify itself AS THE PAYER, so the token goes through
@@ -2576,32 +2634,12 @@ class BookPaidNoTokenView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
 
     def post(self, request):
-        from payments.razorpay_utils import order_notes
-        from users.models import User
-
         order_id = str(request.data.get('order_id') or '').strip()
         if not order_id:
             return Response({'success': False, 'message': 'Missing order_id.'}, status=400)
-        try:
-            notes = order_notes(order_id)
-        except Exception as exc:
-            logger.error('Book paid-no-token: could not read order %s: %s', order_id, exc)
-            return Response({'success': False, 'message': 'Could not reach Razorpay. Try again.'},
-                            status=502)
-        if notes.get('plan') != 'booking' or not notes.get('date') or not notes.get('slot'):
-            return Response({'success': False,
-                             'message': 'This payment has no date or slot saved. Refund it in Razorpay, '
-                                        'or ask the patient and book by hand.'}, status=400)
-        payer = User.objects.filter(pk=notes.get('user_id') or None).first()
-        if payer is None:
-            return Response({'success': False, 'message': 'The patient account is gone. Refund it in Razorpay.'},
-                            status=400)
         admin = request.user
-        logger.info('Admin %s is booking paid order %s for user %s.', admin.id, order_id, payer.id)
-        # verify_order reads the payer off request.user, as the real verify does.
-        request.user = payer
-        res = VerifyPaymentView().verify_order(
-            request, order_id, {'date': notes['date'], 'slot': notes['slot']})
+        logger.info('Admin %s is booking paid order %s.', admin.id, order_id)
+        res = _book_from_notes(request, order_id)
         # Counted as done (ROADMAP 76d): booked, or refunded because the slot was gone.
         from payments.models import PaidNoTokenDone, PaymentClaim
         how = (PaidNoTokenDone.BOOKED if res.data.get('success')
@@ -2629,3 +2667,44 @@ class MarkPaidNoTokenDoneView(APIView):
             order_id=order_id, defaults={'how': PaidNoTokenDone.MANUAL, 'done_by': request.user})
         logger.info('Admin %s marked paid-no-token order %s done.', request.user.id, order_id)
         return Response({'success': True})
+
+
+class RazorpayWebhookView(APIView):
+    """Razorpay tells the SERVER a payment went through (ROADMAP 76e), so a
+    token no longer depends on the patient's phone calling /verify/ (a reloaded
+    tab, a closed app). Events: `order.paid` and `payment.authorized`. Signed
+    with RAZORPAY_WEBHOOK_SECRET; unsigned or wrongly signed calls are refused.
+    It only books through `_book_from_notes` (verify, as the payer), so the
+    patient's own verify, arriving before or after, gets the same one token.
+    Answers 2xx unless Razorpay couldn't be reached, so Razorpay retries only that.
+    """
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []   # Razorpay's retries must never be 429'd; the signature is the gate
+
+    EVENTS = ('order.paid', 'payment.authorized', 'payment.captured')
+
+    def post(self, request):
+        import json
+        from payments.razorpay_utils import webhook_signature_ok
+        if not settings.RAZORPAY_WEBHOOK_SECRET:
+            return Response({'detail': 'Webhook not configured.'}, status=503)
+        body = request.body
+        if not webhook_signature_ok(body, request.META.get('HTTP_X_RAZORPAY_SIGNATURE', '')):
+            logger.warning('Razorpay webhook refused: bad signature.')
+            return Response({'detail': 'Bad signature.'}, status=400)
+        try:
+            payload = json.loads(body)
+            event = payload.get('event')
+            order_id = (((payload.get('payload') or {}).get('payment') or {})
+                        .get('entity') or {}).get('order_id') or ''
+        except (ValueError, AttributeError):
+            return Response({'detail': 'Bad payload.'}, status=400)
+        if event not in self.EVENTS or not order_id:
+            return Response({'detail': 'Ignored.'})
+        res = _book_from_notes(request, order_id)
+        logger.info('Razorpay webhook %s for order %s: %s %s', event, order_id,
+                    res.status_code, (res.data or {}).get('message') or (res.data or {}).get('token', ''))
+        if res.status_code == 502:
+            return Response({'detail': 'Razorpay unreachable; retry.'}, status=502)
+        return Response({'detail': 'Done.'})
