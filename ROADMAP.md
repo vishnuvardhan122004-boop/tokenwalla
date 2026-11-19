@@ -7875,6 +7875,29 @@ which now also returns `open` (still needing a refund or a token) and `done` (in
 reads "2 open · 5 done". **Left out:** undoing a Mark done (it only hides a row; the payment is still in Razorpay).
 Tests: `payments/tests_book_paid_no_token.py` (+7), `src/ADMIN/PaidNoToken.test.js` (+3).
 
+#### 76e. Razorpay webhook makes the token 🟡 — built 2026-11-19 on `feat/razorpay-webhook`; needs Vishnu's setup to switch on
+
+**The root fix for 76.** Asked by Vishnu ("let fix now"). Until now the token was made only when the patient's phone
+called `/verify/`; a reloaded tab or a closed app left the money taken and no token (76c only cleans that up by hand).
+`POST /api/payment/razorpay-webhook/` is called by Razorpay itself on `order.paid` / `payment.authorized`, signed with
+`RAZORPAY_WEBHOOK_SECRET` (HMAC-SHA256 of the body, `razorpay_utils.webhook_signature_ok`); unsigned or wrongly
+signed calls get 400, and with no secret set it answers 503 and does nothing. It books through `_book_from_notes`
+(shared with the 76c button): the order notes' date and slot, verify run as the payer, so the same capture, price
+check, slot lock, refund-if-gone and WhatsApp, and one token whichever of webhook / phone arrives first. **When the
+webhook wins,** the booking has `booked_via` blank and no "book for someone else" (only the phone sends those); the
+phone's verify then fills both in once (`_fill_in_from_client`). The repeat-verify reply now also carries `pass`
+(additive). Reschedule orders are left to the phone (their notes hold no date). Answers 502 only when Razorpay can't
+be reached, so Razorpay retries just that.
+
+**Vishnu's setup (a secret, so not a session's):** after this merges and deploys, (1) make a long random secret;
+(2) Railway → tokenwalla → Variables: `RAZORPAY_WEBHOOK_SECRET` = it (this restarts the service); (3) Razorpay
+Dashboard (Live mode) → Account & Settings → Webhooks → Add: URL
+`https://tokenwalla-production.up.railway.app/api/payment/razorpay-webhook/`, the same secret, events `order.paid` and
+`payment.authorized`. **Known gaps:** a webhook that wins sends the WhatsApp with the payer's name even when the phone
+was about to say "for someone else" (the booking itself is corrected); the fill-in on the concurrent IntegrityError
+path is code-reviewed, not tested (needs Postgres). Orders made before #298 have no date, so the webhook can't book
+them. Tests: `payments/tests_razorpay_webhook.py` (13).
+
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
