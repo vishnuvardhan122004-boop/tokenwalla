@@ -100,3 +100,15 @@ test('booking a token also counts as done', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Book token' }));
   expect(await screen.findByText('0 open · 1 done')).toBeInTheDocument();
 });
+
+test('a paid reschedule that never finished can be moved from here', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, open: 1, done: 0, payments: [
+    row({ what: 'Reschedule', amount: '12.00', can_book: true, date: '2026-11-21', slot: '10:00 AM' })] } });
+  API.post.mockResolvedValue({ data: { success: true, booking: { token: 'TW-9' } } });
+  window.confirm = jest.fn(() => true);
+  render(<PaidNoToken />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Move token' }));
+  expect(await screen.findByText('Token TW-9 moved to 2026-11-21, 10:00 AM.')).toBeInTheDocument();
+  expect(window.confirm.mock.calls[0][0]).toMatch(/^Move the token for Ravi to 2026-11-21, 10:00 AM\?/);
+  expect(screen.getByText('0 open · 1 done')).toBeInTheDocument();
+});
