@@ -1122,6 +1122,7 @@ class WalkInBookingView(APIView):
                 reminder_sent=True,
                 # The phone's owner may be booking for a child or parent.
                 booked_for_name='' if name == user.first_name else name,
+                booked_via='desk',
             )
 
         if consent:

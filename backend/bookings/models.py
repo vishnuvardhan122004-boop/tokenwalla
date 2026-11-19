@@ -107,6 +107,9 @@ class Booking(models.Model):
         related_name='shop_bookings')
     # ROADMAP 72b: the shop also gets this booking's confirmation and cancellation.
     shop_whatsapp = models.BooleanField(default=False, db_default=False)
+    # Where the token was made: 'app', 'web' or 'desk' (front-desk walk-in), for
+    # the admin Reports list. Blank on bookings from before it was recorded.
+    booked_via = models.CharField(max_length=4, blank=True, default='', db_default='')
     # Set True when the hospital marks the doctor unavailable — grants the
     # patient a ONE-TIME reschedule with the ₹5 fee waived. Consumed (reset to
     # False) once they reschedule.
