@@ -7883,7 +7883,7 @@ shop paid and only it may cancel. **Fix (Vishnu: replace Cancel):** My Bookings 
 booking no shop made and outside My Bookings, no extra query), and the page shows "Booked at <shop>. Ask the shop to cancel it." in place
 of the button. App mirror in its next build. Tests: `bookings/tests_my_bookings_shop.py` (4), `src/componets/MyBookings.queueShop.test.js` (5). **Review fix:** the page now works out today's date on every render (`localToday()`), so one left open past midnight moves to the new day on its 15 s refresh (queue panel, Running Late banner, reschedule date picker). The app already did this. **Not seen live:** a real shop customer's My Bookings.
 
-### 80. Admin Reports: was this token booked from the app, the website or the front desk? 🟡 — built 2026-11-19 on `feat/booked-via`
+### 80. Admin Reports: was this token booked from the app, the website or the front desk? 🟡 — built 2026-11-19, PR #297 open with CI green and the ship gate passed; Vishnu said hold, 2026-11-19 — do not merge until he says
 
 Vishnu asked to see, for each token, whether it came from the website or the app. **Built:** `Booking.booked_via` — `app`, `web` or
 `desk` (front-desk walk-in), blank on every booking made before this ships (shows "—"). Stamped in `_handle_new_booking` (so /verify/,
