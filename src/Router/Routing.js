@@ -48,6 +48,7 @@ const Payouts        = lazy(() => import('../ADMIN/Payouts'));
 const HospitalStaff  = lazy(() => import('../ADMIN/HospitalStaff'));
 const Hospitals      = lazy(() => import('../ADMIN/Hospitals'));
 const Shops          = lazy(() => import('../ADMIN/Shops'));
+const Influencers    = lazy(() => import('../ADMIN/Influencers'));
 const Support        = lazy(() => import('../ADMIN/Support'));
 const Settings       = lazy(() => import('../ADMIN/Settings'));
 
@@ -237,6 +238,7 @@ const Routing = () => (
         <Route path="hospital-staff"  element={<HospitalStaff />} />
         <Route path="hospitals"       element={<Hospitals />} />
         <Route path="shops"           element={<Shops />} />
+        <Route path="influencers"     element={<Influencers />} />
         <Route path="support"         element={<Support />} />
         <Route path="settings"        element={<Settings />} />
       </Route>
