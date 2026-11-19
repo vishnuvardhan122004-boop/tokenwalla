@@ -7857,6 +7857,13 @@ or the refund. Verify now logs its two silent refusals (no doctor, no date/slot)
 before this ships (no date saved, so no button); an automatic job (later, once the numbers are boring and item 14b's
 Railway cron exists). Tests: `payments/tests_book_paid_no_token.py` (9), `src/ADMIN/PaidNoToken.test.js` (+3).
 
+**App half, found the same day: app #125 (`fix/payment-upi-intent`), open.** The app's Razorpay checkout runs in a WebView
+without `webview_intent: true`, so Razorpay most likely never showed PhonePe / GPay / Paytm there, and the WebView
+(`originWhitelist={['*']}`) would have loaded a `upi://` / `intent://` link itself. Both app checkouts now ask for the
+buttons and hand those links to the phone (`utils/payment.ts` `handlePaymentLink`), JS only. Jest 801 (+9). **Not
+seen on a phone yet:** needs one Android check with a preview build before release. It ships in a store build, and
+November already has its 4th (vc61), so December unless Vishnu says otherwise.
+
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
