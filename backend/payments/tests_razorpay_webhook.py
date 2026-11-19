@@ -122,7 +122,7 @@ class RazorpayWebhookTests(DailyOpsMixin, TestCase):
         self.assertEqual(self._hook(_event('refund.processed')).status_code, 200)
         self.gw.order.fetch.assert_not_called()
 
-    def test_a_reschedule_order_is_left_to_the_phone(self):
+    def test_an_old_reschedule_order_with_nothing_saved_is_left_to_the_phone(self):
         self.notes = {'plan': 'reschedule', 'user_id': str(self.user.id)}
         self.assertEqual(self._hook().status_code, 200)
         self.assertFalse(Booking.objects.exists())
@@ -187,3 +187,88 @@ class RazorpayWebhookTests(DailyOpsMixin, TestCase):
         self.assertTrue(res.data['success'])
         b = Booking.objects.get()
         self.assertEqual((res.data['token'], b.booked_for_name, b.booked_via), (b.token, 'Amma', 'app'))
+
+
+@override_settings(RAZORPAY_WEBHOOK_SECRET=SECRET)
+@mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
+class WebhookRescheduleTests(DailyOpsMixin, TestCase):
+    """ROADMAP 76g: a paid reschedule whose verify never arrives is finished
+    by the webhook (or the admin Move token button), once."""
+
+    def setUp(self):
+        self.make_world()
+        self.hospital.status = 'active'
+        self.hospital.save(update_fields=['status'])
+        self.tomorrow = timezone.localdate() + timedelta(days=1)
+        self.later = str(timezone.localdate() + timedelta(days=2))
+        self.booking = self.add_booking(status=Booking.CONFIRMED, date=self.tomorrow)
+        self.notes = {'plan': 'reschedule', 'user_id': str(self.user.id),
+                      'booking_id': str(self.booking.id), 'date': self.later, 'slot': '09:00 AM'}
+        self.gw = mock.Mock()
+        self.gw.order.fetch.side_effect = lambda oid: {'amount': 1200, 'notes': self.notes}
+        self.gw.order.payments.return_value = {'items': [
+            {'id': 'pay_rs', 'status': 'captured', 'amount': 1200}]}
+        patcher = mock.patch('payments.razorpay_utils.get_client', return_value=self.gw)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.phone = APIClient(HTTP_USER_AGENT=APP_UA)
+        self.phone.force_authenticate(user=self.user)
+
+    def _hook(self):
+        body = _event(order_id='order_rs')
+        return self.client.post(URL, data=body, content_type='application/json',
+                                HTTP_X_RAZORPAY_SIGNATURE=_sign(body))
+
+    def test_create_order_saves_what_to_move_where(self):
+        with mock.patch('payments.views.create_order',
+                        return_value={'order_id': 'o', 'key': 'k'}) as co:
+            res = self.phone.post('/api/payment/create-order/', {
+                'amount': 12, 'booking_id': self.booking.id, 'date': self.later,
+                'slot': '09:00 AM'}, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+        tags = co.call_args.kwargs['tags']
+        self.assertEqual((tags['booking_id'], tags['date'], tags['slot']),
+                         (str(self.booking.id), self.later, '09:00 AM'))
+
+    def test_the_webhook_moves_the_booking(self):
+        from payments.models import ReschedulePayment
+        self.assertEqual(self._hook().status_code, 200)
+        self.booking.refresh_from_db()
+        self.assertEqual((str(self.booking.date), self.booking.slot), (self.later, '09:00 AM'))
+        self.assertEqual(ReschedulePayment.objects.get().payment_id, 'pay_rs')
+
+    def test_the_phones_verify_afterwards_says_already_rescheduled(self):
+        from payments.models import ReschedulePayment
+        self._hook()
+        res = self.phone.post('/api/payment/verify/', {'order_id': 'order_rs', 'booking': {
+            'booking_id': self.booking.id, 'date': self.later, 'slot': '09:00 AM'}}, format='json')
+        self.assertEqual((res.status_code, res.data['message']), (200, 'Already rescheduled.'))
+        self.assertEqual(ReschedulePayment.objects.count(), 1)
+
+    def test_a_phone_verify_landing_at_the_same_instant_is_not_an_error(self):
+        # Both passed the duplicate check before either wrote: the loser now
+        # answers "already rescheduled" under the lock, not "Internal error".
+        from rest_framework.request import Request
+        from rest_framework.test import APIRequestFactory
+        from payments.views import VerifyPaymentView
+        self._hook()
+        req = Request(APIRequestFactory().post('/x'))
+        req.user = self.user
+        res = VerifyPaymentView()._handle_reschedule(
+            req, {'booking_id': self.booking.id, 'date': self.later, 'slot': '09:00 AM'},
+            'pay_rs', 'order_rs', {'fee': 12, 'plan': 'reschedule'})
+        self.assertEqual((res.status_code, res.data['message']), (200, 'Already rescheduled.'))
+
+    def test_the_admin_list_offers_to_move_it(self):
+        import time
+        admin = APIClient()
+        admin.force_authenticate(user=self.admin)
+        self.gw.payment.all.return_value = {'items': [
+            {'id': 'pay_rs', 'order_id': 'order_rs', 'status': 'captured', 'amount': 1200,
+             'amount_refunded': 0, 'created_at': int(time.time()) - 3600, 'contact': ''}]}
+        [row] = admin.get('/api/payment/paid-no-token/').data['payments']
+        self.assertEqual((row['what'], row['can_book']), ('Reschedule', True))
+        res = admin.post('/api/payment/paid-no-token/book/', {'order_id': 'order_rs'}, format='json')
+        self.assertTrue(res.data['success'])
+        self.booking.refresh_from_db()
+        self.assertEqual(str(self.booking.date), self.later)
