@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import API from '../services/api';
 import PaidNoToken from './PaidNoToken';
 
-jest.mock('../services/api', () => ({ __esModule: true, default: { get: jest.fn() } }));
+jest.mock('../services/api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 
 const row = (over = {}) => ({
   payment_id: 'pay_lost', order_id: 'order_1', paid_at: '2026-11-17T10:30:00+05:30',
@@ -33,4 +33,38 @@ test('a Razorpay error is shown in plain words', async () => {
   API.get.mockRejectedValue({ response: { status: 502, data: { message: 'Could not reach Razorpay. Try again.' } } });
   render(<PaidNoToken />);
   expect(await screen.findByText('Could not reach Razorpay. Try again.')).toBeInTheDocument();
+});
+
+test('a row with a saved date and slot can be booked from here', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, payments: [
+    row({ can_book: true, date: '2026-11-20', slot: '09:00 AM' })] } });
+  API.post.mockResolvedValue({ data: { success: true, token: 'TW-42' } });
+  window.confirm = jest.fn(() => true);
+  render(<PaidNoToken />);
+  expect(await screen.findByText('Picked 2026-11-20, 09:00 AM')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Book token' }));
+  expect(await screen.findByText('Token TW-42 booked. The patient gets it on WhatsApp.')).toBeInTheDocument();
+  expect(API.post).toHaveBeenCalledWith('/payment/paid-no-token/book/', { order_id: 'order_1' });
+  expect(window.confirm.mock.calls[0][0]).toMatch(/refunded instead/);
+  expect(screen.queryByRole('button', { name: 'Book token' })).not.toBeInTheDocument();
+});
+
+test('the server saying the slot is gone is shown, and nothing is booked without a yes', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, payments: [
+    row({ can_book: true, date: '2026-11-20', slot: '09:00 AM' })] } });
+  API.post.mockRejectedValue({ response: { status: 409, data: { message: 'That slot is full. ₹225.37 refunded.' } } });
+  window.confirm = jest.fn(() => false);
+  render(<PaidNoToken />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Book token' }));
+  expect(API.post).not.toHaveBeenCalled();
+  window.confirm = jest.fn(() => true);
+  fireEvent.click(screen.getByRole('button', { name: 'Book token' }));
+  expect(await screen.findByText('That slot is full. ₹225.37 refunded.')).toBeInTheDocument();
+});
+
+test('an older order with no date saved gets no button', async () => {
+  API.get.mockResolvedValue({ data: { days: 30, count: 1, payments: [row({ can_book: false })] } });
+  render(<PaidNoToken />);
+  await screen.findByText('Ravi · 9000000001');
+  expect(screen.queryByRole('button', { name: 'Book token' })).not.toBeInTheDocument();
 });
