@@ -128,6 +128,8 @@ class Command(BaseCommand):
 
         incentives = self._ledger_staff_incentives()
         self.stdout.write(f'Staff incentive rows written: {incentives}.')
+        commissions = self._ledger_influencer_commissions()
+        self.stdout.write(f'Influencer commission rows written: {commissions}.')
         if timezone.localdate().weekday() == 0:      # Monday
             self.stdout.write(f'Weekly staff summaries sent: {self._send_staff_weekly()}.')
 
@@ -208,6 +210,53 @@ class Command(BaseCommand):
                 written += created
             except Exception as exc:
                 logger.exception('Staff incentive for booking %s failed: %s', booking.id, exc)
+        return written
+
+    def _ledger_influencer_commissions(self) -> int:
+        """Step 5: ₹5 to the influencer whose code a patient's first booking used.
+
+        Only a COMPLETED booking earns, so a cancelled, refunded or no-show one
+        never does and nothing needs clawing back. Eligible = a PAID Payment
+        that carries an influencer, no Refund. One row per booking (`booking` is
+        unique) and one per patient: if that patient already earned someone a
+        commission, a second discounted booking (two orders paid before either
+        was booked) earns nothing. Runs whatever INFLUENCER_CODES_ENABLED says:
+        a booking already discounted was promised its commission.
+        """
+        from influencers.models import InfluencerCommission
+        from payments.fees import INFLUENCER_COMMISSION
+
+        eligible = (Booking.objects
+                    .filter(status=Booking.COMPLETED, payment__status=Payment.PAID,
+                            payment__influencer__isnull=False,
+                            influencer_commission__isnull=True)
+                    .exclude(payment__refunds__isnull=False)
+                    .select_related('payment')
+                    .order_by('date', 'id'))
+        written = 0
+        for booking in eligible:
+            try:
+                with transaction.atomic():
+                    locked = (Booking.objects.select_for_update()
+                              .filter(pk=booking.pk, status=Booking.COMPLETED,
+                                      influencer_commission__isnull=True)
+                              .exclude(payment__refunds__isnull=False).first())
+                    if locked is None:
+                        continue
+                    if InfluencerCommission.objects.filter(
+                            booking__user_id=locked.user_id).exists():
+                        logger.warning('Booking %s: patient %s already earned a promo '
+                                       'commission; none for this one.',
+                                       locked.id, locked.user_id)
+                        continue
+                    _, created = InfluencerCommission.objects.get_or_create(
+                        booking=locked,
+                        defaults={'influencer_id': booking.payment.influencer_id,
+                                  'amount': INFLUENCER_COMMISSION})
+                written += created
+            except Exception as exc:
+                logger.exception('Influencer commission for booking %s failed: %s',
+                                 booking.id, exc)
         return written
 
     def _send_staff_weekly(self) -> int:
