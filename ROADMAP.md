@@ -7898,6 +7898,26 @@ was about to say "for someone else" (the booking itself is corrected); the fill-
 path is code-reviewed, not tested (needs Postgres). Orders made before #298 have no date, so the webhook can't book
 them. Tests: `payments/tests_razorpay_webhook.py` (13).
 
+#### 76f. The webhook's gaps, closed 🟡 — built 2026-11-19 on `fix/webhook-gaps` (web) + app `fix/booked-for-on-order`
+
+**Webhook checked live 2026-11-19:** #300 is on `d4aa0591`, and an unsigned probe to
+`/api/payment/razorpay-webhook/` answered `400 Bad signature`, so `RAZORPAY_WEBHOOK_SECRET` is set on Railway. Not yet
+seen: a real Razorpay delivery (needs a real payment; check the Razorpay webhook page or grep `Razorpay webhook` in the
+Railway logs).
+
+Asked by Vishnu: "fix the gaps". (1) **The WhatsApp named the payer** when the webhook beat the phone on a "book for
+someone else" booking. create-order now takes optional `bookedForName` / `bookedForMobile` (cleaned like verify, via
+`_booked_for`) and saves `for_name` / `for_mobile` in the order notes (never on a shop order: 15 notes already). The
+webhook and the admin Book button book with them, so the token and every WhatsApp name the right person. The website
+sends them (ships on merge); the app sends them from its next store build (app `fix/booked-for-on-order`). Until then
+an installed app's booking is still corrected by the phone's verify afterwards (76e), just not its first WhatsApp.
+(2) **The simultaneous webhook + phone path** (IntegrityError on the claim) is now tested without Postgres by calling
+the booking step once the webhook's booking exists. (3) **Orders from before #298** hold no date and can't be fixed by
+code; `pay_U1w0RW2YorZvKK` is Vishnu's to refund or book by hand. **Still open, left out:** a paid *reschedule*
+whose verify never arrives (its notes hold no booking or slot; the app sends none at create-order). Tests:
+`payments/tests_razorpay_webhook.py` (+3), `src/componets/Payment.bookedForOrder.test.js` (2), app
+`services/payment.bookedForOrder.test.ts` (1).
+
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
