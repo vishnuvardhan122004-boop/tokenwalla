@@ -535,6 +535,11 @@ export default function Payment() {
 
         /* Book for someone else */
         .pay-other-card { animation: payUp 0.5s 0.08s ease both; }
+        .pay-promo-card { padding: 16px 20px; animation: payUp 0.5s 0.08s ease both; }
+        .pay-promo-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+        .pay-promo-row .pay-other-input { flex: 1; min-width: 0; width: auto; }
+        .pay-promo-row .pay-promo-btn { flex: 0 0 auto; cursor: pointer; font-weight: 600; }
+        .pay-promo-ok { flex: 1; font-size: 14px; color: var(--blue-700, #1d4ed8); }
 
         /* ── Appointment Pass ─────────────────────────────────────────────── */
         .pay-pass-card { animation: payUp 0.5s 0.06s ease both; padding: 16px 22px 6px; }
@@ -771,14 +776,12 @@ export default function Payment() {
                     <span className="pay-row-value">₹{inr(priorityExtra)}</span>
                   </div>
                 )}
-              </div>
-            )}
-            {promoOn && (
-              <div className="pay-row">
-                <span className="pay-row-label">
-                  Promo code {promoOn.code}
-                </span>
-                <span className="pay-row-value">−₹{inr(promoSaving)}</span>
+                {promoOn && (
+                  <div className="pay-row">
+                    <span className="pay-row-label">Promo code {promoOn.code}</span>
+                    <span className="pay-row-value">−₹{inr(promoSaving)}</span>
+                  </div>
+                )}
               </div>
             )}
             <div className="pay-total-row">
@@ -929,14 +932,14 @@ export default function Payment() {
             <div className="pay-card pay-promo-card">
               <label className="pay-other-label" htmlFor="pay-promo">Have a promo code?</label>
               {promoOn ? (
-                <div className="pay-row">
-                  <span className="pay-row-label">{promoMsg || 'Code applied.'}</span>
-                  <button type="button" className="pay-other-input" onClick={removePromo}>
+                <div className="pay-promo-row">
+                  <span className="pay-promo-ok">{promoMsg || 'Code applied.'}</span>
+                  <button type="button" className="pay-other-input pay-promo-btn" onClick={removePromo}>
                     Remove
                   </button>
                 </div>
               ) : (
-                <div className="pay-row">
+                <div className="pay-promo-row">
                   <input
                     className="pay-other-input"
                     type="text"
@@ -947,7 +950,7 @@ export default function Payment() {
                     autoCapitalize="characters"
                     onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                   />
-                  <button type="button" className="pay-other-input"
+                  <button type="button" className="pay-other-input pay-promo-btn"
                           onClick={applyPromo} disabled={promoBusy || !promoInput.trim()}>
                     {promoBusy ? 'Checking…' : 'Apply'}
                   </button>
