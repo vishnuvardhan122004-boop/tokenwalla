@@ -12,6 +12,18 @@ from bookings.models import Booking
 from .models import Influencer
 
 
+def make_code(instagram_id):
+    """A promo code from an Instagram ID: letters and digits, upper case, at
+    most 12 long, with a random number added when it is already taken."""
+    import re
+    import secrets
+    base = re.sub(r'[^A-Z0-9]', '', str(instagram_id or '').upper())[:12] or 'TW'
+    code = base
+    while Influencer.objects.filter(code=code).exists():
+        code = f'{base[:9]}{secrets.randbelow(900) + 100}'
+    return code
+
+
 def find_active(code):
     """The approved influencer who owns `code`, or None. Case and spaces ignored."""
     code = ''.join(str(code or '').split()).upper()
