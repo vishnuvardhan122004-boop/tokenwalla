@@ -2,7 +2,7 @@ from django.urls import path
 from .views import (
     CreateOrderView, VerifyPaymentView, AdminReportsView, BookingReceiptView,
     PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView, PaidNoTokenView,
-    BookPaidNoTokenView,
+    BookPaidNoTokenView, MarkPaidNoTokenDoneView,
     PassView, RedeemPassView,
     PendingIncentivesView, MarkIncentivesPaidView, IncentiveDetailView, ReassignIncentiveView,
     IncentiveLeaderboardView,
@@ -31,4 +31,5 @@ urlpatterns = [
     path('paid-no-token/',      PaidNoTokenView.as_view()),
     # Admin-only, web-only (ROADMAP 76c): make the token for one of those payments.
     path('paid-no-token/book/', BookPaidNoTokenView.as_view()),
+    path('paid-no-token/done/', MarkPaidNoTokenDoneView.as_view()),
 ]

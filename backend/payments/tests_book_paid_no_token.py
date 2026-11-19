@@ -12,6 +12,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from bookings.models import Booking
+from payments.models import PaidNoTokenDone
 from payments.tests_daily_ops import DailyOpsMixin
 
 URL = '/api/payment/paid-no-token/book/'
@@ -140,3 +141,74 @@ class VerifyLogsItsSilentRefusalsTests(DailyOpsMixin, TestCase):
             res = api.post('/api/payment/verify/', {'order_id': 'order_x', 'booking': {}}, format='json')
         self.assertEqual(res.status_code, 400)
         self.assertIn('no date or slot', '\n'.join(logs.output))
+
+
+@mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
+class MarkDoneAndCountsTests(DailyOpsMixin, TestCase):
+    """ROADMAP 76d: a row that's dealt with leaves the list and counts as done."""
+
+    def setUp(self):
+        self.make_world()
+        self.hospital.status = 'active'
+        self.hospital.save(update_fields=['status'])
+        self.api = APIClient()
+        self.api.force_authenticate(user=self.admin)
+        self.gw = mock.Mock()
+        now = int(time.time())
+        self.gw.payment.all.return_value = {'items': [
+            {'id': p, 'order_id': f'order_{p}', 'status': st, 'amount': 22537,
+             'amount_refunded': 0, 'created_at': now - 3600, 'contact': ''}
+            for p, st in (('pay_a', 'captured'), ('pay_b', 'captured'), ('pay_c', 'authorized'))]}
+        self.notes = {'plan': 'booking', 'user_id': str(self.user.id), 'doctor_id': str(self.doctor.id),
+                      'pass': '', 'doctor_fee': '200', 'collection_mode': 'FULL', 'priority_fee': '0',
+                      'date': str(timezone.localdate() + timedelta(days=1)), 'slot': '09:00 AM'}
+        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22537, 'notes': self.notes}
+        self.gw.order.payments.return_value = {'items': [
+            {'id': 'pay_a', 'status': 'captured', 'amount': 22537}]}
+        self.gw.payment.refund.return_value = {'id': 'rfnd_1'}
+        self.gw.payment.fetch_multiple_refund.return_value = {'items': []}
+        patcher = mock.patch('payments.razorpay_utils.get_client', return_value=self.gw)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _list(self):
+        return self.api.get('/api/payment/paid-no-token/').data
+
+    def _done(self, order_id='order_pay_b'):
+        return self.api.post('/api/payment/paid-no-token/done/', {'order_id': order_id}, format='json')
+
+    def test_the_list_counts_what_is_still_open(self):
+        data = self._list()
+        self.assertEqual((data['open'], data['done']), (2, 0))   # authorized needs nothing
+
+    def test_mark_done_takes_the_row_off_and_counts_it(self):
+        self.assertEqual(self._done().status_code, 200)
+        data = self._list()
+        self.assertNotIn('pay_b', [r['payment_id'] for r in data['payments']])
+        self.assertEqual((data['open'], data['done']), (1, 1))
+        self.assertEqual(PaidNoTokenDone.objects.get().how, PaidNoTokenDone.MANUAL)
+
+    def test_pressing_mark_done_twice_counts_once(self):
+        self._done()
+        self._done()
+        self.assertEqual(self._list()['done'], 1)
+
+    def test_only_an_admin_can_mark_done(self):
+        self.api.force_authenticate(user=self.user)
+        self.assertEqual(self._done().status_code, 403)
+        self.assertFalse(PaidNoTokenDone.objects.exists())
+
+    def test_book_token_counts_as_done(self):
+        self.api.post(URL, {'order_id': 'order_pay_a'}, format='json')
+        row = PaidNoTokenDone.objects.get()
+        self.assertEqual((row.order_id, row.how, row.done_by), ('order_pay_a', 'BOOKED', self.admin))
+
+    def test_a_book_that_refunds_counts_as_done_refunded(self):
+        self.notes['date'] = str(timezone.localdate() - timedelta(days=1))
+        self.api.post(URL, {'order_id': 'order_pay_a'}, format='json')
+        self.assertEqual(PaidNoTokenDone.objects.get().how, PaidNoTokenDone.REFUNDED)
+
+    def test_a_book_that_is_refused_does_not_count(self):
+        self.notes.pop('date')
+        self.api.post(URL, {'order_id': 'order_pay_a'}, format='json')
+        self.assertFalse(PaidNoTokenDone.objects.exists())
