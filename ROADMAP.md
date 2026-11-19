@@ -7875,7 +7875,14 @@ which now also returns `open` (still needing a refund or a token) and `done` (in
 reads "2 open · 5 done". **Left out:** undoing a Mark done (it only hides a row; the payment is still in Razorpay).
 Tests: `payments/tests_book_paid_no_token.py` (+7), `src/ADMIN/PaidNoToken.test.js` (+3).
 
-#### 76e. Razorpay webhook makes the token 🟡 — built 2026-11-19 on `feat/razorpay-webhook`; needs Vishnu's setup to switch on
+#### 76e. Razorpay webhook makes the token 🟢 — LIVE and proven 2026-11-19 (#300 → `d4aa059`, #301 → `92a4392`)
+
+**Proven live 2026-11-19 14:31 IST** with a real ₹25.37 booking by Vishnu (user 4, doctor 27, booking 45,
+`TW-143124-F7B4B3`). Railway logs: the `payment.authorized` webhook made the token at 14:31:24.7, the `order.paid`
+webhook 0.3 s later got the same token ("Duplicate verify"), and the phone's own verify 15 s later got it too. So the
+webhook beat the phone by 15 s, and Razorpay is configured right (Live mode, URL, secret, both events). The two
+`refused: bad signature` lines at 14:26:52/53 were a session's own unsigned probes.
+
 
 **The root fix for 76.** Asked by Vishnu ("let fix now"). Until now the token was made only when the patient's phone
 called `/verify/`; a reloaded tab or a closed app left the money taken and no token (76c only cleans that up by hand).
