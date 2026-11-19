@@ -34,6 +34,7 @@ const Husercreate = lazy(() => import('../hospital/Usercreate'));
 const Hdashboard  = lazy(() => import('../hospital/Hdashboard'));
 const Hprofile    = lazy(() => import('../hospital/Hprofile'));
 
+const Partner       = lazy(() => import('../influencer/Partner'));
 const ShopRegister  = lazy(() => import('../shop/ShopRegister'));
 const ShopDashboard = lazy(() => import('../shop/ShopDashboard'));
 const ShopBook      = lazy(() => import('../shop/ShopBook'));
@@ -211,6 +212,9 @@ const Routing = () => (
       <Route path="/booking-token" element={<RequireAuth><BookingToken /></RequireAuth>} />
       <Route path="/my-bookings"   element={<RequireAuth><MyBookings /></RequireAuth>} />
       <Route path="/my-documents"  element={<RequireAuth><MyDocuments /></RequireAuth>} />
+
+      {/* Private: shared by link with influencers, in no menu or sitemap (ROADMAP 81). */}
+      <Route path="/partner"       element={<Partner />} />
 
       <Route path="/shop/register" element={<ShopRegister />} />
       <Route path="/shop"          element={<RequireShop><ShopDashboard /></RequireShop>} />
