@@ -24,6 +24,8 @@ Same shape as the old cashfree_utils.py so callers barely change:
 This module imports no app models, so it is safe to import from any app
 without risking a circular import.
 """
+import hashlib
+import hmac
 import logging
 import os
 from decimal import Decimal, ROUND_HALF_UP
@@ -238,3 +240,13 @@ def refund_payment(payment_id, amount_rupees, refund_id, note=None):
         'notes':  {'reason': note or 'TokenWalla refund', 'refund_id': str(refund_id)},
     })
     return {'id': str(resp.get('id', '') or '')}
+
+
+def webhook_signature_ok(body: bytes, signature: str) -> bool:
+    """Razorpay signs each webhook body with HMAC-SHA256 of the webhook secret
+    (the X-Razorpay-Signature header). False when either is missing."""
+    secret = settings.RAZORPAY_WEBHOOK_SECRET
+    if not secret or not signature:
+        return False
+    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)

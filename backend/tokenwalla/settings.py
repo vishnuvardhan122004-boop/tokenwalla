@@ -469,6 +469,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # / payments.views.MarkPayoutPaidView) — no payout API keys needed here.
 RAZORPAY_KEY_ID     = config('RAZORPAY_KEY_ID',     default='')
 RAZORPAY_KEY_SECRET = config('RAZORPAY_KEY_SECRET', default='')
+# Signs Razorpay's webhook calls (ROADMAP 76e). Blank = the webhook answers 503 and does nothing.
+RAZORPAY_WEBHOOK_SECRET = config('RAZORPAY_WEBHOOK_SECRET', default='')
 
 # ── TokenWalla GST identity (for patient receipts) ────────────────────────────
 TOKENWALLA_GSTIN = config('TOKENWALLA_GSTIN', default='')
