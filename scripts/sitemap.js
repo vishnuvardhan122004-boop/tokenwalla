@@ -19,9 +19,11 @@
  * Doctor-page strings copy DoctorsDetails.js; scan-centre strings come from
  * src/i18n/en.json, as on ScanCenterDetails.js.
  *
- * Only fields the public API already returns go in; no fee, rating, hours or
- * qualification is added. Everything from the API is escaped: it is text
- * hospitals typed.
+ * Only fields the public API already returns go in. The consultation fee and
+ * the days a doctor sees patients are shown as text (a page with only a name
+ * and an address was too thin for Google to index); the structured data still
+ * claims no price, rating, hours or qualification. Everything from the API is
+ * escaped: it is text hospitals typed.
  *
  * Plain Node, outside the bundle, so it carries copies of citySlug(),
  * providerLabel() and the [TEST]-hospital rule; src/sitemapScript.test.js
@@ -139,8 +141,16 @@ const doctorItems = (docs) => ({
     '@type': 'ListItem', position: i + 1, url: `${ORIGIN}/doctor/${d.id}`, name: providerLabel(d.name),
   })),
 });
+const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const daysText = (days) => {
+  const on = WEEK.filter((w) => (days || []).includes(w));
+  return on.length === 7 ? 'Every day' : on.join(', ');
+};
+// A ₹0 fee is a doctor with no fee set, not a free visit: say nothing.
+const feeText = (fee) => (Number(fee) > 0 ? `₹${Number(fee)}` : '');
 const doctorLi = (x) => `<li><a href="/doctor/${x.id}">${esc(providerLabel(x.name))}</a>`
-  + (clean(x.specialization) ? `, ${esc(clean(x.specialization))}` : '') + '</li>';
+  + [clean(x.specialization), feeText(x.fee), daysText(x.days)].filter(Boolean).map((t) => `, ${esc(t)}`).join('')
+  + '</li>';
 const howTo = 'Pick a slot, pay online and track your live queue position.';
 
 // The most common spelling of a city ("Hindupur" over "hindupur").
@@ -180,6 +190,9 @@ function doctorPage(shell, d, city) {
     body: wrap(`${crumbNav(trail)}<h1>${esc(name)}</h1>`
       + (spec ? `<p>${esc(spec)}</p>` : '')
       + `<p>${hospitalLink}${clean(d.hospital_address) ? `, ${esc(clean(d.hospital_address))}` : ''}</p>`
+      // Wording copies DoctorsDetails.js: the fee is the doctor's, the rest is added at checkout.
+      + (feeText(d.fee) ? `<p>Consultation fee: ${feeText(d.fee)} (platform fee and GST shown at checkout)</p>` : '')
+      + (daysText(d.days) ? `<p>Sees patients: ${daysText(d.days)}</p>` : '')
       + `<p>Book an appointment token with ${esc(name)} on TokenWalla: pick a slot, pay online and track your live queue position, so you arrive when your turn is close.</p>`
       + `<p><a href="${esc(cityUrl)}">All doctors in ${esc(city)}</a></p>`),
   });
