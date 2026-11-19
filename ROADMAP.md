@@ -7754,6 +7754,24 @@ app shell answers, as now). Titles copy the React pages, so they carry the hospi
    tokenwalla.com is cited.
    Nothing guarantees ChatGPT lists the site.
 
+### 74b. Search Console 2026-11-19: hospital and doctor pages "Crawled - currently not indexed" 🟡 — built 2026-11-19 (`feat/seo-doctor-fee-days`), PR open
+
+Search Console, Pages, last update 16/11: 51 indexed, 34 not. Read in Chrome by a session:
+- **Alternative page with proper canonical tag (16, validation Failed)** = `/alldoctor?q=…` and one `?utm_…` home link,
+  each correctly canonical to its clean URL. **Redirect (4, Failed)** = `http://`, `http://www`, bare `tokenwalla.com`
+  → `https://www`, plus `/doctor/2` (not in the sitemap). **Robots (2)** = `/my-bookings`, `/Hdashboard`. All by design;
+  "Failed" only means someone pressed Validate fix on them. **Don't validate them again.**
+- **Crawled - currently not indexed (11)** = `/hospital/8, 13, 17, 18, 21, 22, 23`, `/doctor/31, 38`, `/profilecreate`.
+  The real one: each pre-built page had ~130 words, ~80 of them the footer every page shares. Thin.
+- **Fix (Vishnu chose 2026-11-19: fee, days, address):** the pre-built doctor page now says "Consultation fee: ₹X
+  (platform fee and GST shown at checkout)" (DoctorsDetails.js wording) and "Sees patients: Mon, Tue, …" / "Every day";
+  every doctor line on hospital, city and specialty pages adds ", ₹X, <days>". A ₹0 fee or no days says nothing.
+  Address was already there. JSON-LD still claims no price. Changes item 74's "no fee" rule, on purpose.
+- **Not done:** experience, hours and the doctor's instructions (also in the public API) would add more; the
+  pages gained only ~15 words each, so if Google still won't index them in 2–4 weeks, that's the next slice. `/profilecreate`,
+  `/Husercreate`, `/login` are still in the sitemap.
+- **Vishnu, after merge:** Search Console → URL inspection on `/hospital/18` → Test live URL → Request indexing.
+
 ### 75. Unrequested OTPs to a family member: Google Play's test robots, not an attack 🟢 — LIVE 2026-11-17 (#284 → `258dbfa`); `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access NOT changed yet
 
 **Done by Vishnu, 2026-11-17 (in session):** `OTP_NO_SMS_NUMBERS` is set on Railway `tokenwalla` to **his
