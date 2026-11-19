@@ -7970,7 +7970,7 @@ Payment ID and a My Bookings button, instead of "Verification failed", which inv
 now ends "You have not lost anything; you can book again whenever you like." and the admin card says why a row with no
 saved date has no Book button. **App:** same wording in all four languages (app PR, **not released**: batched into the next
 store release; vc62 is November's 4th). Not changed: the Reports "From" column already shows "—" for a webhook booking
-until the phone fills it in; the app's reschedule modal keeps its own wording. Tests: `payments/tests_refund_notice.py` (9),
+until the phone fills it in; the app's reschedule modal keeps its own wording. Tests: `payments/tests_refund_notice.py` (10; a failed refund's notice goes out once a day per payment, not on every webhook retry),
 `src/componets/Payment.afterPay.test.js` (3), `PaidNoToken.test.js` (+1), app `utils/payment.afterPay.test.ts` (3).
 
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release

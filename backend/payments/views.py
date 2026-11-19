@@ -27,6 +27,7 @@ from notifications.whatsapp import (
 from notifications.push import push_booking_confirmed, push_new_booking_to_hospital
 from django.conf import settings
 from django.utils import timezone
+from django.core.cache import cache
 from django.db import transaction, IntegrityError, connection
 from django.db.models import Count
 from rest_framework.views import APIView
@@ -324,7 +325,11 @@ def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown
                 f'automatically — our team has been alerted and will refund you '
                 f'within 24 hours.'
             )
-            if tell_patient:
+            # Razorpay retries the webhook, and each retry lands here again while
+            # the gateway stays down: say it once a day per payment, not on every
+            # retry. cache.add is "only if absent"; if the cache is lost the worst
+            # case is one repeat message, never a missed one.
+            if tell_patient and cache.add(f'refund-failed-notice:{payment_id}', 1, 86400):
                 _notify_payment_refunded(user_id, failed_msg)
             return Response({
                 'success': False,

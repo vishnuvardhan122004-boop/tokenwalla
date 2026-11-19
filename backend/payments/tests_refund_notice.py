@@ -6,6 +6,7 @@ import json
 from datetime import timedelta
 from unittest import mock
 
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -30,6 +31,7 @@ class _Inline:
 class RefundNoticeTests(DailyOpsMixin, TestCase):
 
     def setUp(self):
+        cache.clear()
         self.make_world()
         self.hospital.status = 'active'
         self.hospital.save(update_fields=['status'])
@@ -87,6 +89,14 @@ class RefundNoticeTests(DailyOpsMixin, TestCase):
             self._hook()
         tell.assert_called_once()
         self.assertIn('within 24 hours', tell.call_args.args[1])
+
+    def test_a_failed_refund_retried_by_the_webhook_is_told_once(self):
+        self.gw.payment.refund.side_effect = Exception('gateway down')
+        with mock.patch('payments.views._notify_payment_refunded') as tell:
+            self._hook()
+            self._hook()
+            self._hook()
+        tell.assert_called_once()
 
     def test_the_notice_pushes_and_whatsapps_in_the_background(self):
         from payments.views import _notify_payment_refunded
