@@ -112,6 +112,14 @@ export default function Payment() {
   const [otherName,   setOtherName]   = useState('');
   const [otherMobile, setOtherMobile] = useState('');
 
+  // Promo code (ROADMAP 81). The server decides whether a code works and what
+  // it saves — this only asks, then shows what it was told. create-order and
+  // verify price the order themselves, so a stale box here can't change a charge.
+  const [promoInput,   setPromoInput]   = useState('');
+  const [promoApplied, setPromoApplied] = useState(null);   // { code, saving }
+  const [promoMsg,     setPromoMsg]     = useState('');
+  const [promoBusy,    setPromoBusy]    = useState(false);
+
   const bookedForName   = forOther ? otherName.trim()   : '';
   const bookedForMobile = forOther ? otherMobile.trim() : '';
   const patientLabel    = bookedForName || user?.name || user?.username;
@@ -200,7 +208,12 @@ export default function Payment() {
     : redeemNeedsPay ? doctorFeeOnline
     : passSelected ? doctorFeeOnline + Number(passData.price)
     : total;
-  const payable = base === null ? null : Number(base) + (prioritySelected ? priorityExtra : 0);
+  // A code is for a plain booking: not a scan, not with a pass bought or spent.
+  const promoOffered = !isScan && !redeemIsFree && !redeemNeedsPay && !passSelected;
+  const promoOn      = promoOffered && promoApplied ? promoApplied : null;
+  const promoSaving  = promoOn ? Number(promoOn.saving) : 0;
+  const payable = base === null ? null
+    : Number(base) + (prioritySelected ? priorityExtra : 0) - promoSaving;
 
   const goToToken = (verifyData, extra = {}) => navigate('/booking-token', {
     state: {
@@ -276,6 +289,31 @@ export default function Payment() {
     document.body.appendChild(s);
   });
 
+  // The check depends on who the token is for, so changing that number voids
+  // an applied code; the patient taps Apply again.
+  useEffect(() => { setPromoApplied(null); setPromoMsg(''); }, [bookedForMobile]);
+
+  const applyPromo = async () => {
+    const code = promoInput.trim();
+    if (!code || promoBusy) return;
+    setPromoBusy(true);
+    setPromoMsg('');
+    try {
+      const { data } = await API.post('/influencers/check-code/', {
+        code, ...(bookedForMobile ? { bookedForMobile } : {}),
+      });
+      setPromoApplied({ code: data.code, saving: data.saving });
+      setPromoMsg(data.message || '');
+    } catch (err) {
+      setPromoApplied(null);
+      setPromoMsg(err?.response?.data?.message || 'Could not check this code. Please try again.');
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
+  const removePromo = () => { setPromoApplied(null); setPromoMsg(''); setPromoInput(''); };
+
   const handlePayment = async () => {
     if (payInFlight.current) return;   // a second click inside the same frame
     // Validate the "book for someone else" details before charging.
@@ -302,6 +340,7 @@ export default function Payment() {
         ...(passSelected ? { buyPass: true } : {}),
         ...(redeemNeedsPay ? { redeemPass: true } : {}),
         ...(prioritySelected ? { priority: true } : {}),
+        ...(promoOn ? { promoCode: promoOn.code } : {}),
         // Saved on the order, so if this page never reaches verify (a reload
         // mid-UPI) the server's webhook still books it for the right person.
         ...(bookedForName ? { bookedForName, bookedForMobile } : {}),
@@ -734,6 +773,14 @@ export default function Payment() {
                 )}
               </div>
             )}
+            {promoOn && (
+              <div className="pay-row">
+                <span className="pay-row-label">
+                  Promo code {promoOn.code}
+                </span>
+                <span className="pay-row-value">−₹{inr(promoSaving)}</span>
+              </div>
+            )}
             <div className="pay-total-row">
               <span className="pay-total-label">Total Payable Now</span>
               <span className="pay-total-amount">
@@ -876,6 +923,39 @@ export default function Payment() {
               </div>
             )}
           </div>
+
+          {/* Promo code — first booking only; the server judges it. */}
+          {promoOffered && (
+            <div className="pay-card pay-promo-card">
+              <label className="pay-other-label" htmlFor="pay-promo">Have a promo code?</label>
+              {promoOn ? (
+                <div className="pay-row">
+                  <span className="pay-row-label">{promoMsg || 'Code applied.'}</span>
+                  <button type="button" className="pay-other-input" onClick={removePromo}>
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="pay-row">
+                  <input
+                    className="pay-other-input"
+                    type="text"
+                    id="pay-promo"
+                    placeholder="Enter code"
+                    value={promoInput}
+                    maxLength={20}
+                    autoCapitalize="characters"
+                    onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                  />
+                  <button type="button" className="pay-other-input"
+                          onClick={applyPromo} disabled={promoBusy || !promoInput.trim()}>
+                    {promoBusy ? 'Checking…' : 'Apply'}
+                  </button>
+                </div>
+              )}
+              {!promoOn && promoMsg && <p className="pay-other-note" role="alert">{promoMsg}</p>}
+            </div>
+          )}
 
           {/* Secure badge — nothing is being charged on a FREE pass visit, so a
               "Secured by Razorpay · UPI · Cards" panel is just noise there. A
