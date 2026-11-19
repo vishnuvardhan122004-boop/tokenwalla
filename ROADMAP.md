@@ -7864,6 +7864,17 @@ buttons and hand those links to the phone (`utils/payment.ts` `handlePaymentLink
 seen on a phone yet:** needs one Android check with a preview build before release. It ships in a store build, and
 November already has its 4th (vc61), so December unless Vishnu says otherwise.
 
+#### 76d. Mark done, and open / done counts, on the Paid, no token card 🟡 — built 2026-11-19 on `feat/paid-no-token-mark-done`
+
+Asked by Vishnu after 76c merged: "completed the issue so it can count the issues". Answer in session: a **Mark
+done** button on each row plus counts. A refunded-in-Razorpay or booked-by-hand row used to stay on the list forever.
+New table `PaidNoTokenDone` (`order_id` unique, `how`, `done_by`, `done_at`; additive migration `payments/0021`,
+nothing on the money path reads it). `POST /api/payment/paid-no-token/done/ {order_id}` (admin only, moves no money)
+records MANUAL; the Book token button records BOOKED, or REFUNDED when the slot was gone. Done rows leave the list,
+which now also returns `open` (still needing a refund or a token) and `done` (in the same window); the card's header
+reads "2 open · 5 done". **Left out:** undoing a Mark done (it only hides a row; the payment is still in Razorpay).
+Tests: `payments/tests_book_paid_no_token.py` (+7), `src/ADMIN/PaidNoToken.test.js` (+3).
+
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
