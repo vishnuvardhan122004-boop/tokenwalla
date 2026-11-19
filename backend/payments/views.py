@@ -689,6 +689,8 @@ class CreateOrderView(APIView):
                     # here, the scan price.
                     'doctor_fee': str(scan.price),
                     'collection_mode': collection_mode,
+                    'date': date_val,   # for the admin Book button (ROADMAP 76c)
+                    'slot': slot_val,
                 },
             )
         except Exception as exc:
@@ -823,6 +825,11 @@ class CreateOrderView(APIView):
                     # The price as quoted, like doctor_fee: verify charges what
                     # the patient saw, never the doctor's price at verify time.
                     'priority_fee': str(priority_fee),
+                    # What the patient picked, so a payment whose verify never
+                    # arrived can still be booked by an admin (ROADMAP 76c).
+                    # Razorpay allows 15 notes; a shop order now uses all 15.
+                    'date': date_val,
+                    'slot': slot_val,
                     **shop_tags,
                 },
             )
@@ -867,7 +874,11 @@ class VerifyPaymentView(APIView):
 
         if not order_id:
             return Response({'success': False, 'message': 'Missing order_id.'}, status=400)
+        return self.verify_order(request, order_id, booking_data)
 
+    def verify_order(self, request, order_id, booking_data):
+        """Everything verify does once it has an order id. Also run by the admin
+        Book button (BookPaidNoTokenView) with request.user set to the payer."""
         # ── 1. Confirm the payment with Razorpay (server-side) ────────────────
         try:
             paid, payment_ref, amount_rupees, tags = confirm_order_paid(order_id)
@@ -1074,12 +1085,16 @@ class VerifyPaymentView(APIView):
         # stay identical.
         doctor_id = booking_data.get('doctorId')
         scan_id   = booking_data.get('scanId')
+        # Both refusals come after capture: log them, or the payment shows up
+        # on "Paid, no token" with nothing in the logs to say why.
         if not doctor_id and not scan_id:
+            logger.warning('Verify refused order %s: no doctorId.', order_id)
             return Response({'success': False, 'message': 'doctorId is required.'}, status=400)
 
         date_val = str(booking_data.get('date') or '').strip()
         slot_val = str(booking_data.get('slot') or '').strip()
         if not date_val or not slot_val:
+            logger.warning('Verify refused order %s: no date or slot.', order_id)
             return Response({'success': False, 'message': 'Date and slot are required.'}, status=400)
 
         is_scan = bool(scan_id)
@@ -2532,5 +2547,47 @@ class PaidNoTokenView(APIView):
                 'patient_mobile': n.get('patient_mobile') or (user and user.mobile) or p['contact'],
                 'provider':    (doctor and doctor.name) or (scan and scan.name) or '',
                 'hospital':    (doctor and doctor.hospital.name) or (scan and scan.center.name) or '',
+                # Additive (ROADMAP 76c): what the patient picked, and whether
+                # the Book button can make the token. Older orders hold no date.
+                'date':        n.get('date') or '',
+                'slot':        n.get('slot') or '',
+                'can_book':    bool(n.get('plan') == 'booking' and n.get('date') and n.get('slot')
+                                    and p['refunded'] == 0),
             })
         return Response({'days': days, 'count': len(rows), 'payments': rows})
+
+
+class BookPaidNoTokenView(APIView):
+    """Admin-only (ROADMAP 76c): make the token for a paid order whose verify
+    never arrived. Runs verify itself AS THE PAYER, so the token goes through
+    the same capture, price check, slot lock, refund-if-full and WhatsApp as
+    any booking, and a second press (or a late real verify) is idempotent.
+    The date and slot come from the order notes, never from the admin."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request):
+        from payments.razorpay_utils import order_notes
+        from users.models import User
+
+        order_id = str(request.data.get('order_id') or '').strip()
+        if not order_id:
+            return Response({'success': False, 'message': 'Missing order_id.'}, status=400)
+        try:
+            notes = order_notes(order_id)
+        except Exception as exc:
+            logger.error('Book paid-no-token: could not read order %s: %s', order_id, exc)
+            return Response({'success': False, 'message': 'Could not reach Razorpay. Try again.'},
+                            status=502)
+        if notes.get('plan') != 'booking' or not notes.get('date') or not notes.get('slot'):
+            return Response({'success': False,
+                             'message': 'This payment has no date or slot saved. Refund it in Razorpay, '
+                                        'or ask the patient and book by hand.'}, status=400)
+        payer = User.objects.filter(pk=notes.get('user_id') or None).first()
+        if payer is None:
+            return Response({'success': False, 'message': 'The patient account is gone. Refund it in Razorpay.'},
+                            status=400)
+        logger.info('Admin %s is booking paid order %s for user %s.', request.user.id, order_id, payer.id)
+        # verify_order reads the payer off request.user, as the real verify does.
+        request.user = payer
+        return VerifyPaymentView().verify_order(
+            request, order_id, {'date': notes['date'], 'slot': notes['slot']})

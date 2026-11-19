@@ -7838,6 +7838,32 @@ never moves money. Gateway calls are in `razorpay_utils.recent_paid_payments` / 
 `payments/tests_paid_no_token.py` (7), `src/ADMIN/PaidNoToken.test.js` (3). **Ceiling:** 1000 payments per look;
 fine at today's volume.
 
+#### 76c. Admin "Book token" button on the Paid, no token card 🟡 — built 2026-11-19 on `fix/admin-book-paid-no-token`
+
+**Reported again by Vishnu 2026-11-19:** `pay_U1w0RW2YorZvKK` (user 77, doctor 32, ₹25.37 service-only) is on the
+card. The live logs (every deployment since 18 Nov 06:40, last 5000 lines each) have **no line at all** for it or for
+user 77: no verify outcome, no refusal. So verify never reached the server (tab reloaded or app closed while in the UPI
+app, or a 401). The 17 Nov fixes (76) can't help a verify that never arrives. That payment's order holds no date or
+slot, so it is Vishnu's to refund or book by hand.
+
+**Chosen by Vishnu: an admin button, not an automatic job** (a person sees every rupee, like payouts). create-order
+now saves `date` and `slot` in the Razorpay order notes (a shop order now uses all 15 notes Razorpay allows). `POST
+/api/payment/paid-no-token/book/ {order_id}` (admin only, web only, additive) reads them and runs verify **as the
+payer** (`VerifyPaymentView.verify_order`, split out of `post` unchanged), so the token gets the same capture, price
+check, slot lock, refund-if-full-or-passed and WhatsApp; a second press, or a late real verify, is idempotent. The card
+shows "Picked <date>, <slot>" and **Book token** on rows that have them (`can_book`), asks first, then shows the token
+or the refund. Verify now logs its two silent refusals (no doctor, no date/slot). No migration, no app change.
+**Left out:** the booked-for-someone-else name (not in the notes, so the token is in the payer's name); orders made
+before this ships (no date saved, so no button); an automatic job (later, once the numbers are boring and item 14b's
+Railway cron exists). Tests: `payments/tests_book_paid_no_token.py` (9), `src/ADMIN/PaidNoToken.test.js` (+3).
+
+**App half, found the same day: app #125 (`fix/payment-upi-intent`), open.** The app's Razorpay checkout runs in a WebView
+without `webview_intent: true`, so Razorpay most likely never showed PhonePe / GPay / Paytm there, and the WebView
+(`originWhitelist={['*']}`) would have loaded a `upi://` / `intent://` link itself. Both app checkouts now ask for the
+buttons and hand those links to the phone (`utils/payment.ts` `handlePaymentLink`), JS only. Jest 801 (+9). **Not
+seen on a phone yet:** needs one Android check with a preview build before release. It ships in a store build, and
+November already has its 4th (vc61), so December unless Vishnu says otherwise.
+
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
 Asked by Vishnu, answers in session: "Book for someone else" only (shops and walk-ins already put the token in
