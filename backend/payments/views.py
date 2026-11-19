@@ -349,6 +349,29 @@ def _idempotent_booking_response(existing):
     })
 
 
+def _already_rescheduled(payment_id, plan_info):
+    """Idempotent reply for a reschedule fee already used: the booking's state now."""
+    from payments.models import ReschedulePayment
+    booking = ReschedulePayment.objects.select_related('booking__hospital').get(
+        payment_id=payment_id).booking
+    return Response({
+        'success': True,
+        'message': 'Already rescheduled.',
+        'booking': {
+            'id':           booking.id,
+            'token':        booking.token,
+            'doctorName':   booking.provider_name,
+            'instructions': booking.instructions,
+            'hospital':     booking.hospital.name,
+            'date':         str(booking.date),
+            'slot':         booking.slot,
+            'paymentId':    payment_id,
+            'amount':       plan_info['fee'],
+            'queue_access': booking.queue_access,
+        },
+    })
+
+
 def _booked_for(booking_data):
     """"Book for someone else" from the client's verify body: (name, mobile).
     Blank name ⇒ self. The mobile is cleaned to 10 digits so My Bookings can
@@ -596,7 +619,13 @@ class CreateOrderView(APIView):
                 order_id=order_id,
                 amount_rupees=plan_info['fee'],
                 customer=self._customer(request),
-                tags={'user_id': str(request.user.id), 'plan': plan_info['plan']},
+                tags={'user_id': str(request.user.id), 'plan': plan_info['plan'],
+                      # What to move where, so Razorpay's webhook can finish a
+                      # reschedule whose verify never arrives (ROADMAP 76g). The
+                      # website and the app both send these; an old client may not.
+                      **({'booking_id': str(resched_id), 'date': date_val, 'slot': slot_val}
+                         if plan_info['plan'] == 'reschedule' and resched_id and date_val and slot_val
+                         else {})},
             )
         except Exception as exc:
             logger.error('Razorpay order creation failed: %s', exc)
@@ -704,6 +733,8 @@ class CreateOrderView(APIView):
 
         collection_mode = scan.payment_collection_mode
         breakdown = compute_fee_breakdown(scan.price, collection_mode)
+        for_name, for_mobile = _booked_for(request.data)
+        for_tags = {'for_name': for_name, 'for_mobile': for_mobile} if for_name else {}
         order_id  = f'tw_{uuid.uuid4().hex}'
         try:
             order = create_order(
@@ -723,6 +754,7 @@ class CreateOrderView(APIView):
                     'collection_mode': collection_mode,
                     'date': date_val,   # for the admin Book button (ROADMAP 76c)
                     'slot': slot_val,
+                    **for_tags,         # book for someone else (ROADMAP 76f)
                 },
             )
         except Exception as exc:
@@ -837,6 +869,12 @@ class CreateOrderView(APIView):
                       'patient_consent': '1' if patient['consent'] else '',
                       'wa_to': patient['wa_to']}
                      if patient else {})
+        # "Book for someone else", so the webhook books it with the right name
+        # and the WhatsApp says it (ROADMAP 76f). Optional: an older client
+        # sends it only at verify. Never on a shop order: its customer is
+        # already in the notes, which use all 15 Razorpay allows.
+        for_name, for_mobile = ('', '') if patient else _booked_for(request.data)
+        for_tags = {'for_name': for_name, 'for_mobile': for_mobile} if for_name else {}
         order_id  = f'tw_{uuid.uuid4().hex}'
         try:
             order = create_order(
@@ -863,6 +901,7 @@ class CreateOrderView(APIView):
                     'date': date_val,
                     'slot': slot_val,
                     **shop_tags,
+                    **for_tags,
                 },
             )
         except Exception as exc:
@@ -965,25 +1004,7 @@ class VerifyPaymentView(APIView):
             from payments.models import ReschedulePayment
             if ReschedulePayment.objects.filter(payment_id=payment_id).exists():
                 logger.warning('Duplicate reschedule verify attempt for payment_id %s', payment_id)
-                # Find the affected booking and return its current state
-                rp      = ReschedulePayment.objects.select_related('booking').get(payment_id=payment_id)
-                booking = rp.booking
-                return Response({
-                    'success': True,
-                    'message': 'Already rescheduled.',
-                    'booking': {
-                        'id':           booking.id,
-                        'token':        booking.token,
-                        'doctorName':   booking.provider_name,
-                        'instructions': booking.instructions,
-                        'hospital':     booking.hospital.name,
-                        'date':         str(booking.date),
-                        'slot':         booking.slot,
-                        'paymentId':    payment_id,
-                        'amount':       plan_info['fee'],
-                        'queue_access': booking.queue_access,
-                    },
-                })
+                return _already_rescheduled(payment_id, plan_info)
         else:
             existing = (Booking.objects
                         .select_related('doctor', 'hospital')
@@ -1507,6 +1528,13 @@ class VerifyPaymentView(APIView):
                 # verifies for one booking can race. Raised BEFORE any write, so
                 # the except below can refund the already-captured fee.
                 Booking.objects.select_for_update().get(pk=existing_booking.pk)
+                # The phone's verify and Razorpay's webhook (ROADMAP 76g) can both
+                # pass the check at the top for one fee. Under this lock the second
+                # sees the first's row and answers as a repeat, instead of hitting
+                # the unique payment_id and answering "Internal error" to a patient
+                # whose reschedule went through.
+                if ReschedulePayment.objects.filter(payment_id=payment_id).exists():
+                    return _already_rescheduled(payment_id, plan_info)
                 if paid_reschedules_used(existing_booking.pk) >= MAX_PAID_RESCHEDULES:
                     raise SlotUnavailable(_RESCHEDULE_CAP_MESSAGE, reason='reschedule_cap')
 
@@ -2585,8 +2613,9 @@ class PaidNoTokenView(APIView):
                 # the Book button can make the token. Older orders hold no date.
                 'date':        n.get('date') or '',
                 'slot':        n.get('slot') or '',
-                'can_book':    bool(n.get('plan') == 'booking' and n.get('date') and n.get('slot')
-                                    and p['refunded'] == 0),
+                'can_book':    bool(n.get('date') and n.get('slot') and p['refunded'] == 0
+                                    and (n.get('plan') == 'booking'
+                                         or (n.get('plan') == 'reschedule' and n.get('booking_id')))),
             })
         return Response({
             'days': days, 'count': len(rows), 'payments': rows,
@@ -2611,7 +2640,9 @@ def _book_from_notes(request, order_id):
         logger.error('Book from notes: could not read order %s: %s', order_id, exc)
         return Response({'success': False, 'message': 'Could not reach Razorpay. Try again.'},
                         status=502)
-    if notes.get('plan') != 'booking' or not notes.get('date') or not notes.get('slot'):
+    plan = notes.get('plan')
+    if (plan not in ('booking', 'reschedule') or not notes.get('date') or not notes.get('slot')
+            or (plan == 'reschedule' and not notes.get('booking_id'))):
         return Response({'success': False,
                          'message': 'This payment has no date or slot saved. Refund it in Razorpay, '
                                     'or ask the patient and book by hand.'}, status=400)
@@ -2621,8 +2652,15 @@ def _book_from_notes(request, order_id):
                         status=400)
     # verify_order reads the payer off request.user, as the real verify does.
     request.user = payer
+    if plan == 'reschedule':
+        # A paid reschedule (ROADMAP 76g): move that booking, as its owner.
+        return VerifyPaymentView().verify_order(
+            request, order_id, {'booking_id': notes['booking_id'],
+                                'date': notes['date'], 'slot': notes['slot']}, via='')
     return VerifyPaymentView().verify_order(
-        request, order_id, {'date': notes['date'], 'slot': notes['slot']}, via='')
+        request, order_id, {'date': notes['date'], 'slot': notes['slot'],
+                            'bookedForName': notes.get('for_name', ''),
+                            'bookedForMobile': notes.get('for_mobile', '')}, via='')
 
 
 class BookPaidNoTokenView(APIView):

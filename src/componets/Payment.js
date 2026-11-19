@@ -284,6 +284,9 @@ export default function Payment() {
         ...(passSelected ? { buyPass: true } : {}),
         ...(redeemNeedsPay ? { redeemPass: true } : {}),
         ...(prioritySelected ? { priority: true } : {}),
+        // Saved on the order, so if this page never reaches verify (a reload
+        // mid-UPI) the server's webhook still books it for the right person.
+        ...(bookedForName ? { bookedForName, bookedForMobile } : {}),
       });
 
       const verify = async () => {

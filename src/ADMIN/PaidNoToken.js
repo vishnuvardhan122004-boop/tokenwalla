@@ -40,13 +40,16 @@ const PaidNoToken = () => {
 
   const book = async (p) => {
     const who = p.patient_name || 'this patient';
-    if (!window.confirm(`Book the token for ${who} on ${p.date}, ${p.slot}?\n\n`
+    const move = p.what === 'Reschedule';
+    if (!window.confirm(`${move ? 'Move the token' : 'Book the token'} for ${who} to ${p.date}, ${p.slot}?\n\n`
       + 'If that slot is full or has passed, the patient is refunded instead.')) return;
     setBooked((b) => ({ ...b, [p.payment_id]: { busy: true } }));
     try {
       const { data: d } = await API.post('/payment/paid-no-token/book/', { order_id: p.order_id });
       setBooked((b) => ({ ...b, [p.payment_id]: d.success
-        ? { ok: true, msg: `Token ${d.token} booked. The patient gets it on WhatsApp.` }
+        ? { ok: true, msg: move
+          ? `Token ${d.booking?.token || ''} moved to ${p.date}, ${p.slot}.`
+          : `Token ${d.token} booked. The patient gets it on WhatsApp.` }
         : { ok: false, msg: d.message || 'Could not book it.' } }));
       if (d.success) countDone(p);
     } catch (e) {
@@ -119,7 +122,8 @@ const PaidNoToken = () => {
                     {p.can_book && (
                       <button type="button" className="pnt-book" disabled={!!booked[p.payment_id]?.busy}
                         onClick={() => book(p)}>
-                        {booked[p.payment_id]?.busy ? 'Working…' : 'Book token'}
+                        {booked[p.payment_id]?.busy ? 'Working…'
+                          : p.what === 'Reschedule' ? 'Move token' : 'Book token'}
                       </button>
                     )}
                     <button type="button" className="pnt-mark" disabled={!!booked[p.payment_id]?.busy}
