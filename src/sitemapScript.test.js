@@ -108,10 +108,27 @@ test("a doctor's page carries its own title, canonical, text and structured data
   });
   expect(graph.find((g) => g['@type'] === 'BreadcrumbList').itemListElement.map((i) => i.item))
     .toEqual([`${ORIGIN}/`, `${ORIGIN}/doctors/hindupur`, `${ORIGIN}/doctor/12`]);
-  // Nothing beyond what the page shows: no price, rating, phone.
-  const own = JSON.stringify(jsonld(html).pop()) + html.split('<div id="root">')[1];
+  // The fee is on the page as text; structured data claims no price or rating, and no phone anywhere.
   expect(html).not.toContain('9999999999');
-  expect(own).not.toMatch(/price|300|rating|offers/i);
+  expect(JSON.stringify(jsonld(html).pop())).not.toMatch(/price|300|rating|offers/i);
+});
+
+test("a doctor's page shows the consultation fee and the days they see patients", () => {
+  const docs = [{ ...DOCS[0], fee: '300', days: ['Sat', 'Mon', 'Tue'] }, { ...DOCS[1], fee: '0', days: [] }];
+  const body = (id) => script.prerender(SHELL, docs)[`doctor/${id}/index.html`].split('<div id="root">')[1];
+  expect(body(12)).toContain('<p>Consultation fee: ₹300 (platform fee and GST shown at checkout)</p>');
+  expect(body(12)).toContain('<p>Sees patients: Mon, Tue, Sat</p>'); // week order, not the stored order
+  expect(body(13)).not.toMatch(/Consultation fee|Sees patients/); // a ₹0 fee and no days say nothing
+  const everyDay = [{ ...DOCS[0], days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] }];
+  expect(script.prerender(SHELL, everyDay)['doctor/12/index.html']).toContain('<p>Sees patients: Every day</p>');
+});
+
+test("a hospital's page gives each doctor's fee and days", () => {
+  const docs = [{ ...DOCS[0], fee: '300', days: ['Mon', 'Wed'] },
+    { ...DOCS[0], id: 16, name: 'Kiran', specialization: '', fee: '150.00', days: [] }];
+  const html = script.prerender(SHELL, docs)['hospital/1/index.html'];
+  expect(html).toContain('<li><a href="/doctor/12">Dr. Harsha</a>, Pediatrician, ₹300, Mon, Wed</li>');
+  expect(html).toContain('<li><a href="/doctor/16">Dr. Kiran</a>, ₹150</li>');
 });
 
 test('the city page lists every hospital and doctor as links', () => {
