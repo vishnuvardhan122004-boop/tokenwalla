@@ -10,6 +10,9 @@ const STATUS_STYLES = {
   NO_SHOW:     { bg: 'var(--gray-100)',          text: 'var(--gray-600)',            border: 'var(--gray-200)',              label: 'No Show'     },
 };
 
+// Where the token was made (Booking.booked_via); blank on bookings from before it was recorded.
+const BOOKED_VIA = { app: 'App', web: 'Website', desk: 'Front desk' };
+
 const Reports = () => {
   const [data,    setData]    = useState({ total: 0, completed: 0, waiting: 0, by_location: [], bookings: [] });
   const [loading, setLoading] = useState(false);
@@ -194,12 +197,13 @@ const Reports = () => {
                   <th>Date</th>
                   <th>Slot</th>
                   <th>₹</th>
+                  <th>From</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={8} className="rp-empty">No bookings match your filter</td></tr>
+                  <tr><td colSpan={9} className="rp-empty">No bookings match your filter</td></tr>
                 )}
                 {filtered.map(b => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
@@ -212,6 +216,7 @@ const Reports = () => {
                       <td data-label="Date" style={{ color: 'var(--gray-500)' }}>{b.date || '—'}</td>
                       <td data-label="Slot" style={{ color: 'var(--gray-500)' }}>{b.slot || '—'}</td>
                       <td data-label="₹" style={{ fontWeight: 600 }}>₹{b.amount || 0}</td>
+                      <td data-label="From" style={{ color: 'var(--gray-500)' }}>{BOOKED_VIA[b.booked_via] || '—'}</td>
                       <td data-label="Status">
                         <span className="rp-badge" style={{ background: st.bg, color: st.text, borderColor: st.border }}>
                           {st.label}

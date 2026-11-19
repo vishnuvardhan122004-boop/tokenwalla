@@ -71,6 +71,13 @@ def device_label(request):
     return browser or os_name or ''
 
 
+def booked_via(request):
+    """'app' or 'web': which client made a booking. Same User-Agent rule as
+    `device_label` — a native HTTP client is okhttp (Android) or CFNetwork (iOS)."""
+    ua = request.META.get('HTTP_USER_AGENT', '')
+    return 'app' if ua.startswith('okhttp') or 'CFNetwork' in ua else 'web'
+
+
 def client_ip(request):
     # get_ident honours NUM_PROXIES, but its pick is still a header value, and
     # the column is `inet` on Postgres: a spoofed junk entry would 500 the login.

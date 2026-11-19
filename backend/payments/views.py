@@ -34,6 +34,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from bookings.models import Booking
+from users.sessions import booked_via
 from bookings.serializers import BookingSerializer, build_queue_map
 # One definition of "can this slot take another booking", shared with the
 # read-only availability endpoint. See CAPACITY.md §1 for why this has to be
@@ -1234,6 +1235,7 @@ class VerifyPaymentView(APIView):
                     booked_for_name   = booked_for_name,
                     booked_for_mobile = booked_for_mobile,
                     appointment_pass  = appointment_pass,
+                    booked_via   = booked_via(request),
                 )
 
                 # Buying one. The purchasing booking spends the first credit,
