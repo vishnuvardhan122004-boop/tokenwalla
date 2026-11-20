@@ -11,6 +11,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from django.db.models import Count, Sum
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -20,6 +21,7 @@ from bookings.models import Booking
 from payments.fees import INFLUENCER_COMMISSION, _q, compute_fee_breakdown
 from payments.models import Payment
 from users.auth_views import check_otp_proof, clear_otp_proof
+from tokenwalla.permissions import IsAdmin
 from users.serializers import RegisterSerializer
 
 from .models import Influencer, InfluencerCommission
@@ -184,3 +186,104 @@ class MeView(APIView):
         inf.upi_id, inf.bank_details = fields['upi_id'], fields['bank_details']
         inf.save(update_fields=['upi_id', 'bank_details'])
         return self.get(request)
+
+
+# ── Admin (slice 3) ──────────────────────────────────────────────────────────
+
+class AdminListView(APIView):
+    """GET /api/influencers/list/?status= — admin only. Counts per status come
+    with every response so the tabs can show them."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        counts = {r['status']: r['n'] for r in
+                  Influencer.objects.values('status').annotate(n=Count('id'))}
+        qs = Influencer.objects.select_related('user').order_by('-created')
+        status = request.query_params.get('status')
+        if status:
+            qs = qs.filter(status=status)
+        return Response({
+            'counts': {k: counts.get(k, 0) for k in (Influencer.PENDING, Influencer.ACTIVE,
+                                                     Influencer.REJECTED)},
+            'results': [{
+                'id': i.id, 'name': i.user.first_name, 'mobile': i.user.mobile,
+                'instagram_id': i.instagram_id,
+                'instagram_url': f'https://www.instagram.com/{i.instagram_id}/',
+                'upi_id': i.upi_id, 'bank_details': i.bank_details, 'code': i.code,
+                'status': i.status, 'created': i.created, 'stats': influencer_stats(i),
+            } for i in qs[:200]],
+        })
+
+
+class AdminReviewView(APIView):
+    """POST /api/influencers/<id>/review/ {action: approve|reject} — admin only."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request, pk):
+        new = {'approve': Influencer.ACTIVE, 'reject': Influencer.REJECTED}.get(
+            request.data.get('action'))
+        if new is None:
+            return Response({'message': 'action must be approve or reject.'}, status=400)
+        inf = Influencer.objects.filter(pk=pk).first()
+        if inf is None:
+            return Response({'message': 'Influencer not found.'}, status=404)
+        inf.status, inf.reviewed_at = new, timezone.now()
+        inf.save(update_fields=['status', 'reviewed_at'])
+        return Response({'id': inf.id, 'status': inf.status})
+
+
+class AdminPayoutsView(APIView):
+    """GET /api/influencers/payouts/ — who is owed, and who can be paid now
+    (at least MIN_PAYOUT). Reads only; nothing here moves money."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        rows = (InfluencerCommission.objects.filter(paid_at__isnull=True)
+                .values('influencer').annotate(owed=Sum('amount'), n=Count('id')))
+        owed = {r['influencer']: r for r in rows}
+        out = []
+        for inf in Influencer.objects.filter(pk__in=owed).select_related('user'):
+            amount = _q(owed[inf.pk]['owed'])
+            out.append({'influencer_id': inf.id, 'code': inf.code, 'name': inf.user.first_name,
+                        'mobile': inf.user.mobile, 'instagram_id': inf.instagram_id,
+                        'upi_id': inf.upi_id, 'bank_details': inf.bank_details,
+                        'visits': owed[inf.pk]['n'], 'owed': str(amount),
+                        'payable': amount >= MIN_PAYOUT})
+        out.sort(key=lambda r: Decimal(r['owed']), reverse=True)
+        return Response({'min_payout': str(MIN_PAYOUT), 'results': out})
+
+
+class AdminMarkPaidView(APIView):
+    """POST /api/influencers/payouts/mark-paid/ {influencer_id, amount, utr}.
+
+    Admin wired the money by hand and records it here. The amount must equal
+    what is owed right now (a visit completed since the page loaded changes it
+    and is refused, never silently paid short), it must reach MIN_PAYOUT, and
+    the unpaid rows are locked so two taps pay once. `utr` is the hand-entered
+    bank reference."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request):
+        utr = str(request.data.get('utr', '') or '').strip()[:100]
+        if not utr:
+            return Response({'message': 'Enter the UTR or reference of the payment.'}, status=400)
+        try:
+            amount = _q(Decimal(str(request.data.get('amount'))))
+        except Exception:
+            return Response({'message': 'Enter the amount paid.'}, status=400)
+        with transaction.atomic():
+            rows = list(InfluencerCommission.objects.select_for_update().filter(
+                influencer_id=request.data.get('influencer_id'), paid_at__isnull=True))
+            if not rows:
+                return Response({'message': 'Nothing is owed to this person.'}, status=400)
+            total = _q(sum((r.amount for r in rows), Decimal('0')))
+            if total < MIN_PAYOUT:
+                return Response({'message': f'Pay once ₹{MIN_PAYOUT} is owed. '
+                                            f'Owed now: ₹{total}.'}, status=400)
+            if total != amount:
+                return Response({'message': f'The amount owed is now ₹{total}. '
+                                            'Reload and check it.'}, status=409)
+            now = timezone.now()
+            InfluencerCommission.objects.filter(pk__in=[r.pk for r in rows]).update(
+                paid_at=now, utr=utr)
+        return Response({'paid': str(total), 'visits': len(rows), 'utr': utr})

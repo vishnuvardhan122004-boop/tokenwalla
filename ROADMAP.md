@@ -996,7 +996,7 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟡 **2026-11-20: influencer promo codes, slice 1 of 3 (item 81, branch `feat/influencer-codes`, PR open, NOT merged).** A patient's first booking
+> 🟡 **2026-11-20: influencer promo codes, ALL 3 slices built (item 81; PRs stacked `feat/influencer-codes` → `feat/influencer-onboarding` → `feat/influencer-admin`, NOT merged; merge in that order).** Slice 2: the private `/partner` page (sign up with OTP, log in, apply from an existing patient account, dashboard with code, uses, bookings, earned, payout details). Slice 3: admin Influencers page (Pending / Active / Rejected with Instagram link, stats, Approve / Reject) and a Payouts tab with Mark paid (UTR, minimum ₹100). Link-click counts were NOT built (code-only, no link). Slice 1 notes follow. A patient's first booking
 > with an approved influencer's code is ₹5.00 off (₹25.37 → ₹20.37, from our platform fee only) and the influencer earns ₹5 once the visit is
 > COMPLETED. Built: the `influencers` app, `fees.py` flag, create-order `promoCode` + verify rebuild, `Payment.influencer(_discount)` (migration
 > `payments.0022`, additive), nightly commission step, `POST /api/influencers/check-code/`, the promo box on `Payment.js`. Ships **dark**:

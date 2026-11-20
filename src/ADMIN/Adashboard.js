@@ -208,6 +208,7 @@ const Adashboard = () => {
   const [user,         setUser]         = useState(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [shopsPending, setShopsPending] = useState(0);
+  const [influencersPending, setInfluencersPending] = useState(0);
   const mnavRef = useRef(null);
 
   // Centre the current section's pill in the phone nav strip; opening e.g.
@@ -244,6 +245,12 @@ const Adashboard = () => {
       .catch(() => {});
   }, [location.pathname]);
 
+  useEffect(() => {
+    API.get('/influencers/list/?status=pending')
+      .then(({ data }) => setInfluencersPending(data?.counts?.pending || 0))
+      .catch(() => {});
+  }, [location.pathname]);
+
   const logout = () => {
     localStorage.removeItem('access');
     localStorage.removeItem('refresh');
@@ -261,6 +268,7 @@ const Adashboard = () => {
     '/Adashboard/user-management': 'User Management',
     '/Adashboard/hospitals':       'Hospitals & Doctors',
     '/Adashboard/shops':           'Shops',
+    '/Adashboard/influencers':     'Influencers',
     '/Adashboard/reports':         'Reports',
     '/Adashboard/payouts':         'Doctor Payouts',
     '/Adashboard/hospital-staff':  'Hospital Staff',
@@ -273,6 +281,7 @@ const Adashboard = () => {
     { to: 'user-management', icon: 'bi-people', label: 'User Management',     badge: null         },
     { to: 'hospitals',       icon: 'bi-hospital', label: 'Hospitals / Doctors',  badge: pendingCount },
     { to: 'shops',           icon: 'bi-shop', label: 'Shops',                badge: shopsPending },
+    { to: 'influencers',     icon: 'bi-megaphone', label: 'Influencers',          badge: influencersPending },
     { to: 'reports',         icon: 'bi-clipboard', label: 'Reports',              badge: null         },
     { to: 'payouts',         icon: 'bi-cash-stack', label: 'Doctor Payouts',       badge: null         },
     { to: 'hospital-staff',  icon: 'bi-person-badge', label: 'Hospital Staff',     badge: null         },

@@ -3,6 +3,12 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-20 — Influencer promo codes, slices 2 and 3 (ROADMAP 81)
+
+- **Built:** slice 2 (`feat/influencer-onboarding`): `register/`, `apply/`, `me/` endpoints and the private `/partner` page. Slice 3 (`feat/influencer-admin`): `list/`, `<id>/review/`, `payouts/`, `payouts/mark-paid/` and `src/ADMIN/Influencers.js` (sidebar entry with a pending badge). No migration beyond slice 1's.
+- **Proof:** backend **1446** OK (3 skipped, +22), zero `graph.facebook.com` lines in `-v 2`, `makemigrations --check` clean; web **635** (+14). Red-check: the 10 admin tests fail against the previous views and urls. Looked at locally (throwaway sqlite) at desktop and 390px: `/partner` signed out and as a dashboard, the admin Pending and Payouts tabs (the first table version hid Approve and Owed on a phone, so both lists are cards).
+- **Not done:** link-click counts; a payout request button (admin pays when owed is ₹100 or more); a real Razorpay payment. Still dark: `INFLUENCER_CODES_ENABLED` is not set on Railway.
+
 ## 2026-11-20 — Influencer promo codes, slice 1 (ROADMAP 81)
 
 - **Asked by Vishnu (in session):** influencers share a code; a patient's first booking with it is ₹5 off and the influencer earns ₹5.
