@@ -9269,3 +9269,11 @@ those two amounts were never charged, so we don't claim a saving.
 - Web: struck-out price on checkout, the pass row, and the home page; the home "Booking Fee" note now says gateway and GST are included.
 - **Open:** no Railway flag for the offer (Vishnu chose one for the earlier ₹35→₹26 idea, then changed the request). Reverting is a PR.
 - **Seen 2026-11-20** locally (phone 375px and a narrow desktop pane): home fee cards, checkout offer row, pass row. No horizontal scroll. Not seen on a wide desktop or in the app.
+
+### 83. Money-path walk as a patient, 2026-11-20 🟡 — built (`fix/money-path-audit`), not merged
+
+Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a ₹26 booking with a promo code (₹21.00 = 16.30 + 1.50 + 3.20, influencer bound), a FULL ₹500 doctor plus the pass (₹540), the pass's paid second visit (₹500, service fee ₹0), and two cancels (50% → ₹8.15; pass purchase 60% → ₹309.72 with the unused half of the pass). Every Booking, Payment, PaymentClaim, Refund and AppointmentPass row matched the fee rules.
+
+**Bug fixed:** My Bookings' cancel toast always said "Refund will be processed in 5–7 days" (and "the payment is refunded" for a pass), even when nothing or only part was refunded. It now says the server's amount, or "No refund was due", plus the pass line, as the push already did. Web only; no API change.
+
+**Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Questions for Vishnu:** the token page says "You're next! Head to the clinic" hours before a later slot today; should it wait until near the slot?
