@@ -45,6 +45,7 @@ there to stop.
 | `PASS_ENABLED` | the Appointment Pass stops selling and stops redeeming |
 | `STAFF_INCENTIVE_ENABLED` | no new incentive is earned; bookings completed while off are recorded at ₹0 |
 | `SHOP_DISCOUNT_ENABLED` | shops pay the normal price; shop bookings still work |
+| `WALK_IN_ENABLED` | the website's hospital queue hides *Add walk-in*; `POST /api/bookings/walk-in/` still answers installed apps. No money either way (a walk-in is ₹0) |
 
 Every time, all four:
 
