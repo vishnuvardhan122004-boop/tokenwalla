@@ -257,7 +257,7 @@ export default function MyBookings() {
       : booking.pass_role === 'purchase'
         ? 'This ends your Appointment Pass — any unused free visit goes with it, '
           + 'and only the unused part is refunded.'
-        : 'Refunds are processed within 5–7 business days.';
+        : 'Part refund if you cancel at least 2 hours before your slot.';
     if (!window.confirm(`Cancel appointment with ${providerLabel(booking.doctor_name, booking.provider_kind)}?\n\n${consequence}`)) return;
     setCancelling(booking.id);
     try {
@@ -269,7 +269,10 @@ export default function MyBookings() {
           ? 'Appointment cancelled. The visit is back on your Appointment Pass.'
           : data?.pass === 'voided'
             ? 'Appointment cancelled. Your Appointment Pass ended with it — the payment is refunded in 5–7 days.'
-            : 'Appointment cancelled. Refund will be processed in 5–7 days.'
+            // What the server actually refunded (same rule as the push).
+            : data?.refund?.refunded
+              ? `Appointment cancelled. ₹${data.refund.amount} will be refunded in 5–7 days.`
+              : 'Appointment cancelled. No refund was due on this booking.'
       );
     } catch (err) {
       showToast(err?.response?.data?.message || 'Failed to cancel booking.', 'error');
