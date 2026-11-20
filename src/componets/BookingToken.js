@@ -4,6 +4,7 @@ import API from '../services/api';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import { downloadBookingTicket } from '../services/downloadTicket';
 import BookingQR from './BookingQR';
+import { nearSlot } from '../services/nearSlot';
 
 export default function BookingToken() {
   const location  = useLocation();
@@ -72,7 +73,7 @@ export default function BookingToken() {
   const queueMsg = () => {
     if (queuePos === null)  return 'Loading queue position...';
     if (queuePos === 0)     return 'Your turn — please go in now!';
-    if (queuePos === 1)     return "You're next! Head to the clinic";
+    if (queuePos === 1)     return nearSlot(slot, date) ? "You're next! Head to the clinic" : `You're first in line. Your slot is at ${slot}`;
     return `${queuePos - 1} patient${queuePos > 2 ? 's' : ''} ahead of you`;
   };
 
