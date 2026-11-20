@@ -34,6 +34,7 @@ const Husercreate = lazy(() => import('../hospital/Usercreate'));
 const Hdashboard  = lazy(() => import('../hospital/Hdashboard'));
 const Hprofile    = lazy(() => import('../hospital/Hprofile'));
 
+const Partner       = lazy(() => import('../influencer/Partner'));
 const ShopRegister  = lazy(() => import('../shop/ShopRegister'));
 const ShopDashboard = lazy(() => import('../shop/ShopDashboard'));
 const ShopBook      = lazy(() => import('../shop/ShopBook'));
@@ -47,6 +48,7 @@ const Payouts        = lazy(() => import('../ADMIN/Payouts'));
 const HospitalStaff  = lazy(() => import('../ADMIN/HospitalStaff'));
 const Hospitals      = lazy(() => import('../ADMIN/Hospitals'));
 const Shops          = lazy(() => import('../ADMIN/Shops'));
+const Influencers    = lazy(() => import('../ADMIN/Influencers'));
 const Support        = lazy(() => import('../ADMIN/Support'));
 const Settings       = lazy(() => import('../ADMIN/Settings'));
 
@@ -212,6 +214,9 @@ const Routing = () => (
       <Route path="/my-bookings"   element={<RequireAuth><MyBookings /></RequireAuth>} />
       <Route path="/my-documents"  element={<RequireAuth><MyDocuments /></RequireAuth>} />
 
+      {/* Private: shared by link with influencers, in no menu or sitemap (ROADMAP 81). */}
+      <Route path="/partner"       element={<Partner />} />
+
       <Route path="/shop/register" element={<ShopRegister />} />
       <Route path="/shop"          element={<RequireShop><ShopDashboard /></RequireShop>} />
       <Route path="/shop/book"     element={<RequireShop><ShopBook /></RequireShop>} />
@@ -233,6 +238,7 @@ const Routing = () => (
         <Route path="hospital-staff"  element={<HospitalStaff />} />
         <Route path="hospitals"       element={<Hospitals />} />
         <Route path="shops"           element={<Shops />} />
+        <Route path="influencers"     element={<Influencers />} />
         <Route path="support"         element={<Support />} />
         <Route path="settings"        element={<Settings />} />
       </Route>

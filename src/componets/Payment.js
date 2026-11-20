@@ -69,8 +69,26 @@ export default function Payment() {
   // and a message that vanishes in four seconds is worse than a blocking dialog
   // when the patient's money has already moved. Those stay until dismissed.
   const [toast, setToast] = useState(null);
-  const showToast = (msg, type = 'error', sticky = false) => {
-    setToast({ msg, type, sticky });
+  // The card is already charged when verify fails, so the message must never
+  // read like a failed payment (the patient would pay again). The server says
+  // `refunded` when it has put the money back and words that itself; anything
+  // else gets the same plain line, because the webhook may already have made
+  // the token.
+  const showAfterPayFailure = (data, paid) => {
+    if (data?.refunded !== undefined && data.message) {
+      showToast(data.message, 'error', true);
+      return;
+    }
+    const id = paid?.razorpay_payment_id;
+    showToast(
+      "We received your payment, but your token isn't ready yet. Please don't pay again. "
+      + "Check My Bookings in a minute. If it isn't there, contact support"
+      + (id ? ` with Payment ID ${id}.` : '.'),
+      'error', true, true,
+    );
+  };
+  const showToast = (msg, type = 'error', sticky = false, bookings = false) => {
+    setToast({ msg, type, sticky, bookings });
     if (!sticky) setTimeout(() => setToast(null), 4000);
   };
 
@@ -93,6 +111,14 @@ export default function Payment() {
   const [forOther,    setForOther]    = useState(false);
   const [otherName,   setOtherName]   = useState('');
   const [otherMobile, setOtherMobile] = useState('');
+
+  // Promo code (ROADMAP 81). The server decides whether a code works and what
+  // it saves — this only asks, then shows what it was told. create-order and
+  // verify price the order themselves, so a stale box here can't change a charge.
+  const [promoInput,   setPromoInput]   = useState('');
+  const [promoApplied, setPromoApplied] = useState(null);   // { code, saving }
+  const [promoMsg,     setPromoMsg]     = useState('');
+  const [promoBusy,    setPromoBusy]    = useState(false);
 
   const bookedForName   = forOther ? otherName.trim()   : '';
   const bookedForMobile = forOther ? otherMobile.trim() : '';
@@ -182,7 +208,12 @@ export default function Payment() {
     : redeemNeedsPay ? doctorFeeOnline
     : passSelected ? doctorFeeOnline + Number(passData.price)
     : total;
-  const payable = base === null ? null : Number(base) + (prioritySelected ? priorityExtra : 0);
+  // A code is for a plain booking: not a scan, not with a pass bought or spent.
+  const promoOffered = !isScan && !redeemIsFree && !redeemNeedsPay && !passSelected;
+  const promoOn      = promoOffered && promoApplied ? promoApplied : null;
+  const promoSaving  = promoOn ? Number(promoOn.saving) : 0;
+  const payable = base === null ? null
+    : Number(base) + (prioritySelected ? priorityExtra : 0) - promoSaving;
 
   const goToToken = (verifyData, extra = {}) => navigate('/booking-token', {
     state: {
@@ -258,6 +289,31 @@ export default function Payment() {
     document.body.appendChild(s);
   });
 
+  // The check depends on who the token is for, so changing that number voids
+  // an applied code; the patient taps Apply again.
+  useEffect(() => { setPromoApplied(null); setPromoMsg(''); }, [bookedForMobile]);
+
+  const applyPromo = async () => {
+    const code = promoInput.trim();
+    if (!code || promoBusy) return;
+    setPromoBusy(true);
+    setPromoMsg('');
+    try {
+      const { data } = await API.post('/influencers/check-code/', {
+        code, ...(bookedForMobile ? { bookedForMobile } : {}),
+      });
+      setPromoApplied({ code: data.code, saving: data.saving });
+      setPromoMsg(data.message || '');
+    } catch (err) {
+      setPromoApplied(null);
+      setPromoMsg(err?.response?.data?.message || 'Could not check this code. Please try again.');
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
+  const removePromo = () => { setPromoApplied(null); setPromoMsg(''); setPromoInput(''); };
+
   const handlePayment = async () => {
     if (payInFlight.current) return;   // a second click inside the same frame
     // Validate the "book for someone else" details before charging.
@@ -284,12 +340,13 @@ export default function Payment() {
         ...(passSelected ? { buyPass: true } : {}),
         ...(redeemNeedsPay ? { redeemPass: true } : {}),
         ...(prioritySelected ? { priority: true } : {}),
+        ...(promoOn ? { promoCode: promoOn.code } : {}),
         // Saved on the order, so if this page never reaches verify (a reload
         // mid-UPI) the server's webhook still books it for the right person.
         ...(bookedForName ? { bookedForName, bookedForMobile } : {}),
       });
 
-      const verify = async () => {
+      const verify = async (paid) => {
         try {
           const { data: verifyData } = await verifyPayment({
             order_id: orderData.order_id,
@@ -301,11 +358,14 @@ export default function Payment() {
           if (verifyData.success) {
             goToToken(verifyData);
           } else {
-            showToast(verifyData.message || 'Verification failed. Contact support.', 'error', true);
+            showAfterPayFailure(verifyData, paid);
             endPay();
           }
-        } catch {
-          showToast('Verification error. Contact support.', 'error', true);
+        } catch (err) {
+          // A refusal (slot full, so refunded) is a 4xx, so it arrives HERE with
+          // the server's plain-English reply in the body: show that, not a
+          // generic error.
+          showAfterPayFailure(err?.response?.data, paid);
           endPay();
         }
       };
@@ -375,6 +435,11 @@ export default function Payment() {
           font-size: 20px; line-height: 1; color: inherit; opacity: .65; cursor: pointer;
         }
         .pay-toast-x:hover { opacity: 1; }
+        .pay-toast-link {
+          margin-left: 12px; padding: 4px 10px; border-radius: 6px; font-weight: 600;
+          border: 1px solid currentColor; background: transparent; color: inherit;
+          white-space: nowrap; cursor: pointer;
+        }
         @keyframes pay-toast-in {
           from { opacity: 0; transform: translate(-50%, 8px); }
           to   { opacity: 1; transform: translate(-50%, 0); }
@@ -470,6 +535,11 @@ export default function Payment() {
 
         /* Book for someone else */
         .pay-other-card { animation: payUp 0.5s 0.08s ease both; }
+        .pay-promo-card { padding: 16px 20px; animation: payUp 0.5s 0.08s ease both; }
+        .pay-promo-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+        .pay-promo-row .pay-other-input { flex: 1; min-width: 0; width: auto; }
+        .pay-promo-row .pay-promo-btn { flex: 0 0 auto; cursor: pointer; font-weight: 600; }
+        .pay-promo-ok { flex: 1; font-size: 14px; color: var(--blue-700, #1d4ed8); }
 
         /* ── Appointment Pass ─────────────────────────────────────────────── */
         .pay-pass-card { animation: payUp 0.5s 0.06s ease both; padding: 16px 22px 6px; }
@@ -716,6 +786,12 @@ export default function Payment() {
                     <span className="pay-row-value">₹{inr(priorityExtra)}</span>
                   </div>
                 )}
+                {promoOn && (
+                  <div className="pay-row">
+                    <span className="pay-row-label">Promo code {promoOn.code}</span>
+                    <span className="pay-row-value">−₹{inr(promoSaving)}</span>
+                  </div>
+                )}
               </div>
             )}
             <div className="pay-total-row">
@@ -861,6 +937,39 @@ export default function Payment() {
             )}
           </div>
 
+          {/* Promo code — first booking only; the server judges it. */}
+          {promoOffered && (
+            <div className="pay-card pay-promo-card">
+              <label className="pay-other-label" htmlFor="pay-promo">Have a promo code?</label>
+              {promoOn ? (
+                <div className="pay-promo-row">
+                  <span className="pay-promo-ok">{promoMsg || 'Code applied.'}</span>
+                  <button type="button" className="pay-other-input pay-promo-btn" onClick={removePromo}>
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="pay-promo-row">
+                  <input
+                    className="pay-other-input"
+                    type="text"
+                    id="pay-promo"
+                    placeholder="Enter code"
+                    value={promoInput}
+                    maxLength={20}
+                    autoCapitalize="characters"
+                    onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                  />
+                  <button type="button" className="pay-other-input pay-promo-btn"
+                          onClick={applyPromo} disabled={promoBusy || !promoInput.trim()}>
+                    {promoBusy ? 'Checking…' : 'Apply'}
+                  </button>
+                </div>
+              )}
+              {!promoOn && promoMsg && <p className="pay-other-note" role="alert">{promoMsg}</p>}
+            </div>
+          )}
+
           {/* Secure badge — nothing is being charged on a FREE pass visit, so a
               "Secured by Razorpay · UPI · Cards" panel is just noise there. A
               FULL-doctor redemption still pays the consultation fee through
@@ -917,6 +1026,15 @@ export default function Payment() {
         >
           <i className={`bi ${toast.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'} me-2`} />
           <span>{toast.msg}</span>
+          {toast.bookings && (
+            <button
+              type="button"
+              className="pay-toast-link"
+              onClick={(e) => { e.stopPropagation(); navigate('/my-bookings'); }}
+            >
+              My Bookings
+            </button>
+          )}
           {toast.sticky && (
             <button
               type="button"

@@ -3,6 +3,20 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-20 — Influencer promo codes, slices 2 and 3 (ROADMAP 81)
+
+- **Built:** slice 2 (`feat/influencer-onboarding`): `register/`, `apply/`, `me/` endpoints and the private `/partner` page. Slice 3 (`feat/influencer-admin`): `list/`, `<id>/review/`, `payouts/`, `payouts/mark-paid/` and `src/ADMIN/Influencers.js` (sidebar entry with a pending badge). No migration beyond slice 1's.
+- **Proof:** backend **1446** OK (3 skipped, +22), zero `graph.facebook.com` lines in `-v 2`, `makemigrations --check` clean; web **635** (+14). Red-check: the 10 admin tests fail against the previous views and urls. Looked at locally (throwaway sqlite) at desktop and 390px: `/partner` signed out and as a dashboard, the admin Pending and Payouts tabs (the first table version hid Approve and Owed on a phone, so both lists are cards).
+- **Not done:** link-click counts; a payout request button (admin pays when owed is ₹100 or more); a real Razorpay payment. Still dark: `INFLUENCER_CODES_ENABLED` is not set on Railway.
+
+## 2026-11-20 — Influencer promo codes, slice 1 (ROADMAP 81)
+
+- **Asked by Vishnu (in session):** influencers share a code; a patient's first booking with it is ₹5 off and the influencer earns ₹5.
+- **Built (branch `feat/influencer-codes`, not merged):** `influencers` app (`Influencer`, `InfluencerCommission`), `fees.py` `influencer` flag (₹4.24 off the platform fee, like the shop discount), create-order `promoCode` judged server-side and tagged, verify rebuilds the price from the tags, `Payment.influencer` + `influencer_discount` (`payments.0022`, additive), nightly commission at COMPLETED (one per booking and per patient), `POST /api/influencers/check-code/`, the promo box on checkout.
+- **Proof:** backend **1424** OK (3 skipped, +25), zero `graph.facebook.com` lines in `-v 2`, `makemigrations --check` clean; web **621** (+4). Red-check against the previous payment code: every new test class fails there except the "price unchanged" guards. Checked locally against a throwaway sqlite database: ₹25.37 → ₹20.37 on desktop and a 390px phone, a bad code shows "This promo code is not valid."
+- **Not done:** registration page, influencer dashboard, admin page, Mark paid (slices 2 and 3). The Razorpay popup and a real payment were never run (no test keys here). `INFLUENCER_CODES_ENABLED` is not set anywhere.
+- **Found:** `node_modules` is committed as a symlink to a path on Vishnu's Mac (since #304); `npm ci` turns it into a real directory and shows it as deleted. Not touched.
+
 ## 2026-11-17 — Unrequested OTPs to Vishnu's brother: Google Play's test robots (ROADMAP 75)
 
 - **Merged and live:** #284 → `258dbfa` (Railway deploy SUCCESS 06:02 UTC).

@@ -64,6 +64,16 @@ PRIORITY_FEE_MAX = 200
 # 26.00. The doctor's fee, priority fee and payout are never touched.
 SHOP_PLATFORM_DISCOUNT = Decimal('4.23')
 
+# ── Influencer promo code (ROADMAP 81) ────────────────────────────────────────
+# A patient's FIRST booking with an approved influencer's code pays ₹5.00 LESS in
+# total, the same way as the shop discount: it comes out of TokenWalla's own
+# platform fee before GST (20.53 − 4.23 = 16.30, GST 18% × (16.30 + 1.50) = 3.20,
+# total 20.37 vs 25.37). The doctor's fee, priority fee and payout are never
+# touched. The influencer is paid INFLUENCER_COMMISSION from TokenWalla's margin
+# once that visit is COMPLETED — a server constant, never read from a request.
+INFLUENCER_PLATFORM_DISCOUNT = Decimal('4.23')
+INFLUENCER_COMMISSION        = Decimal('5.00')
+
 # ── Staff incentive ───────────────────────────────────────────────────────────
 # ROADMAP 60. TokenWalla pays one front-desk person per hospital this much for
 # every booking where the patient paid our service fee online and the visit was
@@ -131,7 +141,8 @@ def pass_eligible(collection_mode) -> bool:
 
 
 def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
-                          pass_action=None, priority_fee=0, shop=False) -> dict:
+                          pass_action=None, priority_fee=0, shop=False,
+                          influencer=False) -> dict:
     """Split a doctor's consultation fee into the full patient bill.
 
         gst          = 18% × (platform_fee + gateway_fee)   # doctor_fee exempt
@@ -171,7 +182,12 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
     online_doctor_fee  = _q(0) if service_only else doctor_fee
     offline_doctor_fee = doctor_fee if service_only else _q(0)
 
+    # One discount per booking: a shop already has its own ₹5, so the two never
+    # stack (create-order refuses the mix; this stops a wrong price if it slips).
+    if shop and influencer:
+        raise ValueError('A shop booking cannot also use an influencer code.')
     shop_discount = _q(0)
+    influencer_discount = _q(0)
     if pass_action == PASS_BUY:
         # The service fee for this visit is replaced by the pass price.
         split = compute_pass_split()
@@ -184,7 +200,9 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         platform_fee = gateway_fee = taxable = gst_amount = _q(0)
     else:
         shop_discount = SHOP_PLATFORM_DISCOUNT if shop else _q(0)
-        platform_fee = _q(PLATFORM_FEE) - shop_discount
+        # Only a plain booking: a pass already replaces the service fee.
+        influencer_discount = INFLUENCER_PLATFORM_DISCOUNT if influencer else _q(0)
+        platform_fee = _q(PLATFORM_FEE) - shop_discount - influencer_discount
         gateway_fee  = _q(GATEWAY_FEE)
         taxable      = platform_fee + gateway_fee        # doctor_fee is exempt
         gst_amount   = _q(taxable * GST_RATE)
@@ -196,9 +214,12 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         online_doctor_fee = online_doctor_fee + priority_fee
     final_amount = _q(online_doctor_fee + platform_fee + gateway_fee + gst_amount)
     shop_saving = _q(0)
-    if shop_discount:
+    influencer_saving = _q(0)
+    if shop_discount or influencer_discount:
         full = compute_fee_breakdown(doctor_fee, collection_mode, pass_action, priority_fee)
-        shop_saving = _q(full['final_amount'] - final_amount)
+        shop_saving = _q(full['final_amount'] - final_amount) if shop_discount else _q(0)
+        influencer_saving = (_q(full['final_amount'] - final_amount)
+                             if influencer_discount else _q(0))
     return {
         # `doctor_fee` is the amount charged ONLINE and owed to the provider
         # (what payout logic reads) — consultation fee + any priority fee.
@@ -218,6 +239,8 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         'pass_action':  pass_action or '',
         'shop_discount': shop_discount,
         'shop_saving':   shop_saving,
+        'influencer_discount': influencer_discount,
+        'influencer_saving':   influencer_saving,
     }
 
 

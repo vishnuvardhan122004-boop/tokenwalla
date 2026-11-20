@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('payments', '0021_paid_no_token_done'),
+        ('payments', '0022_payment_influencer_payment_influencer_discount'),
     ]
 
     operations = [

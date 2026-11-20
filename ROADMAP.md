@@ -996,6 +996,17 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-20: influencer promo codes, ALL 3 slices built (item 81; PRs stacked `feat/influencer-codes` → `feat/influencer-onboarding` → `feat/influencer-admin`, NOT merged; merge in that order).** Slice 2: the private `/partner` page (sign up with OTP, log in, apply from an existing patient account, dashboard with code, uses, bookings, earned, payout details). Slice 3: admin Influencers page (Pending / Active / Rejected with Instagram link, stats, Approve / Reject) and a Payouts tab with Mark paid (UTR, minimum ₹100). Link-click counts were NOT built (code-only, no link). Slice 1 notes follow. A patient's first booking
+> with an approved influencer's code is ₹5.00 off (₹25.37 → ₹20.37, from our platform fee only) and the influencer earns ₹5 once the visit is
+> COMPLETED. Built: the `influencers` app, `fees.py` flag, create-order `promoCode` + verify rebuild, `Payment.influencer(_discount)` (migration
+> `payments.0022`, additive), nightly commission step, `POST /api/influencers/check-code/`, the promo box on `Payment.js`. Ships **dark**:
+> `INFLUENCER_CODES_ENABLED` is unset on Railway, so nothing changes until Vishnu sets it. **Next slices:** (2) a private registration page
+> (one link for everyone, not in the menu or sitemap, noindex), the influencer's own dashboard (uses, bookings, earned) and link-visit counts if
+> wanted; (3) the admin Influencers page (approve or reject, Instagram ID, stats) and Mark paid with a UTR, minimum ₹100. **Until slice 2 there is
+> no way to create an influencer except the Django admin.** Decisions (Vishnu, in session): flat ₹5 each; first booking only; same private link for
+> everyone with admin approval; manual UPI or bank payouts; block repeat use on the same account or mobile; no QR. **Open:** the staff incentive
+> (₹7, when on) stacks, leaving about ₹3.76 of the ₹15.76 platform fee on a first booking at such a hospital.
+
 > 🟡 **2026-11-18: full test sweep + Vishnu's answers.** Both suites green on `main` `2a4fee9` (backend 1334, 3 skipped; web 596),
 > `makemigrations --check` clean, every `/api/` endpoint has a test, and every public, patient, hospital, admin and shop screen loaded locally
 > with no console errors. **Two patient-facing bugs found and fixed as item 79 (LIVE, web #295; app #124 merged, in no build):** the My Bookings queue panel says "You're next! Head to the
@@ -7893,7 +7904,14 @@ which now also returns `open` (still needing a refund or a token) and `done` (in
 reads "2 open · 5 done". **Left out:** undoing a Mark done (it only hides a row; the payment is still in Razorpay).
 Tests: `payments/tests_book_paid_no_token.py` (+7), `src/ADMIN/PaidNoToken.test.js` (+3).
 
-#### 76e. Razorpay webhook makes the token 🟡 — built 2026-11-19 on `feat/razorpay-webhook`; needs Vishnu's setup to switch on
+#### 76e. Razorpay webhook makes the token 🟢 — LIVE and proven 2026-11-19 (#300 → `d4aa059`, #301 → `92a4392`)
+
+**Proven live 2026-11-19 14:31 IST** with a real ₹25.37 booking by Vishnu (user 4, doctor 27, booking 45,
+`TW-143124-F7B4B3`). Railway logs: the `payment.authorized` webhook made the token at 14:31:24.7, the `order.paid`
+webhook 0.3 s later got the same token ("Duplicate verify"), and the phone's own verify 15 s later got it too. So the
+webhook beat the phone by 15 s, and Razorpay is configured right (Live mode, URL, secret, both events). The two
+`refused: bad signature` lines at 14:26:52/53 were a session's own unsigned probes.
+
 
 **The root fix for 76.** Asked by Vishnu ("let fix now"). Until now the token was made only when the patient's phone
 called `/verify/`; a reloaded tab or a closed app left the money taken and no token (76c only cleans that up by hand).
@@ -7947,6 +7965,24 @@ had worked "Internal error during reschedule". It now re-checks under the bookin
 rescheduled". A move whose slot has gone stays as before: 409, the fee left unused for the phone to retry. Reschedule
 orders made before this merges hold nothing, so they stay manual. Tests: `payments/tests_razorpay_webhook.py`
 `WebhookRescheduleTests` (5), `src/ADMIN/PaidNoToken.test.js` (+1).
+
+#### 76h. A paid patient is never left guessing 🟡 — built 2026-11-19 on `fix/paid-patient-messages`
+
+Asked by Vishnu ("what all need to update so no user get confused", then "do all at once"). Four places a patient who
+had paid could be told nothing, or the wrong thing. (1) **A refund made while the patient's phone isn't the one asking**
+(the webhook, the admin Book button) used to reach nobody: it is now pushed to the app, and WhatsApped once
+`WHATSAPP_TEMPLATE_PAYMENT_REFUND` is set (blank = push only; template text is `WHATSAPP_TEMPLATES.md` §23, **Vishnu
+submits it to Meta**). Only the first refund notifies; a retried webhook does not repeat it, and a refund the patient's own
+phone asked for is read on screen so is not pushed. (2) **Website bug found while checking:** a slot-full refund comes
+back as a 409, which the checkout page's `catch` turned into "Verification error. Contact support", hiding the "refunded in
+full" reply. It now shows the server's words. (3) Every other failure after paying (dropped connection, 5xx, mismatch)
+now says "We received your payment, but your token isn't ready yet. Please don't pay again. Check My Bookings…" with the
+Payment ID and a My Bookings button, instead of "Verification failed", which invited a second payment. (4) The refund text
+now ends "You have not lost anything; you can book again whenever you like." and the admin card says why a row with no
+saved date has no Book button. **App:** same wording in all four languages (app PR, **not released**: batched into the next
+store release; vc62 is November's 4th). Not changed: the Reports "From" column already shows "—" for a webhook booking
+until the phone fills it in; the app's reschedule modal keeps its own wording. Tests: `payments/tests_refund_notice.py` (10; a failed refund's notice goes out once a day per payment, not on every webhook retry),
+`src/componets/Payment.afterPay.test.js` (3), `PaidNoToken.test.js` (+1), app `utils/payment.afterPay.test.ts` (3).
 
 ### 77. A token booked for someone else shows in their account too 🟢 — LIVE 2026-11-17 (web #289 → `5f6ae21`, `/health/` commit checked); web #290 → `42704f7` (`offline_doctor_fee`, `/health/` checked); app #119 → `7912d08` + #120 → `51fe21c` merged, ship in the next release
 
@@ -9221,7 +9257,7 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ---
 
-### 81. Offer prices: booking ₹26 (shown ₹35), pass ₹40 (shown ₹55) 🟡 — built 2026-11-20 (`feat/offer-prices`), not merged
+### 82. Offer prices: booking ₹26 (shown ₹35), pass ₹40 (shown ₹55) 🟡 — built 2026-11-20 (`feat/offer-prices`), not merged
 Asked by Vishnu 2026-11-20. **What the patient pays goes UP a little:** the service fee ₹25.37 → **₹26.00** and the pass ₹35 → **₹40**.
 The struck-out ₹35 / ₹55 are **display only** (`SERVICE_FEE_WAS`, `PASS_PRICE_WAS`, never in money math) and read "Offer price", not "% off" —
 those two amounts were never charged, so we don't claim a saving.

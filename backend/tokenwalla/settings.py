@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'bookings',
     'payments',
     'shops',
+    'influencers',
     'notifications',
 ]
 
@@ -258,6 +259,14 @@ if not DEBUG and 'test' not in sys.argv and config('PASS_ENABLED', default=None)
 # total (from TokenWalla's platform fee only). Default False: it moves real
 # money, so it is switched on deliberately (Vishnu's call).
 SHOP_DISCOUNT_ENABLED = config('SHOP_DISCOUNT_ENABLED', default=False, cast=bool)
+
+# ── Influencer promo codes (ROADMAP 81) ──────────────────────────────────────
+# Off = a promo code is refused at checkout ("not available right now") and
+# every price is unchanged. On = a patient's FIRST booking with an approved
+# influencer's code is ₹5.00 cheaper (from TokenWalla's platform fee only) and
+# the influencer earns ₹5 once that visit is COMPLETED. Default False: it moves
+# real money, so it is switched on deliberately (Vishnu's call, on Railway).
+INFLUENCER_CODES_ENABLED = config('INFLUENCER_CODES_ENABLED', default=False, cast=bool)
 
 # ── Staff incentive (ROADMAP 60) ─────────────────────────────────────────────
 # Off means no new incentive is earned: bookings completed while it is off are
@@ -518,6 +527,10 @@ WHATSAPP_TEMPLATE_STAFF_INCENTIVE = config('WHATSAPP_TEMPLATE_STAFF_INCENTIVE', 
 # nothing: the template is not approved by Meta until Vishnu submits it
 # (notifications/WHATSAPP_TEMPLATES.md §22) and sets this to its name.
 WHATSAPP_TEMPLATE_STAFF_WEEKLY = config('WHATSAPP_TEMPLATE_STAFF_WEEKLY', default='')
+# Tells a patient their payment was refunded when no screen will (webhook or
+# admin Book refunded it). BLANK = push only: the template is not approved by
+# Meta until Vishnu submits it (notifications/WHATSAPP_TEMPLATES.md §23).
+WHATSAPP_TEMPLATE_PAYMENT_REFUND = config('WHATSAPP_TEMPLATE_PAYMENT_REFUND', default='')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')
 WHATSAPP_TEMPLATE_CENTRE_CANCELLED = config('WHATSAPP_TEMPLATE_CENTRE_CANCELLED', default='centre_cancellation')
 # The 3-days-before Appointment Pass nudge — WHATSAPP_TEMPLATES.md section 15.

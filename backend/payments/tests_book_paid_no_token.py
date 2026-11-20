@@ -19,6 +19,7 @@ URL = '/api/payment/paid-no-token/book/'
 
 
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
+@mock.patch('payments.views._notify_payment_refunded', lambda *a: None)
 class BookPaidNoTokenTests(DailyOpsMixin, TestCase):
 
     def setUp(self):
@@ -144,6 +145,7 @@ class VerifyLogsItsSilentRefusalsTests(DailyOpsMixin, TestCase):
 
 
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
+@mock.patch('payments.views._notify_payment_refunded', lambda *a: None)
 class MarkDoneAndCountsTests(DailyOpsMixin, TestCase):
     """ROADMAP 76d: a row that's dealt with leaves the list and counts as done."""
 

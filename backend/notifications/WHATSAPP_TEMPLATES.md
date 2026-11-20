@@ -1050,6 +1050,39 @@ Thank you for helping patients book with TokenWalla.
 
 ---
 
+## 23. `payment_refunded`  📝 DRAFT — Vishnu submits to Meta (ROADMAP 76h)
+
+Sent when a payment is refunded while the patient's phone is not the one being
+answered: the Razorpay webhook (or the admin Book button) found the slot gone
+and refunded in full. The same words go out as a push to the app. Sender:
+`notifications.whatsapp.send_payment_refunded`. **Nothing is sent while
+`WHATSAPP_TEMPLATE_PAYMENT_REFUND` is blank**; once Meta approves, set it to the
+template name below. Logged as `event_type='payment_refunded'`.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `payment_refunded` |
+| **Category** | **Utility** |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Buttons** | None |
+
+**Body** (paste exactly):
+
+```
+Hi {{1}}, we received your payment on TokenWalla but could not complete your booking. {{2}}
+
+You do not need to pay again. Please open the TokenWalla app or website and choose another time.
+```
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Patient name | Rahul |
+| `{{2}}` | What happened and the refund, one line | This slot just filled up. Your payment of Rs 225.37 has been refunded in full and should reach your account in 5-7 working days. |
+
+---
+
 ## Testing
 
 - Templates only send to numbers that have opted in (`user.whatsapp_opt_in`).
