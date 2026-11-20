@@ -261,6 +261,8 @@ class HospitalQueueView(APIView):
         owner = waiting[0].hospital if waiting else Hospital.objects.filter(pk=hospital_id).first()
         return Response({
             'main_desk_name': (owner.incentive_name if owner else '') or '',
+            # Whether the website shows "Add walk-in" (WALK_IN_ENABLED, Railway).
+            'walk_in_enabled': bool(settings.WALK_IN_ENABLED),
             # Call order, not booking order: slot time, priority first — the
             # same rule that numbers each patient's queue position.
             'waiting':    BookingSerializer(
