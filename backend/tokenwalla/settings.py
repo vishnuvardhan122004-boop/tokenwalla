@@ -275,6 +275,12 @@ INFLUENCER_CODES_ENABLED = config('INFLUENCER_CODES_ENABLED', default=False, cas
 # so it is switched on deliberately.
 STAFF_INCENTIVE_ENABLED = config('STAFF_INCENTIVE_ENABLED', default=False, cast=bool)
 
+# ── Front-desk walk-in button (ROADMAP 50) ────────────────────────────────────
+# On = the website's hospital queue shows "Add walk-in" again (removed
+# 2026-10-26). Off = hidden. It only hides the button: POST /api/bookings/walk-in/
+# keeps working for installed apps that still show theirs. No money moves.
+WALK_IN_ENABLED = config('WALK_IN_ENABLED', default=False, cast=bool)
+
 # ── How many proxies sit in front of us ───────────────────────────────────────
 # This one line decides whether EVERY per-IP limit in the product actually
 # works. It was never set, and DRF's default is None — which sends

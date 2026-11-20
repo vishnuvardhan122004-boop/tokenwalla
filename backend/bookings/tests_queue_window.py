@@ -68,7 +68,9 @@ class QueueFixture:
         return res.data
 
     def tokens(self, data):
-        return {b['token'] for group in data.values() for b in group}
+        # Only the booking lists: the response also carries plain fields
+        # (main_desk_name, walk_in_enabled) that clients read by name.
+        return {b['token'] for group in data.values() if isinstance(group, list) for b in group}
 
 
 class QueueWindowTests(QueueFixture, TestCase):

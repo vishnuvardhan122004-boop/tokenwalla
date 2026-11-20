@@ -5812,6 +5812,12 @@ nothing to mirror in the app.
 
 ### 50. Front-desk walk-in token 🟢 — LIVE on the website 2026-10-16 (web #165 → `fae1f18`); app #60 merged, **shipped in app 1.7.0 / vc53**; **the button was removed 2026-10-26** (web #202 → `8a0e04f`, app #74 → `3d3b20f`; `POST /api/bookings/walk-in/` stays for installed apps)
 
+> **2026-11-20: back behind a Railway flag (Vishnu).** `WALK_IN_ENABLED` (default off) decides whether the website's hospital queue
+> shows *Add walk-in*; the queue response carries `walk_in_enabled`. The form is restored as it was before #202. The endpoint was
+> never removed and still answers installed apps whatever the flag says. App button: not this month (November is over its release
+> count); it can read the same field in the next release. Use: switch it on for a pilot desk (Sri Sarwodhaya first) so paper walk-ins
+> get a TokenWalla token; that is also what unparks item 84 (Share my queue).
+
 The "5-second front-desk token generator" pitched to the Hindupur pilots
 (memory: hindupur-pilot-targets). Until now a walk-in doctor only showed "no
 online booking". Scoped 2026-10-16; Vishnu chose every recommended option:
