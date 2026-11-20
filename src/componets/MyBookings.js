@@ -9,6 +9,7 @@ import BookingQR from './BookingQR';
 import ReceiptModal from './ReceiptModal';
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
+import { nearSlot } from '../services/nearSlot';
 
 const STATUS_MAP = {
   CONFIRMED:   { label: 'Confirmed',       cls: 'badge-amber',  pulse: true  },
@@ -437,10 +438,10 @@ export default function MyBookings() {
     }
   };
 
-  const queueMsg = (pos) => {
+  const queueMsg = (pos, b) => {
     if (pos === null || pos === undefined) return 'Loading queue position…';
     if (pos === 0)  return 'Your turn — please go in now!';
-    if (pos === 1)  return "You're next! Head to the clinic.";
+    if (pos === 1)  return nearSlot(b?.slot, b?.date) ? "You're next! Head to the clinic." : `You're first in line. Your slot is at ${b.slot}.`;
     return `${pos - 1} patient${pos > 2 ? 's' : ''} ahead of you`;
   };
 
@@ -755,7 +756,7 @@ export default function MyBookings() {
                         <div style={{ flex: 1 }}>
                           <div className="mb-queue-label">Your position in queue</div>
                           <div className="mb-queue-desc">
-                            {booking.status === 'IN_PROGRESS' ? 'Your turn — please go in now!' : queueMsg(qPos)}
+                            {booking.status === 'IN_PROGRESS' ? 'Your turn — please go in now!' : queueMsg(qPos, booking)}
                           </div>
                         </div>
                         <div className="mb-queue-note" style={{ fontSize: 11, color: 'var(--gray-400)' }}>Auto-refreshes every 15s</div>

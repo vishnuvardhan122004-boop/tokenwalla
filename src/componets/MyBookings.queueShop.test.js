@@ -47,8 +47,14 @@ const show = async (b) => {
 };
 
 test("today's token first in its slot is told to head to the clinic", async () => {
-  await show(booking());
-  expect(screen.getByText("You're next! Head to the clinic.")).toBeInTheDocument();
+  jest.useFakeTimers('modern');   // Jest 27 ignores a `now` option
+  jest.setSystemTime(new Date(`${today}T10:15:00`));   // slot is 10:30 AM
+  try {
+    await show(booking());
+    expect(screen.getByText("You're next! Head to the clinic.")).toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('a token for next week shows no queue position', async () => {
