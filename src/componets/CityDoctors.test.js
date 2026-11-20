@@ -42,9 +42,9 @@ test("lists the city's doctors grouped by hospital, each linked to its page", as
   expect(await screen.findByRole('heading', { level: 2, name: 'City Care' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1, name: 'Doctors in Hindupur' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 2, name: 'Smile Dental' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Dr. Anita Rao' })).toHaveAttribute('href', '/doctor/1');
+  expect(screen.getByRole('link', { name: 'Dr. Anita Rao' })).toHaveAttribute('href', '/doctor/dr-anita-rao-1');
   // The stored "Dr." is not doubled, another city is left out, and so is a [TEST] hospital.
-  expect(screen.getByRole('link', { name: 'Dr. Ravi K' })).toHaveAttribute('href', '/doctor/2');
+  expect(screen.getByRole('link', { name: 'Dr. Ravi K' })).toHaveAttribute('href', '/doctor/dr-ravi-k-2');
   expect(screen.queryByText(/Sunil/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Tester/)).not.toBeInTheDocument();
 });

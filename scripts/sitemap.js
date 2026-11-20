@@ -26,7 +26,7 @@
  * escaped: it is text hospitals typed.
  *
  * Plain Node, outside the bundle, so it carries copies of citySlug(),
- * providerLabel() and the [TEST]-hospital rule; src/sitemapScript.test.js
+ * doctorPath(), providerLabel() and the [TEST]-hospital rule; src/sitemapScript.test.js
  * fails if they drift.
  */
 const fs = require('fs');
@@ -44,6 +44,12 @@ const isTest = (name) => !!name && name.toUpperCase().includes('[TEST]');
 const providerLabel = (name) => {
   const n = String(name ?? '').trim();
   return !n || /^dr\.?\s/i.test(n) ? n : `Dr. ${n}`;
+};
+
+// Copy of doctorPath() in src/services/doctorPath.js.
+const doctorPath = ({ id, name }) => {
+  const slug = providerLabel(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '');
+  return `/doctor/${slug ? `${slug}-` : ''}${id}`;
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -79,7 +85,7 @@ function doctorPaths(doctors) {
   });
   byHospital(live(doctors)).forEach((_, id) => paths.push(`/hospital/${id}`));
   // City-less doctors still get their own page, as before.
-  doctors.filter((d) => !isTest(d.hospital_name)).forEach((d) => paths.push(`/doctor/${d.id}`));
+  doctors.filter((d) => !isTest(d.hospital_name)).forEach((d) => paths.push(doctorPath(d)));
   return paths;
 }
 
@@ -138,7 +144,7 @@ const org = (d, city) => ({
 const doctorItems = (docs) => ({
   '@type': 'ItemList',
   itemListElement: docs.map((d, i) => ({
-    '@type': 'ListItem', position: i + 1, url: `${ORIGIN}/doctor/${d.id}`, name: providerLabel(d.name),
+    '@type': 'ListItem', position: i + 1, url: `${ORIGIN}${doctorPath(d)}`, name: providerLabel(d.name),
   })),
 });
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -148,7 +154,7 @@ const daysText = (days) => {
 };
 // A ₹0 fee is a doctor with no fee set, not a free visit: say nothing.
 const feeText = (fee) => (Number(fee) > 0 ? `₹${Number(fee)}` : '');
-const doctorLi = (x) => `<li><a href="/doctor/${x.id}">${esc(providerLabel(x.name))}</a>`
+const doctorLi = (x) => `<li><a href="${doctorPath(x)}">${esc(providerLabel(x.name))}</a>`
   + [clean(x.specialization), feeText(x.fee), daysText(x.days)].filter(Boolean).map((t) => `, ${esc(t)}`).join('')
   + '</li>';
 const howTo = 'Pick a slot, pay online and track your live queue position.';
@@ -163,7 +169,7 @@ const cityName = (docs) => {
 function doctorPage(shell, d, city) {
   const name = providerLabel(d.name);
   const spec = clean(d.specialization);
-  const url = `${ORIGIN}/doctor/${d.id}`;
+  const url = `${ORIGIN}${doctorPath(d)}`;
   const cityUrl = `${ORIGIN}/doctors/${citySlug(d.city)}`;
   const trail = [['Home', `${ORIGIN}/`], [`Doctors in ${city}`, cityUrl], [name, url]];
   const hospital = org(d, city);
@@ -247,7 +253,7 @@ function hospitalPage(shell, id, docs, city) {
         {
           ...org(d, city),
           ...(realImage(d.hospital_image) && { image: d.hospital_image }),
-          employee: docs.map((x) => ({ '@type': 'Person', name: providerLabel(x.name), url: `${ORIGIN}/doctor/${x.id}` })),
+          employee: docs.map((x) => ({ '@type': 'Person', name: providerLabel(x.name), url: `${ORIGIN}${doctorPath(x)}` })),
         },
         crumbs(trail),
       ],
@@ -307,7 +313,7 @@ function prerender(shell, doctors, centres = []) {
     })));
   });
   byHospital(live(doctors)).forEach((docs, id) => put(`/hospital/${id}`, hospitalPage(shell, id, docs, cityOf(docs[0]))));
-  live(doctors).forEach((d) => put(`/doctor/${d.id}`, doctorPage(shell, d, cityOf(d))));
+  live(doctors).forEach((d) => put(doctorPath(d), doctorPage(shell, d, cityOf(d))));
   centres.filter(({ centre }) => isId(centre.id) && !isTest(centre.name))
     .forEach(({ centre, tests }) => put(`/scan-center/${centre.id}`, centrePage(shell, centre, tests)));
   return files;
@@ -361,4 +367,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { addUrls, citySlug, isTest, providerLabel, renderPage, prerender };
+module.exports = { addUrls, citySlug, doctorPath, isTest, providerLabel, renderPage, prerender };

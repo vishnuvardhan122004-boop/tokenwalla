@@ -4,6 +4,7 @@
  * the copies drifting from the ones the pages use, and pin what it writes.
  */
 import { citySlug } from './services/citySlug';
+import { doctorPath } from './services/doctorPath';
 import { filterTestDoctors } from './services/testHospitals';
 
 const script = require('../scripts/sitemap');
@@ -14,6 +15,11 @@ const ORIGIN = 'https://www.tokenwalla.com';
 test('citySlug agrees with the script on messy city text', () => {
   ['Hindupur', ' Hindupur ', 'HINDUPUR', 'Sri Sathya Sai - Puttaparthi', '', null, undefined, 'హిందూపురం']
     .forEach((c) => expect(script.citySlug(c)).toBe(citySlug(c)));
+});
+
+test('doctorPath agrees with the script on messy names', () => {
+  ['Bharath Kanth N MDS', 'Dr. Anita  Rao', '', null, 'హిందూపురం', 'A'.repeat(200), '<img src=x>']
+    .forEach((name) => expect(script.doctorPath({ id: 7, name })).toBe(doctorPath({ id: 7, name })));
 });
 
 test('the script drops the same [TEST] doctors the pages do', () => {
@@ -79,7 +85,7 @@ const STATIC = ['about', 'alldoctor', 'contact', 'Husercreate', 'login', 'privac
 
 test('writes one page per live doctor, city and hospital, plus the static pages, none for test hospitals', () => {
   expect(Object.keys(script.prerender(SHELL, DOCS)).sort()).toEqual([
-    ...STATIC, 'doctor/12/index.html', 'doctor/13/index.html', 'doctors/hindupur/index.html',
+    ...STATIC, 'doctor/dr-harsha-12/index.html', 'doctor/dr-asha-13/index.html', 'doctors/hindupur/index.html',
     'hospital/1/index.html', 'hospital/2/index.html',
   ].sort());
 });
@@ -93,21 +99,21 @@ test('a static page gets its own title, description and canonical from services/
 });
 
 test("a doctor's page carries its own title, canonical, text and structured data", () => {
-  const html = script.prerender(SHELL, DOCS)['doctor/12/index.html'];
+  const html = script.prerender(SHELL, DOCS)['doctor/dr-harsha-12/index.html'];
   expect(html).toContain('<title>Dr. Harsha — Pediatrician — Hindupur | TokenWalla</title>');
-  expect(canonicals(html)).toEqual([`${ORIGIN}/doctor/12`]);
-  expect(html).toContain(`<meta property="og:url" content="${ORIGIN}/doctor/12"/>`);
+  expect(canonicals(html)).toEqual([`${ORIGIN}/doctor/dr-harsha-12`]);
+  expect(html).toContain(`<meta property="og:url" content="${ORIGIN}/doctor/dr-harsha-12"/>`);
   expect(html).toMatch(/<meta name="description"\s+content="Book a token with Dr. Harsha \(Pediatrician\) at City Care, Hindupur\./);
   expect(html).toContain('<h1>Dr. Harsha</h1>');
   const graph = jsonld(html).pop()['@graph'];
   const doc = graph.find((g) => g['@type'] === 'IndividualPhysician');
   expect(doc).toMatchObject({
-    name: 'Dr. Harsha', url: `${ORIGIN}/doctor/12`, image: 'https://res.cloudinary.com/x.jpg',
+    name: 'Dr. Harsha', url: `${ORIGIN}/doctor/dr-harsha-12`, image: 'https://res.cloudinary.com/x.jpg',
     practicesAt: { '@type': 'MedicalOrganization', name: 'City Care' },
     address: { streetAddress: 'RPGT Road, Hindupur', addressLocality: 'Hindupur', addressCountry: 'IN' },
   });
   expect(graph.find((g) => g['@type'] === 'BreadcrumbList').itemListElement.map((i) => i.item))
-    .toEqual([`${ORIGIN}/`, `${ORIGIN}/doctors/hindupur`, `${ORIGIN}/doctor/12`]);
+    .toEqual([`${ORIGIN}/`, `${ORIGIN}/doctors/hindupur`, `${ORIGIN}/doctor/dr-harsha-12`]);
   // The fee is on the page as text; structured data claims no price or rating, and no phone anywhere.
   expect(html).not.toContain('9999999999');
   expect(JSON.stringify(jsonld(html).pop())).not.toMatch(/price|300|rating|offers/i);
@@ -115,20 +121,20 @@ test("a doctor's page carries its own title, canonical, text and structured data
 
 test("a doctor's page shows the consultation fee and the days they see patients", () => {
   const docs = [{ ...DOCS[0], fee: '300', days: ['Sat', 'Mon', 'Tue'] }, { ...DOCS[1], fee: '0', days: [] }];
-  const body = (id) => script.prerender(SHELL, docs)[`doctor/${id}/index.html`].split('<div id="root">')[1];
+  const body = (id) => script.prerender(SHELL, docs)[`${script.doctorPath(docs.find((d) => d.id === id)).slice(1)}/index.html`].split('<div id="root">')[1];
   expect(body(12)).toContain('<p>Consultation fee: ₹300 (platform fee and GST shown at checkout)</p>');
   expect(body(12)).toContain('<p>Sees patients: Mon, Tue, Sat</p>'); // week order, not the stored order
   expect(body(13)).not.toMatch(/Consultation fee|Sees patients/); // a ₹0 fee and no days say nothing
   const everyDay = [{ ...DOCS[0], days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] }];
-  expect(script.prerender(SHELL, everyDay)['doctor/12/index.html']).toContain('<p>Sees patients: Every day</p>');
+  expect(script.prerender(SHELL, everyDay)['doctor/dr-harsha-12/index.html']).toContain('<p>Sees patients: Every day</p>');
 });
 
 test("a hospital's page gives each doctor's fee and days", () => {
   const docs = [{ ...DOCS[0], fee: '300', days: ['Mon', 'Wed'] },
     { ...DOCS[0], id: 16, name: 'Kiran', specialization: '', fee: '150.00', days: [] }];
   const html = script.prerender(SHELL, docs)['hospital/1/index.html'];
-  expect(html).toContain('<li><a href="/doctor/12">Dr. Harsha</a>, Pediatrician, ₹300, Mon, Wed</li>');
-  expect(html).toContain('<li><a href="/doctor/16">Dr. Kiran</a>, ₹150</li>');
+  expect(html).toContain('<li><a href="/doctor/dr-harsha-12">Dr. Harsha</a>, Pediatrician, ₹300, Mon, Wed</li>');
+  expect(html).toContain('<li><a href="/doctor/dr-kiran-16">Dr. Kiran</a>, ₹150</li>');
 });
 
 test('the city page lists every hospital and doctor as links', () => {
@@ -136,7 +142,7 @@ test('the city page lists every hospital and doctor as links', () => {
   expect(html).toContain('<title>Doctor Appointment Token in Hindupur | TokenWalla</title>');
   expect(canonicals(html)).toEqual([`${ORIGIN}/doctors/hindupur`]);
   expect(html).toContain('<h2><a href="/hospital/1">City Care</a></h2>');
-  expect(html).toContain('<a href="/doctor/13">Dr. Asha</a>, Dentist</li>');
+  expect(html).toContain('<a href="/doctor/dr-asha-13">Dr. Asha</a>, Dentist</li>');
   expect(html).not.toContain('[TEST]');
   const graph = jsonld(html).pop()['@graph'];
   const orgs = graph.filter((g) => g['@type'] === 'MedicalOrganization');
@@ -148,7 +154,7 @@ test('the city page lists every hospital and doctor as links', () => {
 test("a hospital's typed text can't inject markup into the page or end the JSON-LD", () => {
   const evil = [{ id: 9, name: '<img src=x onerror=alert(1)>', specialization: '"><script>x</script>',
     hospital: 1, hospital_name: '</script><script>alert(1)</script>', city: 'Hindupur' }];
-  const html = script.prerender(SHELL, evil)['doctor/9/index.html'];
+  const html = script.prerender(SHELL, evil)[`${script.doctorPath(evil[0]).slice(1)}/index.html`];
   expect(html).not.toContain('<img src=x');
   expect(html).not.toContain('<script>alert(1)');
   expect(html).not.toContain('<script>x</script>');
@@ -176,7 +182,7 @@ test('a specialty with two doctors gets a page, a link from the city page and a 
   const html = files['doctors/hindupur/dentists/index.html'];
   expect(html).toContain('<title>Dentists in Hindupur: Book an Appointment Token | TokenWalla</title>');
   expect(canonicals(html)).toEqual([`${ORIGIN}/doctors/hindupur/dentists`]);
-  expect(html).toContain('<a href="/doctor/15">Dr. Ravi</a>');
+  expect(html).toContain('<a href="/doctor/dr-ravi-15">Dr. Ravi</a>');
   expect(html).not.toContain('Dr. Harsha'); // a pediatrician
   expect(files['doctors/hindupur/pediatricians/index.html']).toBeUndefined(); // one doctor: thin
   expect(files['doctors/hindupur/index.html']).toContain('<a href="/doctors/hindupur/dentists">Dentists</a>');

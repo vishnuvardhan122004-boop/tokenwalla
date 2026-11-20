@@ -8,6 +8,7 @@ import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
 import CityIntent from './CityIntent';
 import { providerLabel } from '../services/providerLabel';
+import { doctorPath } from '../services/doctorPath';
 import { rankDoctor } from '../services/doctorRank';
 
 const STEP_ICONS = ['bi-search', 'bi-calendar-check', 'bi-credit-card', 'bi-hospital'];
@@ -379,7 +380,7 @@ export default function Hero() {
               </div>
               <div className="hm-doc-grid">
                 {featured.map(doc => (
-                  <Link to={`/doctor/${doc.id}`} className="hm-doc" key={doc.id}>
+                  <Link to={doctorPath(doc)} className="hm-doc" key={doc.id}>
                     <div className="hm-doc-photo">
                       {hasPhoto(doc)
                         ? <img src={doc.image} alt="" loading="lazy" />
