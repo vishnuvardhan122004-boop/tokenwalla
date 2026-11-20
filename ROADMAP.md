@@ -1006,8 +1006,8 @@ the things that can lose money or break a live booking come first.
 >    This is what unparks item 84 and is the actual demand lever.
 > 2. **Session:** after that day, read the queue it produced (completed count, walk-in vs online) from the hospital's live dashboard
 >    with Vishnu, before building anything. If the desk used it all day → build item 84's slice as specced.
-> 3. **Not done today:** priority, shop, scan and paid-reschedule checkouts were not walked in a browser (tests cover them); the app
->    has no Add walk-in button (it can read `walk_in_enabled` in the next release — November is over its release count); the
+> 3. **Not done today:** priority, shop, scan and paid-reschedule checkouts were not walked in a browser (tests cover them); the app's
+>    Add walk-in button is built behind the same flag (app #133, waiting for merge; ships in December's first release); the
 >    Hindupur CRM sheet still says all 9 are "Pending"; Sri Venkateshwara clinic is listed twice on the live site (one empty).
 > 4. Open question for Vishnu (item 83): should "You're next! Head to the clinic" wait until near the slot time?
 
@@ -5829,8 +5829,8 @@ nothing to mirror in the app.
 
 > **2026-11-20: back behind a Railway flag (Vishnu).** `WALK_IN_ENABLED` (default off) decides whether the website's hospital queue
 > shows *Add walk-in*; the queue response carries `walk_in_enabled`. The form is restored as it was before #202. The endpoint was
-> never removed and still answers installed apps whatever the flag says. App button: not this month (November is over its release
-> count); it can read the same field in the next release. Use: switch it on for a pilot desk (Sri Sarwodhaya first) so paper walk-ins
+> never removed and still answers installed apps whatever the flag says. App button: built behind the same field in app #133 (waiting
+> for merge); it ships in December's first release, since November is over its release count. Use: switch it on for a pilot desk (Sri Sarwodhaya first) so paper walk-ins
 > get a TokenWalla token; that is also what unparks item 84 (Share my queue).
 
 The "5-second front-desk token generator" pitched to the Hindupur pilots
