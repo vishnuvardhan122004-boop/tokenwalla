@@ -51,6 +51,11 @@ def promo_problem(code, user, for_mobile=''):
     influencer = find_active(code)
     if influencer is None:
         return None, {'code': 'promo_invalid', 'message': 'This promo code is not valid.'}
+    # Your own code (or a token booked for yourself through someone else) earns
+    # you ₹5 off AND ₹5 commission: TokenWalla would pay out ~₹10 on one visit.
+    mobiles = {getattr(user, 'mobile', ''), for_mobile} - {''}
+    if influencer.user_id == getattr(user, 'id', None) or influencer.user.mobile in mobiles:
+        return None, {'code': 'promo_own', 'message': "You can't use your own code."}
     if not is_first_booking(user, for_mobile):
         return None, {'code': 'promo_not_first',
                       'message': 'This code is only for a first booking.'}
