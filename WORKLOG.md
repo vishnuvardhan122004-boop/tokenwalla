@@ -3,6 +3,12 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-20 — Front-desk Add walk-in switched ON (`WALK_IN_ENABLED=True`)
+
+- **Production config, 2026-11-20 (~09:40 UTC / ~15:10 IST, as Vishnu reported it in the session): `WALK_IN_ENABLED=True`** on the Railway `tokenwalla` service, **set by Vishnu in the dashboard** right after merging #315 (`7e774bd`, 09:37 UTC). The session asked first ("After you merge #315, should I turn WALK_IN_ENABLED on?" → "Yes, after merge"), but its read of the current value was blocked by permissions, so it handed the change over instead of setting it, as on 2026-11-15. Direction: **ON**. Every hospital's website queue now shows *Add walk-in* (it is one switch for all hospitals, not per hospital); a walk-in token is ₹0 with no payment, so no money moves. Off again = set it to `False` or delete it.
+- **Why:** to move a pilot desk (Sri Sarwodhaya first) off paper tokens, so a whole day's queue can run through TokenWalla. That is also the condition that unparks ROADMAP 84 (Share my queue).
+- **Not verified by the session:** the old value (almost certainly unset = off), the exact time, and the button on the live site. `/health/` moved from `32253b0` to `7e774bd7` minutes later, so the deploy of #315 is live; the button itself was not seen on the live site (it needs a hospital login).
+
 ## 2026-11-20 — An influencer can no longer use their own code
 
 - **Found** while checking the influencer features locally: the code check accepted the influencer's own code, so on their own first booking they got ₹5 off and then earned the ₹5 commission (about ₹10 out on one visit).
