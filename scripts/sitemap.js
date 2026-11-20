@@ -313,7 +313,12 @@ function prerender(shell, doctors, centres = []) {
     })));
   });
   byHospital(live(doctors)).forEach((docs, id) => put(`/hospital/${id}`, hospitalPage(shell, id, docs, cityOf(docs[0]))));
-  live(doctors).forEach((d) => put(doctorPath(d), doctorPage(shell, d, cityOf(d))));
+  live(doctors).forEach((d) => {
+    const html = doctorPage(shell, d, cityOf(d));
+    put(doctorPath(d), html);
+    // Links already shared and indexed (/doctor/31) keep their preview; the canonical tag points at the name address.
+    if (doctorPath(d) !== `/doctor/${d.id}`) put(`/doctor/${d.id}`, html);
+  });
   centres.filter(({ centre }) => isId(centre.id) && !isTest(centre.name))
     .forEach(({ centre, tests }) => put(`/scan-center/${centre.id}`, centrePage(shell, centre, tests)));
   return files;

@@ -22,6 +22,11 @@ test('doctorPath agrees with the script on messy names', () => {
     .forEach((name) => expect(script.doctorPath({ id: 7, name })).toBe(doctorPath({ id: 7, name })));
 });
 
+test('the old /doctor/<id> address still gets a page, canonical to the name address', () => {
+  const out = script.prerender(SHELL, DOCS);
+  expect(canonicals(out['doctor/12/index.html'])).toEqual([`${ORIGIN}/doctor/dr-harsha-12`]);
+});
+
 test('the script drops the same [TEST] doctors the pages do', () => {
   const docs = ['City Care', '[TEST] Demo Hospital', '[test] lower', '', undefined]
     .map((hospital_name, id) => ({ id, hospital_name }));
@@ -85,7 +90,8 @@ const STATIC = ['about', 'alldoctor', 'contact', 'Husercreate', 'login', 'privac
 
 test('writes one page per live doctor, city and hospital, plus the static pages, none for test hospitals', () => {
   expect(Object.keys(script.prerender(SHELL, DOCS)).sort()).toEqual([
-    ...STATIC, 'doctor/dr-harsha-12/index.html', 'doctor/dr-asha-13/index.html', 'doctors/hindupur/index.html',
+    ...STATIC, 'doctor/dr-harsha-12/index.html', 'doctor/dr-asha-13/index.html', 'doctor/12/index.html', 'doctor/13/index.html',
+    'doctors/hindupur/index.html',
     'hospital/1/index.html', 'hospital/2/index.html',
   ].sort());
 });
