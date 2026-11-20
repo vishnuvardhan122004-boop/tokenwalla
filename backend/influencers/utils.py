@@ -1,0 +1,45 @@
+"""
+backend/influencers/utils.py
+
+The two rules a promo code is judged by, in one place so create-order and the
+code-check endpoint can never disagree (ROADMAP 81).
+"""
+from django.conf import settings
+from django.db.models import Q
+
+from bookings.models import Booking
+
+from .models import Influencer
+
+
+def find_active(code):
+    """The approved influencer who owns `code`, or None. Case and spaces ignored."""
+    code = ''.join(str(code or '').split()).upper()
+    if not code:
+        return None
+    return Influencer.objects.filter(code=code, status=Influencer.ACTIVE).first()
+
+
+def is_first_booking(user, for_mobile=''):
+    """True when neither the payer nor the person the token is for has any
+    earlier booking. A cancelled one doesn't count (nothing was used); every
+    other status does, however it was booked. Matches by account AND by mobile,
+    so booking "for someone else" can't dodge it."""
+    mobiles = {m for m in (getattr(user, 'mobile', ''), for_mobile) if m}
+    who = Q(user=user) | Q(user__mobile__in=mobiles) | Q(booked_for_mobile__in=mobiles)
+    return not Booking.objects.filter(who).exclude(status=Booking.CANCELLED).exists()
+
+
+def promo_problem(code, user, for_mobile=''):
+    """(influencer, None) when the code works for this patient right now,
+    otherwise (None, {'code': ..., 'message': ...}) in plain English."""
+    if not settings.INFLUENCER_CODES_ENABLED:
+        return None, {'code': 'promo_off',
+                      'message': 'Promo codes are not available right now.'}
+    influencer = find_active(code)
+    if influencer is None:
+        return None, {'code': 'promo_invalid', 'message': 'This promo code is not valid.'}
+    if not is_first_booking(user, for_mobile):
+        return None, {'code': 'promo_not_first',
+                      'message': 'This code is only for a first booking.'}
+    return influencer, None

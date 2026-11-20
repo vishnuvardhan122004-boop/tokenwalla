@@ -59,6 +59,8 @@ from payments.fees import (
     PASS_BUY, PASS_REDEEM, FULL,
 )
 from payments.pass_utils import PassUnavailable, active_pass, serialize_pass
+from influencers.models import Influencer
+from influencers.utils import promo_problem
 from payments.models import MAX_PAID_RESCHEDULES, paid_reschedules_used
 
 logger = logging.getLogger('tokenwalla')
@@ -370,6 +372,9 @@ def _serialize_breakdown(b):
         # shop, and the whole saving (that plus its GST), server-computed.
         'shop_discount': str(b.get('shop_discount', '0')),
         'shop_saving':   str(b.get('shop_saving', '0')),
+        # ROADMAP 81, additive: the promo-code discount and the whole saving.
+        'influencer_discount': str(b.get('influencer_discount', '0')),
+        'influencer_saving':   str(b.get('influencer_saving', '0')),
     }
 
 
@@ -913,8 +918,30 @@ class CreateOrderView(APIView):
                     status=409)
 
         pass_action = PASS_BUY if buy_pass else (PASS_REDEEM if redeem_pass else None)
+
+        # Promo code (ROADMAP 81): opt-in per checkout, so an older client that
+        # never sends it is unaffected. Judged here, on the server, and written
+        # into the order tags; verify rebuilds the price from those tags.
+        influencer = None
+        promo_code = str(request.data.get('promoCode') or request.data.get('promo_code')
+                         or '').strip()
+        if promo_code:
+            if shop or patient:
+                return Response({'code': 'promo_not_for_shop',
+                                 'message': 'Promo codes are for patients booking for themselves.'},
+                                status=400)
+            if pass_action:
+                return Response({'code': 'promo_with_pass',
+                                 'message': 'A promo code cannot be used with an Appointment Pass.'},
+                                status=400)
+            influencer, problem = promo_problem(
+                promo_code, request.user, _booked_for(request.data)[1])
+            if problem:
+                return Response(problem, status=400)
+
         breakdown = compute_fee_breakdown(doctor.fee, collection_mode, pass_action,
-                                          priority_fee, shop=shop)
+                                          priority_fee, shop=shop,
+                                          influencer=bool(influencer))
         shop_tags = ({'shop': '1' if shop else '', 'shop_id': str(request.user.id),
                       'patient_name': patient['name'], 'patient_mobile': patient['mobile'],
                       'patient_consent': '1' if patient['consent'] else '',
@@ -953,6 +980,8 @@ class CreateOrderView(APIView):
                     'slot': slot_val,
                     **shop_tags,
                     **for_tags,
+                    # Only when used: a shop order already fills all 15 notes.
+                    **({'influencer': str(influencer.id)} if influencer else {}),
                 },
             )
         except Exception as exc:
@@ -1123,12 +1152,17 @@ class VerifyPaymentView(APIView):
                             'mobile': tags.get('patient_mobile') or '',
                             'consent': tags.get('patient_consent') == '1',
                             'wa_to': tags.get('wa_to') or 'customer'}
+        # A promo code is whatever the ORDER says, and only on a plain booking.
+        influencer_id = str(tags.get('influencer') or '')
+        use_influencer = (influencer_id.isdigit() and tags.get('shop') != '1'
+                          and pass_action is None)
         breakdown = compute_fee_breakdown(
             tags.get('doctor_fee') or 0,
             tags.get('collection_mode') or 'FULL',
             pass_action,
             tags.get('priority_fee') or 0,
             shop=(tags.get('shop') == '1'),
+            influencer=use_influencer,
         )
         # The amount actually captured must match the split we computed —
         # otherwise the doctor's fee changed mid-checkout or the amount was
@@ -1167,6 +1201,7 @@ class VerifyPaymentView(APIView):
             appointment_pass=appointment_pass,
             priority=breakdown['priority_fee'] > 0,
             shop_patient=shop_patient, via=via,
+            influencer_id=int(influencer_id) if use_influencer else None,
         )
 
     # ── Handler: new appointment booking ─────────────────────────────────────
@@ -1174,7 +1209,7 @@ class VerifyPaymentView(APIView):
     def _handle_new_booking(self, request, booking_data, payment_id, order_id,
                             amount_inr, queue_access, breakdown,
                             buy_pass=False, appointment_pass=None, priority=False,
-                            shop_patient=None, via=None):
+                            shop_patient=None, via=None, influencer_id=None):
         """Create the booking (and its Payment) for a captured payment.
 
         `buy_pass` mints an Appointment Pass from this checkout;
@@ -1374,6 +1409,11 @@ class VerifyPaymentView(APIView):
                         gst_amount   = breakdown['gst_amount'],
                         final_amount = breakdown['final_amount'],
                         shop_discount = breakdown.get('shop_discount', 0),
+                        influencer_discount = breakdown.get('influencer_discount', 0),
+                        # A code deleted since the order was made keeps its discount
+                        # on the Payment but no owner (no commission then).
+                        influencer_id = (influencer_id if influencer_id and Influencer
+                                         .objects.filter(pk=influencer_id).exists() else None),
                     )
                 else:
                     payment_kwargs['final_amount'] = amount_inr

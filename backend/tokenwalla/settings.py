@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'bookings',
     'payments',
     'shops',
+    'influencers',
     'notifications',
 ]
 
@@ -258,6 +259,14 @@ if not DEBUG and 'test' not in sys.argv and config('PASS_ENABLED', default=None)
 # total (from TokenWalla's platform fee only). Default False: it moves real
 # money, so it is switched on deliberately (Vishnu's call).
 SHOP_DISCOUNT_ENABLED = config('SHOP_DISCOUNT_ENABLED', default=False, cast=bool)
+
+# ── Influencer promo codes (ROADMAP 81) ──────────────────────────────────────
+# Off = a promo code is refused at checkout ("not available right now") and
+# every price is unchanged. On = a patient's FIRST booking with an approved
+# influencer's code is ₹5.00 cheaper (from TokenWalla's platform fee only) and
+# the influencer earns ₹5 once that visit is COMPLETED. Default False: it moves
+# real money, so it is switched on deliberately (Vishnu's call, on Railway).
+INFLUENCER_CODES_ENABLED = config('INFLUENCER_CODES_ENABLED', default=False, cast=bool)
 
 # ── Staff incentive (ROADMAP 60) ─────────────────────────────────────────────
 # Off means no new incentive is earned: bookings completed while it is off are

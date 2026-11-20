@@ -996,6 +996,17 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-20: influencer promo codes, slice 1 of 3 (item 81, branch `feat/influencer-codes`, PR open, NOT merged).** A patient's first booking
+> with an approved influencer's code is ₹5.00 off (₹25.37 → ₹20.37, from our platform fee only) and the influencer earns ₹5 once the visit is
+> COMPLETED. Built: the `influencers` app, `fees.py` flag, create-order `promoCode` + verify rebuild, `Payment.influencer(_discount)` (migration
+> `payments.0022`, additive), nightly commission step, `POST /api/influencers/check-code/`, the promo box on `Payment.js`. Ships **dark**:
+> `INFLUENCER_CODES_ENABLED` is unset on Railway, so nothing changes until Vishnu sets it. **Next slices:** (2) a private registration page
+> (one link for everyone, not in the menu or sitemap, noindex), the influencer's own dashboard (uses, bookings, earned) and link-visit counts if
+> wanted; (3) the admin Influencers page (approve or reject, Instagram ID, stats) and Mark paid with a UTR, minimum ₹100. **Until slice 2 there is
+> no way to create an influencer except the Django admin.** Decisions (Vishnu, in session): flat ₹5 each; first booking only; same private link for
+> everyone with admin approval; manual UPI or bank payouts; block repeat use on the same account or mobile; no QR. **Open:** the staff incentive
+> (₹7, when on) stacks, leaving about ₹3.76 of the ₹15.76 platform fee on a first booking at such a hospital.
+
 > 🟡 **2026-11-18: full test sweep + Vishnu's answers.** Both suites green on `main` `2a4fee9` (backend 1334, 3 skipped; web 596),
 > `makemigrations --check` clean, every `/api/` endpoint has a test, and every public, patient, hospital, admin and shop screen loaded locally
 > with no console errors. **Two patient-facing bugs found and fixed as item 79 (LIVE, web #295; app #124 merged, in no build):** the My Bookings queue panel says "You're next! Head to the
