@@ -23,6 +23,13 @@ Newest entry on top. Update the **Status** columns as things land.
 - **Fixed** in `influencers/utils.py: promo_problem`, the one place create-order and the code check both use: refused as `promo_own` ("You can't use your own code.") for the influencer's account, and for a token booked for their number. +3 tests, red then green; full backend 1449 pass.
 - **Not covered:** one person with a second account and number can still use a code once. Stopping that needs more than a rule.
 
+## 2026-11-20 — Unused code removed from the website
+
+- **Removed:** `src/reportWebVitals.js` (CRA default, never imported), `src/componets/LegalPages.js` (the Terms/Privacy/Refund pages live in their own files; nothing imports it), `src/services/bookingService.js` (four helpers nothing calls) and the `html5-qrcode` dependency (the QR scanner uses `jsqr`).
+- **Cross-checked:** a script for files nothing imports, a repo-wide search by name (only WORKLOG/ROADMAP notes mention them), a search of every export, and a before/after production build: the output is byte-identical (`main.26c2254c.js`, same total JS size), so patients download exactly what they did before. Web 636 tests pass.
+- **Left alone on purpose:** the app's unused-looking packages (`expo-haptics`, `expo-symbols`, `expo-system-ui`) and the ones expo-router needs as peers. Removing a native module changes the store build, for almost no gain.
+- **Honest note:** Google's "unused JavaScript" is about what the bundle ships, not source files. Removing orphan files can't change that; it is about the size and splitting of the main bundle (~665 KB, 183 KB gzipped).
+
 ## 2026-11-20 — Stray `node_modules` link and `test.db` taken out of git
 
 - **Found:** #304 committed a `node_modules` symlink that points at itself and an empty `backend/test.db`. Merging `main` into any checkout swapped its real `node_modules` for the broken link (web tests then printed nothing until `npm ci`). Cause: `.gitignore` had `node_modules/`, which matches directories only, so a symlink slipped past it.
