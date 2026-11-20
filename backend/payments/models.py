@@ -47,7 +47,7 @@ class Payment(models.Model):
     # 0 otherwise. The shop's whole saving is this plus the GST on it.
     shop_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0,
                                         db_default=0)
-    # ₹4.24 off the platform fee for a patient's first booking with an
+    # ₹4.23 off the platform fee for a patient's first booking with an
     # influencer's promo code (ROADMAP 81), 0 otherwise, and whose code it was.
     influencer_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0,
                                               db_default=0)

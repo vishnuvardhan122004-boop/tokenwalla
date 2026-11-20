@@ -296,7 +296,7 @@ salaried doctor's money goes to their hospital) and *on which rail*
   refund goes back to the shop.
 - **Influencer promo codes** (ROADMAP 81, `INFLUENCER_CODES_ENABLED`, default off): a patient's FIRST booking with an
   approved influencer's code is ₹5.00 off the TOTAL, taken from TokenWalla's own platform fee only
-  (`INFLUENCER_PLATFORM_DISCOUNT` ₹4.24 before GST) — never the doctor's fee or payout. The code is judged on the
+  (`INFLUENCER_PLATFORM_DISCOUNT` ₹4.23 before GST) — never the doctor's fee or payout. The code is judged on the
   server (`influencers/utils.py: promo_problem`) at create-order, written into the order tags (`influencer`) and
   rebuilt at verify; it never stacks with a shop discount or a pass. The influencer earns `INFLUENCER_COMMISSION`
   (₹5) only when the visit is COMPLETED (`run_daily_payouts` step 5, one `InfluencerCommission` per booking and one per
