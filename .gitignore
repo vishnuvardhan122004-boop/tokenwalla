@@ -7,7 +7,10 @@ backend/.env
 *.sqlite3
 
 # Frontend
-node_modules/
+# no trailing slash: a symlinked node_modules is not a directory, so `node_modules/` missed it
+node_modules
+# CI writes this (DATABASE_URL=sqlite:///test.db); it was committed by mistake once
+backend/test.db
 build/
 .env.local
 .env.production

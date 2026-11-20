@@ -3,6 +3,12 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-20 — Stray `node_modules` link and `test.db` taken out of git
+
+- **Found:** #304 committed a `node_modules` symlink that points at itself and an empty `backend/test.db`. Merging `main` into any checkout swapped its real `node_modules` for the broken link (web tests then printed nothing until `npm ci`). Cause: `.gitignore` had `node_modules/`, which matches directories only, so a symlink slipped past it.
+- **Done:** both files removed from git; `.gitignore` now has `node_modules` and `backend/test.db`. CI writes its own `test.db` (`DATABASE_URL=sqlite:///test.db`), nothing reads the committed one. No code touched.
+- **After merging:** anyone whose `node_modules` was replaced runs `rm node_modules && npm ci`.
+
 ## 2026-11-20 — Influencer promo codes, slices 2 and 3 (ROADMAP 81)
 
 - **Built:** slice 2 (`feat/influencer-onboarding`): `register/`, `apply/`, `me/` endpoints and the private `/partner` page. Slice 3 (`feat/influencer-admin`): `list/`, `<id>/review/`, `payouts/`, `payouts/mark-paid/` and `src/ADMIN/Influencers.js` (sidebar entry with a pending badge). No migration beyond slice 1's.
