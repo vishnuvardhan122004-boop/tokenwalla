@@ -9289,10 +9289,10 @@ Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a
 > **Parked by Vishnu, 2026-11-20:** no hospital desk runs its whole queue through TokenWalla yet ("No, paper tokens"), so the live
 > position would be wrong. Unpark when one pilot desk does; the spec below is ready for that session.
 >
-> **Also decided 2026-11-20 (Vishnu):** the front-desk *Add walk-in* button (item 50, removed 2026-10-26) stays OFF, even for a
-> pilot. So a desk cannot put paper walk-ins into TokenWalla; a full queue needs walk-ins to book themselves (e.g. the clinic QR
-> poster, item 58). Pilot pick if one is run: Sri Sarwodhaya (one doctor, one completed visit), Jathin as backup. The reason the
-> button came off is not written down anywhere yet.
+> **Then, same day:** Vishnu first kept the front-desk *Add walk-in* button off, then asked for it behind a Railway variable. It is
+> back as `WALK_IN_ENABLED` (#315, item 50), switched **ON** by Vishnu 2026-11-20 and seen on a live hospital dashboard. So a desk
+> can now put paper walk-ins into TokenWalla. Pilot: Sri Sarwodhaya (one doctor, one completed visit), Jathin as backup. Unpark
+> this item once that desk runs a whole day on TokenWalla tokens.
 
 **The loop.** A patient books → taps **Share my queue** → WhatsApps a link to family → a relative opens a live page on
 tokenwalla.com ("3 people ahead · Dr. Rao is running 20 min late") → the page offers TokenWalla for next time → some book → they share.
