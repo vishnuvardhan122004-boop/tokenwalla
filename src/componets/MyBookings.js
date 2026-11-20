@@ -264,16 +264,15 @@ export default function MyBookings() {
       const { data } = await API.patch(`/bookings/cancel/${booking.id}/`);
       await fetchBookings(true);
       fetchPass();
-      showToast(
-        data?.pass === 'credit_restored'
-          ? 'Appointment cancelled. The visit is back on your Appointment Pass.'
-          : data?.pass === 'voided'
-            ? 'Appointment cancelled. Your Appointment Pass ended with it — the payment is refunded in 5–7 days.'
-            // What the server actually refunded (same rule as the push).
-            : data?.refund?.refunded
-              ? `Appointment cancelled. ₹${data.refund.amount} will be refunded in 5–7 days.`
-              : 'Appointment cancelled. No refund was due on this booking.'
-      );
+      // What the server actually refunded, plus what happened to a pass —
+      // the same two lines the push sends (notifications/push.py).
+      const money = data?.refund?.refunded
+        ? `₹${data.refund.amount} will be refunded in 5–7 days.`
+        : data?.pass === 'credit_restored' ? '' : 'No refund was due on this booking.';
+      const passLine = data?.pass === 'credit_restored'
+        ? 'The visit is back on your Appointment Pass.'
+        : data?.pass === 'voided' ? 'Your Appointment Pass ended with it.' : '';
+      showToast(['Appointment cancelled.', passLine, money].filter(Boolean).join(' '));
     } catch (err) {
       showToast(err?.response?.data?.message || 'Failed to cancel booking.', 'error');
     } finally {

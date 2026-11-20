@@ -52,5 +52,19 @@ test('says no refund was due when nothing was refunded', async () => {
 
 test('a pass credit going back still says so', async () => {
   await cancelWith({ refund: { refunded: false }, pass: 'credit_restored' });
-  expect(await screen.findByText(/The visit is back on your Appointment Pass/)).toBeInTheDocument();
+  expect(await screen.findByText('Appointment cancelled. The visit is back on your Appointment Pass.')).toBeInTheDocument();
+});
+
+test('a paid pass visit says the credit and the consultation-fee refund', async () => {
+  await cancelWith({ refund: { refunded: true, amount: '350.00' }, pass: 'credit_restored' });
+  expect(await screen.findByText(
+    'Appointment cancelled. The visit is back on your Appointment Pass. ₹350.00 will be refunded in 5–7 days.',
+  )).toBeInTheDocument();
+});
+
+test('ending a pass says the part refunded, not "the payment"', async () => {
+  await cancelWith({ refund: { refunded: true, amount: '309.72' }, pass: 'voided' });
+  expect(await screen.findByText(
+    'Appointment cancelled. Your Appointment Pass ended with it. ₹309.72 will be refunded in 5–7 days.',
+  )).toBeInTheDocument();
 });
