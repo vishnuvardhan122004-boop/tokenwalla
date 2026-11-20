@@ -9232,4 +9232,4 @@ those two amounts were never charged, so we don't claim a saving.
   **App still to do (its own repo, own release):** show the struck-out `original_price`; its comment and tests still say ₹35.
 - Web: struck-out price on checkout, the pass row, and the home page; the home "Booking Fee" note now says gateway and GST are included.
 - **Open:** no Railway flag for the offer (Vishnu chose one for the earlier ₹35→₹26 idea, then changed the request). Reverting is a PR.
-- **Not seen in a browser yet** (desktop + phone width) — do that before merging.
+- **Seen 2026-11-20** locally (phone 375px and a narrow desktop pane): home fee cards, checkout offer row, pass row. No horizontal scroll. Not seen on a wide desktop or in the app.
