@@ -189,8 +189,12 @@ class DoctorSerializer(serializers.ModelSerializer):
                 errors["priority_fee"] = (f"Priority fee must be ₹{PRIORITY_FEE_MIN}–"
                                           f"₹{PRIORITY_FEE_MAX}, or 0 to switch it off.")
             elif switching_on and (inst is None or choose_mode(payout_target(inst)) is None):
-                errors["priority_fee"] = ("Add payout details (UPI or bank) in Payments "
-                                          "before turning on priority booking.")
+                # A UPI saved on the hospital's profile only counts once the
+                # doctor is set to be paid into the hospital's account.
+                errors["priority_fee"] = ("Add payout details (UPI or bank) for this doctor "
+                                          "in Payments, or set them to be paid into the "
+                                          "hospital's account, before turning on priority "
+                                          "booking.")
 
         # FULL collection holds the consultation fee until a manual payout, so
         # — like priority above — it needs somewhere to send it (ROADMAP 65a;

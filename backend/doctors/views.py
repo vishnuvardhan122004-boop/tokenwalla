@@ -32,6 +32,19 @@ PAYOUT_ROUTE_FIELDS = ('payment_method', 'upi_vpa', 'bank_account_number', 'ifsc
 logger = logging.getLogger('tokenwalla')
 
 
+def _validation_failed(errors):
+    """400 for a refused doctor form. `message` is the first reason in plain
+    words: the app shows `message` before `errors`, so a bare "Validation
+    failed" was all a hospital ever saw. `errors` is unchanged for the web."""
+    first = next(iter(errors.values()), 'Validation failed')
+    if isinstance(first, (list, tuple)):
+        first = first[0] if first else 'Validation failed'
+    if isinstance(first, dict):     # a nested serializer's errors
+        first = 'Validation failed'
+    return Response({'message': str(first), 'errors': errors},
+                    status=status.HTTP_400_BAD_REQUEST)
+
+
 def _empty_totals():
     """Zeroed hospital-wide totals for a hospital with no doctors yet."""
     return {
@@ -474,10 +487,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
 
         serializer = DoctorPaymentDetailsSerializer(doctor, data=request.data, partial=True)
         if not serializer.is_valid():
-            return Response(
-                {'message': 'Validation failed', 'errors': serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return _validation_failed(serializer.errors)
         # Stamp a change to WHERE this doctor's money goes (ROADMAP 65b): the
         # admin Payouts screen flags it for 7 days so a swapped account is
         # checked with the hospital before anyone wires money to it. A first
@@ -924,10 +934,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=data)
         if not serializer.is_valid():
             logger.warning('Doctor create validation failed: %s', serializer.errors)
-            return Response(
-                {'message': 'Validation failed', 'errors': serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return _validation_failed(serializer.errors)
 
         self.perform_create(serializer)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -968,10 +975,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance, data=data, partial=True)
         if not serializer.is_valid():
             logger.warning('Doctor %s update validation failed: %s', instance.id, serializer.errors)
-            return Response(
-                {'message': 'Validation failed', 'errors': serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return _validation_failed(serializer.errors)
 
         self.perform_update(serializer)
         # The Edit Doctor form has its own Available switch and always takes
