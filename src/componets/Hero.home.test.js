@@ -119,7 +119,7 @@ describe('doctors', () => {
     await screen.findByText('Dr. Ravi Kumar');
     const links = Array.from(document.querySelectorAll('a.hm-doc')).map(a => a.getAttribute('href'));
     // Asha Rao (id 1) is unavailable, so she sorts after the three who can be booked.
-    expect(links).toEqual(['/doctor/2', '/doctor/3', '/doctor/4', '/doctor/1']);
+    expect(links).toEqual(['/doctor/dr-ravi-kumar-2', '/doctor/dr-meena-iyer-3', '/doctor/dr-naidu-4', '/doctor/dr-asha-rao-1']);
     expect(screen.queryByText(/Hidden/)).not.toBeInTheDocument();
   });
 });

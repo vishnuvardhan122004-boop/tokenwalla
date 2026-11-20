@@ -6,6 +6,7 @@ import API from '../services/api';
 import { filterTestDoctors } from '../services/testHospitals';
 import { citySlug } from '../services/citySlug';
 import { providerLabel } from '../services/providerLabel';
+import { doctorPath } from '../services/doctorPath';
 import SEO from './SEO';
 import {
   MIN_DOCTORS, listPageText, matchesSpecialty, specialtiesIn, specialtyBySlug,
@@ -87,10 +88,10 @@ export default function CityDoctors() {
   const doctorRow = (d) => (
     <li key={d.id}>
       <div>
-        <Link className="cd-doc" to={`/doctor/${d.id}`}>{providerLabel(d.name)}</Link>
+        <Link className="cd-doc" to={doctorPath(d)}>{providerLabel(d.name)}</Link>
         {d.specialization && <span className="cd-spec">{d.specialization}</span>}
       </div>
-      <Link className="cd-book" to={`/doctor/${d.id}`}>{t('doctors.bookNow')}</Link>
+      <Link className="cd-book" to={doctorPath(d)}>{t('doctors.bookNow')}</Link>
     </li>
   );
 

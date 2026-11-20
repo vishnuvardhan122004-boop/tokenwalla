@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import API from '../services/api';
@@ -6,6 +6,7 @@ import { dayName, pageLocale } from '../i18n/locale';
 import { isTestHospital } from '../services/testHospitals';
 import ProviderAboutPanel, { PhotoViewer } from './ProviderAboutPanel';
 import { providerLabel } from '../services/providerLabel';
+import { doctorPath, doctorIdFromParam } from '../services/doctorPath';
 import { stripLength } from '../services/bookingWindow';
 import SEO from './SEO';
 
@@ -64,8 +65,12 @@ function mapUrl(location, name, lat, lng) {
 }
 
 export default function DoctorDetails() {
-  const { id }   = useParams();
+  const { id: param } = useParams();
+  const id       = doctorIdFromParam(param);
   const navigate = useNavigate();
+  // useNavigate's identity changes with every URL change; the fetch below must not re-run when we tidy the URL.
+  const navRef   = useRef(navigate);
+  navRef.current = navigate;
   const { t, i18n } = useTranslation();
   const locale   = pageLocale(i18n);
 
@@ -102,7 +107,7 @@ export default function DoctorDetails() {
         // A test-hospital doctor reached via a direct/shared URL — hide it,
         // same as a missing doctor.
         if (isTestHospital(data?.hospital_name)) {
-          navigate('/alldoctor');
+          navRef.current('/alldoctor');
           return;
         }
         setDoctor(data);
@@ -126,9 +131,14 @@ export default function DoctorDetails() {
             .catch(() => {});
         }
       })
-      .catch(() => navigate('/alldoctor'))
+      .catch(() => navRef.current('/alldoctor'))
       .finally(() => setLoading(false));
-  }, [id, navigate]);
+  }, [id]);
+
+  // An old /doctor/31 or a changed name: show the current address, same page.
+  useEffect(() => {
+    if (doctor && `/doctor/${param}` !== doctorPath({ id, name: doctor.name })) navigate(doctorPath({ id, name: doctor.name }), { replace: true });
+  }, [doctor, id, param, navigate]);
 
   // Fetch slot availability whenever doctor or date changes
   const fetchAvailability = useCallback(async (doctorId, date) => {
@@ -318,7 +328,7 @@ export default function DoctorDetails() {
       <SEO
         title={[providerLabel(doctor.name), doctor.specialization, doctor.city].filter(Boolean).join(' — ')}
         description={`Book a token with ${providerLabel(doctor.name)}${doctor.specialization ? ` (${doctor.specialization})` : ''} at ${doctor.hospital_name}${doctor.city ? `, ${doctor.city}` : ''}. Pick a slot and track your live queue position.`}
-        url={`/doctor/${id}`}
+        url={doctorPath({ id, name: doctor.name })}
       />
       <style>{`
         /* Fonts + box-sizing come from the global design system (index.css). */

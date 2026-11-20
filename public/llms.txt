@@ -2,7 +2,7 @@
 
 > TokenWalla is a website and Android app for booking a doctor appointment token online in Hindupur, Andhra Pradesh, India, and tracking the hospital's live queue from your phone.
 
-Every doctor and hospital listed today is in Hindupur. The current list is at https://www.tokenwalla.com/doctors/hindupur, and each doctor has a page at https://www.tokenwalla.com/doctor/<id>.
+Every doctor and hospital listed today is in Hindupur. The current list is at https://www.tokenwalla.com/doctors/hindupur, and each doctor has a page at https://www.tokenwalla.com/doctor/<name>-<id> (the number on the end is what identifies them).
 
 ## How booking works
 

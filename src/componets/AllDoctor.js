@@ -7,6 +7,7 @@ import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
 import { staticSeo } from '../services/seoPages';
 import { providerLabel } from '../services/providerLabel';
+import { doctorPath } from '../services/doctorPath';
 import { matchesTest } from '../services/matchTest';
 import { rankDoctor } from '../services/doctorRank';
 
@@ -781,7 +782,7 @@ export default function AllDoctor() {
               <div className="doc-grid">
                 {filtered.map((doc, idx) => (
                   <Link
-                    to={`/doctor/${doc.id}`}
+                    to={doctorPath(doc)}
                     className="doc-card fade-up"
                     key={doc.id}
                     style={{ animationDelay: `${idx * 0.05}s` }}
