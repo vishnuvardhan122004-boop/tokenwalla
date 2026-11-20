@@ -1,9 +1,9 @@
 """
-The Appointment Pass — ₹35, two visits, 30 days.
+The Appointment Pass — ₹40, two visits, 30 days.
 
 Covers the four places it can go wrong with money:
 
-  * the price splits back out of ₹35 exactly (no rounding leak into GST),
+  * the price splits back out of ₹40 exactly (no rounding leak into GST),
   * a credit is only ever spent once, and only while the pass is live,
   * a redemption is a ₹0 booking that never touches the gateway,
   * a cancellation gives a spent credit back — but cancelling the booking that
@@ -76,18 +76,18 @@ class PassFeeMathTests(TestCase):
     def test_split_sums_to_exactly_the_price(self):
         s = compute_pass_split()
         self.assertEqual(s['platform_fee'] + s['gateway_fee'] + s['gst_amount'],
-                         Decimal('35.00'))
+                         Decimal('40.00'))
 
     def test_split_is_the_documented_one(self):
         s = compute_pass_split()
-        self.assertEqual(s['taxable_value'], Decimal('29.66'))
-        self.assertEqual(s['platform_fee'],  Decimal('28.16'))
+        self.assertEqual(s['taxable_value'], Decimal('33.90'))
+        self.assertEqual(s['platform_fee'],  Decimal('32.40'))
         self.assertEqual(s['gateway_fee'],   Decimal('1.50'))
-        self.assertEqual(s['gst_amount'],    Decimal('5.34'))
+        self.assertEqual(s['gst_amount'],    Decimal('6.10'))
 
     def test_buying_replaces_the_service_fee_not_the_doctor_fee(self):
         b = compute_fee_breakdown(200, 'SERVICE_ONLY', PASS_BUY)
-        self.assertEqual(b['final_amount'], Decimal('35.00'))
+        self.assertEqual(b['final_amount'], Decimal('40.00'))
         # The consultation fee is still payable at the clinic, untouched.
         self.assertEqual(b['offline_doctor_fee'], Decimal('200.00'))
         self.assertEqual(b['doctor_fee'], Decimal('0.00'))
@@ -100,16 +100,16 @@ class PassFeeMathTests(TestCase):
 
     def test_a_pass_is_cheaper_than_two_single_visits(self):
         single = compute_fee_breakdown(200, 'SERVICE_ONLY')['final_amount']
-        self.assertEqual(single * 2, Decimal('50.74'))
+        self.assertEqual(single * 2, Decimal('52.00'))
         self.assertLess(PASS_PRICE, single * 2)
 
     def test_ordinary_pricing_is_unchanged(self):
         # The regression that matters most: adding pass_action must not move a
         # normal bill by a paisa.
         self.assertEqual(compute_fee_breakdown(200, 'FULL')['final_amount'],
-                         Decimal('225.37'))
+                         Decimal('226.00'))
         self.assertEqual(compute_fee_breakdown(200, 'SERVICE_ONLY')['final_amount'],
-                         Decimal('25.37'))
+                         Decimal('26.00'))
 
     def test_pass_eligibility_is_universal(self):
         self.assertTrue(pass_eligible('SERVICE_ONLY'))
@@ -117,10 +117,10 @@ class PassFeeMathTests(TestCase):
         self.assertTrue(pass_eligible('FULL'))
 
     def test_buying_a_pass_on_a_full_doctor_adds_it_to_the_consultation_fee(self):
-        # The service fee is still ₹35 flat — a FULL doctor's consultation fee
+        # The service fee is still ₹40 flat — a FULL doctor's consultation fee
         # rides alongside it, never replaced by it.
         b = compute_fee_breakdown(200, 'FULL', PASS_BUY)
-        self.assertEqual(b['final_amount'], Decimal('235.00'))       # 200 + 35
+        self.assertEqual(b['final_amount'], Decimal('240.00'))       # 200 + 40
         self.assertEqual(b['doctor_fee'], Decimal('200.00'))
         self.assertEqual(b['offline_doctor_fee'], Decimal('0.00'))
 
@@ -150,8 +150,8 @@ class BuyPassTests(PassWorldMixin, TestCase):
         r = self.client.post('/api/payment/create-order/',
                              {'doctorId': self.doctor.id, 'buyPass': True}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()['breakdown']['final_amount'], '35.00')
-        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('35.00'))
+        self.assertEqual(r.json()['breakdown']['final_amount'], '40.00')
+        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('40.00'))
         self.assertEqual(mock_create.call_args.kwargs['tags']['pass'], 'buy')
 
     @mock.patch('payments.views.create_order',
@@ -159,19 +159,19 @@ class BuyPassTests(PassWorldMixin, TestCase):
     def test_without_the_flag_nothing_changes(self, mock_create):
         r = self.client.post('/api/payment/create-order/',
                              {'doctorId': self.doctor.id}, format='json')
-        self.assertEqual(r.json()['breakdown']['final_amount'], '25.37')
+        self.assertEqual(r.json()['breakdown']['final_amount'], '26.00')
         self.assertEqual(mock_create.call_args.kwargs['tags']['pass'], '')
 
     @mock.patch('payments.views.create_order',
                 return_value={'order_id': 'order_pass_full', 'key': 'rzp_test_x'})
-    def test_a_full_doctor_can_buy_a_pass_priced_fee_plus_35(self, mock_create):
+    def test_a_full_doctor_can_buy_a_pass_priced_fee_plus_40(self, mock_create):
         self.doctor.payment_collection_mode = Doctor.COLLECT_FULL
         self.doctor.save(update_fields=['payment_collection_mode'])
         r = self.client.post('/api/payment/create-order/',
                              {'doctorId': self.doctor.id, 'buyPass': True}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()['breakdown']['final_amount'], '235.00')
-        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('235.00'))
+        self.assertEqual(r.json()['breakdown']['final_amount'], '240.00')
+        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('240.00'))
         self.assertEqual(mock_create.call_args.kwargs['tags']['pass'], 'buy')
 
     @override_settings(PASS_ENABLED=False)
@@ -186,7 +186,7 @@ class BuyPassTests(PassWorldMixin, TestCase):
         base = {'plan': 'booking', 'doctor_fee': '200', 'user_id': str(self.user.id),
                 'collection_mode': 'SERVICE_ONLY', 'pass': 'buy'}
         base.update(tags or {})
-        return (True, 'rzp_pay_pass', Decimal('35.00'), base)
+        return (True, 'rzp_pay_pass', Decimal('40.00'), base)
 
     def _verify(self):
         return self.client.post('/api/payment/verify/', {
@@ -204,7 +204,7 @@ class BuyPassTests(PassWorldMixin, TestCase):
         self.assertEqual(ap.used_bookings, 1)
         self.assertEqual(ap.total_bookings, 2)
         self.assertEqual(ap.remaining, 1)
-        self.assertEqual(ap.price, Decimal('35.00'))
+        self.assertEqual(ap.price, Decimal('40.00'))
         # A snapshot at purchase, not a constant read back later.
         self.assertGreater(ap.expires_at, timezone.now() + timedelta(days=29))
         self.assertLess(ap.expires_at, timezone.now() + timedelta(days=31))
@@ -212,15 +212,15 @@ class BuyPassTests(PassWorldMixin, TestCase):
         booking = Booking.objects.get()
         self.assertEqual(ap.source_booking_id, booking.id)
         self.assertEqual(booking.appointment_pass_id, ap.id)
-        self.assertEqual(booking.payment.final_amount, Decimal('35.00'))
-        self.assertEqual(booking.payment.platform_fee, Decimal('28.16'))
+        self.assertEqual(booking.payment.final_amount, Decimal('40.00'))
+        self.assertEqual(booking.payment.platform_fee, Decimal('32.40'))
         self.assertEqual(r.json()['pass']['remaining'], 1)
 
     @mock.patch('payments.views.confirm_order_paid')
     def test_verify_mints_a_pass_on_a_full_doctor_with_the_fee_charged(self, mock_confirm):
         self.doctor.payment_collection_mode = Doctor.COLLECT_FULL
         self.doctor.save(update_fields=['payment_collection_mode'])
-        mock_confirm.return_value = (True, 'rzp_pay_pass_full', Decimal('235.00'),
+        mock_confirm.return_value = (True, 'rzp_pay_pass_full', Decimal('240.00'),
                                      {'plan': 'booking', 'doctor_fee': '200',
                                       'user_id': str(self.user.id),
                                       'collection_mode': 'FULL', 'pass': 'buy'})
@@ -237,14 +237,14 @@ class BuyPassTests(PassWorldMixin, TestCase):
         # The consultation fee was charged in full; only the service fee was
         # replaced by the pass price.
         self.assertEqual(booking.payment.doctor_fee, Decimal('200.00'))
-        self.assertEqual(booking.payment.platform_fee, Decimal('28.16'))
-        self.assertEqual(booking.payment.final_amount, Decimal('235.00'))
+        self.assertEqual(booking.payment.platform_fee, Decimal('32.40'))
+        self.assertEqual(booking.payment.final_amount, Decimal('240.00'))
 
     @mock.patch('payments.views.confirm_order_paid')
     def test_a_client_cannot_claim_a_pass_the_order_never_bought(self, mock_confirm):
         # The tag is the only record that matters. An order paid at the single
         # -visit price stays a single visit however the client asks.
-        mock_confirm.return_value = (True, 'rzp_pay_x', Decimal('25.37'),
+        mock_confirm.return_value = (True, 'rzp_pay_x', Decimal('26.00'),
                                      {'plan': 'booking', 'doctor_fee': '200',
                                       'user_id': str(self.user.id),
                                       'collection_mode': 'SERVICE_ONLY', 'pass': ''})
@@ -260,7 +260,7 @@ class BuyPassTests(PassWorldMixin, TestCase):
     @mock.patch('payments.views.confirm_order_paid')
     def test_amount_must_match_the_pass_price(self, mock_confirm):
         paid_less = list(self._confirm())
-        paid_less[2] = Decimal('25.37')          # paid single-visit, tagged as a pass
+        paid_less[2] = Decimal('26.00')          # paid single-visit, tagged as a pass
         mock_confirm.return_value = tuple(paid_less)
         r = self._verify()
         self.assertEqual(r.status_code, 400)
@@ -466,7 +466,8 @@ class PassStatusTests(PassWorldMixin, TestCase):
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertTrue(data['enabled'])
-        self.assertEqual(data['price'], '35.00')
+        self.assertEqual(data['original_price'], '55.00')   # struck-out, display only
+        self.assertEqual(data['price'], '40.00')
         self.assertEqual(data['bookings'], 2)
         self.assertEqual(data['days'], 30)
         self.assertIsNone(data['pass'])
@@ -493,7 +494,7 @@ class PassStatusTests(PassWorldMixin, TestCase):
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertTrue(data['enabled'])
-        self.assertEqual(data['price'], '35.00')
+        self.assertEqual(data['price'], '40.00')
         self.assertIsNone(data['pass'])
 
     @override_settings(PASS_ENABLED=False)
@@ -537,7 +538,7 @@ class PassCancellationTests(PassWorldMixin, TestCase):
         self.assertTrue(ap.is_active())
 
     def test_cancelling_the_purchase_voids_the_rest_of_the_pass(self):
-        # Otherwise: buy for ₹35, cancel, take the refund, keep a free visit.
+        # Otherwise: buy for ₹40, cancel, take the refund, keep a free visit.
         ap = self.give_pass(used=1)
         b  = self._booking(ap, source=True)
         r  = self.client.patch(f'/api/bookings/cancel/{b.id}/', {}, format='json')
@@ -553,7 +554,7 @@ class PassCancellationTests(PassWorldMixin, TestCase):
             date=timezone.localdate() + timedelta(days=3), slot='09:00 AM',
             token='TW-PLAIN', status='CONFIRMED', amount=25)
         Payment.objects.create(booking=b, order_id='o', payment_id='p', amount=25,
-                               status=Payment.PAID, final_amount=Decimal('25.37'),
+                               status=Payment.PAID, final_amount=Decimal('26.00'),
                                platform_fee=Decimal('20.00'))
         with mock.patch('payments.razorpay_utils.refund_payment', return_value={'id': 'rf_1'}):
             r = self.client.patch(f'/api/bookings/cancel/{b.id}/', {}, format='json')
@@ -576,7 +577,7 @@ class PassCancellationTests(PassWorldMixin, TestCase):
 @mock.patch('bookings.views._whatsapp_async', lambda fn, b, label: None)
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
 class PassRefundShareTests(PassWorldMixin, TestCase):
-    """₹35 buys two visits' service fee. Refunding the whole tier on the paid
+    """₹40 buys two visits' service fee. Refunding the whole tier on the paid
     booking while the free visit still stands pays for a visit we are going to
     deliver — buy, redeem, cancel, keep the free one, pocket the difference."""
 
@@ -585,7 +586,7 @@ class PassRefundShareTests(PassWorldMixin, TestCase):
 
     def _buy(self, slot='09:00 AM'):
         with mock.patch('payments.views.confirm_order_paid') as confirm:
-            confirm.return_value = (True, 'rzp_buy', Decimal('35.00'),
+            confirm.return_value = (True, 'rzp_buy', Decimal('40.00'),
                                     {'plan': 'booking', 'doctor_fee': '120',
                                      'user_id': str(self.user.id),
                                      'collection_mode': 'SERVICE_ONLY', 'pass': 'buy'})
@@ -606,8 +607,8 @@ class PassRefundShareTests(PassWorldMixin, TestCase):
     def test_nothing_spent_refunds_the_whole_tier(self):
         purchase = self._cancel(self._buy())
         body, refund = purchase
-        # 70% of the full ₹28.16 platform share.
-        self.assertEqual(refund.call_args.kwargs['amount_rupees'], Decimal('19.71'))
+        # 70% of the full ₹32.40 platform share.
+        self.assertEqual(refund.call_args.kwargs['amount_rupees'], Decimal('22.68'))
 
     def test_free_visit_already_booked_halves_the_refund(self):
         purchase = self._buy()
@@ -619,15 +620,15 @@ class PassRefundShareTests(PassWorldMixin, TestCase):
 
         _, refund = self._cancel(purchase)
         # One of two visits is still going to be delivered, so only the other
-        # half of the pass fee is refundable: 70% × (28.16 ÷ 2).
-        self.assertEqual(refund.call_args.kwargs['amount_rupees'], Decimal('9.86'))
+        # half of the pass fee is refundable: 70% × (32.40 ÷ 2).
+        self.assertEqual(refund.call_args.kwargs['amount_rupees'], Decimal('11.34'))
 
         # The free booking is untouched — the patient keeps the visit they have.
         free.refresh_from_db()
         self.assertEqual(free.status, 'CONFIRMED')
-        # Net ₹25.14 for one visit, against ₹25.37 for a single booking: the
+        # Net ₹25.14 for one visit, against ₹26.00 for a single booking: the
         # arbitrage that made this worth doing is gone.
-        self.assertAlmostEqual(Decimal('35.00') - Decimal('9.86'), Decimal('25.14'))
+        self.assertAlmostEqual(Decimal('40.00') - Decimal('11.34'), Decimal('28.66'))
 
     def test_a_cancelled_sibling_does_not_count_as_spent(self):
         purchase = self._buy()
@@ -637,7 +638,7 @@ class PassRefundShareTests(PassWorldMixin, TestCase):
         free = Booking.objects.exclude(pk=purchase.pk).get()
         self._cancel(free)                       # nothing was delivered
         _, refund = self._cancel(purchase)
-        self.assertEqual(refund.call_args.kwargs['amount_rupees'], Decimal('19.71'))
+        self.assertEqual(refund.call_args.kwargs['amount_rupees'], Decimal('22.68'))
 
     def test_an_ordinary_booking_refund_is_unchanged(self):
         b = Booking.objects.create(
@@ -645,7 +646,7 @@ class PassRefundShareTests(PassWorldMixin, TestCase):
             date=timezone.localdate() + timedelta(days=3), slot='09:00 AM',
             token='TW-PLAIN2', status='CONFIRMED', amount=25)
         Payment.objects.create(booking=b, order_id='o', payment_id='p', amount=25,
-                               status=Payment.PAID, final_amount=Decimal('25.37'),
+                               status=Payment.PAID, final_amount=Decimal('26.00'),
                                platform_fee=Decimal('20.00'))
         _, refund = self._cancel(b)
         self.assertEqual(refund.call_args.kwargs['amount_rupees'], Decimal('14.00'))
@@ -872,7 +873,7 @@ class ConcurrentCancelTests(TestCase):
             hospital=self.hospital, name='Rao', specialization='GP',
             mobile='9500000003', fee=200, slots=['09:00 AM'])
         self.ap = AppointmentPass.objects.create(
-            user=self.user, price=Decimal('35.00'), total_bookings=2,
+            user=self.user, price=Decimal('40.00'), total_bookings=2,
             used_bookings=2, expires_at=AppointmentPass.default_expiry())
         self.booking = Booking.objects.create(
             user=self.user, doctor=self.doctor, hospital=self.hospital,
@@ -978,7 +979,7 @@ class PassRedeemDoubleTapTests(TestCase):
             hospital=self.hospital, name='Rao', specialization='GP',
             mobile='9900000003', fee=200, slots=['09:00 AM'], max_per_slot=5)
         self.ap = AppointmentPass.objects.create(
-            user=self.user, price=Decimal('35.00'), total_bookings=2,
+            user=self.user, price=Decimal('40.00'), total_bookings=2,
             used_bookings=0, expires_at=AppointmentPass.default_expiry())
         self.client = APIClient()
         self.client.force_authenticate(self.user)

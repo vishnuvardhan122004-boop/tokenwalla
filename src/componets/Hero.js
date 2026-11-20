@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import API from '../services/api';
 import { citySlug } from '../services/citySlug';
-import { PLATFORM_FEE } from '../services/fees';
+import { computeFeeBreakdown, SERVICE_FEE_WAS } from '../services/fees';
 import { filterTestDoctors } from '../services/testHospitals';
 import SEO from './SEO';
 import CityIntent from './CityIntent';
@@ -423,14 +423,18 @@ export default function Hero() {
             <div className="hm-fee-row">
               <div className="hm-fee">
                 <div className="hm-fee-name">{t('hero.pricing.planName')}</div>
-                <div className="hm-fee-amt"><sup>₹</sup>{PLATFORM_FEE}</div>
+                <div className="hm-fee-amt">
+                  <s className="hm-fee-was">₹{SERVICE_FEE_WAS}</s> <sup>₹</sup>{computeFeeBreakdown(0).final_amount}
+                </div>
                 <p className="hm-fee-note">{t('hero.pricing.planSub')}<br />{t('hero.pricing.note')}</p>
               </div>
               {passOffer?.enabled && (
                 <div className="hm-fee hm-fee-pass">
                   <span className="hm-fee-badge">{t('hero.pricing.passBadge')}</span>
                   <div className="hm-fee-name">{t('hero.pricing.passName')}</div>
-                  <div className="hm-fee-amt"><sup>₹</sup>{Math.round(Number(passOffer.price))}</div>
+                  <div className="hm-fee-amt">
+                    {passOffer.original_price && <s className="hm-fee-was">₹{Math.round(Number(passOffer.original_price))}</s>} <sup>₹</sup>{Math.round(Number(passOffer.price))}
+                  </div>
                   <p className="hm-fee-note">
                     {t('hero.pricing.passSub', { bookings: passOffer.bookings, days: passOffer.days })}
                   </p>
@@ -688,6 +692,7 @@ const css = `
   }
   .hm-fee-name { font-size: 14px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
   .hm-fee-amt { font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; line-height: 1; color: var(--blue-700); margin-bottom: 8px; }
+  .hm-fee-was { font-size: 1.1rem; font-weight: 600; color: var(--gray-500, #8a94a1); margin-right: 6px; }
   .hm-fee-amt sup { font-size: 1.1rem; font-weight: 600; vertical-align: super; margin-right: 2px; }
   .hm-fee-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--gray-500); }
 

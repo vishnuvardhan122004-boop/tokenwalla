@@ -64,24 +64,24 @@ class PriorityFeeMathTests(TestCase):
         self.assertEqual(b['priority_fee'], Decimal('50.00'))
         self.assertEqual(b['doctor_fee'], Decimal('50.00'))          # payout reads this
         self.assertEqual(b['offline_doctor_fee'], Decimal('200.00'))  # still at the clinic
-        self.assertEqual(b['taxable_value'], Decimal('71.50'))        # 20 + 1.50 + 50
-        self.assertEqual(b['gst_amount'], Decimal('12.87'))
-        self.assertEqual(b['final_amount'], Decimal('84.37'))
+        self.assertEqual(b['taxable_value'], Decimal('72.03'))        # 20.53 + 1.50 + 50
+        self.assertEqual(b['gst_amount'], Decimal('12.97'))
+        self.assertEqual(b['final_amount'], Decimal('85.00'))
 
     def test_full_priority_rides_on_the_consultation_fee(self):
         b = compute_fee_breakdown(200, 'FULL', priority_fee=50)
         self.assertEqual(b['doctor_fee'], Decimal('250.00'))
-        self.assertEqual(b['final_amount'], Decimal('284.37'))
+        self.assertEqual(b['final_amount'], Decimal('285.00'))
 
     def test_with_a_pass_purchase_priority_adds_its_own_gst(self):
         # ₹35 pass (GST-inclusive) + ₹50 priority + ₹9 GST on it.
         b = compute_fee_breakdown(200, 'SERVICE_ONLY', PASS_BUY, priority_fee=50)
-        self.assertEqual(b['final_amount'], Decimal('94.00'))
+        self.assertEqual(b['final_amount'], Decimal('99.00'))
 
     def test_no_priority_prices_exactly_as_before(self):
-        self.assertEqual(compute_fee_breakdown(200, 'FULL')['final_amount'], Decimal('225.37'))
+        self.assertEqual(compute_fee_breakdown(200, 'FULL')['final_amount'], Decimal('226.00'))
         self.assertEqual(compute_fee_breakdown(200, 'SERVICE_ONLY')['final_amount'],
-                         Decimal('25.37'))
+                         Decimal('26.00'))
 
 
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
@@ -98,14 +98,14 @@ class PriorityCheckoutTests(PriorityWorld, TestCase):
     def test_order_prices_and_tags_the_priority_fee(self, mock_create):
         r = self._order(priority=True)
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()['breakdown']['final_amount'], '84.37')
+        self.assertEqual(r.json()['breakdown']['final_amount'], '85.00')
         self.assertEqual(r.json()['breakdown']['priority_fee'], '50.00')
         self.assertEqual(mock_create.call_args.kwargs['tags']['priority_fee'], '50')
 
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_without_the_flag_nothing_changes(self, mock_create):
         r = self._order()
-        self.assertEqual(r.json()['breakdown']['final_amount'], '25.37')
+        self.assertEqual(r.json()['breakdown']['final_amount'], '26.00')
         self.assertEqual(mock_create.call_args.kwargs['tags']['priority_fee'], '0')
 
     @mock.patch('payments.views.create_order')
@@ -128,7 +128,7 @@ class PriorityCheckoutTests(PriorityWorld, TestCase):
                 'pass': '', 'priority_fee': '50'}
         base.update(tags)
         with mock.patch('payments.views.confirm_order_paid',
-                        return_value=(True, 'rzp_pay_pri', Decimal('84.37'), base)):
+                        return_value=(True, 'rzp_pay_pri', Decimal('85.00'), base)):
             return self.client.post('/api/payment/verify/', {
                 'order_id': 'o',
                 'booking': {'doctorId': self.doctor.id, 'date': FUTURE_DATE, 'slot': '09:00 AM'},
@@ -141,10 +141,10 @@ class PriorityCheckoutTests(PriorityWorld, TestCase):
         self.assertTrue(booking.is_priority)
         self.assertEqual(booking.payment.priority_fee, Decimal('50.00'))
         self.assertEqual(booking.payment.doctor_fee, Decimal('50.00'))
-        self.assertEqual(booking.payment.final_amount, Decimal('84.37'))
+        self.assertEqual(booking.payment.final_amount, Decimal('85.00'))
 
     def test_verify_rejects_a_paid_sum_the_tags_do_not_explain(self):
-        # Paid ₹84.37 but the order says no priority → the split is ₹25.37.
+        # Paid ₹85.00 but the order says no priority → the split is ₹26.00.
         r = self._verify({'priority_fee': '0'})
         self.assertEqual(r.status_code, 400)
         self.assertFalse(Booking.objects.exists())

@@ -41,9 +41,9 @@ class RefundNoticeTests(DailyOpsMixin, TestCase):
                       'date': str(timezone.localdate() - timedelta(days=1)),   # gone
                       'slot': '09:00 AM'}
         self.gw = mock.Mock()
-        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22537, 'notes': self.notes}
+        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22600, 'notes': self.notes}
         self.gw.order.payments.return_value = {'items': [
-            {'id': 'pay_lost', 'status': 'captured', 'amount': 22537}]}
+            {'id': 'pay_lost', 'status': 'captured', 'amount': 22600}]}
         self.gw.payment.refund.return_value = {'id': 'rfnd_1'}
         self.gw.payment.fetch_multiple_refund.return_value = {'items': []}
         patcher = mock.patch('payments.razorpay_utils.get_client', return_value=self.gw)

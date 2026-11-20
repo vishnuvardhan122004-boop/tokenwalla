@@ -226,7 +226,7 @@ ANON_RATE = config('ANON_RATE', default='300/minute')
 # the line above suggests, does nothing past 300: widen both together.
 USER_RATE = config('USER_RATE', default='300/minute')
 
-# ── The Appointment Pass (₹35, 2 visits, 30 days) ────────────────────────────
+# ── The Appointment Pass (₹40, 2 visits, 30 days) ────────────────────────────
 # A promotion that costs real revenue on every redeemed pass, so it needs an
 # off switch that isn't a deploy. Set PASS_ENABLED=False on Railway to stop
 # selling and stop redeeming immediately; passes already sold keep their data

@@ -94,9 +94,9 @@ class CreateOrderTests(WorldMixin, TestCase):
         data = r.json()
         self.assertEqual(data['order_id'], 'order_book')
         self.assertEqual(data['key'], 'rzp_test_x')
-        self.assertEqual(data['breakdown']['final_amount'], '225.37')
+        self.assertEqual(data['breakdown']['final_amount'], '226.00')
         # The amount handed to Razorpay is the server-computed full bill (rupees).
-        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('225.37'))
+        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('226.00'))
         self.assertEqual(mock_create.call_args.kwargs['tags']['plan'], 'booking')
 
     def test_doctor_not_found_is_404_without_gateway_call(self):
@@ -140,7 +140,7 @@ class VerifyNewBookingTests(WorldMixin, TestCase):
     def setUp(self):
         self.make_actors(fee=200)
         self.breakdown = compute_fee_breakdown(200, 'FULL')
-        self.amount    = self.breakdown['final_amount']   # Decimal 225.37
+        self.amount    = self.breakdown['final_amount']   # Decimal 226.00
 
     def _confirm(self, *, paid=True, ref='rzp_pay_1', amount=None, doctor_fee='200'):
         """Build a confirm_order_paid return tuple: (paid, payment_ref, amount, tags)."""
@@ -168,8 +168,8 @@ class VerifyNewBookingTests(WorldMixin, TestCase):
         pay = booking.payment
         self.assertEqual(pay.status, Payment.PAID)
         self.assertEqual(pay.doctor_fee,   Decimal('200.00'))
-        self.assertEqual(pay.platform_fee, Decimal('20.00'))
-        self.assertEqual(pay.final_amount, Decimal('225.37'))
+        self.assertEqual(pay.platform_fee, Decimal('20.53'))
+        self.assertEqual(pay.final_amount, Decimal('226.00'))
 
     @mock.patch('payments.views.confirm_order_paid')
     def test_unpaid_order_rejected(self, mock_confirm):

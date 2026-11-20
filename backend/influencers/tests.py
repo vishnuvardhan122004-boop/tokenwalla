@@ -36,11 +36,11 @@ class FeeMathTests(TestCase):
     def test_service_only_is_exactly_five_rupees_less(self):
         normal = compute_fee_breakdown(200, 'SERVICE_ONLY')
         promo = compute_fee_breakdown(200, 'SERVICE_ONLY', influencer=True)
-        self.assertEqual(promo['final_amount'], Decimal('20.37'))
+        self.assertEqual(promo['final_amount'], Decimal('21.00'))
         self.assertEqual(normal['final_amount'] - promo['final_amount'], Decimal('5.00'))
         self.assertEqual((promo['platform_fee'], promo['gst_amount']),
-                         (Decimal('15.76'), Decimal('3.11')))
-        self.assertEqual(promo['influencer_discount'], Decimal('4.24'))
+                         (Decimal('16.30'), Decimal('3.20')))
+        self.assertEqual(promo['influencer_discount'], Decimal('4.23'))
         self.assertEqual(promo['influencer_saving'], Decimal('5.00'))
         self.assertEqual(promo['shop_discount'], Decimal('0.00'))
 
@@ -49,17 +49,17 @@ class FeeMathTests(TestCase):
         promo = compute_fee_breakdown(200, 'FULL', influencer=True)
         self.assertEqual(normal['final_amount'] - promo['final_amount'], Decimal('5.00'))
         self.assertEqual(promo['doctor_fee'], Decimal('200.00'))   # the payout
-        self.assertEqual(promo['final_amount'], Decimal('220.37'))
+        self.assertEqual(promo['final_amount'], Decimal('221.00'))
 
     def test_no_code_is_the_old_price(self):
         b = compute_fee_breakdown(200, 'SERVICE_ONLY')
-        self.assertEqual(b['final_amount'], Decimal('25.37'))
+        self.assertEqual(b['final_amount'], Decimal('26.00'))
         self.assertEqual((b['influencer_discount'], b['influencer_saving']),
                          (Decimal('0.00'), Decimal('0.00')))
 
     def test_a_pass_purchase_ignores_the_code(self):
         self.assertEqual(compute_fee_breakdown(200, 'SERVICE_ONLY', PASS_BUY, influencer=True)
-                         ['final_amount'], Decimal('35.00'))
+                         ['final_amount'], Decimal('40.00'))
 
     def test_a_shop_and_a_code_never_stack(self):
         with self.assertRaises(ValueError):
@@ -90,7 +90,7 @@ class World:
             'doctorId': self.doctor.id, 'date': FUTURE_DATE, 'slot': '09:00 AM',
             **extra}, format='json')
 
-    def verify(self, tags=None, amount='20.37', payment='pay_promo1', slot='09:00 AM'):
+    def verify(self, tags=None, amount='21.00', payment='pay_promo1', slot='09:00 AM'):
         base = {'plan': 'booking', 'doctor_id': str(self.doctor.id), 'doctor_fee': '200',
                 'user_id': str(self.patient.id), 'collection_mode': 'SERVICE_ONLY',
                 'pass': '', 'priority_fee': '0', 'influencer': str(self.inf.id),
@@ -108,18 +108,18 @@ class World:
 @mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
 class CheckoutTests(World, TestCase):
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
-    def test_first_booking_with_a_code_pays_20_37_and_the_order_is_tagged(self, mock_create):
+    def test_first_booking_with_a_code_pays_21_and_the_order_is_tagged(self, mock_create):
         r = self.order(promoCode='star5')           # case never matters
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()['amount'], '20.37')
+        self.assertEqual(r.json()['amount'], '21.00')
         self.assertEqual(r.json()['breakdown']['influencer_saving'], '5.00')
-        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('20.37'))
+        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('21.00'))
         self.assertEqual(mock_create.call_args.kwargs['tags']['influencer'], str(self.inf.id))
 
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_no_code_is_unchanged_and_carries_no_influencer_tag(self, mock_create):
         r = self.order()
-        self.assertEqual(r.json()['amount'], '25.37')
+        self.assertEqual(r.json()['amount'], '26.00')
         self.assertNotIn('influencer', mock_create.call_args.kwargs['tags'])
 
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
@@ -187,21 +187,21 @@ class CheckoutTests(World, TestCase):
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
 @mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
 class VerifyTests(World, TestCase):
-    def test_a_tagged_order_books_at_20_37_and_records_whose_code(self):
+    def test_a_tagged_order_books_at_21_and_records_whose_code(self):
         r = self.verify()
         self.assertEqual(r.status_code, 200, r.content)
         p = Payment.objects.get()
         self.assertEqual((p.final_amount, p.platform_fee, p.influencer_discount),
-                         (Decimal('20.37'), Decimal('15.76'), Decimal('4.24')))
+                         (Decimal('21.00'), Decimal('16.30'), Decimal('4.23')))
         self.assertEqual(p.influencer_id, self.inf.id)
 
     def test_a_tagged_order_paid_at_the_full_price_is_refused(self):
-        r = self.verify(amount='25.37')
+        r = self.verify(amount='26.00')
         self.assertEqual((r.status_code, r.json()['message']), (400, 'Payment amount mismatch.'))
         self.assertFalse(Payment.objects.exists())
 
     def test_a_cheaper_payment_than_the_tags_say_is_refused(self):
-        r = self.verify(tags={'influencer': ''}, amount='20.37')
+        r = self.verify(tags={'influencer': ''}, amount='21.00')
         self.assertEqual(r.status_code, 400)
 
     def test_verify_still_honours_a_code_switched_off_after_the_order(self):
@@ -218,7 +218,7 @@ class VerifyTests(World, TestCase):
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
 @mock.patch('bookings.views._whatsapp_async', lambda *a, **k: None)
 class CommissionTests(World, TestCase):
-    def book(self, payment='pay_promo1', slot='09:00 AM', amount='20.37', **tags):
+    def book(self, payment='pay_promo1', slot='09:00 AM', amount='21.00', **tags):
         self.assertEqual(self.verify(tags=tags or None, payment=payment, slot=slot,
                                      amount=amount).status_code, 200)
         return Booking.objects.order_by('-id').first()
@@ -249,7 +249,7 @@ class CommissionTests(World, TestCase):
         b = self.book()
         Booking.objects.filter(pk=b.pk).update(status=Booking.COMPLETED)
         Refund.objects.create(payment=b.payment, refund_percentage=Decimal('1.00'),
-                              doctor_loss=Decimal('0'), platform_loss=Decimal('15.76'),
+                              doctor_loss=Decimal('0'), platform_loss=Decimal('16.30'),
                               razorpay_refund_id='r1')
         self.nightly()
         self.assertFalse(InfluencerCommission.objects.exists())
@@ -263,7 +263,7 @@ class CommissionTests(World, TestCase):
         self.assertEqual(InfluencerCommission.objects.get().booking_id, b1.id)
 
     def test_a_booking_with_no_code_never_earns_anyone_anything(self):
-        b = self.book(amount='25.37', influencer='')
+        b = self.book(amount='26.00', influencer='')
         Booking.objects.filter(pk=b.pk).update(status=Booking.COMPLETED)
         self.nightly()
         self.assertFalse(InfluencerCommission.objects.exists())

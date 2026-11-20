@@ -54,7 +54,7 @@ class ShopWorld:
     def order(self, **extra):
         return self.client.post('/api/payment/create-order/', self.body(**extra), format='json')
 
-    def verify(self, tags=None, amount='20.37', payment='pay_shop1'):
+    def verify(self, tags=None, amount='21.00', payment='pay_shop1'):
         base = {'plan': 'booking', 'doctor_id': str(self.doctor.id), 'doctor_fee': '200',
                 'user_id': str(self.shop_user.id), 'collection_mode': 'SERVICE_ONLY',
                 'pass': '', 'priority_fee': '0', 'shop': '1',
@@ -73,11 +73,11 @@ class ShopFeeMathTests(TestCase):
     def test_service_only_is_exactly_five_rupees_less(self):
         normal = compute_fee_breakdown(200, 'SERVICE_ONLY')
         shop = compute_fee_breakdown(200, 'SERVICE_ONLY', shop=True)
-        self.assertEqual(shop['final_amount'], Decimal('20.37'))
+        self.assertEqual(shop['final_amount'], Decimal('21.00'))
         self.assertEqual(normal['final_amount'] - shop['final_amount'], Decimal('5.00'))
-        self.assertEqual(shop['platform_fee'], Decimal('15.76'))
-        self.assertEqual(shop['gst_amount'], Decimal('3.11'))
-        self.assertEqual(shop['shop_discount'], Decimal('4.24'))
+        self.assertEqual(shop['platform_fee'], Decimal('16.30'))
+        self.assertEqual(shop['gst_amount'], Decimal('3.20'))
+        self.assertEqual(shop['shop_discount'], Decimal('4.23'))
         self.assertEqual(shop['shop_saving'], Decimal('5.00'))
 
     def test_full_is_exactly_five_rupees_less_and_the_doctors_fee_is_untouched(self):
@@ -85,17 +85,17 @@ class ShopFeeMathTests(TestCase):
         shop = compute_fee_breakdown(200, 'FULL', shop=True)
         self.assertEqual(normal['final_amount'] - shop['final_amount'], Decimal('5.00'))
         self.assertEqual(shop['doctor_fee'], Decimal('200.00'))   # the payout
-        self.assertEqual(shop['final_amount'], Decimal('220.37'))
+        self.assertEqual(shop['final_amount'], Decimal('221.00'))
 
     def test_no_shop_is_the_old_price_and_reports_no_saving(self):
         b = compute_fee_breakdown(200, 'SERVICE_ONLY')
-        self.assertEqual(b['final_amount'], Decimal('25.37'))
+        self.assertEqual(b['final_amount'], Decimal('26.00'))
         self.assertEqual((b['shop_discount'], b['shop_saving']), (Decimal('0.00'), Decimal('0.00')))
 
     def test_a_pass_purchase_ignores_shop(self):
         from payments.fees import PASS_BUY
         self.assertEqual(compute_fee_breakdown(200, 'SERVICE_ONLY', PASS_BUY, shop=True)
-                         ['final_amount'], Decimal('35.00'))
+                         ['final_amount'], Decimal('40.00'))
 
 
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
@@ -103,16 +103,16 @@ class ShopFeeMathTests(TestCase):
 class ShopCheckoutTests(ShopWorld, TestCase):
     @override_settings(SHOP_DISCOUNT_ENABLED=True)
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
-    def test_active_shop_with_flag_on_pays_20_37_and_the_order_is_tagged(self, mock_create):
+    def test_active_shop_with_flag_on_pays_21_and_the_order_is_tagged(self, mock_create):
         r = self.order()
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()['amount'], '20.37')
+        self.assertEqual(r.json()['amount'], '21.00')
         self.assertEqual(r.json()['breakdown']['shop_saving'], '5.00')
         # ROADMAP 72c: the normal bill rides along for the "Customer price" lines.
         full = r.json()['customer_breakdown']
         self.assertEqual((full['platform_fee'], full['gst_amount'], full['final_amount']),
-                         ('20.00', '3.87', '25.37'))
-        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('20.37'))
+                         ('20.53', '3.97', '26.00'))
+        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('21.00'))
         tags = mock_create.call_args.kwargs['tags']
         self.assertEqual(tags['shop'], '1')
         self.assertEqual(tags['shop_id'], str(self.shop_user.id))
@@ -124,7 +124,7 @@ class ShopCheckoutTests(ShopWorld, TestCase):
     def test_flag_off_the_shop_still_books_at_full_price(self, mock_create):
         r = self.order()
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()['amount'], '25.37')
+        self.assertEqual(r.json()['amount'], '26.00')
         self.assertEqual(r.json()['breakdown']['shop_saving'], '0.00')
         self.assertEqual(mock_create.call_args.kwargs['tags']['shop'], '')
 
@@ -187,7 +187,7 @@ class ShopCheckoutTests(ShopWorld, TestCase):
                 r = c.post('/api/payment/create-order/', {
                     'doctorId': self.doctor.id, 'shop': True, 'shop_id': self.shop_user.id,
                     'patient_name': 'x y', 'patient_mobile': CUSTOMER}, format='json')
-        self.assertEqual(r.json()['amount'], '25.37')
+        self.assertEqual(r.json()['amount'], '26.00')
         self.assertNotIn('shop_id', mock_create.call_args.kwargs['tags'])
         self.assertNotIn('customer_breakdown', r.json())   # patient response unchanged
 
@@ -206,9 +206,9 @@ class ShopVerifyAndCancelTests(ShopWorld, TestCase):
         self.assertFalse(customer.has_usable_password())
         self.assertEqual(b.booked_by_shop_id, self.shop_user.id)
         self.assertEqual(b.patient_display_name, 'Lakshmi')
-        self.assertEqual(b.payment.shop_discount, Decimal('4.24'))
-        self.assertEqual(b.payment.final_amount, Decimal('20.37'))
-        self.assertEqual(b.payment.platform_fee, Decimal('15.76'))
+        self.assertEqual(b.payment.shop_discount, Decimal('4.23'))
+        self.assertEqual(b.payment.final_amount, Decimal('21.00'))
+        self.assertEqual(b.payment.platform_fee, Decimal('16.30'))
         self.assertEqual(r.json()['booking']['id'], b.id)
         # A retried verify serves the same booking, no second one.
         self.assertEqual(self.verify().status_code, 200)
@@ -227,8 +227,8 @@ class ShopVerifyAndCancelTests(ShopWorld, TestCase):
 
     def test_the_paid_sum_must_match_the_tags(self):
         # Tags say shop price but the full price was paid (or the reverse).
-        self.assertEqual(self.verify(amount='25.37').status_code, 400)
-        self.assertEqual(self.verify({'shop': ''}, amount='20.37').status_code, 400)
+        self.assertEqual(self.verify(amount='26.00').status_code, 400)
+        self.assertEqual(self.verify({'shop': ''}, amount='21.00').status_code, 400)
         self.assertFalse(Booking.objects.exists())
 
     def test_the_price_follows_the_tags_not_the_flag_at_verify_time(self):
@@ -285,8 +285,8 @@ class ShopVerifyAndCancelTests(ShopWorld, TestCase):
         mock_refund.assert_called_once()
         b.refresh_from_db()
         self.assertEqual(b.status, 'CANCELLED')
-        # 70% of the discounted platform fee (15.76), never of the full ₹20.
-        self.assertEqual(r.json()['refund']['amount'], '11.03')
+        # 70% of the discounted platform fee (16.30), never of the full ₹20.
+        self.assertEqual(r.json()['refund']['amount'], '11.41')
 
     def test_a_shop_cannot_cancel_another_shops_booking(self):
         b = self._booked()
@@ -402,16 +402,16 @@ class ShopAccountTests(ShopWorld, TestCase):
         self.assertEqual(r.json()['count'], 2)
         row = r.json()['results'][0]
         self.assertEqual(row['patient_name'], 'Gopal')        # newest first
-        self.assertEqual(row['refund_preview'], '11.03')
-        self.assertEqual(row['paid'], '20.37')
-        self.assertEqual(row['customer_price'], '25.37')     # what the slip says was charged
+        self.assertEqual(row['refund_preview'], '11.41')
+        self.assertEqual(row['paid'], '21.00')
+        self.assertEqual(row['customer_price'], '26.00')     # what the slip says was charged
         self.assertEqual([x['patient_name'] for x in
                           self.client.get('/api/shops/bookings/?q=lak').json()['results']],
                          ['Lakshmi'])
         self.assertEqual(self.client.get('/api/shops/bookings/?q=88880000').json()['count'], 2)
         detail = self.client.get(f"/api/shops/bookings/{row['id']}/").json()
         self.assertEqual((detail['shop_name'], detail['hospital_name'], detail['paid'],
-                          detail['customer_price']), ('Sri Xerox', 'Apollo', '20.37', '25.37'))
+                          detail['customer_price']), ('Sri Xerox', 'Apollo', '21.00', '26.00'))
         other = User.objects.create(username='9333300001', mobile='9333300001', role='shop')
         self.client.force_authenticate(other)
         self.assertEqual(self.client.get(f"/api/shops/bookings/{row['id']}/").status_code, 404)

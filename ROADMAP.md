@@ -9254,3 +9254,18 @@ Resolved and deliberately removed, so they don't get re-added:
   all seven were verified delivering on 2026-08-16. This line used to read "all
   4", which quietly became wrong the moment the later three shipped.)
 - **2026-07-26** — security review: 15 findings + 2 hardening items closed
+
+---
+
+### 82. Offer prices: booking ₹26 (shown ₹35), pass ₹40 (shown ₹55) 🟡 — built 2026-11-20 (`feat/offer-prices`), not merged
+Asked by Vishnu 2026-11-20. **What the patient pays goes UP a little:** the service fee ₹25.37 → **₹26.00** and the pass ₹35 → **₹40**.
+The struck-out ₹35 / ₹55 are **display only** (`SERVICE_FEE_WAS`, `PASS_PRICE_WAS`, never in money math) and read "Offer price", not "% off" —
+those two amounts were never charged, so we don't claim a saving.
+- ₹26 = platform fee ₹20.53 + gateway ₹1.50 + 18% GST (3.97). Shop discount ₹4.24 → ₹4.23 so a shop still pays exactly ₹5.00 less (₹21.00);
+  the shop's "saved" figure is now worked out from the stored row (`shops/views._shop_saving`), so older rows still say ₹5.00.
+- Pass ₹40: GST-inclusive split is 32.40 + 1.50 + 6.10. Migration `0022` only changes the model default (no SQL). Existing passes keep the price they paid.
+- API: `/api/payment/pass/` gains `original_price` (additive; installed apps ignore it). App reads `price` from the API, so it follows by itself.
+  **App still to do (its own repo, own release):** show the struck-out `original_price`; its comment and tests still say ₹35.
+- Web: struck-out price on checkout, the pass row, and the home page; the home "Booking Fee" note now says gateway and GST are included.
+- **Open:** no Railway flag for the offer (Vishnu chose one for the earlier ₹35→₹26 idea, then changed the request). Reverting is a PR.
+- **Seen 2026-11-20** locally (phone 375px and a narrow desktop pane): home fee cards, checkout offer row, pass row. No horizontal scroll. Not seen on a wide desktop or in the app.

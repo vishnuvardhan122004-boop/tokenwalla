@@ -43,7 +43,7 @@ class Payment(models.Model):
     gateway_fee  = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     gst_amount   = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     final_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    # ₹4.24 off the platform fee for an approved stationery shop (ROADMAP 72),
+    # ₹4.23 off the platform fee for an approved stationery shop (ROADMAP 72),
     # 0 otherwise. The shop's whole saving is this plus the GST on it.
     shop_discount = models.DecimalField(max_digits=10, decimal_places=2, default=0,
                                         db_default=0)

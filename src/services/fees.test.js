@@ -14,11 +14,11 @@ test('SERVICE_ONLY (the default) charges only the service fee online', () => {
   const b = computeFeeBreakdown(200);
   expect(b.doctor_fee).toBe(0);
   expect(b.offline_doctor_fee).toBe(200);
-  expect(b.final_amount).toBe(25.37);
+  expect(b.final_amount).toBe(26);
 });
 
 test('FULL adds the consultation fee to the online total', () => {
-  expect(computeFeeBreakdown(200, 'FULL').final_amount).toBe(225.37);
+  expect(computeFeeBreakdown(200, 'FULL').final_amount).toBe(226);
 });
 
 test('the three constants still match backend/payments/fees.py', () => {

@@ -78,8 +78,8 @@ class World:
             Payment.objects.create(
                 booking=b, order_id=f'o{World.n}', payment_id=f'p{World.n}', amount=25,
                 status=pay_status or Payment.PAID, platform_fee=Decimal(platform_fee),
-                gateway_fee=Decimal('1.50'), gst_amount=Decimal('3.87'),
-                final_amount=Decimal('25.37'))
+                gateway_fee=Decimal('1.50'), gst_amount=Decimal('3.97'),
+                final_amount=Decimal('26.00'))
         return b
 
     def refund(self, booking):
@@ -128,7 +128,7 @@ class LedgerStepTests(World, TestCase):
             token=f'T{World.n}', status='COMPLETED')
         Payment.objects.create(
             booking=b, order_id='os', payment_id='ps', amount=25, status=Payment.PAID,
-            platform_fee=Decimal('20.00'), final_amount=Decimal('25.37'))
+            platform_fee=Decimal('20.00'), final_amount=Decimal('26.00'))
         run_payouts()
         self.assertEqual(StaffIncentive.objects.get(booking=b).hospital_id, self.other.id)
 

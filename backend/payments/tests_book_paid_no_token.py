@@ -34,9 +34,9 @@ class BookPaidNoTokenTests(DailyOpsMixin, TestCase):
                       'doctor_id': str(self.doctor.id), 'pass': '',
                       'doctor_fee': '200', 'collection_mode': 'FULL', 'priority_fee': '0',
                       'date': self.tomorrow, 'slot': '09:00 AM'}
-        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22537, 'notes': self.notes}
+        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22600, 'notes': self.notes}
         self.gw.order.payments.return_value = {'items': [
-            {'id': 'pay_lost', 'status': 'captured', 'amount': 22537}]}
+            {'id': 'pay_lost', 'status': 'captured', 'amount': 22600}]}
         self.gw.payment.refund.return_value = {'id': 'rfnd_1'}
         self.gw.payment.fetch_multiple_refund.return_value = {'items': []}
         patcher = mock.patch('payments.razorpay_utils.get_client', return_value=self.gw)
@@ -113,7 +113,7 @@ class OrderNotesCarryDateAndSlotTests(DailyOpsMixin, TestCase):
         gw = mock.Mock()
         now = int(time.time())
         gw.payment.all.return_value = {'items': [
-            {'id': p, 'order_id': f'order_{p}', 'status': 'captured', 'amount': 22537,
+            {'id': p, 'order_id': f'order_{p}', 'status': 'captured', 'amount': 22600,
              'amount_refunded': 0, 'created_at': now - 3600, 'contact': ''}
             for p in ('pay_new', 'pay_old')]}
         gw.order.fetch.side_effect = lambda oid: {'notes': {
@@ -133,10 +133,10 @@ class VerifyLogsItsSilentRefusalsTests(DailyOpsMixin, TestCase):
         api = APIClient()
         api.force_authenticate(user=self.user)
         gw = mock.Mock()
-        gw.order.fetch.return_value = {'amount': 22537, 'notes': {
+        gw.order.fetch.return_value = {'amount': 22600, 'notes': {
             'plan': 'booking', 'user_id': str(self.user.id), 'doctor_id': str(self.doctor.id),
             'doctor_fee': '200', 'collection_mode': 'FULL', 'priority_fee': '0'}}
-        gw.order.payments.return_value = {'items': [{'id': 'pay_x', 'status': 'captured', 'amount': 22537}]}
+        gw.order.payments.return_value = {'items': [{'id': 'pay_x', 'status': 'captured', 'amount': 22600}]}
         with mock.patch('payments.razorpay_utils.get_client', return_value=gw), \
                 self.assertLogs('tokenwalla', 'WARNING') as logs:
             res = api.post('/api/payment/verify/', {'order_id': 'order_x', 'booking': {}}, format='json')
@@ -158,15 +158,15 @@ class MarkDoneAndCountsTests(DailyOpsMixin, TestCase):
         self.gw = mock.Mock()
         now = int(time.time())
         self.gw.payment.all.return_value = {'items': [
-            {'id': p, 'order_id': f'order_{p}', 'status': st, 'amount': 22537,
+            {'id': p, 'order_id': f'order_{p}', 'status': st, 'amount': 22600,
              'amount_refunded': 0, 'created_at': now - 3600, 'contact': ''}
             for p, st in (('pay_a', 'captured'), ('pay_b', 'captured'), ('pay_c', 'authorized'))]}
         self.notes = {'plan': 'booking', 'user_id': str(self.user.id), 'doctor_id': str(self.doctor.id),
                       'pass': '', 'doctor_fee': '200', 'collection_mode': 'FULL', 'priority_fee': '0',
                       'date': str(timezone.localdate() + timedelta(days=1)), 'slot': '09:00 AM'}
-        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22537, 'notes': self.notes}
+        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22600, 'notes': self.notes}
         self.gw.order.payments.return_value = {'items': [
-            {'id': 'pay_a', 'status': 'captured', 'amount': 22537}]}
+            {'id': 'pay_a', 'status': 'captured', 'amount': 22600}]}
         self.gw.payment.refund.return_value = {'id': 'rfnd_1'}
         self.gw.payment.fetch_multiple_refund.return_value = {'items': []}
         patcher = mock.patch('payments.razorpay_utils.get_client', return_value=self.gw)

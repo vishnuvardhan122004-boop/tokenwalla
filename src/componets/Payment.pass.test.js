@@ -37,7 +37,7 @@ const SERVICE_ONLY_DOCTOR = {
     taxable_value: '21.50', gst_amount: '3.87', final_amount: '25.37',
   },
 };
-const OFFER = { enabled: true, price: '35.00', bookings: 2, days: 30, pass: null };
+const OFFER = { enabled: true, price: '35.00', original_price: '55.00', bookings: 2, days: 30, pass: null };
 const HELD  = {
   ...OFFER,
   pass: { id: 1, remaining: 1, total: 2, used: 1,
@@ -151,6 +151,16 @@ test("the provider's instructions ride along to the token page", async () => {
     expect.objectContaining({ state: expect.objectContaining({ instructions: 'Bring your old reports.' }) })));
 });
 
+test('the booking shows the struck-out ₹35 beside the offer price, the pass its struck-out ₹55', async () => {
+  serve();
+  show();
+  const row = (await screen.findByText('Offer price')).closest('.pay-row');
+  expect(row).toHaveTextContent('₹35');
+  expect(row.querySelector('s')).toHaveTextContent('₹35');
+  await userEvent.click(await screen.findByRole('radio', { checked: false }));
+  expect((await screen.findByText('₹55.00')).tagName).toBe('S');
+});
+
 test('a backend without the endpoint just means no pass', async () => {
   API.get.mockImplementation((url) =>
     url.startsWith('/payment/pass')
@@ -175,7 +185,7 @@ test('the Pay button waits for the pass check, so a holder is never charged for 
   show();
 
   // The fee HAS arrived — the total is on screen — and the button is still held.
-  await screen.findByText('₹25.37');
+  await screen.findAllByText('₹25.37');
   expect(screen.getByRole('button', { name: /Loading…/ })).toBeDisabled();
 
   landPass();
