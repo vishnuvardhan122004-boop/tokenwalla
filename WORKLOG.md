@@ -3,6 +3,26 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-20 — Money-path walk, the cancel toast, and walk-ins back behind a flag (wrap)
+
+- **Money path walked as a patient** (local, Razorpay test keys, WhatsApp/SMS blanked): promo booking ₹21.00, FULL ₹500 + pass ₹540, paid pass visit ₹500, two cancels (₹8.15, ₹309.72). Every row matched `fees.py` / `refunds.py`. ROADMAP 83.
+- **Fixed (#314 → `a6286ee`, LIVE):** My Bookings' cancel toast always said a refund was coming; it now shows the server's amount or "No refund was due", plus the pass line. `MyBookings.cancelRefund.test.js` +5, red-checked against the old code.
+- **Specced, parked (ROADMAP 84):** Share my queue. Three code readers + three adversarial reviewers; parked because no desk runs its whole queue through TokenWalla (Vishnu: "No, paper tokens").
+- **Built (#315 → `7e774bd`, LIVE):** *Add walk-in* restored on the website's hospital queue, shown only while `WALK_IN_ENABLED` is on; the queue response gains `walk_in_enabled` (additive). Backend +2, web +8, red-checked. `WALK_IN_ENABLED` added to the CLAUDE.md flag table at Vishnu's request.
+- **Counts on `main` `a6286ee`:** backend **1451** (3 skipped), web **649**.
+
+## 2026-11-20 — Front-desk Add walk-in switched ON (`WALK_IN_ENABLED=True`)
+
+- **Production config, 2026-11-20 (~09:40 UTC / ~15:10 IST, as Vishnu reported it in the session): `WALK_IN_ENABLED=True`** on the Railway `tokenwalla` service, **set by Vishnu in the dashboard** right after merging #315 (`7e774bd`, 09:37 UTC). The session asked first ("After you merge #315, should I turn WALK_IN_ENABLED on?" → "Yes, after merge"), but its read of the current value was blocked by permissions, so it handed the change over instead of setting it, as on 2026-11-15. Direction: **ON**. Every hospital's website queue now shows *Add walk-in* (it is one switch for all hospitals, not per hospital); a walk-in token is ₹0 with no payment, so no money moves. Off again = set it to `False` or delete it.
+- **Why:** to move a pilot desk (Sri Sarwodhaya first) off paper tokens, so a whole day's queue can run through TokenWalla. That is also the condition that unparks ROADMAP 84 (Share my queue).
+- **Not verified by the session:** the old value (almost certainly unset = off), the exact time, and the button on the live site. `/health/` moved from `32253b0` to `7e774bd7` minutes later, so the deploy of #315 is live; the button itself was not seen on the live site (it needs a hospital login).
+
+## 2026-11-20 — An influencer can no longer use their own code
+
+- **Found** while checking the influencer features locally: the code check accepted the influencer's own code, so on their own first booking they got ₹5 off and then earned the ₹5 commission (about ₹10 out on one visit).
+- **Fixed** in `influencers/utils.py: promo_problem`, the one place create-order and the code check both use: refused as `promo_own` ("You can't use your own code.") for the influencer's account, and for a token booked for their number. +3 tests, red then green; full backend 1449 pass.
+- **Not covered:** one person with a second account and number can still use a code once. Stopping that needs more than a rule.
+
 ## 2026-11-20 — Unused code removed from the website
 
 - **Removed:** `src/reportWebVitals.js` (CRA default, never imported), `src/componets/LegalPages.js` (the Terms/Privacy/Refund pages live in their own files; nothing imports it), `src/services/bookingService.js` (four helpers nothing calls) and the `html5-qrcode` dependency (the QR scanner uses `jsqr`).
@@ -295,7 +315,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-16 wrap):** website `main` **`d166b0c`** (#275; #274 `6650f03` before it; this wrap's docs PR lands on top); app `main` **`af50759`** (#113). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-20 wrap):** website `main` **`a6286ee`** (#314; #316 `af42765`, #315 `7e774bd` before it; this wrap's docs PR lands on top), live on `/health/`. App `main` **`f7ae768`** (#132). **Open:** web #311 (unused code), app #131 (RELEASING tally). Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-16 wrap, before this):** website `main` **`d166b0c`** (#275; #274 `6650f03` before it; this wrap's docs PR lands on top); app `main` **`af50759`** (#113). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-14 wrap, before this):** website `main` **`5dec7e7`** (#269); app `main` **`eaf36e5`** (#110). **Open:** web #270 (this wrap's docs), app #111, app #112. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-13, before this):** website `main` **`1ea6415`** (#266, 2026-11-13; older: `3a7f3c9`) (#240; this wrap's docs PR lands on top); app `main` **`6cc1be6`** (#83). **Nothing is open in
   either repo** apart from that docs PR. Before this: website `main` `7551b97` (#234). Merged since the 2026-10-27 wrap: web #206 (docs), #207, #208, #209, #210, #211 and app #76, #77. Run
@@ -303,7 +324,7 @@ are still open.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-11-16 (evening) — app vc60 / 1.11.0 built as November's 3rd release (carries the shop link, app #113, and #110–#114), pending Vishnu's Play upload; see the top entry. Before that: 2026-11-16 (end of day) — medical stores live (web #274). Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-20 (wrap) — money-path walk (cancel toast fixed, #314), Share my queue specced and parked (ROADMAP 84), *Add walk-in* back behind `WALK_IN_ENABLED` and switched ON (#315, #316); all live at `a6286ee`. Before that: 2026-11-16 (evening) — app vc60 / 1.11.0 built as November's 3rd release (carries the shop link, app #113, and #110–#114), pending Vishnu's Play upload; see the top entry. Before that: 2026-11-16 (end of day) — medical stores live (web #274). Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 

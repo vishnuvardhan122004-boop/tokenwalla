@@ -145,6 +145,13 @@ class CheckoutTests(World, TestCase):
         self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_not_first'))
         mock_create.assert_not_called()
 
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_create_order_refuses_the_influencers_own_code(self, mock_create):
+        self.client.force_authenticate(self.inf_user)
+        r = self.order(promoCode='STAR5')
+        self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_own'))
+        mock_create.assert_not_called()
+
     @override_settings(INFLUENCER_CODES_ENABLED=False)
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_flag_off_refuses_every_code_at_the_old_price(self, mock_create):
@@ -285,6 +292,16 @@ class CheckCodeEndpointTests(World, TestCase):
         r = self.check(code='NOPE')
         self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_invalid'))
         self.assertEqual(self.check(code='').status_code, 400)
+
+    def test_an_influencer_cannot_use_their_own_code(self):
+        self.client.force_authenticate(self.inf_user)
+        r = self.check(code='STAR5')
+        self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_own'))
+        self.assertEqual(r.json()['message'], "You can't use your own code.")
+
+    def test_nor_book_a_token_for_the_influencer_with_it(self):
+        r = self.check(code='STAR5', bookedForMobile=self.inf_user.mobile)
+        self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_own'))
 
     def test_it_needs_a_login_and_writes_nothing(self):
         self.client.force_authenticate(None)

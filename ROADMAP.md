@@ -7,7 +7,8 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged and `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access not changed yet; one log line still to see.**
+- **Last updated:** 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
+- **Before that:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged and `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access not changed yet; one log line still to see.**
 - **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
 - **Before that:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
 - **Before that:** 2026-11-14 (end of day). **Open: web #270 (docs, CI green), app #111 (axios) and app #112 (text overflow on phones), all waiting on Vishnu.** Web #269 (UI audit + security) is merged and live (`5dec7e7`). See the top of Now.
@@ -995,6 +996,20 @@ the things that can lose money or break a live booking come first.
 ---
 
 ## Now
+
+> 🟢 **2026-11-20 (wrap): walk-ins can get a TokenWalla token again — the pilot step is Vishnu's.** Today a money-path walk as a
+> patient (Razorpay test mode) found one bug, the cancel toast promising a refund that wasn't coming (fixed, #314, item 83). The
+> growth question became: no Hindupur desk runs its whole queue through TokenWalla ("No, paper tokens"), so Share my queue (item 84)
+> is specced and **parked**. The *Add walk-in* button came back behind `WALK_IN_ENABLED` (#315, item 50), and Vishnu switched it ON
+> and saw it live. It is ONE switch for every hospital, not per hospital.
+> 1. **Vishnu (field):** at Sri Sarwodhaya (Jathin as backup), have the desk give every walk-in a TokenWalla token for one full day.
+>    This is what unparks item 84 and is the actual demand lever.
+> 2. **Session:** after that day, read the queue it produced (completed count, walk-in vs online) from the hospital's live dashboard
+>    with Vishnu, before building anything. If the desk used it all day → build item 84's slice as specced.
+> 3. **Not done today:** priority, shop, scan and paid-reschedule checkouts were not walked in a browser (tests cover them); the app's
+>    Add walk-in button is built behind the same flag (app #133, waiting for merge; ships in December's first release); the
+>    Hindupur CRM sheet still says all 9 are "Pending"; Sri Venkateshwara clinic is listed twice on the live site (one empty).
+> 4. Open question for Vishnu (item 83): should "You're next! Head to the clinic" wait until near the slot time?
 
 > 🟡 **2026-11-20: influencer promo codes, ALL 3 slices built (item 81; PRs stacked `feat/influencer-codes` → `feat/influencer-onboarding` → `feat/influencer-admin`, NOT merged; merge in that order).** Slice 2: the private `/partner` page (sign up with OTP, log in, apply from an existing patient account, dashboard with code, uses, bookings, earned, payout details). Slice 3: admin Influencers page (Pending / Active / Rejected with Instagram link, stats, Approve / Reject) and a Payouts tab with Mark paid (UTR, minimum ₹100). Link-click counts were NOT built (code-only, no link). Slice 1 notes follow. A patient's first booking
 > with an approved influencer's code is ₹5.00 off (₹25.37 → ₹20.37, from our platform fee only) and the influencer earns ₹5 once the visit is
@@ -5812,6 +5827,12 @@ nothing to mirror in the app.
 
 ### 50. Front-desk walk-in token 🟢 — LIVE on the website 2026-10-16 (web #165 → `fae1f18`); app #60 merged, **shipped in app 1.7.0 / vc53**; **the button was removed 2026-10-26** (web #202 → `8a0e04f`, app #74 → `3d3b20f`; `POST /api/bookings/walk-in/` stays for installed apps)
 
+> **2026-11-20: back behind a Railway flag (Vishnu).** `WALK_IN_ENABLED` (default off) decides whether the website's hospital queue
+> shows *Add walk-in*; the queue response carries `walk_in_enabled`. The form is restored as it was before #202. The endpoint was
+> never removed and still answers installed apps whatever the flag says. App button: built behind the same field in app #133 (waiting
+> for merge); it ships in December's first release, since November is over its release count. Use: switch it on for a pilot desk (Sri Sarwodhaya first) so paper walk-ins
+> get a TokenWalla token; that is also what unparks item 84 (Share my queue).
+
 The "5-second front-desk token generator" pitched to the Hindupur pilots
 (memory: hindupur-pilot-targets). Until now a walk-in doctor only showed "no
 online booking". Scoped 2026-10-16; Vishnu chose every recommended option:
@@ -9269,3 +9290,81 @@ those two amounts were never charged, so we don't claim a saving.
 - Web: struck-out price on checkout, the pass row, and the home page; the home "Booking Fee" note now says gateway and GST are included.
 - **Open:** no Railway flag for the offer (Vishnu chose one for the earlier ₹35→₹26 idea, then changed the request). Reverting is a PR.
 - **Seen 2026-11-20** locally (phone 375px and a narrow desktop pane): home fee cards, checkout offer row, pass row. No horizontal scroll. Not seen on a wide desktop or in the app.
+
+### 83. Money-path walk as a patient, 2026-11-20 🟢 — LIVE (web #314 → `a6286ee`, `/health/` checked)
+
+Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a ₹26 booking with a promo code (₹21.00 = 16.30 + 1.50 + 3.20, influencer bound), a FULL ₹500 doctor plus the pass (₹540), the pass's paid second visit (₹500, service fee ₹0), and two cancels (50% → ₹8.15; pass purchase 60% → ₹309.72 with the unused half of the pass). Every Booking, Payment, PaymentClaim, Refund and AppointmentPass row matched the fee rules.
+
+**Bug fixed:** My Bookings' cancel toast always said "Refund will be processed in 5–7 days" (and "the payment is refunded" for a pass), even when nothing or only part was refunded. It now says the server's amount, or "No refund was due", plus the pass line, as the push already did. Web only; no API change.
+
+**Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Questions for Vishnu:** the token page says "You're next! Head to the clinic" hours before a later slot today; should it wait until near the slot?
+
+### 84. Share my queue: a WhatsApp link family can watch without logging in ⏸️ — SPEC 2026-11-20, **PARKED** (not built)
+
+> **Parked by Vishnu, 2026-11-20:** no hospital desk runs its whole queue through TokenWalla yet ("No, paper tokens"), so the live
+> position would be wrong. Unpark when one pilot desk does; the spec below is ready for that session.
+>
+> **Then, same day:** Vishnu first kept the front-desk *Add walk-in* button off, then asked for it behind a Railway variable. It is
+> back as `WALK_IN_ENABLED` (#315, item 50), switched **ON** by Vishnu 2026-11-20 and seen on a live hospital dashboard. So a desk
+> can now put paper walk-ins into TokenWalla. Pilot: Sri Sarwodhaya (one doctor, one completed visit), Jathin as backup. Unpark
+> this item once that desk runs a whole day on TokenWalla tokens.
+
+**The loop.** A patient books → taps **Share my queue** → WhatsApps a link to family → a relative opens a live page on
+tokenwalla.com ("3 people ahead · Dr. Rao is running 20 min late") → the page offers TokenWalla for next time → some book → they share.
+Mapped by three code readers, then attacked by three reviewers (privacy, correctness, demand); every fix below survived review.
+
+**Why ASK, not BUILD (two real blockers, both from the demand review, checked in code):**
+1. **The position would be wrong in Hindupur today.** It counts only CONFIRMED TokenWalla rows for that provider and day
+   (`bookings/serializers.py:185-193`); paper-token walk-ins are invisible and it moves only when the desk presses Call/Complete/Scan.
+   At a desk that doesn't run its whole queue through TokenWalla, family would see "You're next" behind 30 people.
+2. **Nothing to multiply yet.** Bookings are near zero and mostly our own phones; item 58(d) (one poster on one real wall) is still
+   untried. A sharing loop multiplies bookings; the front desk creates them.
+→ Build when **one pilot desk runs its whole day through TokenWalla** (or ~10 real third-party bookings/week). Until then, the cheap
+   test is to ask the next 5 real bookers "would you send your family a live queue link?".
+
+**/idea check (for when it is built)**
+1. Demand — maybe; see above.
+2. Web + app — web button + public page; backend one NEW public path and one NEW nullable field, additive only; `/api/payment/*`
+   untouched. App button waits for December (November already has 3 uploaded releases, vc62 built). Links always open the browser
+   (no app links exist), which suits relatives without the app.
+3. Money/safety — no money, no migration. Exposes one visit's doctor, hospital, date, slot and position to the link holder; the rules
+   below keep it to exactly that.
+4. Smallest slice (one session, web + backend):
+   - **Key:** `signing.dumps({'b': pk, 'd': str(date), 's': slot}, salt='booking-live')` (the `hospitals/desk_staff.py:38` pattern),
+     no `max_age`. The pk and issue time are *readable* in the key and that is accepted — its job is unforgeability. NEVER
+     `Booking.token` (the reception QR credential, ~24 random bits). Signing date+slot means **any reschedule kills old links**, which
+     is also the patient's "stop sharing" without a migration.
+   - **Issue:** My Bookings rows gain `live_key`, gated like `offline_doctor_fee` (`serializers.py:130-132`): only with
+     `context['my_bookings']`, only when `obj.user_id == request.user.id`, status CONFIRMED/IN_PROGRESS/ON_HOLD, `queue_access`
+     true, not a shop booking, and **not a book-for-someone-else row** (`booked_for_name`/`booked_for_mobile` set — the payer must not
+     broadcast another adult's visit). Never on the hospital queue or staff responses. Installed apps ignore the field.
+   - **Read:** `GET /api/bookings/live/<key>/`, `AllowAny`, `authentication_classes = []`, own `AnonRateThrottle` scope `queue_live`
+     (60/minute, added to `DEFAULT_THROTTLE_RATES`). Bad signature, or date/slot no longer matching the row → `done`. Hand-built dict,
+     never a serializer: `provider_name`, `provider_kind`, `hospital_name`, `date`, `slot`, `state`, `queue_position`, `delay_minutes`,
+     `delay_reason`, `doctor_id`, `scan_id`. No patient name, mobile, token, amount, or anyone else's data.
+     States: `waiting` (CONFIRMED, today), `with_doctor` (IN_PROGRESS), `on_hold` (ON_HOLD: "the desk has paused this token"),
+     `upcoming` (future date: "Starts on 24 Nov, 10:30 AM", no position, no delay), `done` (COMPLETED/CANCELLED/NO_SHOW, **or any
+     date before today whatever the status** — stale CONFIRMED/ON_HOLD rows exist). Position (lift `get_queue_position`'s slow path so
+     both use one function) **only when the desk is live today** — at least one IN_PROGRESS or COMPLETED booking for that provider
+     today; otherwise "Booked for 10:30 AM" with no number. Delay only for a doctor, today, `waiting`, reusing
+     `DoctorSerializer.get_delay_reason`. `Cache-Control: no-store`.
+   - **Page:** `/q/:key?lang=<sender's language>` (calls `i18n.changeLanguage`), public, in `STANDALONE_PATHS`, `<SEO noIndex />`,
+     `X-Robots-Tag: noindex` for `/q/(.*)` in `vercel.json` (robots.txt alone doesn't stop a bare URL being indexed). Plain axios, no
+     auth interceptor. `useVisiblePolling` 15 s; only a 404 says "link not valid" — a 429 or network error keeps the last answer.
+     Footer: things a not-sick relative can keep — **See doctors in <city>** (item 74 pages) and **Get the app** — plus the doctor or
+     scan-centre page.
+   - **Buttons:** **Share on WhatsApp** + **Copy link** on the web My Bookings card and the post-payment token page, copying
+     `Poster.js:58-73`. Text through `t()` with `providerLabel` (no "Dr. Dr. Rao", no "Dr. MRI Centre"), two strings by date: today
+     "I'm at {hospital} with {provider}. Follow my place in the queue: {link}"; later "I have a token with {provider} on {date},
+     {slot}: {link}". en/hi/te/kn (`src/i18n/keys.test.js`).
+   - **Red-checked tests:** only the listed fields come back (patient name/mobile/token absent); a tampered key → `done`;
+     reschedule → old key `done`; held → `on_hold`; past-dated CONFIRMED → `done`; future → `upcoming` with no delay; no position when
+     the desk has nothing IN_PROGRESS/COMPLETED today; `live_key` null on `?shared=1` viewer rows, book-for-someone-else rows, shop rows
+     and the hospital queue; `loads(live_key)` round-trips (keys differ per fetch — never compare strings); throttle scope set
+     (`cache.clear()` in setup). Dates from `timezone.localdate()`, clock pinned.
+   - **Left out:** the app button (December), the patient's name on the page, a stored "doctor arrived" state, desk walk-in sharing,
+     reading `?src=` for conversion (needs src in order tags — its own money-path slice).
+5. UI check: `/q/:key` logged out in a second browser, and My Bookings, at desktop and 375 px.
+
+**Measure:** first, do patients press Share at all (ask 5 bookers; later a count). Then opens per booking. Bookings from it need
+`src` carried into the order tags (item 80's `booked_via` is the model).

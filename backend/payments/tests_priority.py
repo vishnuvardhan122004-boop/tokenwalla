@@ -248,6 +248,16 @@ class PriorityDoctorFormTests(PriorityWorld, TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn('priority_fee', r.json()['errors'])
 
+    def test_refusal_says_why_in_message(self):
+        # The app shows `message` before anything else, so a bare "Validation
+        # failed" there was all a hospital ever saw when priority was refused.
+        self.doctor.upi_vpa = ''
+        self.doctor.save(update_fields=['upi_vpa'])
+        msg = self._patch(priority_fee=50).json()['message']
+        self.assertIn('before turning on priority booking', msg)
+        self.assertIn("hospital's account", msg)
+        self.assertIn('₹20', self._patch(priority_fee=5).json()['message'])
+
     def test_price_must_be_in_range(self):
         for bad in (5, 500):
             with self.subTest(bad=bad):

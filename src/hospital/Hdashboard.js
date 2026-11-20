@@ -14,6 +14,7 @@ import { matchesTest, SEARCH_ABOVE } from '../services/matchTest';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import BookingWindowPicker from './BookingWindowPicker';
+import WalkInForm from './WalkInForm';
 import ScanImport, { importSummary } from './ScanImport';
 import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary, postInBatches } from './ScanBulkEdit';
 import { providerLabel } from '../services/providerLabel';
@@ -161,6 +162,7 @@ const Hdashboard = () => {
   const [pickFor,              setPickFor]              = useState(null);        // the booking whose Complete waits on "who handled it"
   const [pickBusy,             setPickBusy]             = useState(false);
   const [mainDeskName,         setMainDeskName]         = useState("");   // the payee's name, from the queue response
+  const [walkInEnabled,        setWalkInEnabled]        = useState(false); // WALK_IN_ENABLED, from the queue response
   const [pickBar,              setPickBar]              = useState(null);  // {id, msg, staffId, canChange}: the 10 s "Change" bar
   const [changing,             setChanging]             = useState(false);
   const [showDone,             setShowDone]             = useState(false);   // Completed starts closed
@@ -208,6 +210,7 @@ const Hdashboard = () => {
     try {
       const { data } = await API.get(`/bookings/queue/${hospital.id}/`);
       setMainDeskName(data.main_desk_name || "");
+      setWalkInEnabled(data.walk_in_enabled === true);
       setQueue({
         waiting:    data.waiting    || [],
         onHold:     data.onHold     || [],
@@ -1323,6 +1326,9 @@ const Hdashboard = () => {
             <DeskStaffBar hospitalId={hospital?.id} token={deskToken} onToken={setDeskToken}
                           onManage={() => { setActiveTab("payments"); setTimeout(() => document.getElementById("staff-manager")?.scrollIntoView({ behavior: "smooth" }), 400); }} />
             <StaffIncentiveCard hospitalId={hospital?.id} onOpen={() => setActiveTab("payments")} />
+            {/* Add walk-in: shown only while WALK_IN_ENABLED is on (Railway). */}
+            {sellsConsults && walkInEnabled && <WalkInForm doctors={doctors} onAdded={loadQueue} />}
+
             {/* Day filter: Today / Tomorrow / All — the queue mixes dates, so
                 split them for clarity. Each pill shows its count. */}
             <div className="mb-3 tw-dayfilter">
