@@ -135,3 +135,27 @@ class WalkInTests(TestCase):
 
         self.assertFalse(DoctorLedger.objects.exists())
         self.assertEqual(Booking.objects.get().doctor_payout_status, Booking.PAYOUT_PAID)
+
+
+class WalkInFlagTests(TestCase):
+    """WALK_IN_ENABLED decides whether the website shows "Add walk-in"; the queue
+    tells it. The endpoint itself is untouched (installed apps still post to it)."""
+
+    def setUp(self):
+        self.hospital = Hospital.objects.create(
+            name='Sri Sarwodhaya', city='Hindupur', mobile='9000000711', password='x')
+        staff = User.objects.create(
+            username='desk2', mobile='9000000713', role='hospital', last_name=str(self.hospital.id))
+        self.client = APIClient()
+        self.client.force_authenticate(staff)
+
+    def _queue(self):
+        return self.client.get(f'/api/bookings/queue/{self.hospital.id}/').json()
+
+    def test_off_by_default(self):
+        self.assertIs(self._queue()['walk_in_enabled'], False)
+
+    def test_on_when_the_flag_is_set(self):
+        from django.test import override_settings
+        with override_settings(WALK_IN_ENABLED=True):
+            self.assertIs(self._queue()['walk_in_enabled'], True)
