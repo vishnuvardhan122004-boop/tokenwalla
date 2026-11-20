@@ -6504,6 +6504,10 @@ tag and the pause switch.
 popup, name then OTP then password, three steps, or a new OTP-only path that makes a password-less account the way the desk did; `RegisterView`
 wants a password today); which Hindupur hospital pilots it first.
 
+**Answered by Vishnu, 2026-11-20 (in session):** default **OFF** until a hospital switches it on in Profile; **no geofence** in v1; a new number joins by
+**name then OTP only, no password** (a new OTP-only path that makes a password-less account, as the desk walk-in did); **no pilot hospital yet**: parked
+until the walk-in pilot day (Sri Sarwodhaya) has been run. Nothing built. So the spec is ready; build when Vishnu names a pilot.
+
 **Done when** one Hindupur hospital has run it for a week and the number of self check-in tokens has been read off its dashboard.
 
 ### 60. Staff incentive: ₹4.75 per paid, completed booking to one front-desk person 🟡 — v1 LIVE 2026-11-07 (web #216 → `448181f`), flag **ON** since 2026-11-08 (Vishnu); the follow-up (cycle, staff phone, dashboard, paid WhatsApp) **landed 2026-11-08**
@@ -9297,7 +9301,7 @@ Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a
 
 **Bug fixed:** My Bookings' cancel toast always said "Refund will be processed in 5–7 days" (and "the payment is refunded" for a pass), even when nothing or only part was refunded. It now says the server's amount, or "No refund was due", plus the pass line, as the push already did. Web only; no API change.
 
-**Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Questions for Vishnu:** the token page says "You're next! Head to the clinic" hours before a later slot today; should it wait until near the slot?
+**Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Question for Vishnu, ANSWERED 2026-11-20: yes, wait until near the slot** (suggested: last ~30 minutes; before that a plain "Your slot is at <time>"). **Web BUILT 2026-11-20** on `feat/clinic-text-near-slot` (`ec3f67a`, not merged; `src/services/nearSlot.js`, 30-minute window, My Bookings and the token page; an unreadable slot keeps the old text; backend 1452, web 667; red-checked: the two "hours before" tests fail on the old source). **Not seen in a browser.** **App half not built** (display only, no API change): it follows in the December build.
 
 ### 84. Share my queue: a WhatsApp link family can watch without logging in ⏸️ — SPEC 2026-11-20, **PARKED** (not built)
 
