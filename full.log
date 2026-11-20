@@ -1,0 +1,1984 @@
+Creating test database for alias 'default'...
+/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/core/handlers/base.py:61: UserWarning: No directory at: /private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/staticfiles/
+  mw_instance = middleware(adapted_handler)
+INFO 2026-11-20 11:41:28,976 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:28,985 views Booking 1 created for user 1 doctor 1
+..INFO 2026-11-20 11:41:28,995 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:29,000 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:29,004 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:29,006 views Booking 1 called by hospital 1
+INFO 2026-11-20 11:41:29,007 push [push] no registered devices for: ⏰ You're next!
+.INFO 2026-11-20 11:41:29,012 views QR scan: booking 1 → in_progress by user 2 (hospital 1)
+INFO 2026-11-20 11:41:29,012 push [push] no registered devices for: ⏰ You're next!
+.INFO 2026-11-20 11:41:29,015 close_stale_bookings Closed 0 stale in-progress booking(s).
+.INFO 2026-11-20 11:41:29,016 close_stale_bookings Closed 1 stale in-progress booking(s).
+.INFO 2026-11-20 11:41:29,018 close_stale_bookings Closed 0 stale in-progress booking(s).
+.INFO 2026-11-20 11:41:29,020 close_stale_bookings Closed 0 stale in-progress booking(s).
+..........WARNING 2026-11-20 11:41:29,028 log Bad Request: /api/bookings/reschedule/1/
+.WARNING 2026-11-20 11:41:29,031 log Bad Request: /api/bookings/reschedule/1/
+.WARNING 2026-11-20 11:41:29,034 log Bad Request: /api/bookings/reschedule/1/
+INFO 2026-11-20 11:41:29,036 views Booking 1 free-rescheduled by user 1
+.WARNING 2026-11-20 11:41:29,040 log Bad Request: /api/bookings/reschedule/1/
+INFO 2026-11-20 11:41:29,042 views Booking 1 free-rescheduled by user 1
+.WARNING 2026-11-20 11:41:29,046 log Bad Request: /api/bookings/reschedule/1/
+.INFO 2026-11-20 11:41:29,049 views Booking 1 free-rescheduled by user 1
+.INFO 2026-11-20 11:41:29,070 views Booking 1 free-rescheduled by user 1
+....WARNING 2026-11-20 11:41:29,082 views Doctor 1 update validation failed: {'instructions': [ErrorDetail(string='Ensure this field has no more than 1000 characters.', code='max_length')]}
+WARNING 2026-11-20 11:41:29,082 log Bad Request: /api/doctors/1/
+...INFO 2026-11-20 11:41:29,095 mark_daily_no_shows Marked 0 finished-day confirmed booking(s) as no-show.
+.INFO 2026-11-20 11:41:29,099 push [push] no registered devices for: Marked as no-show
+WARNING 2026-11-20 11:41:29,099 whatsapp [notifications] WHATSAPP_ACCESS_TOKEN not set - skipping send (dev mode).
+INFO 2026-11-20 11:41:29,099 mark_daily_no_shows Marked 1 finished-day confirmed booking(s) as no-show.
+.INFO 2026-11-20 11:41:29,101 mark_daily_no_shows Marked 0 finished-day confirmed booking(s) as no-show.
+.INFO 2026-11-20 11:41:29,104 mark_daily_no_shows Marked 0 finished-day confirmed booking(s) as no-show.
+.INFO 2026-11-20 11:41:29,107 mark_daily_no_shows Marked 0 finished-day confirmed booking(s) as no-show.
+.INFO 2026-11-20 11:41:29,109 mark_daily_no_shows Marked 0 finished-day confirmed booking(s) as no-show.
+.INFO 2026-11-20 11:41:29,112 mark_daily_no_shows Marked 0 finished-day confirmed booking(s) as no-show.
+.INFO 2026-11-20 11:41:29,115 mark_daily_no_shows Marked 0 finished-day confirmed booking(s) as no-show.
+..WARNING 2026-11-20 11:41:29,121 log Conflict: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:29,123 log Conflict: /api/payment/create-order/
+...WARNING 2026-11-20 11:41:29,133 log Conflict: /api/payment/create-order/
+.....INFO 2026-11-20 11:41:29,155 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:41:29,159 views oversold_refund OK payment_id=pay_win_1 amount=226.00 user=1 reason=too_far refund_id=rfnd_w
+WARNING 2026-11-20 11:41:29,159 log Conflict: /api/payment/verify/
+....................................INFO 2026-11-20 11:41:29,294 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:29,302 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:29,309 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+..INFO 2026-11-20 11:41:29,317 views QR scan: booking 1 → in_progress by user 2 (hospital 1)
+.INFO 2026-11-20 11:41:29,319 views Booking 1 marked no-show by hospital 1
+.WARNING 2026-11-20 11:41:29,325 log Bad Request: /api/bookings/scan/TW-Q0/
+.INFO 2026-11-20 11:41:29,327 views Booking 1 set to ON_HOLD by hospital 1
+WARNING 2026-11-20 11:41:29,329 log Conflict: /api/bookings/hold/1/
+.INFO 2026-11-20 11:41:29,332 views Booking 1 set to CONFIRMED by hospital 1
+WARNING 2026-11-20 11:41:29,334 log Conflict: /api/bookings/hold/1/
+..INFO 2026-11-20 11:41:29,341 views Booking 1 set to ON_HOLD by hospital 1
+INFO 2026-11-20 11:41:29,344 views Booking 1 set to CONFIRMED by hospital 1
+.WARNING 2026-11-20 11:41:29,348 log Bad Request: /api/bookings/hold/1/
+..............WARNING 2026-11-20 11:41:29,470 log Forbidden: /api/bookings/queue/2/
+........WARNING 2026-11-20 11:41:29,542 log Forbidden: /api/bookings/absence-refund/1/
+.WARNING 2026-11-20 11:41:29,543 views Absence refund refused (endpoint closed) for booking 1 by user 2
+WARNING 2026-11-20 11:41:29,543 log Gone: /api/bookings/absence-refund/1/
+.sWARNING 2026-11-20 11:41:29,546 log Bad Request: /api/bookings/reschedule/1/
+.INFO 2026-11-20 11:41:29,551 views Booking 1 created for user 1 doctor 1
+.....WARNING 2026-11-20 11:41:29,579 log Not Found: /api/bookings/cancel/1/
+WARNING 2026-11-20 11:41:29,580 log Not Found: /api/bookings/reschedule/1/
+WARNING 2026-11-20 11:41:29,581 log Forbidden: /api/payment/receipt/1/
+...INFO 2026-11-20 11:41:29,598 refunds Refund 1 for booking 1: 0.70% pool ₹154.37 (doctor ₹140.00 / platform ₹14.37) rzp=rfnd_once
+INFO 2026-11-20 11:41:29,598 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '154.37'})
+INFO 2026-11-20 11:41:29,599 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:29,599 push [push] no registered devices for: Booking cancelled
+WARNING 2026-11-20 11:41:29,601 views hospital-cancellation WhatsApp failed for booking 1: database table is locked: hospitals_hospital
+WARNING 2026-11-20 11:41:29,601 views cancellation WhatsApp failed for booking 1: database table is locked: hospitals_hospital
+WARNING 2026-11-20 11:41:29,602 log Bad Request: /api/bookings/cancel/1/
+.ERROR 2026-11-20 11:41:29,605 views Refund failed while cancelling booking 1: gateway down
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/bookings/views.py", line 554, in patch
+    _, refund_info = process_cancellation_refund(booking)
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/payments/refunds.py", line 184, in process_cancellation_refund
+    resp = refund_payment(
+        payment_id=payment.payment_id,
+    ...<2 lines>...
+        note='TokenWalla cancellation refund',
+    )
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+RuntimeError: gateway down
+ERROR 2026-11-20 11:41:29,606 log Bad Gateway: /api/bookings/cancel/1/
+.WARNING 2026-11-20 11:41:29,611 log Bad Request: /api/bookings/complete/1/
+INFO 2026-11-20 11:41:29,611 refunds Refund 1 for booking 1: 0.70% pool ₹154.37 (doctor ₹140.00 / platform ₹14.37) rzp=rfnd_race
+INFO 2026-11-20 11:41:29,611 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '154.37'})
+INFO 2026-11-20 11:41:29,612 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:29,612 push [push] no registered devices for: Booking cancelled
+.WARNING 2026-11-20 11:41:29,615 views hospital-cancellation WhatsApp failed for booking 1: database table is locked: hospitals_hospital
+WARNING 2026-11-20 11:41:29,615 views cancellation WhatsApp failed for booking 1: database table is locked: hospitals_hospital
+INFO 2026-11-20 11:41:29,618 views Booking 1 completed by hospital 1
+.WARNING 2026-11-20 11:41:29,621 log Bad Request: /api/bookings/complete/1/
+.WARNING 2026-11-20 11:41:29,623 log Bad Request: /api/bookings/no-show/1/
+.INFO 2026-11-20 11:41:29,625 views Booking 1 marked no-show by hospital 1
+INFO 2026-11-20 11:41:29,626 push [push] no registered devices for: Marked as no-show
+WARNING 2026-11-20 11:41:29,626 views no-show WhatsApp failed for booking 1: database table is locked: doctors_doctor
+.WARNING 2026-11-20 11:41:29,631 log Bad Request: /api/bookings/no-show/1/
+.INFO 2026-11-20 11:41:29,633 views Booking 1 marked no-show by hospital 1
+INFO 2026-11-20 11:41:29,633 push [push] no registered devices for: Marked as no-show
+.INFO 2026-11-20 11:41:29,637 views Booking 1 marked no-show by hospital 1
+INFO 2026-11-20 11:41:29,637 push [push] no registered devices for: Marked as no-show
+WARNING 2026-11-20 11:41:29,637 views no-show WhatsApp failed for booking 1: database table is locked: doctors_doctor
+WARNING 2026-11-20 11:41:29,638 views no-show WhatsApp failed for booking 1: database table is locked: doctors_doctor
+INFO 2026-11-20 11:41:29,640 views Booking 2 completed by hospital 1
+.WARNING 2026-11-20 11:41:29,647 log Conflict: /api/bookings/walk-in/
+.WARNING 2026-11-20 11:41:29,652 log Bad Request: /api/bookings/walk-in/
+..WARNING 2026-11-20 11:41:29,658 log Forbidden: /api/bookings/walk-in/
+...WARNING 2026-11-20 11:41:29,675 log Bad Request: /api/bookings/walk-in/
+.WARNING 2026-11-20 11:41:29,678 log Not Found: /api/bookings/walk-in/
+.WARNING 2026-11-20 11:41:29,679 log Bad Request: /api/bookings/walk-in/
+WARNING 2026-11-20 11:41:29,680 log Bad Request: /api/bookings/walk-in/
+WARNING 2026-11-20 11:41:29,680 log Bad Request: /api/bookings/walk-in/
+WARNING 2026-11-20 11:41:29,680 log Bad Request: /api/bookings/walk-in/
+..INFO 2026-11-20 11:41:29,693 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.WARNING 2026-11-20 11:41:29,699 views Doctor 1 update validation failed: {'fee': [ErrorDetail(string='Fee cannot be negative.', code='invalid')]}
+WARNING 2026-11-20 11:41:29,699 log Bad Request: /api/doctors/1/
+...ERROR 2026-11-20 11:41:29,710 views Checkout refused: doctor 1 has a negative fee (-20).
+WARNING 2026-11-20 11:41:29,710 log Bad Request: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:29,712 views Doctor create validation failed: {'payment_collection_mode': [ErrorDetail(string='Save the doctor first, then turn on online fee collection in Payments.', code='invalid')]}
+WARNING 2026-11-20 11:41:29,712 log Bad Request: /api/doctors/
+.WARNING 2026-11-20 11:41:29,715 views Doctor create validation failed: {'fee': [ErrorDetail(string='Fee cannot be negative.', code='invalid')]}
+WARNING 2026-11-20 11:41:29,715 log Bad Request: /api/doctors/
+.WARNING 2026-11-20 11:41:29,718 views Doctor 1 update validation failed: {'max_per_slot': [ErrorDetail(string='Patients per slot cannot be negative.', code='invalid')]}
+WARNING 2026-11-20 11:41:29,718 log Bad Request: /api/doctors/1/
+WARNING 2026-11-20 11:41:29,720 views Doctor 1 update validation failed: {'experience': [ErrorDetail(string='Experience cannot be negative.', code='invalid')]}
+WARNING 2026-11-20 11:41:29,720 log Bad Request: /api/doctors/1/
+.INFO 2026-11-20 11:41:29,724 views Payment details updated for doctor 1
+.INFO 2026-11-20 11:41:29,727 views Payout details changed for doctor 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:29,728 views Payment details updated for doctor 1
+.WARNING 2026-11-20 11:41:29,731 log Bad Request: /api/doctors/1/payment-details/
+.INFO 2026-11-20 11:41:29,734 views Payout details changed for doctor 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:29,734 views Payment details updated for doctor 1
+.WARNING 2026-11-20 11:41:29,738 log Bad Request: /api/doctors/1/payment-details/
+..WARNING 2026-11-20 11:41:29,745 views Doctor 1 update validation failed: {'payment_collection_mode': [ErrorDetail(string='Add payout details (UPI or bank) in Payments before collecting the fee online.', code='invalid')]}
+WARNING 2026-11-20 11:41:29,745 log Bad Request: /api/doctors/1/
+........WARNING 2026-11-20 11:41:29,773 log Bad Request: /api/bookings/reschedule/1/
+....INFO 2026-11-20 11:41:29,793 views Doctor 1 leave on 2026-11-22 set by user 3 — 0 affected
+WARNING 2026-11-20 11:41:29,795 log Forbidden: /api/doctors/1/leave/
+WARNING 2026-11-20 11:41:29,796 log Forbidden: /api/doctors/1/leave/
+WARNING 2026-11-20 11:41:29,797 log Unauthorized: /api/doctors/1/leave/
+.WARNING 2026-11-20 11:41:29,800 log Bad Request: /api/doctors/1/leave/
+WARNING 2026-11-20 11:41:29,802 log Bad Request: /api/doctors/1/leave/
+.INFO 2026-11-20 11:41:29,806 views Doctor 1 leave on 2026-11-22 set by user 1 — 0 affected
+WARNING 2026-11-20 11:41:29,807 log Bad Request: /api/doctors/1/leave/
+.WARNING 2026-11-20 11:41:29,810 log Forbidden: /api/doctors/1/leave/
+.INFO 2026-11-20 11:41:29,814 views Doctor 1 leave on 2026-11-22 set by user 1 — 1 affected
+INFO 2026-11-20 11:41:29,816 views Doctor 1 leave on 2026-11-22 removed by user 1
+INFO 2026-11-20 11:41:29,818 views Doctor 1 leave on 2026-11-22 removed by user 1
+.INFO 2026-11-20 11:41:29,821 views Doctor 1 leave on 2026-11-22 set by user 1 — 0 affected
+.INFO 2026-11-20 11:41:29,826 views Doctor 1 leave on 2026-11-23 set by user 1 — 1 affected
+.INFO 2026-11-20 11:41:29,830 views Doctor 1 leave on 2026-11-22 set by user 1 — 1 affected
+INFO 2026-11-20 11:41:29,832 views Doctor 1 leave on 2026-11-22 set by user 1 — 1 affected
+.WARNING 2026-11-20 11:41:29,835 log Bad Request: /api/doctors/1/leave/
+INFO 2026-11-20 11:41:29,837 views Doctor 1 leave on 2026-11-22 set by user 1 — 0 affected
+.INFO 2026-11-20 11:41:29,840 views Doctor 1 leave on 2026-11-20 set by user 1 — 0 affected
+WARNING 2026-11-20 11:41:29,842 log Bad Request: /api/doctors/1/leave/
+............WARNING 2026-11-20 11:41:29,900 log Bad Request: /api/doctors/1/payment-details/
+.WARNING 2026-11-20 11:41:29,903 log Bad Request: /api/doctors/1/payment-details/
+.WARNING 2026-11-20 11:41:29,906 log Forbidden: /api/doctors/1/payment-details/
+WARNING 2026-11-20 11:41:29,908 log Forbidden: /api/doctors/1/payment-details/
+.INFO 2026-11-20 11:41:29,911 views Payout details changed for doctor 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:29,911 views Payment details updated for doctor 1
+.INFO 2026-11-20 11:41:29,916 views Payout details changed for doctor 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:29,917 views Payment details updated for doctor 1
+.INFO 2026-11-20 11:41:29,921 views Payout details changed for doctor 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:29,921 views Payment details updated for doctor 1
+WARNING 2026-11-20 11:41:29,923 log Bad Request: /api/doctors/1/payment-details/
+.WARNING 2026-11-20 11:41:29,926 log Bad Request: /api/doctors/1/payment-details/
+......WARNING 2026-11-20 11:41:29,955 log Forbidden: /api/doctors/payment-summary/
+.WARNING 2026-11-20 11:41:29,956 log Bad Request: /api/doctors/payment-summary/
+.......WARNING 2026-11-20 11:41:29,980 log Method Not Allowed: /api/doctors/1/view/
+....WARNING 2026-11-20 11:41:30,050 log Not Found: /api/doctors/999999/view/
+.WARNING 2026-11-20 11:41:30,052 log Not Found: /api/doctors/999999/view/
+WARNING 2026-11-20 11:41:30,052 log Not Found: /api/doctors/999999/view/
+...INFO 2026-11-20 11:41:30,063 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:30,066 run_daily_payouts Doctor delay reset failed (payouts unaffected): boom
+.INFO 2026-11-20 11:41:30,069 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:30,071 run_daily_payouts Reset running-late flag for 1 doctor(s).
+.INFO 2026-11-20 11:41:30,075 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:30,078 run_daily_payouts Reset running-late flag for 1 doctor(s).
+.INFO 2026-11-20 11:41:30,081 views Doctor 1 delay set to 30 min by user 3 (reason='')
+.WARNING 2026-11-20 11:41:30,083 log Unauthorized: /api/doctors/1/set-delay/
+.WARNING 2026-11-20 11:41:30,086 log Forbidden: /api/doctors/1/set-delay/
+.INFO 2026-11-20 11:41:30,089 views Doctor 1 delay set to 15 min by user 1 (reason='')
+.WARNING 2026-11-20 11:41:30,091 log Forbidden: /api/doctors/1/set-delay/
+..INFO 2026-11-20 11:41:30,099 views Doctor 1 arrived (delay cleared=False) by user 1 — 0 notified
+.INFO 2026-11-20 11:41:30,102 views Doctor 1 delay set to 60 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,106 views Doctor 1 delay set to 30 min by user 1 (reason='surgery')
+..INFO 2026-11-20 11:41:30,113 views Doctor 1 arrived (delay cleared=True) by user 1 — 1 notified
+INFO 2026-11-20 11:41:30,115 views Doctor 1 arrived (delay cleared=False) by user 1 — 0 notified
+.INFO 2026-11-20 11:41:30,119 views Doctor 1 delay set to 15 min by user 1 (reason='')
+.WARNING 2026-11-20 11:41:30,121 log Bad Request: /api/doctors/1/set-delay/
+.WARNING 2026-11-20 11:41:30,125 log Forbidden: /api/doctors/1/arrived/
+.INFO 2026-11-20 11:41:30,129 views Doctor 1 arrived (delay cleared=True) by user 1 — 0 notified
+.INFO 2026-11-20 11:41:30,133 views Doctor 1 delay set to 0 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,137 views Doctor 1 arrived (delay cleared=True) by user 1 — 1 notified
+.INFO 2026-11-20 11:41:30,142 views Doctor 1 delay set to 15 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,146 views Doctor 1 delay set to 15 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,149 views Doctor 1 delay set to 10 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,151 views Doctor 1 delay set to 15 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,153 views Doctor 1 delay set to 20 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,156 views Doctor 1 delay set to 30 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,158 views Doctor 1 delay set to 45 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,161 views Doctor 1 delay set to 60 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,164 views Doctor 1 delay set to 30 min by user 1 (reason='surgery')
+INFO 2026-11-20 11:41:30,169 views Doctor 1 delay set to 45 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,173 views Doctor 1 delay set to 45 min by user 1 (reason='emergency')
+INFO 2026-11-20 11:41:30,177 views Doctor 1 delay set to 0 min by user 1 (reason='emergency')
+.INFO 2026-11-20 11:41:30,185 views Doctor 1 delay set to 30 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,188 views Doctor 1 delay set to 180 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,191 views Doctor 1 delay set to 20 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,193 views Doctor 1 delay set to 0 min by user 1 (reason='')
+.INFO 2026-11-20 11:41:30,196 views Doctor 1 delay set to 0 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,198 views Doctor 1 delay set to 5 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,200 views Doctor 1 delay set to 10 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,202 views Doctor 1 delay set to 15 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,204 views Doctor 1 delay set to 20 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,206 views Doctor 1 delay set to 30 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,208 views Doctor 1 delay set to 45 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,210 views Doctor 1 delay set to 60 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,212 views Doctor 1 delay set to 90 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,214 views Doctor 1 delay set to 120 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,216 views Doctor 1 delay set to 175 min by user 1 (reason='')
+INFO 2026-11-20 11:41:30,218 views Doctor 1 delay set to 180 min by user 1 (reason='')
+.WARNING 2026-11-20 11:41:30,221 log Bad Request: /api/doctors/1/set-delay/
+.WARNING 2026-11-20 11:41:30,223 log Bad Request: /api/doctors/1/set-delay/
+.WARNING 2026-11-20 11:41:30,226 log Bad Request: /api/doctors/1/set-delay/
+WARNING 2026-11-20 11:41:30,227 log Bad Request: /api/doctors/1/set-delay/
+WARNING 2026-11-20 11:41:30,229 log Bad Request: /api/doctors/1/set-delay/
+WARNING 2026-11-20 11:41:30,230 log Bad Request: /api/doctors/1/set-delay/
+WARNING 2026-11-20 11:41:30,232 log Bad Request: /api/doctors/1/set-delay/
+WARNING 2026-11-20 11:41:30,233 log Bad Request: /api/doctors/1/set-delay/
+WARNING 2026-11-20 11:41:30,235 log Bad Request: /api/doctors/1/set-delay/
+WARNING 2026-11-20 11:41:30,236 log Bad Request: /api/doctors/1/set-delay/
+.......WARNING 2026-11-20 11:41:30,261 views Doctor 1 update validation failed: {'whatsapp_number': [ErrorDetail(string='Enter a valid 10-digit Indian mobile number.', code='invalid')]}
+WARNING 2026-11-20 11:41:30,261 log Bad Request: /api/doctors/1/
+....WARNING 2026-11-20 11:41:30,282 log Not Found: /api/hospitals/2/
+WARNING 2026-11-20 11:41:30,283 log Not Found: /api/hospitals/2/photos/
+WARNING 2026-11-20 11:41:30,284 log Not Found: /api/hospitals/3/
+WARNING 2026-11-20 11:41:30,284 log Not Found: /api/hospitals/3/photos/
+WARNING 2026-11-20 11:41:30,285 log Not Found: /api/hospitals/5/
+WARNING 2026-11-20 11:41:30,285 log Not Found: /api/hospitals/5/photos/
+WARNING 2026-11-20 11:41:30,286 log Not Found: /api/hospitals/2/
+WARNING 2026-11-20 11:41:30,287 log Not Found: /api/hospitals/2/photos/
+WARNING 2026-11-20 11:41:30,288 log Not Found: /api/hospitals/3/
+WARNING 2026-11-20 11:41:30,288 log Not Found: /api/hospitals/3/photos/
+WARNING 2026-11-20 11:41:30,289 log Not Found: /api/hospitals/5/
+WARNING 2026-11-20 11:41:30,290 log Not Found: /api/hospitals/5/photos/
+...WARNING 2026-11-20 11:41:30,302 log Not Found: /api/hospitals/2/
+.......WARNING 2026-11-20 11:41:30,352 log Not Found: /api/doctors/2/
+.....WARNING 2026-11-20 11:41:30,370 log Not Found: /api/scans/2/
+....WARNING 2026-11-20 11:41:30,443 log Bad Request: /api/hospitals/1/
+.INFO 2026-11-20 11:41:30,446 views Hospital 1 updated details
+WARNING 2026-11-20 11:41:30,448 log Bad Request: /api/hospitals/1/
+.WARNING 2026-11-20 11:41:30,450 log Bad Request: /api/hospitals/1/photos/
+.WARNING 2026-11-20 11:41:30,465 log Bad Request: /api/hospitals/1/photos/
+...INFO 2026-11-20 11:41:30,489 views Hospital 1 updated details
+.WARNING 2026-11-20 11:41:30,492 log Bad Request: /api/hospitals/1/
+.WARNING 2026-11-20 11:41:30,494 log Bad Request: /api/hospitals/1/
+.WARNING 2026-11-20 11:41:30,496 log Bad Request: /api/hospitals/1/
+..WARNING 2026-11-20 11:41:30,500 log Bad Request: /api/hospitals/1/payment-details/
+..WARNING 2026-11-20 11:41:30,505 log Bad Request: /api/hospitals/1/payment-details/
+.WARNING 2026-11-20 11:41:30,506 log Forbidden: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:41:30,507 log Forbidden: /api/hospitals/1/payment-details/
+.INFO 2026-11-20 11:41:30,509 views Payout details changed for hospital 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:30,509 views Payout details updated for hospital 1
+.INFO 2026-11-20 11:41:30,511 views Payout details changed for hospital 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:30,512 views Payout details updated for hospital 1
+.WARNING 2026-11-20 11:41:30,514 log Bad Request: /api/hospitals/1/payment-details/
+.INFO 2026-11-20 11:41:30,517 views Hospital 1 updated details
+.INFO 2026-11-20 11:41:30,521 views Hospital 1 updated details
+.......INFO 2026-11-20 11:41:30,991 views Hospital "New Lab" registered (id=4, user=1) — awaiting admin approval
+..WARNING 2026-11-20 11:41:30,998 log Forbidden: /api/hospitals/1/capabilities/
+.WARNING 2026-11-20 11:41:31,000 log Forbidden: /api/hospitals/2/capabilities/
+...WARNING 2026-11-20 11:41:31,005 log Bad Request: /api/hospitals/1/capabilities/
+.WARNING 2026-11-20 11:41:31,006 log Unauthorized: /api/hospitals/1/capabilities/
+........................INFO 2026-11-20 11:41:32,874 views Hospital "Multi Care" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:33,329 views Hospital "Multi Care" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:33,784 views Hospital "Multi Care" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:34,239 views Hospital "Multi Care" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:34,705 views Hospital "Multi Care" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:35,160 views Hospital "Provider 9111100020" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:35,615 views Hospital "Provider 9111100021" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:36,069 views Hospital "Provider 9111100100" registered (id=1, user=1) — awaiting admin approval
+INFO 2026-11-20 11:41:36,524 views Hospital "Provider 9111100101" registered (id=2, user=2) — awaiting admin approval
+INFO 2026-11-20 11:41:36,980 views Hospital "Provider 9111100102" registered (id=3, user=3) — awaiting admin approval
+INFO 2026-11-20 11:41:37,434 views Hospital "Provider 9111100103" registered (id=4, user=4) — awaiting admin approval
+INFO 2026-11-20 11:41:37,888 views Hospital "Provider 9111100104" registered (id=5, user=5) — awaiting admin approval
+.INFO 2026-11-20 11:41:38,343 views Hospital "Provider 9111100002" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:38,798 views Hospital "Provider 9111100001" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:41:38,801 views Hospital 1 updated details
+.INFO 2026-11-20 11:41:38,803 views Hospital 1 updated details
+.WARNING 2026-11-20 11:41:38,805 log Bad Request: /api/hospitals/1/
+.WARNING 2026-11-20 11:41:38,807 log Bad Request: /api/hospitals/1/
+.INFO 2026-11-20 11:41:38,808 views Hospital 1 updated details
+.WARNING 2026-11-20 11:41:38,811 log Bad Request: /api/hospitals/1/
+WARNING 2026-11-20 11:41:38,811 log Bad Request: /api/hospitals/1/
+WARNING 2026-11-20 11:41:38,812 log Bad Request: /api/hospitals/1/
+..........INFO 2026-11-20 11:41:38,848 views Hospital 1 updated details
+....WARNING 2026-11-20 11:41:38,859 log Bad Request: /api/hospitals/1/
+.WARNING 2026-11-20 11:41:38,860 log Bad Request: /api/hospitals/1/
+.INFO 2026-11-20 11:41:38,863 views Hospital 1 updated details
+.INFO 2026-11-20 11:41:38,867 views Hospital 1 updated details
+INFO 2026-11-20 11:41:38,868 views Hospital 1 updated details
+.WARNING 2026-11-20 11:41:38,872 views Doctor create validation failed: {'landline': [ErrorDetail(string='Enter a valid landline with the STD code, e.g. 08812-234567.', code='invalid')]}
+WARNING 2026-11-20 11:41:38,872 log Bad Request: /api/doctors/
+.WARNING 2026-11-20 11:41:38,874 views Doctor create validation failed: {'mobile': [ErrorDetail(string='Enter a mobile number or a landline.', code='invalid')]}
+WARNING 2026-11-20 11:41:38,874 log Bad Request: /api/doctors/
+......WARNING 2026-11-20 11:41:38,888 log Bad Request: /api/influencers/check-code/
+.WARNING 2026-11-20 11:41:38,890 log Bad Request: /api/influencers/check-code/
+WARNING 2026-11-20 11:41:38,890 log Bad Request: /api/influencers/check-code/
+.WARNING 2026-11-20 11:41:38,893 log Unauthorized: /api/influencers/check-code/
+.WARNING 2026-11-20 11:41:38,895 log Bad Request: /api/influencers/check-code/
+..WARNING 2026-11-20 11:41:38,902 log Bad Request: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:38,905 log Bad Request: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:38,908 log Bad Request: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:38,911 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:41:38,913 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:41:38,914 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:41:38,916 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:41:38,918 log Bad Request: /api/payment/create-order/
+..WARNING 2026-11-20 11:41:38,923 log Bad Request: /api/payment/create-order/
+..INFO 2026-11-20 11:41:38,932 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:38,935 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:38,944 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:38,948 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:38,953 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:38,961 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:38,968 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:38,972 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:38,979 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:38,983 views Booking 2 created for user 1 doctor 1
+INFO 2026-11-20 11:41:38,988 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:38,995 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:38,999 views Booking 2 created for user 1 doctor 1
+INFO 2026-11-20 11:41:39,002 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:39,009 run_daily_payouts Booking 2: patient 1 already earned a promo commission; none for this one.
+......ERROR 2026-11-20 11:41:39,013 views Booking amount mismatch order o: paid ₹21.00 vs computed ₹26.00
+WARNING 2026-11-20 11:41:39,013 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:41:39,018 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:39,023 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:41:39,026 views Booking amount mismatch order o: paid ₹26.00 vs computed ₹21.00
+WARNING 2026-11-20 11:41:39,026 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:41:39,031 views Booking 1 created for user 1 doctor 1
+..WARNING 2026-11-20 11:41:39,035 log Unauthorized: /api/influencers/list/
+WARNING 2026-11-20 11:41:39,036 log Unauthorized: /api/influencers/1/review/
+WARNING 2026-11-20 11:41:39,036 log Unauthorized: /api/influencers/payouts/
+WARNING 2026-11-20 11:41:39,036 log Unauthorized: /api/influencers/payouts/mark-paid/
+WARNING 2026-11-20 11:41:39,036 log Forbidden: /api/influencers/list/
+WARNING 2026-11-20 11:41:39,037 log Forbidden: /api/influencers/1/review/
+WARNING 2026-11-20 11:41:39,037 log Forbidden: /api/influencers/payouts/
+WARNING 2026-11-20 11:41:39,037 log Forbidden: /api/influencers/payouts/mark-paid/
+.WARNING 2026-11-20 11:41:39,042 log Bad Request: /api/influencers/1/review/
+WARNING 2026-11-20 11:41:39,042 log Not Found: /api/influencers/9999/review/
+..WARNING 2026-11-20 11:41:39,062 log Conflict: /api/influencers/payouts/mark-paid/
+.WARNING 2026-11-20 11:41:39,075 log Bad Request: /api/influencers/payouts/mark-paid/
+WARNING 2026-11-20 11:41:39,075 log Bad Request: /api/influencers/payouts/mark-paid/
+.WARNING 2026-11-20 11:41:39,088 log Bad Request: /api/influencers/payouts/mark-paid/
+.WARNING 2026-11-20 11:41:39,105 log Bad Request: /api/influencers/payouts/mark-paid/
+...WARNING 2026-11-20 11:41:39,138 log Bad Request: /api/influencers/apply/
+...WARNING 2026-11-20 11:41:39,145 log Forbidden: /api/influencers/apply/
+WARNING 2026-11-20 11:41:39,146 log Unauthorized: /api/influencers/apply/
+.WARNING 2026-11-20 11:41:39,149 log Bad Request: /api/influencers/me/
+..WARNING 2026-11-20 11:41:39,381 log Bad Request: /api/influencers/register/
+.WARNING 2026-11-20 11:41:39,382 log Bad Request: /api/influencers/register/
+WARNING 2026-11-20 11:41:39,382 log Bad Request: /api/influencers/register/
+WARNING 2026-11-20 11:41:39,382 log Bad Request: /api/influencers/register/
+WARNING 2026-11-20 11:41:39,383 log Bad Request: /api/influencers/register/
+...WARNING 2026-11-20 11:41:39,614 log Bad Request: /api/influencers/register/
+...............INFO 2026-11-20 11:41:39,859 whatsapp [notifications] WhatsApp sent to ...0603 via x (id=wamid.X)
+.INFO 2026-11-20 11:41:39,859 whatsapp [notifications] WhatsApp sent to ...0603 via x (id=wamid.X)
+......INFO 2026-11-20 11:41:39,865 whatsapp [notifications] batch 1 is a centre payout — no doctor WhatsApp
+.INFO 2026-11-20 11:41:39,866 whatsapp [notifications] centre 1 has no mobile — skipping payout WhatsApp
+.INFO 2026-11-20 11:41:39,868 whatsapp [notifications] batch 1 is a doctor payout — not a centre WhatsApp
+......INFO 2026-11-20 11:41:39,871 views [push] device registered for user 2 (role hospital)
+.WARNING 2026-11-20 11:41:39,872 log Bad Request: /api/notifications/register-device/
+.INFO 2026-11-20 11:41:39,873 views [push] device registered for user 1 (role patient)
+.INFO 2026-11-20 11:41:39,874 views [push] device registered for user 1 (role patient)
+INFO 2026-11-20 11:41:39,875 views [push] device registered for user 1 (role patient)
+..INFO 2026-11-20 11:41:39,877 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:39,879 views Admin 2 rejected hospital 1 ("Rejected Clinic")
+.INFO 2026-11-20 11:41:39,886 views Doctor 1 delay set to 90 min — notified 1 patient(s) for 2026-11-20
+.INFO 2026-11-20 11:41:39,888 views Doctor 1 arrived — notified 1 patient(s) for 2026-11-20
+.......................WARNING 2026-11-20 11:41:39,916 views WhatsApp confirmation send failed for booking 2: meta is down
+.......WARNING 2026-11-20 11:41:39,923 push [push] confirmed push failed for booking 7: expo down
+WARNING 2026-11-20 11:41:39,923 push [push] reminder push failed for booking 7: expo down
+....INFO 2026-11-20 11:41:39,929 whatsapp [notifications] WhatsApp sent to ...6789 via t (id=wamid.TEST)
+..........INFO 2026-11-20 11:41:39,953 views Admin 2 is booking paid order order_lost.
+ERROR 2026-11-20 11:41:39,953 views Book from notes: could not read order order_lost: down
+ERROR 2026-11-20 11:41:39,953 log Bad Gateway: /api/payment/paid-no-token/book/
+.INFO 2026-11-20 11:41:39,954 views Admin 2 is booking paid order order_lost.
+ERROR 2026-11-20 11:41:39,958 views oversold_refund OK payment_id=pay_lost amount=226.00 user=1 reason=too_soon refund_id=rfnd_1
+WARNING 2026-11-20 11:41:39,958 log Conflict: /api/payment/paid-no-token/book/
+.INFO 2026-11-20 11:41:39,960 views Admin 2 is booking paid order order_lost.
+WARNING 2026-11-20 11:41:39,960 log Bad Request: /api/payment/paid-no-token/book/
+.INFO 2026-11-20 11:41:39,962 views Admin 2 is booking paid order order_lost.
+INFO 2026-11-20 11:41:39,965 views Booking 1 created for user 1 doctor 1
+.WARNING 2026-11-20 11:41:39,967 log Forbidden: /api/payment/paid-no-token/book/
+.INFO 2026-11-20 11:41:39,969 views Admin 2 is booking paid order order_lost.
+INFO 2026-11-20 11:41:39,972 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:39,973 views Admin 2 is booking paid order order_lost.
+WARNING 2026-11-20 11:41:39,974 views Duplicate verify attempt for payment_id pay_lost
+.INFO 2026-11-20 11:41:39,976 views Admin 2 is booking paid order order_pay_a.
+WARNING 2026-11-20 11:41:39,977 log Bad Request: /api/payment/paid-no-token/book/
+.INFO 2026-11-20 11:41:39,978 views Admin 2 is booking paid order order_pay_a.
+ERROR 2026-11-20 11:41:39,981 views oversold_refund OK payment_id=pay_a amount=226.00 user=1 reason=too_soon refund_id=rfnd_1
+WARNING 2026-11-20 11:41:39,981 log Conflict: /api/payment/paid-no-token/book/
+.INFO 2026-11-20 11:41:39,983 views Admin 2 is booking paid order order_pay_a.
+INFO 2026-11-20 11:41:39,987 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:39,989 views Admin 2 marked paid-no-token order order_pay_b done.
+.WARNING 2026-11-20 11:41:39,996 log Forbidden: /api/payment/paid-no-token/done/
+.INFO 2026-11-20 11:41:39,997 views Admin 2 marked paid-no-token order order_pay_b done.
+INFO 2026-11-20 11:41:39,998 views Admin 2 marked paid-no-token order order_pay_b done.
+....WARNING 2026-11-20 11:41:40,023 log Bad Request: /api/payment/verify/
+.............WARNING 2026-11-20 11:41:40,051 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:41:40,055 views Booking 1 created for user 2 doctor 1
+.ERROR 2026-11-20 11:41:40,060 views oversold_refund OK payment_id=pay_race_1 amount=226.00 user=2 reason=full refund_id=rfnd_1
+WARNING 2026-11-20 11:41:40,060 log Conflict: /api/payment/verify/
+..WARNING 2026-11-20 11:41:40,065 log Conflict: /api/payment/create-order/
+..WARNING 2026-11-20 11:41:40,070 views Verify refused order o_x: no date or slot.
+WARNING 2026-11-20 11:41:40,070 log Bad Request: /api/payment/verify/
+.WARNING 2026-11-20 11:41:40,072 log Not Found: /api/payment/create-order/
+.ERROR 2026-11-20 11:41:40,077 views oversold_refund OK payment_id=pay_g amount=226.00 user=1 reason=unavailable refund_id=rfnd_g
+WARNING 2026-11-20 11:41:40,077 log Conflict: /api/payment/verify/
+.ERROR 2026-11-20 11:41:40,081 views oversold_refund OK payment_id=pay_g amount=226.00 user=1 reason=too_soon refund_id=rfnd_g
+WARNING 2026-11-20 11:41:40,081 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:41:40,087 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:41:40,092 views oversold_refund OK payment_id=pay_g amount=226.00 user=1 reason=unavailable refund_id=rfnd_g
+WARNING 2026-11-20 11:41:40,092 log Conflict: /api/payment/verify/
+.WARNING 2026-11-20 11:41:40,095 log Conflict: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:40,096 log Bad Request: /api/payment/pass/redeem/
+.INFO 2026-11-20 11:41:40,099 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+.WARNING 2026-11-20 11:41:40,101 log Bad Request: /api/payment/payouts/mark-paid/
+.WARNING 2026-11-20 11:41:40,104 log Conflict: /api/payment/payouts/mark-paid/
+.INFO 2026-11-20 11:41:40,107 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+.WARNING 2026-11-20 11:41:40,109 log Not Found: /api/payment/create-order/
+.ERROR 2026-11-20 11:41:40,113 views oversold_refund OK payment_id=pay_scan amount=26.00 user=1 reason=unavailable refund_id=r
+WARNING 2026-11-20 11:41:40,113 log Conflict: /api/payment/verify/
+................WARNING 2026-11-20 11:41:40,165 log Forbidden: /api/payment/daily-summary/
+.WARNING 2026-11-20 11:41:40,167 log Unauthorized: /api/payment/daily-summary/
+..INFO 2026-11-20 11:41:40,180 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:40,182 run_daily_payouts RateCounter purge failed (payouts unaffected): boom
+.INFO 2026-11-20 11:41:40,185 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:40,187 run_daily_payouts Purged 2 expired rate-limit counter(s).
+......WARNING 2026-11-20 11:41:41,569 log Forbidden: /api/payment/incentives/leaderboard/
+WARNING 2026-11-20 11:41:41,570 log Unauthorized: /api/payment/incentives/leaderboard/
+..WARNING 2026-11-20 11:41:42,265 log Bad Request: /api/payment/incentives/leaderboard/
+.........WARNING 2026-11-20 11:41:42,275 log Not Found: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:42,276 log Bad Request: /api/payment/create-order/
+..WARNING 2026-11-20 11:41:42,278 log Unauthorized: /api/payment/create-order/
+.....WARNING 2026-11-20 11:41:42,290 log Not Found: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:42,293 log Conflict: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:42,296 log Conflict: /api/payment/create-order/
+.INFO 2026-11-20 11:41:42,301 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:42,308 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+.INFO 2026-11-20 11:41:42,313 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:42,318 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+.INFO 2026-11-20 11:41:42,324 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+...INFO 2026-11-20 11:41:42,337 run_daily_payouts Ledgered 2 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:42,344 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+INFO 2026-11-20 11:41:42,345 views Payout batch 2: doctor 2 paid ₹200.00 manually (ref=—)
+.ERROR 2026-11-20 11:41:42,348 views Booking amount mismatch order order_book: paid ₹225.00 vs computed ₹226.00
+WARNING 2026-11-20 11:41:42,348 log Bad Request: /api/payment/verify/
+.ERROR 2026-11-20 11:41:42,352 views oversold_refund OK payment_id=rzp_pay_gone amount=226.00 user=1 reason=provider_gone refund_id=rfnd_gone
+WARNING 2026-11-20 11:41:42,352 log Not Found: /api/payment/verify/
+.INFO 2026-11-20 11:41:42,356 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:41:42,358 views Duplicate verify attempt for payment_id rzp_pay_1
+.INFO 2026-11-20 11:41:42,362 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:41:42,367 views oversold_refund OK payment_id=rzp_pay_1 amount=226.00 user=1 reason=invalid_slot refund_id=rfnd_slot
+WARNING 2026-11-20 11:41:42,367 log Bad Request: /api/payment/verify/
+.WARNING 2026-11-20 11:41:42,369 log Bad Request: /api/payment/verify/
+..WARNING 2026-11-20 11:41:42,371 views Razorpay order order_book is not PAID — verify rejected.
+WARNING 2026-11-20 11:41:42,371 log Bad Request: /api/payment/verify/
+.ERROR 2026-11-20 11:41:42,373 views Order order_book was paid by user 2; user 1 tried to redeem it.
+WARNING 2026-11-20 11:41:42,373 log Forbidden: /api/payment/verify/
+.ERROR 2026-11-20 11:41:42,376 views Order order_book was paid for doctor 1 but redeemed against 2.
+WARNING 2026-11-20 11:41:42,376 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:41:42,380 views Booking 1 created for user 1 doctor 1
+.WARNING 2026-11-20 11:41:42,383 views Duplicate reschedule verify attempt for payment_id rzp_rs_1
+.INFO 2026-11-20 11:41:42,388 views Reschedule of booking 1 refused (full); order order_rs_new left unredeemed so it can be retried on the same fee.
+WARNING 2026-11-20 11:41:42,389 log Conflict: /api/payment/verify/
+INFO 2026-11-20 11:41:42,392 views Booking 1 rescheduled → 2026-11-23 09:00 AM by user 1 (payment rzp_rs_new)
+.INFO 2026-11-20 11:41:42,398 views Reschedule of booking 1 refused (full); order order_rs_new left unredeemed so it can be retried on the same fee.
+WARNING 2026-11-20 11:41:42,398 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:41:42,402 views Reschedule of booking 1 refused (too_soon); order order_rs_new left unredeemed so it can be retried on the same fee.
+WARNING 2026-11-20 11:41:42,402 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:41:42,407 views Booking 1 rescheduled → 2026-11-23 09:00 AM by user 1 (payment rzp_rs_new)
+.INFO 2026-11-20 11:41:42,412 views Booking 1 rescheduled → 2026-11-23 10:00 AM by user 1 (payment rzp_rs_new)
+.ERROR 2026-11-20 11:41:42,414 views Paid-no-token check failed: down
+ERROR 2026-11-20 11:41:42,414 log Bad Gateway: /api/payment/paid-no-token/
+.....WARNING 2026-11-20 11:41:42,430 log Forbidden: /api/payment/paid-no-token/
+..INFO 2026-11-20 11:41:42,439 views Booking 1 created for user 1 doctor 1
+..ERROR 2026-11-20 11:41:42,443 views Booking amount mismatch order order_pass: paid ₹26.00 vs computed ₹40.00
+WARNING 2026-11-20 11:41:42,443 log Bad Request: /api/payment/verify/
+.WARNING 2026-11-20 11:41:42,446 log Bad Request: /api/payment/create-order/
+..INFO 2026-11-20 11:41:42,453 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:42,458 views Booking 1 created for user 1 doctor 1
+..INFO 2026-11-20 11:41:42,463 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'reason': 'no_paid_payment'})
+INFO 2026-11-20 11:41:42,463 pass_utils Pass 1 credit_restored by cancellation of booking 1
+INFO 2026-11-20 11:41:42,464 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,464 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,468 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'reason': 'no_paid_payment'})
+INFO 2026-11-20 11:41:42,468 pass_utils Pass 1 credit_restored by cancellation of booking 1
+INFO 2026-11-20 11:41:42,469 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,469 push [push] hospital 1 has no staff accounts — skipping
+.WARNING 2026-11-20 11:41:42,476 log Bad Request: /api/bookings/cancel/1/
+.INFO 2026-11-20 11:41:42,480 refunds Refund 1 for booking 1: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,480 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,480 pass_utils Pass 1 credit_restored by cancellation of booking 1
+INFO 2026-11-20 11:41:42,481 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,485 refunds Refund 1 for booking 1: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,485 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,486 pass_utils Pass 1 credit_restored by cancellation of booking 1 (window reopened)
+INFO 2026-11-20 11:41:42,486 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,486 push [push] hospital 1 has no staff accounts — skipping
+INFO 2026-11-20 11:41:42,490 refunds Refund 2 for booking 2: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,491 views Booking 2 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,491 pass_utils Pass 1 credit_restored by cancellation of booking 2
+INFO 2026-11-20 11:41:42,492 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,492 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,497 refunds Refund 1 for booking 1: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,497 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,497 pass_utils Pass 1 voided by cancellation of booking 1
+INFO 2026-11-20 11:41:42,498 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,512 refunds Refund 1 for booking 1: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,512 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,513 pass_utils Pass 1 credit_restored by cancellation of booking 1
+INFO 2026-11-20 11:41:42,513 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,513 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,518 refunds Refund 1 for booking 1: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,518 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,518 pass_utils Pass 1 credit_restored by cancellation of booking 1
+INFO 2026-11-20 11:41:42,519 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,519 push [push] hospital 1 has no staff accounts — skipping
+.WARNING 2026-11-20 11:41:42,710 razorpay_utils Could not list existing refunds for payment p; proceeding as if none exist.
+INFO 2026-11-20 11:41:42,711 refunds Refund 1 for booking 1: 0.70% pool ₹14.00 (doctor ₹0.00 / platform ₹14.00) rzp=rf_1
+INFO 2026-11-20 11:41:42,711 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '14.00'})
+INFO 2026-11-20 11:41:42,712 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,712 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,719 refunds Refund 1 for booking 1: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,719 views Booking 1 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,719 pass_utils Pass 1 voided by cancellation of booking 1
+INFO 2026-11-20 11:41:42,720 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,720 push [push] hospital 1 has no staff accounts — skipping
+......INFO 2026-11-20 11:41:42,733 send_pass_expiry_reminders Pass expiry run complete. Nudged 0 pass(es).
+.INFO 2026-11-20 11:41:42,735 send_pass_expiry_reminders Pass expiry run complete. Nudged 1 pass(es).
+INFO 2026-11-20 11:41:42,736 send_pass_expiry_reminders Pass expiry run complete. Nudged 0 pass(es).
+.INFO 2026-11-20 11:41:42,738 send_pass_expiry_reminders Pass expiry run complete. Nudged 1 pass(es).
+.WARNING 2026-11-20 11:41:42,741 send_pass_expiry_reminders [pass-expiry] nudge failed for pass 2: boom
+WARNING 2026-11-20 11:41:42,741 send_pass_expiry_reminders [pass-expiry] nudge failed for pass 1: boom
+INFO 2026-11-20 11:41:42,741 send_pass_expiry_reminders Pass expiry run complete. Nudged 2 pass(es).
+..........INFO 2026-11-20 11:41:42,748 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:42,751 views Pass redemption refused for user 1: You already booked this slot a moment ago. Check My Bookings before trying again.
+WARNING 2026-11-20 11:41:42,751 log Conflict: /api/payment/pass/redeem/
+.INFO 2026-11-20 11:41:42,756 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:42,759 views Booking 2 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:42,765 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:42,768 views Booking 2 created for user 1 doctor 1
+INFO 2026-11-20 11:41:42,770 refunds Refund 1 for booking 2: 0.70% pool ₹0.00 (doctor ₹0.00 / platform ₹0.00) rzp=—
+INFO 2026-11-20 11:41:42,771 views Booking 2 cancelled by user 1 (refund: {'refunded': False, 'percentage': '0.70', 'amount': '0.00'})
+INFO 2026-11-20 11:41:42,771 pass_utils Pass 1 credit_restored by cancellation of booking 2
+INFO 2026-11-20 11:41:42,772 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,772 push [push] hospital 1 has no staff accounts — skipping
+WARNING 2026-11-20 11:41:42,817 razorpay_utils Could not list existing refunds for payment rzp_buy; proceeding as if none exist.
+INFO 2026-11-20 11:41:42,817 refunds Refund 2 for booking 1: 0.70% pool ₹22.68 (doctor ₹0.00 / platform ₹22.68) rzp=rf
+INFO 2026-11-20 11:41:42,817 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '22.68'})
+INFO 2026-11-20 11:41:42,818 pass_utils Pass 1 voided by cancellation of booking 1
+INFO 2026-11-20 11:41:42,819 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,819 push [push] hospital 1 has no staff accounts — skipping
+.WARNING 2026-11-20 11:41:42,875 razorpay_utils Could not list existing refunds for payment p; proceeding as if none exist.
+INFO 2026-11-20 11:41:42,876 refunds Refund 1 for booking 1: 0.70% pool ₹14.00 (doctor ₹0.00 / platform ₹14.00) rzp=rf
+INFO 2026-11-20 11:41:42,876 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '14.00'})
+INFO 2026-11-20 11:41:42,877 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,878 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,888 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:42,895 views Booking 2 created for user 1 doctor 1
+WARNING 2026-11-20 11:41:42,940 razorpay_utils Could not list existing refunds for payment rzp_buy; proceeding as if none exist.
+INFO 2026-11-20 11:41:42,941 refunds Refund 1 for booking 1: 0.70% pool ₹11.34 (doctor ₹0.00 / platform ₹11.34) rzp=rf
+INFO 2026-11-20 11:41:42,941 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '11.34'})
+INFO 2026-11-20 11:41:42,942 pass_utils Pass 1 voided by cancellation of booking 1
+INFO 2026-11-20 11:41:42,943 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:42,943 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:41:42,954 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:41:43,002 razorpay_utils Could not list existing refunds for payment rzp_buy; proceeding as if none exist.
+INFO 2026-11-20 11:41:43,002 refunds Refund 1 for booking 1: 0.70% pool ₹22.68 (doctor ₹0.00 / platform ₹22.68) rzp=rf
+INFO 2026-11-20 11:41:43,002 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '22.68'})
+INFO 2026-11-20 11:41:43,003 pass_utils Pass 1 voided by cancellation of booking 1
+INFO 2026-11-20 11:41:43,004 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:41:43,005 push [push] hospital 1 has no staff accounts — skipping
+.......ERROR 2026-11-20 11:41:43,026 views oversold_refund OK payment_id=rzp_pay_redeem_full2 amount=200.00 user=1 reason=pass_unavailable refund_id=rfnd_pass
+WARNING 2026-11-20 11:41:43,027 log Conflict: /api/payment/verify/
+..WARNING 2026-11-20 11:41:43,033 log Conflict: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:43,035 log Bad Request: /api/payment/pass/redeem/
+.INFO 2026-11-20 11:41:43,042 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:43,048 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:41:43,049 log Conflict: /api/payment/pass/redeem/
+.WARNING 2026-11-20 11:41:43,052 log Conflict: /api/payment/pass/redeem/
+.WARNING 2026-11-20 11:41:43,055 log Conflict: /api/payment/pass/redeem/
+.WARNING 2026-11-20 11:41:43,057 log Conflict: /api/payment/pass/redeem/
+.WARNING 2026-11-20 11:41:43,059 log Bad Request: /api/payment/pass/redeem/
+.WARNING 2026-11-20 11:41:43,061 log Bad Request: /api/payment/pass/redeem/
+.WARNING 2026-11-20 11:41:43,063 log Conflict: /api/payment/pass/redeem/
+.INFO 2026-11-20 11:41:43,068 views Booking 1 created for user 1 doctor 1
+.WARNING 2026-11-20 11:41:43,070 log Unauthorized: /api/payment/pass/redeem/
+.WARNING 2026-11-20 11:41:43,072 log Conflict: /api/payment/pass/redeem/
+.INFO 2026-11-20 11:41:43,078 run_daily_payouts Ledgered 2 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,084 refunds Absence refund ledger 3: ABSENCE_REFUND ₹-200.00 → doctor 1 −₹200.00 (booking 3)
+INFO 2026-11-20 11:41:43,086 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+INFO 2026-11-20 11:41:43,090 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,096 refunds Absence refund ledger 1: ABSENCE_REFUND ₹-200.00 → doctor 1 −₹200.00 (booking 1)
+..WARNING 2026-11-20 11:41:43,143 razorpay_utils Could not list existing refunds for payment pay_1; proceeding as if none exist.
+INFO 2026-11-20 11:41:43,144 refunds Refund 1 for booking 1: 0.70% pool ₹154.37 (doctor ₹140.00 / platform ₹14.37) rzp=rfnd_test
+.INFO 2026-11-20 11:41:43,152 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,161 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,169 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,176 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,186 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,191 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,198 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,204 views Payout batch 1: doctor 1 paid ₹60.00 manually (ref=—)
+.WARNING 2026-11-20 11:41:43,208 run_daily_payouts Cancelled booking 1 collected ₹200.00 for its provider online but has no Refund row — not ledgered; left PENDING for a human.
+INFO 2026-11-20 11:41:43,208 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,215 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.......WARNING 2026-11-20 11:41:43,234 log Conflict: /api/doctors/1/
+WARNING 2026-11-20 11:41:43,237 log Conflict: /api/doctors/1/
+....INFO 2026-11-20 11:41:43,248 views Admin 2 force-deleted hospital "Apollo" (id=1): 0 bookings cancelled, 0 records deleted, 1 doctors removed.
+.WARNING 2026-11-20 11:41:43,254 log Conflict: /api/doctors/1/
+.WARNING 2026-11-20 11:41:43,258 log Conflict: /api/doctors/1/force-delete/
+.WARNING 2026-11-20 11:41:43,261 log Conflict: /api/hospitals/1/force-delete/
+...WARNING 2026-11-20 11:41:43,270 log Conflict: /api/doctors/1/
+.....INFO 2026-11-20 11:41:43,281 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,289 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+.INFO 2026-11-20 11:41:43,300 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,309 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=UTR123)
+.WARNING 2026-11-20 11:41:43,315 log Bad Request: /api/payment/payouts/mark-paid/
+.INFO 2026-11-20 11:41:43,322 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,334 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,339 views Payout batch 1: doctor 1 paid ₹200.00 manually (ref=—)
+.INFO 2026-11-20 11:41:43,345 run_daily_payouts Ledgered 2 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,352 views Payout batch 1: doctor 1 paid ₹400.00 manually (ref=—)
+.WARNING 2026-11-20 11:41:43,356 run_daily_payouts Cancelled booking 1 collected ₹200.00 for its provider online but has no Refund row — not ledgered; left PENDING for a human.
+INFO 2026-11-20 11:41:43,356 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,363 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,370 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:43,379 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:43,385 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+..WARNING 2026-11-20 11:41:43,394 log Forbidden: /api/payment/receipt/1/
+..WARNING 2026-11-20 11:41:43,399 log Not Found: /api/payment/receipt/1/
+..INFO 2026-11-20 11:41:43,403 refunds Refund 1 for booking 1: 0.70% pool ₹154.37 (doctor ₹140.00 / platform ₹14.37) rzp=rfnd_first
+..INFO 2026-11-20 11:41:43,407 refunds Refund 1 for booking 1: 0.70% pool ₹154.37 (doctor ₹140.00 / platform ₹14.37) rzp=rfnd_live
+..INFO 2026-11-20 11:41:43,410 refunds Refund 1 for booking 1: 0.70% pool ₹154.00 (doctor ₹140.00 / platform ₹14.00) rzp=rfnd_new
+.WARNING 2026-11-20 11:41:43,413 refunds Adopting Razorpay refund rfnd_already_there already held against payment pay_rr1 — a previous attempt reached the gateway but its response did not reach us. No second refund issued.
+INFO 2026-11-20 11:41:43,413 refunds Refund 1 for booking 1: 0.70% pool ₹154.00 (doctor ₹140.00 / platform ₹14.00) rzp=rfnd_already_there
+....WARNING 2026-11-20 11:41:43,414 refunds Refund: could not resolve slot time for booking 2; 0%
+.INFO 2026-11-20 11:41:43,416 views Payout details updated for hospital 1
+.INFO 2026-11-20 11:41:43,418 views Payout details changed for hospital 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:43,419 views Payout details updated for hospital 1
+.INFO 2026-11-20 11:41:43,422 views Payout details changed for doctor 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:43,423 views Payment details updated for doctor 1
+.INFO 2026-11-20 11:41:43,426 views Payout details changed for doctor 1 by 127.0.0.1 ua=''
+INFO 2026-11-20 11:41:43,427 views Payment details updated for doctor 1
+.INFO 2026-11-20 11:41:43,431 views Payment details updated for doctor 1
+......WARNING 2026-11-20 11:41:43,447 log Conflict: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:43,449 log Bad Request: /api/payment/create-order/
+.ERROR 2026-11-20 11:41:43,453 views oversold_refund OK payment_id=rzp_pay_pri amount=85.00 user=1 reason=priority_full refund_id=rfnd_1
+WARNING 2026-11-20 11:41:43,453 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:41:43,458 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:41:43,460 views Booking amount mismatch order o: paid ₹85.00 vs computed ₹26.00
+WARNING 2026-11-20 11:41:43,461 log Bad Request: /api/payment/verify/
+..WARNING 2026-11-20 11:41:43,467 views Doctor 1 update validation failed: {'priority_fee': [ErrorDetail(string='Add payout details (UPI or bank) in Payments before turning on priority booking.', code='invalid')]}
+WARNING 2026-11-20 11:41:43,467 log Bad Request: /api/doctors/1/
+..WARNING 2026-11-20 11:41:43,477 views Doctor 1 update validation failed: {'priority_fee': [ErrorDetail(string='Priority fee must be ₹20–₹200, or 0 to switch it off.', code='invalid')]}
+WARNING 2026-11-20 11:41:43,477 log Bad Request: /api/doctors/1/
+WARNING 2026-11-20 11:41:43,479 views Doctor 1 update validation failed: {'priority_fee': [ErrorDetail(string='Priority fee must be ₹20–₹200, or 0 to switch it off.', code='invalid')]}
+WARNING 2026-11-20 11:41:43,479 log Bad Request: /api/doctors/1/
+......INFO 2026-11-20 11:41:43,492 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.....WARNING 2026-11-20 11:41:43,528 log Bad Request: /api/bookings/reschedule/1/
+.INFO 2026-11-20 11:41:43,531 views Booking 1 free-rescheduled by user 1
+INFO 2026-11-20 11:41:43,535 views Booking 1 free-rescheduled by user 1
+..WARNING 2026-11-20 11:41:43,542 views Razorpay webhook refused: bad signature.
+WARNING 2026-11-20 11:41:43,542 log Bad Request: /api/payment/razorpay-webhook/
+WARNING 2026-11-20 11:41:43,542 views Razorpay webhook refused: bad signature.
+WARNING 2026-11-20 11:41:43,542 log Bad Request: /api/payment/razorpay-webhook/
+WARNING 2026-11-20 11:41:43,542 views Razorpay webhook refused: bad signature.
+WARNING 2026-11-20 11:41:43,542 log Bad Request: /api/payment/razorpay-webhook/
+.INFO 2026-11-20 11:41:43,548 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:43,548 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-F1782F
+INFO 2026-11-20 11:41:43,549 views Concurrent duplicate verify for payment_id pay_lost — returning already-created booking 1.
+.INFO 2026-11-20 11:41:43,554 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:43,554 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-60E2F0
+.ERROR 2026-11-20 11:41:43,559 views oversold_refund OK payment_id=pay_lost amount=226.00 user=1 reason=too_soon refund_id=rfnd_1
+INFO 2026-11-20 11:41:43,559 views Razorpay webhook order.paid for order order_lost: 409 Slot "09:00 AM" is no longer bookable — it starts too soon. Please pick a later slot. Your payment of ₹226.00 has been refunded in full — it should reach your account in 5–7 working days. You have not lost anything; you can book again whenever you like.
+.INFO 2026-11-20 11:41:43,561 views Razorpay webhook order.paid for order order_lost: 400 This payment has no date or slot saved. Refund it in Razorpay, or ask the patient and book by hand.
+...INFO 2026-11-20 11:41:43,568 razorpay_utils Captured authorized payment pay_lost on order order_lost at verify.
+INFO 2026-11-20 11:41:43,571 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:43,571 views Razorpay webhook payment.authorized for order order_lost: 200 TW-114143-DA34AA
+.ERROR 2026-11-20 11:41:43,573 views Book from notes: could not read order order_lost: down
+INFO 2026-11-20 11:41:43,573 views Razorpay webhook order.paid for order order_lost: 502 Could not reach Razorpay. Try again.
+ERROR 2026-11-20 11:41:43,573 log Bad Gateway: /api/payment/razorpay-webhook/
+.INFO 2026-11-20 11:41:43,575 views Admin 2 is booking paid order order_lost.
+INFO 2026-11-20 11:41:43,578 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:41:43,584 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:43,584 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-67B0B2
+WARNING 2026-11-20 11:41:43,585 views Duplicate verify attempt for payment_id pay_lost
+WARNING 2026-11-20 11:41:43,586 views Duplicate verify attempt for payment_id pay_lost
+.INFO 2026-11-20 11:41:43,591 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:43,592 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-27BD02
+WARNING 2026-11-20 11:41:43,593 views Duplicate verify attempt for payment_id pay_lost
+.INFO 2026-11-20 11:41:43,598 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:41:43,600 views Duplicate verify attempt for payment_id pay_lost
+INFO 2026-11-20 11:41:43,600 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-E296E5
+.INFO 2026-11-20 11:41:43,605 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:43,605 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-70FB24
+.INFO 2026-11-20 11:41:43,610 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:41:43,610 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-C89861
+WARNING 2026-11-20 11:41:43,612 views Duplicate verify attempt for payment_id pay_lost
+INFO 2026-11-20 11:41:43,612 views Razorpay webhook order.paid for order order_lost: 200 TW-114143-C89861
+.ERROR 2026-11-20 11:41:43,614 log Service Unavailable: /api/payment/razorpay-webhook/
+.INFO 2026-11-20 11:41:43,619 views Booking 1 rescheduled → 2026-11-22 09:00 AM by user 1 (payment pay_rs)
+INFO 2026-11-20 11:41:43,619 views Razorpay webhook order.paid for order order_rs: 200 Appointment rescheduled to 2026-11-22 at 09:00 AM.
+..INFO 2026-11-20 11:41:43,629 views Admin 2 is booking paid order order_rs.
+INFO 2026-11-20 11:41:43,632 views Booking 1 rescheduled → 2026-11-22 09:00 AM by user 1 (payment pay_rs)
+.INFO 2026-11-20 11:41:43,638 views Booking 1 rescheduled → 2026-11-22 09:00 AM by user 1 (payment pay_rs)
+INFO 2026-11-20 11:41:43,638 views Razorpay webhook order.paid for order order_rs: 200 Appointment rescheduled to 2026-11-22 at 09:00 AM.
+WARNING 2026-11-20 11:41:43,638 views Duplicate reschedule verify attempt for payment_id pay_rs
+.INFO 2026-11-20 11:41:43,644 views Booking 1 rescheduled → 2026-11-22 09:00 AM by user 1 (payment pay_rs)
+INFO 2026-11-20 11:41:43,645 views Razorpay webhook order.paid for order order_rs: 200 Appointment rescheduled to 2026-11-22 at 09:00 AM.
+.ERROR 2026-11-20 11:41:43,649 views oversold_refund FAILED payment_id=pay_lost amount=226.00 user=1 reason=too_soon err=gateway down — REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD
+INFO 2026-11-20 11:41:43,650 views Razorpay webhook order.paid for order order_lost: 409 Slot "09:00 AM" is no longer bookable — it starts too soon. Please pick a later slot. Your payment could not be reversed automatically — our team has been alerted and will refund you within 24 hours.
+ERROR 2026-11-20 11:41:43,653 views oversold_refund FAILED payment_id=pay_lost amount=226.00 user=1 reason=too_soon err=gateway down — REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD
+INFO 2026-11-20 11:41:43,653 views Razorpay webhook order.paid for order order_lost: 409 This appointment could not be booked. Your payment could not be reversed automatically — our team has been alerted and will refund you within 24 hours.
+ERROR 2026-11-20 11:41:43,656 views oversold_refund FAILED payment_id=pay_lost amount=226.00 user=1 reason=too_soon err=gateway down — REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD
+INFO 2026-11-20 11:41:43,656 views Razorpay webhook order.paid for order order_lost: 409 This appointment could not be booked. Your payment could not be reversed automatically — our team has been alerted and will refund you within 24 hours.
+.WARNING 2026-11-20 11:41:43,658 views Refund push failed for user 1: x
+.ERROR 2026-11-20 11:41:43,662 views oversold_refund OK payment_id=pay_lost amount=226.00 user=1 reason=too_soon refund_id=rfnd_1
+INFO 2026-11-20 11:41:43,662 views Razorpay webhook order.paid for order order_lost: 409 Slot "09:00 AM" is no longer bookable — it starts too soon. Please pick a later slot. Your payment of ₹226.00 has been refunded in full — it should reach your account in 5–7 working days. You have not lost anything; you can book again whenever you like.
+.ERROR 2026-11-20 11:41:43,667 views oversold_refund FAILED payment_id=pay_lost amount=226.00 user=1 reason=too_soon err=gateway down — REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD
+INFO 2026-11-20 11:41:43,667 views Razorpay webhook order.paid for order order_lost: 409 Slot "09:00 AM" is no longer bookable — it starts too soon. Please pick a later slot. Your payment could not be reversed automatically — our team has been alerted and will refund you within 24 hours.
+.ERROR 2026-11-20 11:41:43,671 views oversold_refund OK payment_id=pay_lost amount=226.00 user=1 reason=too_soon refund_id=rfnd_1
+WARNING 2026-11-20 11:41:43,671 log Conflict: /api/payment/verify/
+..ERROR 2026-11-20 11:41:43,677 views oversold_refund OK payment_id=pay_lost amount=226.00 user=1 reason=too_soon refund_id=rfnd_1
+INFO 2026-11-20 11:41:43,677 views Razorpay webhook order.paid for order order_lost: 409 Slot "09:00 AM" is no longer bookable — it starts too soon. Please pick a later slot. Your payment of ₹226.00 has been refunded in full — it should reach your account in 5–7 working days. You have not lost anything; you can book again whenever you like.
+INFO 2026-11-20 11:41:43,681 views Razorpay webhook order.paid for order order_lost: 409 This appointment could not be booked. Your payment of ₹226.00 has been refunded in full — it should reach your account in 5–7 working days. You have not lost anything; you can book again whenever you like.
+....WARNING 2026-11-20 11:41:43,686 log Bad Request: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:43,688 log Bad Request: /api/payment/create-order/
+..WARNING 2026-11-20 11:41:43,693 log Bad Request: /api/payment/create-order/
+.INFO 2026-11-20 11:41:43,698 views Booking 1 rescheduled → 2026-11-23 10:00 AM by user 1 (payment pay_fee_12)
+INFO 2026-11-20 11:41:43,701 views Booking 1 rescheduled → 2026-11-23 10:00 AM by user 1 (payment pay_fee_5)
+.INFO 2026-11-20 11:41:43,704 views Booking 1 free-rescheduled by user 1
+....ERROR 2026-11-20 11:41:43,736 views oversold_refund FAILED payment_id=pay_fourth amount=12 user=1 reason=reschedule_cap err=gateway down — REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD
+WARNING 2026-11-20 11:41:43,736 log Conflict: /api/payment/verify/
+.ERROR 2026-11-20 11:41:43,739 views oversold_refund OK payment_id=pay_old_5 amount=5 user=1 reason=reschedule_cap refund_id=rfnd_5
+WARNING 2026-11-20 11:41:43,740 log Conflict: /api/payment/verify/
+.ERROR 2026-11-20 11:41:43,743 views oversold_refund OK payment_id=pay_fourth amount=12 user=1 reason=reschedule_cap refund_id=rfnd_cap
+WARNING 2026-11-20 11:41:43,743 log Conflict: /api/payment/verify/
+WARNING 2026-11-20 11:41:43,745 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:41:43,750 views Booking 1 rescheduled → 2026-11-23 10:00 AM by user 1 (payment pay_fourth)
+.INFO 2026-11-20 11:41:43,755 views Booking 1 created for user 2 doctor 1
+.WARNING 2026-11-20 11:41:43,757 views Booking refused for user 2 with role 'hospital'.
+WARNING 2026-11-20 11:41:43,757 log Forbidden: /api/payment/create-order/
+WARNING 2026-11-20 11:41:43,757 views Booking refused for user 2 with role 'hospital'.
+WARNING 2026-11-20 11:41:43,757 log Forbidden: /api/payment/create-order/
+WARNING 2026-11-20 11:41:43,757 views Booking refused for user 2 with role 'hospital'.
+WARNING 2026-11-20 11:41:43,757 log Forbidden: /api/payment/create-order/
+WARNING 2026-11-20 11:41:43,758 views Booking refused for user 2 with role 'hospital'.
+WARNING 2026-11-20 11:41:43,758 log Forbidden: /api/payment/create-order/
+WARNING 2026-11-20 11:41:43,758 views Booking refused for user 2 with role 'hospital'.
+WARNING 2026-11-20 11:41:43,758 log Forbidden: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:43,759 views Booking refused for user 2 with role 'hospital'.
+WARNING 2026-11-20 11:41:43,759 log Forbidden: /api/payment/pass/redeem/
+..WARNING 2026-11-20 11:41:43,764 views Booking refused for user 2 with role ''.
+WARNING 2026-11-20 11:41:43,764 log Forbidden: /api/payment/create-order/
+.INFO 2026-11-20 11:41:43,998 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:44,003 views Payout batch 1: centre 1 paid ₹4500.00 manually (ref=—)
+.INFO 2026-11-20 11:41:44,237 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:44,241 log Bad Request: /api/payment/payouts/mark-paid/
+.INFO 2026-11-20 11:41:44,475 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:44,478 log Bad Request: /api/payment/payouts/mark-paid/
+WARNING 2026-11-20 11:41:44,478 log Bad Request: /api/payment/payouts/mark-paid/
+.INFO 2026-11-20 11:41:44,719 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:44,723 views Payout batch 1: centre 1 paid ₹4500.00 manually (ref=—)
+.INFO 2026-11-20 11:41:44,957 run_daily_payouts Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+.WARNING 2026-11-20 11:41:44,964 log Conflict: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:44,966 log Bad Request: /api/payment/create-order/
+.WARNING 2026-11-20 11:41:44,968 log Conflict: /api/payment/create-order/
+..WARNING 2026-11-20 11:41:44,971 log Not Found: /api/payment/create-order/
+...WARNING 2026-11-20 11:41:44,976 log Unauthorized: /api/payment/create-order/
+.INFO 2026-11-20 11:41:44,981 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:41:44,984 views Order order_scan carries no scan tag but was redeemed as scan 1.
+WARNING 2026-11-20 11:41:44,984 log Bad Request: /api/payment/verify/
+.WARNING 2026-11-20 11:41:44,987 log Not Found: /api/payment/verify/
+..ERROR 2026-11-20 11:41:44,992 views oversold_refund OK payment_id=rzp_pay_scan_gone2 amount=26.00 user=1 reason=provider_gone refund_id=rfnd_gone
+WARNING 2026-11-20 11:41:44,992 log Not Found: /api/payment/verify/
+.ERROR 2026-11-20 11:41:44,996 views oversold_refund OK payment_id=rzp_pay_scan_gone amount=26.00 user=1 reason=provider_gone refund_id=rfnd_gone
+WARNING 2026-11-20 11:41:44,996 log Not Found: /api/payment/verify/
+.ERROR 2026-11-20 11:41:45,000 views oversold_refund OK payment_id=rzp_pay_scan_2 amount=26.00 user=1 reason=full refund_id=rfnd_scan
+WARNING 2026-11-20 11:41:45,000 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:41:45,004 views Booking 1 created for user 1 scan 1
+.ERROR 2026-11-20 11:41:45,007 views Order order_scan was paid for scan 1 but redeemed against 2.
+WARNING 2026-11-20 11:41:45,008 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:41:45,012 views Booking 1 created for user 1 scan 1
+.INFO 2026-11-20 11:41:45,016 views Booking 1 created for user 1 scan 1
+WARNING 2026-11-20 11:41:45,017 views Duplicate verify attempt for payment_id rzp_pay_scan_1
+.INFO 2026-11-20 11:41:45,021 views Booking 1 created for user 1 scan 1
+.INFO 2026-11-20 11:41:45,025 views Booking 1 created for user 1 scan 1
+WARNING 2026-11-20 11:41:45,027 views Duplicate verify attempt for payment_id rzp_pay_scan_1
+.WARNING 2026-11-20 11:41:45,259 log Bad Request: /api/bookings/complete/1/
+.WARNING 2026-11-20 11:41:45,491 log Bad Request: /api/bookings/complete/1/
+.INFO 2026-11-20 11:41:45,722 views Booking 1 completed by hospital 1
+INFO 2026-11-20 11:41:45,727 views Booking 2 completed by hospital 1
+.WARNING 2026-11-20 11:41:45,960 log Bad Request: /api/bookings/complete/1/
+.WARNING 2026-11-20 11:41:46,419 log Bad Request: /api/bookings/complete/1/
+.INFO 2026-11-20 11:41:46,654 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:46,894 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:47,361 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:47,368 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:47,605 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:47,842 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:48,079 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:48,317 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:48,787 views Admin 4 force-deleted hospital "Rainbow" (id=2): 0 bookings cancelled, 0 records deleted, 0 doctors removed.
+.INFO 2026-11-20 11:41:49,041 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:49,279 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:49,756 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:49,995 log Bad Request: /api/hospitals/1/staff/me/
+WARNING 2026-11-20 11:41:49,996 log Bad Request: /api/hospitals/1/staff/me/
+WARNING 2026-11-20 11:41:49,997 log Bad Request: /api/hospitals/1/staff/me/
+.INFO 2026-11-20 11:41:50,463 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:50,939 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:51,420 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:51,430 log Forbidden: /api/hospitals/1/staff/me/
+.INFO 2026-11-20 11:41:51,893 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:52,372 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:52,854 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:53,102 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:53,340 log Not Found: /api/payment/incentives/mark-paid/
+.INFO 2026-11-20 11:41:53,575 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:53,583 views Staff incentive: hospital 1 staff main paid ₹7.00 (1 rows, utr=UTR1)
+.INFO 2026-11-20 11:41:53,819 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:41:53,827 views Staff incentive: hospital 1 staff 1 paid ₹14.00 (2 rows, utr=UTR9)
+.INFO 2026-11-20 11:41:54,062 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:41:54,307 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:41:54,316 log Conflict: /api/payment/incentives/mark-paid/
+.INFO 2026-11-20 11:41:54,553 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.WARNING 2026-11-20 11:41:55,027 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:55,258 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:55,488 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:55,718 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:56,178 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:56,409 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:56,641 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:56,870 log Bad Request: /api/hospitals/1/staff/1/pin/
+.WARNING 2026-11-20 11:41:57,102 log Not Found: /api/hospitals/1/staff/1/pin/
+.WARNING 2026-11-20 11:41:57,561 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:57,804 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:58,035 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:58,266 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:58,512 log Bad Request: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:58,514 log Too Many Requests: /api/hospitals/1/staff/1/pin/
+WARNING 2026-11-20 11:41:58,515 log Too Many Requests: /api/hospitals/1/staff/1/pin/
+.WARNING 2026-11-20 11:41:59,439 log Bad Request: /api/hospitals/1/staff/1/pin/
+.INFO 2026-11-20 11:41:59,905 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:00,372 views Booking 1 completed by hospital 1
+INFO 2026-11-20 11:42:00,379 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:00,384 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:00,620 views Booking 1 completed by hospital 1
+INFO 2026-11-20 11:42:00,626 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:00,862 views Booking 1 completed by hospital 1
+INFO 2026-11-20 11:42:00,868 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:01,104 close_stale_bookings Closed 1 stale in-progress booking(s).
+INFO 2026-11-20 11:42:01,107 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.WARNING 2026-11-20 11:42:01,343 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,344 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,345 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,346 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,347 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,348 log Bad Request: /api/hospitals/1/staff/
+.WARNING 2026-11-20 11:42:01,579 log Forbidden: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,580 log Forbidden: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,580 log Forbidden: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:01,581 log Unauthorized: /api/hospitals/1/staff/
+.INFO 2026-11-20 11:42:01,813 desk_staff Desk staff 1 UPI changed (hospital 1)
+.WARNING 2026-11-20 11:42:02,283 log Not Found: /api/hospitals/1/staff/2/
+..WARNING 2026-11-20 11:42:02,975 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:03,207 log Bad Request: /api/hospitals/1/staff/2/
+WARNING 2026-11-20 11:42:03,209 log Bad Request: /api/hospitals/1/staff/2/
+...WARNING 2026-11-20 11:42:03,456 log Bad Request: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,456 log Bad Request: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,457 log Bad Request: /api/payment/incentives/mark-paid/
+.WARNING 2026-11-20 11:42:03,461 log Bad Request: /api/payment/incentives/mark-paid/
+.WARNING 2026-11-20 11:42:03,465 log Conflict: /api/payment/incentives/mark-paid/
+.WARNING 2026-11-20 11:42:03,468 log Bad Request: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,469 log Bad Request: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,470 log Bad Request: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,470 log Bad Request: /api/payment/incentives/mark-paid/
+.INFO 2026-11-20 11:42:03,476 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+.INFO 2026-11-20 11:42:03,481 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+.WARNING 2026-11-20 11:42:03,484 log Unauthorized: /api/payment/incentives/pending/
+WARNING 2026-11-20 11:42:03,484 log Unauthorized: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,485 log Forbidden: /api/payment/incentives/pending/
+WARNING 2026-11-20 11:42:03,485 log Forbidden: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,485 log Forbidden: /api/payment/incentives/pending/
+WARNING 2026-11-20 11:42:03,485 log Forbidden: /api/payment/incentives/mark-paid/
+.INFO 2026-11-20 11:42:03,489 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+WARNING 2026-11-20 11:42:03,491 log Bad Request: /api/payment/incentives/mark-paid/
+...INFO 2026-11-20 11:42:03,504 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+.WARNING 2026-11-20 11:42:03,507 log Not Found: /api/payment/incentives/mark-paid/
+.INFO 2026-11-20 11:42:03,510 views Payout details updated for hospital 1
+.INFO 2026-11-20 11:42:03,513 views Payout details updated for hospital 1
+INFO 2026-11-20 11:42:03,514 views Payout details updated for hospital 1
+INFO 2026-11-20 11:42:03,516 views Payout details updated for hospital 1
+WARNING 2026-11-20 11:42:03,517 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,518 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,519 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,520 log Bad Request: /api/hospitals/1/payment-details/
+...INFO 2026-11-20 11:42:03,531 views Payout details updated for hospital 1
+INFO 2026-11-20 11:42:03,532 views Payout details updated for hospital 1
+.WARNING 2026-11-20 11:42:03,535 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,536 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,537 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,537 log Bad Request: /api/hospitals/1/payment-details/
+INFO 2026-11-20 11:42:03,539 views Payout details updated for hospital 1
+.........INFO 2026-11-20 11:42:03,610 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,620 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,630 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:03,637 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,646 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:03,652 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:03,659 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,668 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:03,674 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+..WARNING 2026-11-20 11:42:03,681 log Forbidden: /api/hospitals/1/incentive/
+..WARNING 2026-11-20 11:42:03,689 log Unauthorized: /api/hospitals/1/incentive/
+WARNING 2026-11-20 11:42:03,689 log Forbidden: /api/hospitals/1/incentive/
+....WARNING 2026-11-20 11:42:03,718 log Not Found: /api/hospitals/999999/incentive/
+.INFO 2026-11-20 11:42:03,724 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:03,729 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,739 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:03,746 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,753 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,760 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,770 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,784 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,793 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:03,802 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+..INFO 2026-11-20 11:42:03,812 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+.INFO 2026-11-20 11:42:03,816 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+.INFO 2026-11-20 11:42:03,821 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+.WARNING 2026-11-20 11:42:03,824 log Bad Request: /api/payment/incentives/mark-paid/
+WARNING 2026-11-20 11:42:03,826 log Conflict: /api/payment/incentives/mark-paid/
+.INFO 2026-11-20 11:42:03,830 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+WARNING 2026-11-20 11:42:03,830 views Staff incentive WhatsApp failed for hospital 1: graph down
+.INFO 2026-11-20 11:42:03,834 views Staff incentive: hospital 1 staff main paid ₹9.50 (2 rows, utr=UTR123)
+.WARNING 2026-11-20 11:42:03,837 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,838 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,839 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,841 log Bad Request: /api/hospitals/1/payment-details/
+WARNING 2026-11-20 11:42:03,842 log Bad Request: /api/hospitals/1/payment-details/
+..WARNING 2026-11-20 11:42:03,848 log Forbidden: /api/hospitals/1/payment-details/
+.INFO 2026-11-20 11:42:03,851 views Incentive UPI changed for hospital 1 by 203.0.113.7 ua='okhttp/4.12.0'
+INFO 2026-11-20 11:42:03,851 views Payout details updated for hospital 1
+INFO 2026-11-20 11:42:03,852 views Incentive UPI changed for hospital 1 by 203.0.113.7 ua='okhttp/4.12.0'
+INFO 2026-11-20 11:42:03,853 views Payout details updated for hospital 1
+.INFO 2026-11-20 11:42:03,856 views Incentive UPI changed for hospital 1 by 203.0.113.7 ua='okhttp/4.12.0'
+INFO 2026-11-20 11:42:03,857 views Payout details updated for hospital 1
+INFO 2026-11-20 11:42:03,858 views Payout details updated for hospital 1
+INFO 2026-11-20 11:42:03,859 views Payout details changed for hospital 1 by 203.0.113.7 ua='okhttp/4.12.0'
+INFO 2026-11-20 11:42:03,860 views Payout details updated for hospital 1
+...INFO 2026-11-20 11:42:03,871 views Payout details updated for hospital 1
+.INFO 2026-11-20 11:42:04,107 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:42:04,113 log Forbidden: /api/payment/incentives/detail/
+.INFO 2026-11-20 11:42:04,348 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:04,598 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:42:04,605 log Conflict: /api/payment/incentives/reassign/
+WARNING 2026-11-20 11:42:04,845 log Not Found: /api/payment/incentives/reassign/
+.INFO 2026-11-20 11:42:05,081 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:05,088 views Staff incentive: booking 1 moved from staff main to 1 by admin 4
+.INFO 2026-11-20 11:42:05,326 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:42:05,333 log Not Found: /api/payment/incentives/reassign/
+.INFO 2026-11-20 11:42:05,568 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+WARNING 2026-11-20 11:42:05,804 log Bad Request: /api/payment/incentives/reassign/
+.INFO 2026-11-20 11:42:06,039 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:06,045 desk_staff Desk staff 1 deleted (hidden; money involved: True) (hospital 1)
+WARNING 2026-11-20 11:42:06,047 log Not Found: /api/hospitals/1/staff/1/
+WARNING 2026-11-20 11:42:06,048 log Bad Request: /api/bookings/complete/2/
+.INFO 2026-11-20 11:42:06,513 desk_staff Desk staff 2 deleted (hidden; money involved: False) (hospital 1)
+.WARNING 2026-11-20 11:42:06,746 log Forbidden: /api/hospitals/1/staff/1/
+.INFO 2026-11-20 11:42:06,982 views QR scan: booking 1 → in_progress by user 2 (hospital 1)
+INFO 2026-11-20 11:42:06,985 views QR scan: booking 2 → in_progress by user 2 (hospital 1)
+.INFO 2026-11-20 11:42:07,220 views Booking 1 completed by hospital 1
+.INFO 2026-11-20 11:42:07,456 views Booking 1 completed by hospital 1
+INFO 2026-11-20 11:42:07,460 views Booking 2 completed by hospital 1
+.INFO 2026-11-20 11:42:07,696 views QR scan: booking 1 → in_progress by user 2 (hospital 1)
+INFO 2026-11-20 11:42:07,699 views QR scan: booking 2 → in_progress by user 2 (hospital 1)
+..INFO 2026-11-20 11:42:08,203 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+...INFO 2026-11-20 11:42:08,948 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.WARNING 2026-11-20 11:42:09,184 log Conflict: /api/bookings/handled-by/1/
+.INFO 2026-11-20 11:42:09,418 views Staff incentive: booking 1 handled-by changed from main to 1 by user 2
+WARNING 2026-11-20 11:42:09,421 log Bad Request: /api/bookings/handled-by/1/
+.WARNING 2026-11-20 11:42:10,343 log Bad Request: /api/bookings/handled-by/1/
+WARNING 2026-11-20 11:42:10,344 log Bad Request: /api/bookings/handled-by/1/
+WARNING 2026-11-20 11:42:10,345 log Bad Request: /api/bookings/handled-by/1/
+WARNING 2026-11-20 11:42:10,346 log Bad Request: /api/bookings/handled-by/1/
+.WARNING 2026-11-20 11:42:10,578 log Forbidden: /api/bookings/handled-by/1/
+.INFO 2026-11-20 11:42:10,811 views Staff incentive: booking 1 handled-by changed from main to 1 by user 2
+INFO 2026-11-20 11:42:10,814 views Staff incentive: booking 1 handled-by changed from 1 to main by user 2
+.INFO 2026-11-20 11:42:11,048 views Staff incentive: booking 1 handled-by changed from main to 1 by user 2
+INFO 2026-11-20 11:42:11,050 views Staff incentive: booking 2 handled-by changed from main to 1 by user 2
+INFO 2026-11-20 11:42:11,052 views Staff incentive: booking 1 handled-by changed from 1 to main by user 2
+INFO 2026-11-20 11:42:11,054 views Staff incentive: booking 2 handled-by changed from 1 to main by user 2
+.WARNING 2026-11-20 11:42:11,288 log Bad Request: /api/bookings/handled-by/1/
+WARNING 2026-11-20 11:42:11,289 log Bad Request: /api/bookings/handled-by/2/
+.INFO 2026-11-20 11:42:11,523 views Staff incentive: booking 1 handled-by changed from main to 1 by user 2
+INFO 2026-11-20 11:42:11,525 views Staff incentive: booking 2 handled-by changed from main to 1 by user 2
+.WARNING 2026-11-20 11:42:12,219 log Bad Request: /api/bookings/scan/T231/
+WARNING 2026-11-20 11:42:12,220 log Bad Request: /api/bookings/complete/1/
+WARNING 2026-11-20 11:42:12,223 log Bad Request: /api/bookings/scan/T232/
+WARNING 2026-11-20 11:42:12,223 log Bad Request: /api/bookings/complete/2/
+WARNING 2026-11-20 11:42:12,226 log Bad Request: /api/bookings/scan/T233/
+WARNING 2026-11-20 11:42:12,227 log Bad Request: /api/bookings/complete/3/
+WARNING 2026-11-20 11:42:12,229 log Bad Request: /api/bookings/scan/T234/
+WARNING 2026-11-20 11:42:12,230 log Bad Request: /api/bookings/complete/4/
+.INFO 2026-11-20 11:42:12,464 views QR scan: booking 1 → in_progress by user 2 (hospital 1)
+INFO 2026-11-20 11:42:12,466 views Booking 1 completed by hospital 1
+.INFO 2026-11-20 11:42:12,702 views QR scan: booking 1 → in_progress by user 2 (hospital 1)
+INFO 2026-11-20 11:42:12,704 views Booking 1 completed by hospital 1
+INFO 2026-11-20 11:42:12,710 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:12,965 views Booking 1 completed by hospital 1
+.INFO 2026-11-20 11:42:13,211 views QR scan: booking 1 → in_progress by user 2 (hospital 1)
+INFO 2026-11-20 11:42:13,213 views Booking 1 completed by hospital 1
+.INFO 2026-11-20 11:42:13,449 views Booking 1 completed by hospital 1
+...WARNING 2026-11-20 11:42:14,864 log Bad Request: /api/hospitals/1/staff/
+.WARNING 2026-11-20 11:42:15,097 log Bad Request: /api/hospitals/1/staff/
+.WARNING 2026-11-20 11:42:15,562 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:15,563 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:15,564 log Bad Request: /api/hospitals/1/staff/
+WARNING 2026-11-20 11:42:15,565 log Bad Request: /api/hospitals/1/staff/
+.INFO 2026-11-20 11:42:15,802 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+ERROR 2026-11-20 11:42:15,808 run_daily_payouts Weekly staff summary {'hospital': 1, 'staff': None, 'total': Decimal('7'), 'n': 1} failed: timeout
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/payments/management/commands/run_daily_payouts.py", line 291, in _send_staff_weekly
+    send_staff_weekly_summary(hospital, staff, r['total'], r['n'], start, end)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/notifications/whatsapp.py", line 624, in send_staff_weekly_summary
+    result = send_template(
+        to_mobile=phone,
+    ...<7 lines>...
+        ],
+    )
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+RuntimeError: timeout
+ERROR 2026-11-20 11:42:15,809 run_daily_payouts Weekly staff summary {'hospital': 1, 'staff': 1, 'total': Decimal('7'), 'n': 1} failed: timeout
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/payments/management/commands/run_daily_payouts.py", line 291, in _send_staff_weekly
+    send_staff_weekly_summary(hospital, staff, r['total'], r['n'], start, end)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/notifications/whatsapp.py", line 624, in send_staff_weekly_summary
+    result = send_template(
+        to_mobile=phone,
+    ...<7 lines>...
+        ],
+    )
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/payments/management/commands/run_daily_payouts.py", line 291, in _send_staff_weekly
+    send_staff_weekly_summary(hospital, staff, r['total'], r['n'], start, end)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/notifications/whatsapp.py", line 624, in send_staff_weekly_summary
+    result = send_template(
+        to_mobile=phone,
+    ...<7 lines>...
+        ],
+    )
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+RuntimeError: timeout
+INFO 2026-11-20 11:42:15,813 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:16,054 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:16,064 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.INFO 2026-11-20 11:42:16,304 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+INFO 2026-11-20 11:42:16,312 run_daily_payouts Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+.ERROR 2026-11-20 11:42:16,319 views oversold_refund FAILED payment_id=pay_claim amount=226.00 user=1 reason=invalid_slot err=gateway timeout — REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD
+WARNING 2026-11-20 11:42:16,319 log Bad Request: /api/payment/verify/
+ERROR 2026-11-20 11:42:16,322 views oversold_refund OK payment_id=pay_claim amount=226.00 user=1 reason=invalid_slot refund_id=rfnd_retry
+WARNING 2026-11-20 11:42:16,322 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:42:16,327 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:16,328 views Duplicate verify attempt for payment_id pay_claim
+.ERROR 2026-11-20 11:42:16,332 views oversold_refund FAILED payment_id=pay_claim amount=226.00 user=1 reason=invalid_slot err=read timeout — REFUND THIS BY HAND IN THE RAZORPAY DASHBOARD
+WARNING 2026-11-20 11:42:16,332 log Bad Request: /api/payment/verify/
+WARNING 2026-11-20 11:42:16,335 views oversold_refund ADOPTED payment_id=pay_claim refund_id=rfnd_landed — an earlier attempt reached the gateway.
+ERROR 2026-11-20 11:42:16,335 views oversold_refund OK payment_id=pay_claim amount=226.00 user=1 reason=invalid_slot refund_id=rfnd_landed
+WARNING 2026-11-20 11:42:16,335 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:42:16,340 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:16,341 views oversold_refund SKIPPED payment_id=pay_claim: it already has booking 1.
+.WARNING 2026-11-20 11:42:16,348 views oversold_refund ADOPTED payment_id=pay_claim refund_id=rfnd_x — an earlier attempt reached the gateway.
+ERROR 2026-11-20 11:42:16,348 views oversold_refund OK payment_id=pay_claim amount=226.00 user=1 reason=invalid_slot refund_id=rfnd_x
+WARNING 2026-11-20 11:42:16,348 log Bad Request: /api/payment/verify/
+ERROR 2026-11-20 11:42:16,348 views oversold_refund OK payment_id=pay_claim amount=226.00 user=1 reason=invalid_slot refund_id=rfnd_x
+WARNING 2026-11-20 11:42:16,348 log Bad Request: /api/payment/verify/
+.ERROR 2026-11-20 11:42:16,352 views oversold_refund OK payment_id=pay_claim amount=226.00 user=1 reason=invalid_slot refund_id=rfnd_once
+WARNING 2026-11-20 11:42:16,352 log Bad Request: /api/payment/verify/
+WARNING 2026-11-20 11:42:16,355 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:42:16,360 views Scan bulk delete: 1 deleted, 1 hidden by user 1
+.WARNING 2026-11-20 11:42:16,363 log Unauthorized: /api/scans/bulk-delete/
+.WARNING 2026-11-20 11:42:16,366 log Forbidden: /api/scans/bulk-delete/
+.WARNING 2026-11-20 11:42:16,368 log Bad Request: /api/scans/bulk-delete/
+WARNING 2026-11-20 11:42:16,369 log Bad Request: /api/scans/bulk-delete/
+WARNING 2026-11-20 11:42:16,369 log Bad Request: /api/scans/bulk-delete/
+WARNING 2026-11-20 11:42:16,370 log Bad Request: /api/scans/bulk-delete/
+WARNING 2026-11-20 11:42:16,370 log Bad Request: /api/scans/bulk-delete/
+WARNING 2026-11-20 11:42:16,371 log Bad Request: /api/scans/bulk-delete/
+WARNING 2026-11-20 11:42:16,371 log Bad Request: /api/scans/bulk-delete/
+.INFO 2026-11-20 11:42:16,375 views Scan bulk delete: 2 deleted, 0 hidden by user 1
+.WARNING 2026-11-20 11:42:16,378 log Not Found: /api/scans/bulk-update/
+.WARNING 2026-11-20 11:42:16,381 log Bad Request: /api/scans/bulk-update/
+.WARNING 2026-11-20 11:42:16,384 log Bad Request: /api/scans/bulk-update/
+.INFO 2026-11-20 11:42:16,389 views Scan bulk update: 2 scans by user 2
+.WARNING 2026-11-20 11:42:16,391 log Unauthorized: /api/scans/bulk-update/
+WARNING 2026-11-20 11:42:16,391 log Forbidden: /api/scans/bulk-update/
+.WARNING 2026-11-20 11:42:16,395 log Forbidden: /api/scans/bulk-update/
+.INFO 2026-11-20 11:42:16,399 views Scan bulk update: 2 scans by user 1
+.WARNING 2026-11-20 11:42:16,402 log Bad Request: /api/scans/bulk-update/
+WARNING 2026-11-20 11:42:16,403 log Bad Request: /api/scans/bulk-update/
+WARNING 2026-11-20 11:42:16,403 log Bad Request: /api/scans/bulk-update/
+WARNING 2026-11-20 11:42:16,404 log Bad Request: /api/scans/bulk-update/
+WARNING 2026-11-20 11:42:16,405 log Bad Request: /api/scans/bulk-update/
+WARNING 2026-11-20 11:42:16,405 log Bad Request: /api/scans/bulk-update/
+WARNING 2026-11-20 11:42:16,406 log Bad Request: /api/scans/bulk-update/
+.WARNING 2026-11-20 11:42:16,408 log Bad Request: /api/scans/bulk-update/
+.WARNING 2026-11-20 11:42:16,412 log Bad Request: /api/scans/bulk-update/
+.INFO 2026-11-20 11:42:16,416 views Scan bulk update: 1 scans by user 1
+..WARNING 2026-11-20 11:42:16,421 views Scan create validation failed: {'payment_collection_mode': [ErrorDetail(string='Add payout details (UPI or bank) in Payments before collecting the full price online.', code='invalid')]}
+WARNING 2026-11-20 11:42:16,421 log Bad Request: /api/scans/
+..WARNING 2026-11-20 11:42:16,426 log Bad Request: /api/scans/1/
+.WARNING 2026-11-20 11:42:16,430 log Bad Request: /api/scans/import/
+.WARNING 2026-11-20 11:42:16,434 log Bad Request: /api/scans/import/
+.INFO 2026-11-20 11:42:16,439 views Scan import: centre 1 created 1, skipped 0, by user 1
+.ERROR 2026-11-20 11:42:16,449 log Internal Server Error: /api/scans/import/
+Traceback (most recent call last):
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/views/decorators/csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/viewsets.py", line 125, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 475, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 486, in raise_uncaught_exception
+    raise exc
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/scans/views.py", line 301, in bulk_import
+    serializer.save()
+    ~~~~~~~~~~~~~~~^^
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/scans/tests_import.py", line 625, in flaky
+    raise RuntimeError('boom')
+RuntimeError: boom
+.WARNING 2026-11-20 11:42:16,454 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,456 log Bad Request: /api/scans/import/
+.WARNING 2026-11-20 11:42:16,458 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,459 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,460 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,461 log Bad Request: /api/scans/import/
+.INFO 2026-11-20 11:42:16,466 views Scan import: centre 1 created 1, skipped 1, by user 1
+.INFO 2026-11-20 11:42:16,471 views Scan import: centre 1 created 1, skipped 0, by user 1
+.WARNING 2026-11-20 11:42:16,474 log Forbidden: /api/scans/import/
+.WARNING 2026-11-20 11:42:16,476 log Forbidden: /api/scans/import/
+.INFO 2026-11-20 11:42:16,482 views Scan import: centre 1 created 1, skipped 0, by user 1
+.INFO 2026-11-20 11:42:16,486 views Scan import: centre 2 created 1, skipped 0, by user 2
+.INFO 2026-11-20 11:42:16,491 views Scan import: centre 1 created 1, skipped 1, by user 1
+.WARNING 2026-11-20 11:42:16,494 log Unauthorized: /api/scans/import/
+.WARNING 2026-11-20 11:42:16,497 log Forbidden: /api/scans/import/
+.INFO 2026-11-20 11:42:16,501 views Scan import: centre 1 created 1, skipped 0, by user 1
+.WARNING 2026-11-20 11:42:16,504 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,505 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,505 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,506 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,507 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,508 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,509 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,509 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,510 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,511 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,512 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,513 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,513 log Bad Request: /api/scans/import/
+.INFO 2026-11-20 11:42:16,519 views Scan import: centre 1 created 2, skipped 0, by user 1
+.INFO 2026-11-20 11:42:16,524 views Scan import: centre 1 created 2, skipped 0, by user 1
+.WARNING 2026-11-20 11:42:16,528 log Bad Request: /api/scans/import/
+.INFO 2026-11-20 11:42:16,810 views Scan import: centre 1 created 300, skipped 0, by user 1
+.INFO 2026-11-20 11:42:16,817 views Scan import: centre 1 created 1, skipped 0, by user 1
+.WARNING 2026-11-20 11:42:16,822 log Bad Request: /api/scans/import/
+.INFO 2026-11-20 11:42:16,828 views Scan import: centre 1 created 3, skipped 0, by user 1
+INFO 2026-11-20 11:42:16,832 views Scan import: centre 1 created 0, skipped 3, by user 1
+.INFO 2026-11-20 11:42:16,837 views Scan import: centre 1 created 1, skipped 0, by user 1
+.WARNING 2026-11-20 11:42:16,840 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,841 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,842 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,843 log Bad Request: /api/scans/import/
+WARNING 2026-11-20 11:42:16,844 log Bad Request: /api/scans/import/
+.INFO 2026-11-20 11:42:16,848 views Scan import: centre 1 created 1, skipped 0, by user 1
+..........................WARNING 2026-11-20 11:42:16,860 log Bad Request: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,864 log Bad Request: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,867 log Forbidden: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,869 log Forbidden: /api/scans/import-preview/
+..WARNING 2026-11-20 11:42:16,875 log Bad Request: /api/scans/import-preview/
+WARNING 2026-11-20 11:42:16,876 log Bad Request: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,878 log Unauthorized: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,881 log Forbidden: /api/scans/import-preview/
+..WARNING 2026-11-20 11:42:16,886 log Bad Request: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,889 log Bad Request: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,892 log Bad Request: /api/scans/import-preview/
+.WARNING 2026-11-20 11:42:16,895 log Bad Request: /api/scans/import-preview/
+..WARNING 2026-11-20 11:42:16,902 log Bad Request: /api/bookings/1/reports/
+.INFO 2026-11-20 11:42:16,906 views Scan report 1 uploaded for booking 2 by user 3
+.WARNING 2026-11-20 11:42:16,909 log Not Found: /api/bookings/1/reports/
+.INFO 2026-11-20 11:42:16,913 views Scan report 1 uploaded for booking 1 by user 3
+WARNING 2026-11-20 11:42:16,915 log Not Found: /api/bookings/2/reports/1/download/
+.WARNING 2026-11-20 11:42:16,918 log Bad Request: /api/bookings/1/reports/
+.WARNING 2026-11-20 11:42:16,935 log Bad Request: /api/bookings/1/reports/
+.INFO 2026-11-20 11:42:16,944 views Scan report 1 uploaded for booking 1 by user 3
+WARNING 2026-11-20 11:42:16,945 log Unauthorized: /api/bookings/1/reports/1/download/
+.WARNING 2026-11-20 11:42:16,946 log Unauthorized: /api/bookings/1/reports/
+.INFO 2026-11-20 11:42:16,949 views Scan report 1 uploaded for booking 1 by user 3
+WARNING 2026-11-20 11:42:16,951 log Not Found: /api/bookings/1/reports/
+.WARNING 2026-11-20 11:42:16,954 log Not Found: /api/bookings/1/reports/
+.INFO 2026-11-20 11:42:16,957 views Scan report 1 uploaded for booking 1 by user 3
+WARNING 2026-11-20 11:42:16,959 log Not Found: /api/bookings/1/reports/1/download/
+.INFO 2026-11-20 11:42:16,963 views Scan report 1 uploaded for booking 1 by user 3
+WARNING 2026-11-20 11:42:16,965 log Not Found: /api/bookings/1/reports/
+.INFO 2026-11-20 11:42:16,968 views Scan report 1 uploaded for booking 1 by user 3
+INFO 2026-11-20 11:42:16,971 views Scan report 2 uploaded for booking 2 by user 4
+.INFO 2026-11-20 11:42:16,980 views Scan report 1 uploaded for booking 1 by user 3
+INFO 2026-11-20 11:42:16,982 views Report 1 deleted from booking 1 by user 3
+.INFO 2026-11-20 11:42:16,986 views Scan report 1 uploaded for booking 1 by user 3
+.INFO 2026-11-20 11:42:16,989 views Scan report 1 uploaded for booking 1 by user 3
+.INFO 2026-11-20 11:42:17,004 views Scan report 1 uploaded for booking 1 by user 3
+.INFO 2026-11-20 11:42:17,010 views Scan report 1 uploaded for booking 1 by user 3
+WARNING 2026-11-20 11:42:17,012 log Not Found: /api/bookings/1/reports/1/
+.INFO 2026-11-20 11:42:17,016 views Scan report 1 uploaded for booking 1 by user 3
+.ERROR 2026-11-20 11:42:17,022 log Internal Server Error: /api/bookings/1/reports/
+Traceback (most recent call last):
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/views/decorators/csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/django/views/generic/base.py", line 104, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 475, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 486, in raise_uncaught_exception
+    raise exc
+  File "/Users/kvishnuvardhan/Desktop/5 projects/Tokenwalla/backend/venv/lib/python3.14/site-packages/rest_framework/views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/scans/views.py", line 561, in post
+    _notify_report_ready_async(report)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+RuntimeError: meta down
+.INFO 2026-11-20 11:42:17,026 views Scan report 1 uploaded for booking 1 by user 2
+..................WARNING 2026-11-20 11:42:17,082 log Bad Request: /api/scans/1/slot-availability/
+..WARNING 2026-11-20 11:42:17,088 log Forbidden: /api/scans/
+.WARNING 2026-11-20 11:42:17,091 log Forbidden: /api/scans/3/
+.WARNING 2026-11-20 11:42:17,094 views Scan create validation failed: {'center': [ErrorDetail(string='"Sri Sarwodhaya" does not offer scans or tests yet. Turn on "Scans" or "Blood tests" for this account first — a capability that is still awaiting approval does not count.', code='invalid')]}
+WARNING 2026-11-20 11:42:17,095 log Bad Request: /api/scans/
+.WARNING 2026-11-20 11:42:17,098 views Scan create validation failed: {'slots': [ErrorDetail(string='Use times like 09:00 AM or 02:30 PM. Not understood: 10:00', code='invalid')]}
+WARNING 2026-11-20 11:42:17,098 log Bad Request: /api/scans/
+WARNING 2026-11-20 11:42:17,099 views Scan create validation failed: {'slots': [ErrorDetail(string='Use times like 09:00 AM or 02:30 PM. Not understood: 9 AM', code='invalid')]}
+WARNING 2026-11-20 11:42:17,099 log Bad Request: /api/scans/
+WARNING 2026-11-20 11:42:17,100 views Scan create validation failed: {'slots': [ErrorDetail(string='Use times like 09:00 AM or 02:30 PM. Not understood: 9:00AM', code='invalid')]}
+WARNING 2026-11-20 11:42:17,100 log Bad Request: /api/scans/
+WARNING 2026-11-20 11:42:17,102 views Scan create validation failed: {'slots': [ErrorDetail(string='Use times like 09:00 AM or 02:30 PM. Not understood: noon', code='invalid')]}
+WARNING 2026-11-20 11:42:17,102 log Bad Request: /api/scans/
+WARNING 2026-11-20 11:42:17,103 log Bad Request: /api/scans/1/
+.WARNING 2026-11-20 11:42:17,105 log Unauthorized: /api/scans/
+.WARNING 2026-11-20 11:42:17,107 log Unauthorized: /api/scans/1/
+..WARNING 2026-11-20 11:42:17,116 log Forbidden: /api/shops/2/review/
+WARNING 2026-11-20 11:42:17,116 log Forbidden: /api/shops/2/review/
+WARNING 2026-11-20 11:42:17,117 log Bad Request: /api/shops/2/review/
+WARNING 2026-11-20 11:42:17,120 log Forbidden: /api/shops/list/
+.INFO 2026-11-20 11:42:17,125 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:42:17,129 views Booking 2 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:17,138 log Not Found: /api/shops/bookings/2/
+..INFO 2026-11-20 11:42:17,149 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:42:17,154 views Booking 2 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:17,156 log Unauthorized: /api/shops/me/
+WARNING 2026-11-20 11:42:17,157 log Forbidden: /api/shops/me/
+..WARNING 2026-11-20 11:42:17,622 log Bad Request: /api/shops/register/
+WARNING 2026-11-20 11:42:17,623 log Bad Request: /api/shops/register/
+WARNING 2026-11-20 11:42:17,624 log Bad Request: /api/shops/register/
+WARNING 2026-11-20 11:42:17,625 log Bad Request: /api/shops/register/
+.WARNING 2026-11-20 11:42:18,091 log Bad Request: /api/shops/register/
+.INFO 2026-11-20 11:42:18,097 views Booking 1 created for user 1 doctor 1
+.WARNING 2026-11-20 11:42:18,104 log Conflict: /api/payment/create-order/
+..WARNING 2026-11-20 11:42:18,108 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,108 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,109 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,109 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,109 log Bad Request: /api/payment/create-order/
+..WARNING 2026-11-20 11:42:18,115 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,116 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,116 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,117 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,118 log Bad Request: /api/payment/create-order/
+..WARNING 2026-11-20 11:42:18,123 log Forbidden: /api/payment/create-order/
+WARNING 2026-11-20 11:42:18,123 log Forbidden: /api/payment/create-order/
+.....ERROR 2026-11-20 11:42:18,130 views oversold_refund OK payment_id=pay_shop1 amount=21.00 user=1 reason=patient_account refund_id=rf_1
+WARNING 2026-11-20 11:42:18,130 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:42:18,135 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:18,137 log Bad Request: /api/bookings/cancel/1/
+.INFO 2026-11-20 11:42:18,142 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:18,143 log Not Found: /api/bookings/cancel/1/
+.ERROR 2026-11-20 11:42:18,149 views oversold_refund OK payment_id=pay_shop1 amount=21.00 user=1 reason=full refund_id=rf_1
+WARNING 2026-11-20 11:42:18,149 log Conflict: /api/payment/verify/
+.INFO 2026-11-20 11:42:18,154 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:42:18,156 views Order o was paid by user 1; user 2 tried to redeem it.
+WARNING 2026-11-20 11:42:18,156 log Forbidden: /api/payment/verify/
+.INFO 2026-11-20 11:42:18,161 views Booking 1 created for user 1 doctor 1
+.ERROR 2026-11-20 11:42:18,164 views Booking amount mismatch order o: paid ₹26.00 vs computed ₹21.00
+WARNING 2026-11-20 11:42:18,165 log Bad Request: /api/payment/verify/
+ERROR 2026-11-20 11:42:18,166 views Booking amount mismatch order o: paid ₹21.00 vs computed ₹26.00
+WARNING 2026-11-20 11:42:18,166 log Bad Request: /api/payment/verify/
+.INFO 2026-11-20 11:42:18,171 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:42:18,176 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:19,384 razorpay_utils Could not list existing refunds for payment pay_shop1; proceeding as if none exist.
+INFO 2026-11-20 11:42:19,385 refunds Refund 1 for booking 1: 0.70% pool ₹11.41 (doctor ₹0.00 / platform ₹11.41) rzp=rf_2
+INFO 2026-11-20 11:42:19,385 views Booking 1 cancelled by user 1 (refund: {'refunded': True, 'percentage': '0.70', 'amount': '11.41'})
+INFO 2026-11-20 11:42:19,388 push [push] no registered devices for: Booking cancelled
+INFO 2026-11-20 11:42:19,388 push [push] hospital 1 has no staff accounts — skipping
+.INFO 2026-11-20 11:42:19,408 views Booking 1 created for user 1 doctor 1
+WARNING 2026-11-20 11:42:19,413 views Duplicate verify attempt for payment_id pay_shop1
+........WARNING 2026-11-20 11:42:19,437 log Forbidden: /api/shops/me/
+..WARNING 2026-11-20 11:42:19,443 log Bad Request: /api/shops/me/
+WARNING 2026-11-20 11:42:19,444 log Bad Request: /api/shops/me/
+WARNING 2026-11-20 11:42:19,444 log Bad Request: /api/shops/me/
+WARNING 2026-11-20 11:42:19,444 log Bad Request: /api/shops/me/
+..WARNING 2026-11-20 11:42:19,461 log Bad Request: /api/payment/create-order/
+.WARNING 2026-11-20 11:42:19,463 log Bad Request: /api/payment/create-order/
+WARNING 2026-11-20 11:42:19,466 log Bad Request: /api/payment/create-order/
+..INFO 2026-11-20 11:42:19,477 views Booking 1 created for user 1 doctor 1
+..INFO 2026-11-20 11:42:19,487 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:42:19,492 views Booking 1 created for user 1 doctor 1
+INFO 2026-11-20 11:42:19,500 views Booking 2 created for user 1 doctor 1
+INFO 2026-11-20 11:42:19,508 views Booking 3 created for user 1 doctor 1
+INFO 2026-11-20 11:42:19,515 views Booking 4 created for user 1 doctor 1
+..WARNING 2026-11-20 11:42:21,249 auth_views Password login locked for mobile ...0711 (6 attempts)
+WARNING 2026-11-20 11:42:21,250 log Too Many Requests: /secure-admin-tw/login/
+.........ERROR 2026-11-20 11:42:23,607 file_cleanup file_cleanup: could not delete doctors/a_kEitmzX.png
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/tokenwalla/file_cleanup.py", line 33, in _run
+    field.storage.delete(name)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+OSError: cloud down
+........ERROR 2026-11-20 11:42:23,624 urls Cache probe failed on /health/
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/tokenwalla/urls.py", line 30, in _cache_probe
+    cache.set('health_probe', 'ok', timeout=10)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+ConnectionError: down
+.ERROR 2026-11-20 11:42:23,625 urls Cache probe failed on /health/
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-kvishnuvardhan--claude-spares-spare-0PdOQA/a5ac2a93-3e5b-4659-9864-caf96e358352/scratchpad/wt3/backend/tokenwalla/urls.py", line 30, in _cache_probe
+    cache.set('health_probe', 'ok', timeout=10)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1175, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1179, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+ConnectionError: down
+....INFO 2026-11-20 11:42:23,858 auth_views Created admin account for mobile ending ...0001
+.WARNING 2026-11-20 11:42:24,089 log Conflict: /api/auth/create-admin/
+.WARNING 2026-11-20 11:42:24,551 log Conflict: /api/auth/create-admin/
+.WARNING 2026-11-20 11:42:24,783 log Conflict: /api/auth/create-admin/
+.WARNING 2026-11-20 11:42:24,784 auth_views Invalid admin setup key attempt from IP 127.0.0.1
+WARNING 2026-11-20 11:42:24,784 log Forbidden: /api/auth/create-admin/
+.WARNING 2026-11-20 11:42:24,784 auth_views Invalid admin setup key attempt from IP 127.0.0.1
+WARNING 2026-11-20 11:42:24,784 log Forbidden: /api/auth/create-admin/
+.INFO 2026-11-20 11:42:25,250 auth_views User 2 → blocked (by admin 1)
+WARNING 2026-11-20 11:42:25,252 log Unauthorized: /api/auth/me/
+.INFO 2026-11-20 11:42:25,714 auth_views User 2 → blocked (by admin 1)
+WARNING 2026-11-20 11:42:25,716 log Unauthorized: /api/auth/token/refresh/
+.INFO 2026-11-20 11:42:26,409 auth_views User 3 → blocked (by admin 1)
+INFO 2026-11-20 11:42:26,411 auth_views User 3 → active (by admin 1)
+.INFO 2026-11-20 11:42:26,647 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:42:26,883 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:42:27,118 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:42:27,355 views Booking 1 created for user 1 doctor 1
+.INFO 2026-11-20 11:42:28,066 views Doctor 1 availability set to False
+.WARNING 2026-11-20 11:42:28,529 log Unauthorized: /api/doctors/
+.WARNING 2026-11-20 11:42:28,999 log Unauthorized: /api/doctors/1/
+.WARNING 2026-11-20 11:42:29,461 log Unauthorized: /api/doctors/1/
+.WARNING 2026-11-20 11:42:29,925 log Forbidden: /api/doctors/
+.WARNING 2026-11-20 11:42:30,390 log Forbidden: /api/doctors/2/
+.WARNING 2026-11-20 11:42:30,854 log Forbidden: /api/doctors/2/
+.INFO 2026-11-20 11:42:31,319 views Doctor 1 availability set to False
+.WARNING 2026-11-20 11:42:31,782 log Forbidden: /api/doctors/1/
+..WARNING 2026-11-20 11:42:32,709 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:32,709 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:32,940 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:32,940 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:33,171 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:33,171 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:33,403 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:33,403 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:33,634 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:33,634 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:33,636 auth_views Password login locked for mobile ...0001 (6 attempts)
+WARNING 2026-11-20 11:42:33,636 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:33,636 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:42:33,637 auth_views Password login locked for mobile ...0001 (7 attempts)
+WARNING 2026-11-20 11:42:33,637 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:33,637 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:42:33,637 auth_views Password login locked for mobile ...0001 (8 attempts)
+INFO 2026-11-20 11:42:33,638 auth_views OTP verified for mobile ...0001 (dev/voice mode)
+.WARNING 2026-11-20 11:42:34,100 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:34,100 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:34,332 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:34,332 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:34,563 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:34,563 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:34,794 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:34,794 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:35,269 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:35,269 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:35,500 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:35,501 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:35,732 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:35,732 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:35,963 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:35,963 log Unauthorized: /api/auth/login/
+.WARNING 2026-11-20 11:42:36,656 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:36,656 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:42:36,887 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:36,887 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:42:37,118 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:37,119 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:42:37,350 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:37,350 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:42:37,581 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:37,582 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:42:37,583 auth_views Password login locked for mobile ...0002 (6 attempts)
+WARNING 2026-11-20 11:42:37,583 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:37,583 log Too Many Requests: /api/hospitals/login/
+.WARNING 2026-11-20 11:42:38,045 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:38,045 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:38,276 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:38,276 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:38,507 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:38,508 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:38,739 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:38,739 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:38,970 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:38,970 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:42:38,972 auth_views Password login locked for mobile ...0001 (6 attempts)
+WARNING 2026-11-20 11:42:38,972 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:38,972 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:42:38,973 auth_views Password login locked for mobile ...0001 (7 attempts)
+WARNING 2026-11-20 11:42:38,973 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:42:38,973 log Too Many Requests: /api/auth/login/
+.WARNING 2026-11-20 11:42:38,974 auth_views [DEV MODE] OTP for mobile ...1115 → 428459 (expires in 5 min)
+INFO 2026-11-20 11:42:38,974 auth_views OTP requested for mobile ...1115 from 127.0.0.1 ua=''
+INFO 2026-11-20 11:42:38,975 auth_views OTP verified for mobile ...1115 (dev/voice mode)
+.WARNING 2026-11-20 11:42:38,978 auth_views OTP daily send cap reached for mobile ...1116 (11 sends)
+WARNING 2026-11-20 11:42:38,979 auth_views OTP daily send cap reached for mobile ...1116 (12 sends)
+.WARNING 2026-11-20 11:42:38,980 auth_views [DEV MODE] OTP for mobile ...1113 → 183776 (expires in 5 min)
+INFO 2026-11-20 11:42:38,980 auth_views OTP requested for mobile ...1113 from 127.0.0.1 ua=''
+.WARNING 2026-11-20 11:42:38,981 auth_views OTP mismatch for mobile ...1114
+WARNING 2026-11-20 11:42:38,981 auth_views OTP mismatch for mobile ...1114
+WARNING 2026-11-20 11:42:38,981 auth_views OTP mismatch for mobile ...1114
+WARNING 2026-11-20 11:42:38,982 auth_views OTP mismatch for mobile ...1114
+WARNING 2026-11-20 11:42:38,982 auth_views OTP attempt cap reached for mobile ...1114 — code invalidated
+WARNING 2026-11-20 11:42:38,982 auth_views OTP mismatch for mobile ...1114
+DEBUG 2026-11-20 11:42:38,982 auth_views OTP verify: no session found for mobile ...1114
+.INFO 2026-11-20 11:42:38,983 auth_views OTP verified for mobile ...2302 (2Factor SMS)
+..WARNING 2026-11-20 11:42:38,984 log Bad Request: /api/hospitals/register/
+..WARNING 2026-11-20 11:42:39,218 log Bad Request: /api/auth/register/
+.WARNING 2026-11-20 11:42:39,220 log Bad Request: /api/auth/register/
+.WARNING 2026-11-20 11:42:39,452 log Bad Request: /api/auth/reset-password/
+.WARNING 2026-11-20 11:42:39,685 log Bad Request: /api/hospitals/register/
+.WARNING 2026-11-20 11:42:39,686 log Bad Request: /api/auth/register/
+..WARNING 2026-11-20 11:42:40,154 views Doctor 1 update validation failed: {'hospital': [ErrorDetail(string='A doctor cannot be moved to another hospital.', code='invalid')]}
+WARNING 2026-11-20 11:42:40,154 log Bad Request: /api/doctors/1/
+.WARNING 2026-11-20 11:42:40,389 log Bad Request: /api/scans/1/
+.......WARNING 2026-11-20 11:42:40,630 auth_views OTP daily send cap reached for ident 198.51.100.7 (4 sends)
+.....WARNING 2026-11-20 11:42:40,645 log Forbidden: /api/auth/users/
+.....INFO 2026-11-20 11:42:41,810 auth_views User 1 deleted/anonymised (by admin 2)
+WARNING 2026-11-20 11:42:41,811 log Unauthorized: /api/auth/login/
+.INFO 2026-11-20 11:42:41,814 auth_views User 1 deleted/anonymised (by admin 2)
+.INFO 2026-11-20 11:42:41,817 auth_views User 1 deleted/anonymised (by admin 2)
+WARNING 2026-11-20 11:42:41,818 log Unauthorized: /api/auth/me/
+.INFO 2026-11-20 11:42:41,821 auth_views User 1 deleted/anonymised (by admin 2)
+.INFO 2026-11-20 11:42:41,825 auth_views User 1 deleted/anonymised (by admin 2)
+.WARNING 2026-11-20 11:42:41,826 log Forbidden: /api/auth/users/1/
+.WARNING 2026-11-20 11:42:41,828 log Bad Request: /api/auth/users/3/
+.WARNING 2026-11-20 11:42:41,830 log Conflict: /api/auth/users/1/
+.INFO 2026-11-20 11:42:41,833 auth_views User 1 deleted/anonymised (by admin 2)
+WARNING 2026-11-20 11:42:41,833 log Bad Request: /api/auth/users/1/
+.INFO 2026-11-20 11:42:42,067 auth_views User 1 deleted/anonymised (by admin 2)
+.WARNING 2026-11-20 11:42:42,069 log Forbidden: /api/auth/google/link/
+.INFO 2026-11-20 11:42:42,301 google_auth Google account linked to user 1 (mobile ...0004) from 127.0.0.1 ua=''
+.WARNING 2026-11-20 11:42:42,535 log Forbidden: /api/auth/google/link/
+.INFO 2026-11-20 11:42:42,767 google_auth Google account linked to user 1 (mobile ...0003) from 127.0.0.1 ua=''
+.WARNING 2026-11-20 11:42:42,999 log Bad Request: /api/auth/google/link/
+.WARNING 2026-11-20 11:42:43,000 log Bad Request: /api/auth/google/link/
+.WARNING 2026-11-20 11:42:43,251 log Conflict: /api/auth/google/link/
+.WARNING 2026-11-20 11:42:43,253 log Forbidden: /api/auth/google/link/
+.WARNING 2026-11-20 11:42:43,253 log Bad Request: /api/auth/google/link/
+.INFO 2026-11-20 11:42:43,255 google_auth Google account created user 1 (mobile ...0002) from 127.0.0.1 ua=''
+.INFO 2026-11-20 11:42:43,257 google_auth Google account created user 1 (mobile ...0016) from 127.0.0.1 ua=''
+.WARNING 2026-11-20 11:42:43,735 log Bad Request: /api/auth/google/link/
+.WARNING 2026-11-20 11:42:43,966 log Bad Request: /api/auth/google/link/
+.INFO 2026-11-20 11:42:44,198 google_auth Google account linked to user 1 (mobile ...0015) from 127.0.0.1 ua=''
+..WARNING 2026-11-20 11:42:44,432 log Forbidden: /api/auth/google/
+.WARNING 2026-11-20 11:42:44,433 log Unauthorized: /api/auth/google/
+...WARNING 2026-11-20 11:42:44,898 log Bad Request: /api/auth/google/
+.WARNING 2026-11-20 11:42:44,900 log Forbidden: /api/auth/google/
+.ERROR 2026-11-20 11:42:44,901 log Service Unavailable: /api/auth/google/
+ERROR 2026-11-20 11:42:44,901 log Service Unavailable: /api/auth/google/link/
+..WARNING 2026-11-20 11:42:44,903 google_auth Google ID token verification failed to run: no route to googleapis
+WARNING 2026-11-20 11:42:44,903 log Unauthorized: /api/auth/google/
+..WARNING 2026-11-20 11:42:45,606 log Unauthorized: /api/auth/google/identities/
+.WARNING 2026-11-20 11:42:46,302 log Conflict: /api/auth/google/identities/
+.WARNING 2026-11-20 11:42:46,999 log Forbidden: /api/auth/google/identities/
+.INFO 2026-11-20 11:42:47,695 google_auth Google account linked to hospital user 1 from 127.0.0.1 ua=''
+.WARNING 2026-11-20 11:42:48,391 log Forbidden: /api/auth/google/identities/
+WARNING 2026-11-20 11:42:48,391 log Forbidden: /api/auth/google/identities/
+.WARNING 2026-11-20 11:42:49,086 log Bad Request: /api/auth/google/identities/
+.WARNING 2026-11-20 11:42:49,781 log Bad Request: /api/auth/google/identities/
+.INFO 2026-11-20 11:42:50,488 google_auth Google account linked to hospital user 1 from 127.0.0.1 ua=''
+..WARNING 2026-11-20 11:42:51,879 log Unauthorized: /api/auth/google/identities/
+.ERROR 2026-11-20 11:42:52,574 log Service Unavailable: /api/auth/google/identities/
+.INFO 2026-11-20 11:42:53,270 google_auth Google account linked to hospital user 1 from 127.0.0.1 ua=''
+INFO 2026-11-20 11:42:53,272 google_auth Google account linked to hospital user 1 from 127.0.0.1 ua=''
+.INFO 2026-11-20 11:42:53,968 google_auth Google account linked to hospital user 1 from 127.0.0.1 ua=''
+.WARNING 2026-11-20 11:42:54,664 log Bad Request: /api/auth/google/identities/
+.WARNING 2026-11-20 11:42:55,362 log Bad Request: /api/auth/google/identities/
+.INFO 2026-11-20 11:42:56,519 auth_views Password reset for user 2
+.INFO 2026-11-20 11:42:57,678 views Hospital password reset for mobile ending ...0101
+WARNING 2026-11-20 11:42:57,680 log Unauthorized: /api/auth/sessions/
+.INFO 2026-11-20 11:42:58,615 auth_views Password reset for user 1
+.INFO 2026-11-20 11:42:59,320 google_auth Google link 1 removed from hospital user 1 (1 device(s) signed out)
+.WARNING 2026-11-20 11:43:00,017 log Not Found: /api/auth/google/identities/2/
+.INFO 2026-11-20 11:43:00,717 google_auth Google link 1 removed from hospital user 1 (1 device(s) signed out)
+.INFO 2026-11-20 11:43:01,416 google_auth Google link 1 removed from hospital user 1 (1 device(s) signed out)
+WARNING 2026-11-20 11:43:01,418 log Unauthorized: /api/auth/sessions/
+WARNING 2026-11-20 11:43:01,419 log Unauthorized: /api/auth/token/refresh/
+.WARNING 2026-11-20 11:43:02,115 log Unauthorized: /api/auth/google/identities/1/
+.INFO 2026-11-20 11:43:02,812 google_auth Google link 1 removed from hospital user 1 (1 device(s) signed out)
+.WARNING 2026-11-20 11:43:03,509 log Forbidden: /api/auth/google/
+.WARNING 2026-11-20 11:43:04,205 log Forbidden: /api/auth/google/
+..WARNING 2026-11-20 11:43:05,610 log Forbidden: /api/auth/google/
+.WARNING 2026-11-20 11:43:06,305 log Forbidden: /api/auth/google/
+.WARNING 2026-11-20 11:43:07,000 log Forbidden: /api/auth/google/
+...WARNING 2026-11-20 11:43:09,086 log Forbidden: /api/auth/google/link/
+.....INFO 2026-11-20 11:43:10,253 views Admin 2 rejected hospital 1 ("Rejected Care")
+WARNING 2026-11-20 11:43:10,485 log Forbidden: /api/auth/login/
+..WARNING 2026-11-20 11:43:11,872 auth_views Failed login attempt for mobile ending ...0050 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:11,872 log Unauthorized: /api/auth/login/
+..WARNING 2026-11-20 11:43:13,028 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,029 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:13,266 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,267 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:13,501 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,501 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:13,732 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,732 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:13,977 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,977 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:13,978 auth_views Password login locked for mobile ...0001 (6 attempts)
+WARNING 2026-11-20 11:43:13,978 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,978 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:43:13,979 auth_views Password login locked for mobile ...0001 (7 attempts)
+WARNING 2026-11-20 11:43:13,979 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,979 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:43:13,980 auth_views Password login locked for mobile ...0001 (8 attempts)
+WARNING 2026-11-20 11:43:13,980 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,980 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:43:13,981 auth_views Password login locked for mobile ...0001 (9 attempts)
+WARNING 2026-11-20 11:43:13,981 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,981 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:43:13,982 auth_views Password login locked for mobile ...0001 (10 attempts)
+WARNING 2026-11-20 11:43:13,982 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:13,982 log Too Many Requests: /api/auth/login/
+WARNING 2026-11-20 11:43:13,982 auth_views Password login locked for mobile ...0001 (11 attempts)
+INFO 2026-11-20 11:43:13,983 auth_views OTP verified for mobile ...0001 (dev/voice mode)
+.WARNING 2026-11-20 11:43:14,446 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:14,446 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:14,446 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:14,678 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:14,678 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:14,678 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:14,910 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:14,910 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:14,910 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:15,147 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:15,147 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:15,148 log Unauthorized: /api/auth/login/
+INFO 2026-11-20 11:43:15,381 auth_views OTP verified for mobile ...0001 (dev/voice mode)
+.WARNING 2026-11-20 11:43:16,074 auth_views OTP mismatch for mobile ...0002
+WARNING 2026-11-20 11:43:16,074 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:16,075 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:43:16,306 auth_views OTP mismatch for mobile ...0002
+WARNING 2026-11-20 11:43:16,307 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:16,307 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:43:16,539 auth_views OTP mismatch for mobile ...0002
+WARNING 2026-11-20 11:43:16,539 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:16,539 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:43:16,770 auth_views OTP mismatch for mobile ...0002
+WARNING 2026-11-20 11:43:16,770 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:16,771 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:43:17,002 auth_views OTP attempt cap reached for mobile ...0002 — code invalidated
+WARNING 2026-11-20 11:43:17,002 auth_views OTP mismatch for mobile ...0002
+WARNING 2026-11-20 11:43:17,002 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:17,003 log Unauthorized: /api/hospitals/login/
+WARNING 2026-11-20 11:43:17,004 auth_views Password login locked for mobile ...0002 (6 attempts)
+DEBUG 2026-11-20 11:43:17,004 auth_views OTP verify: no session found for mobile ...0002
+WARNING 2026-11-20 11:43:17,004 views Failed hospital login for mobile ending ...0002 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:17,004 log Too Many Requests: /api/hospitals/login/
+.WARNING 2026-11-20 11:43:17,466 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:17,466 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:17,466 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:17,698 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:17,698 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:17,698 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:17,930 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:17,930 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:17,930 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:18,161 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:18,161 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:18,162 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:18,393 auth_views OTP attempt cap reached for mobile ...0001 — code invalidated
+WARNING 2026-11-20 11:43:18,393 auth_views OTP mismatch for mobile ...0001
+WARNING 2026-11-20 11:43:18,393 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:18,394 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:18,395 auth_views Password login locked for mobile ...0001 (6 attempts)
+DEBUG 2026-11-20 11:43:18,395 auth_views OTP verify: no session found for mobile ...0001
+WARNING 2026-11-20 11:43:18,395 auth_views Failed login attempt for mobile ending ...0001 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:18,395 log Too Many Requests: /api/auth/login/
+.WARNING 2026-11-20 11:43:18,397 log Unauthorized: /api/auth/token/refresh/
+.WARNING 2026-11-20 11:43:18,398 log Bad Request: /api/auth/logout/
+WARNING 2026-11-20 11:43:18,399 log Bad Request: /api/auth/logout/
+WARNING 2026-11-20 11:43:18,399 log Bad Request: /api/auth/logout/
+WARNING 2026-11-20 11:43:18,399 log Bad Request: /api/auth/logout/
+WARNING 2026-11-20 11:43:18,400 log Bad Request: /api/auth/logout/
+.WARNING 2026-11-20 11:43:18,403 log Unauthorized: /api/auth/token/refresh/
+.WARNING 2026-11-20 11:43:18,405 log Bad Request: /api/auth/logout/
+.INFO 2026-11-20 11:43:18,407 auth_views OTP requested for mobile ...3210 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:18,407 log Too Many Requests: /api/auth/otp/request/
+.INFO 2026-11-20 11:43:18,410 auth_views OTP requested for mobile ...3210 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:18,410 log Too Many Requests: /api/auth/otp/request/
+.INFO 2026-11-20 11:43:18,412 auth_views OTP requested for mobile ...3210 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,413 auth_views OTP requested for mobile ...3211 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,414 auth_views OTP requested for mobile ...3212 from 203.0.113.7 ua=''
+WARNING 2026-11-20 11:43:18,415 auth_views OTP daily send cap reached for ident 203.0.113.7 (4 sends)
+WARNING 2026-11-20 11:43:18,415 log Too Many Requests: /api/auth/otp/request/
+INFO 2026-11-20 11:43:18,415 auth_views OTP requested for mobile ...3298 from 198.51.100.4 ua=''
+.INFO 2026-11-20 11:43:18,417 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,418 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,419 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,420 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,421 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,422 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,423 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,424 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,426 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,427 auth_views OTP requested for mobile ...0001 from 203.0.113.7 ua=''
+WARNING 2026-11-20 11:43:18,428 auth_views OTP daily send cap reached for mobile ...0001 (11 sends)
+WARNING 2026-11-20 11:43:18,428 log Too Many Requests: /api/auth/otp/request/
+.INFO 2026-11-20 11:43:18,430 auth_views OTP requested for mobile ...3210 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,431 auth_views OTP requested for mobile ...3211 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,432 auth_views OTP requested for mobile ...3212 from 203.0.113.7 ua=''
+WARNING 2026-11-20 11:43:18,432 auth_views OTP daily send cap reached for ident 203.0.113.7 (4 sends)
+WARNING 2026-11-20 11:43:18,432 log Too Many Requests: /api/auth/otp/request/
+.INFO 2026-11-20 11:43:18,434 auth_views OTP requested for mobile ...3210 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,435 auth_views OTP requested for mobile ...3211 from 203.0.113.7 ua=''
+INFO 2026-11-20 11:43:18,436 auth_views OTP requested for mobile ...3212 from 203.0.113.7 ua=''
+WARNING 2026-11-20 11:43:18,436 auth_views OTP daily send cap reached for ident 203.0.113.7 (4 sends)
+WARNING 2026-11-20 11:43:18,436 log Too Many Requests: /api/auth/otp/request/
+.INFO 2026-11-20 11:43:18,438 auth_views OTP requested for mobile ...5670 from 203.0.113.7 ua=''
+WARNING 2026-11-20 11:43:18,439 auth_views OTP daily send cap reached for ident 203.0.113.7 (2 sends)
+WARNING 2026-11-20 11:43:18,439 log Too Many Requests: /api/auth/otp/request/
+..WARNING 2026-11-20 11:43:18,440 log Bad Request: /api/auth/otp/request/
+.INFO 2026-11-20 11:43:18,441 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+.INFO 2026-11-20 11:43:18,441 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,442 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,442 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,442 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,443 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,443 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,443 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,443 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,444 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,444 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,444 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,444 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,445 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,445 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:18,445 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+.INFO 2026-11-20 11:43:18,447 auth_views OTP requested for mobile ...3210 from 127.0.0.1 ua=''
+.INFO 2026-11-20 11:43:18,678 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+DEBUG 2026-11-20 11:43:18,679 auth_views OTP verify: no session found for mobile ...0075
+WARNING 2026-11-20 11:43:18,679 log Bad Request: /api/auth/otp/verify/
+DEBUG 2026-11-20 11:43:18,910 auth_views OTP verify: no session found for mobile ...0075
+WARNING 2026-11-20 11:43:18,910 auth_views Failed login attempt for mobile ending ...0075 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:18,910 log Unauthorized: /api/auth/login/
+.INFO 2026-11-20 11:43:19,141 auth_views OTP not sent: ...0075 is a no-SMS test number, request from 127.0.0.1 ua=''
+..WARNING 2026-11-20 11:43:20,068 log Unauthorized: /api/auth/login/
+WARNING 2026-11-20 11:43:20,308 log Unauthorized: /api/hospitals/login/
+.WARNING 2026-11-20 11:43:21,002 log Unauthorized: /api/hospitals/login/
+.WARNING 2026-11-20 11:43:21,696 log Unauthorized: /api/auth/login/
+..INFO 2026-11-20 11:43:21,699 auth_views OTP requested for mobile ...3210 from 127.0.0.1 ua=''
+WARNING 2026-11-20 11:43:21,700 log Too Many Requests: /api/auth/otp/request/
+..INFO 2026-11-20 11:43:22,163 views Hospital "Token Clinic" registered (id=1, user=1) — awaiting admin approval
+.WARNING 2026-11-20 11:43:22,165 log Bad Request: /api/hospitals/register/
+.INFO 2026-11-20 11:43:22,627 views Hospital "Flag Clinic" registered (id=1, user=1) — awaiting admin approval
+.INFO 2026-11-20 11:43:23,090 views Hospital "First" registered (id=1, user=1) — awaiting admin approval
+WARNING 2026-11-20 11:43:23,092 log Bad Request: /api/hospitals/register/
+.........INFO 2026-11-20 11:43:23,559 auth_views Password reset for user 1
+.INFO 2026-11-20 11:43:24,021 auth_views Password reset for user 1
+.WARNING 2026-11-20 11:43:24,023 auth_views [DEV MODE] OTP for mobile ...3001 → 309327 (expires in 5 min)
+INFO 2026-11-20 11:43:24,023 auth_views OTP requested for mobile ...3001 from 127.0.0.1 ua=''
+INFO 2026-11-20 11:43:24,023 auth_views OTP verified for mobile ...3001 (dev/voice mode)
+.ssWARNING 2026-11-20 11:43:24,028 auth_views OTP daily send cap reached for mobile ...0001 (11 sends)
+..WARNING 2026-11-20 11:43:24,033 auth_views OTP daily send cap reached for mobile ...0001 (11 sends)
+.WARNING 2026-11-20 11:43:24,034 auth_views OTP attempt cap reached for mobile ...0001 — code invalidated
+............WARNING 2026-11-20 11:43:25,439 log Not Found: /api/auth/sessions/932c0422-c245-4f3b-a9fd-96590e7e04d2/revoke/
+.WARNING 2026-11-20 11:43:26,139 log Unauthorized: /api/auth/token/refresh/
+..INFO 2026-11-20 11:43:27,761 views [push] device registered for user 1 (role hospital)
+INFO 2026-11-20 11:43:27,762 views [push] device registered for user 1 (role hospital)
+..INFO 2026-11-20 11:43:29,406 views [push] device registered for user 1 (role hospital)
+.INFO 2026-11-20 11:43:30,347 views [push] device registered for user 1 (role hospital)
+INFO 2026-11-20 11:43:30,580 auth_views User 1 → blocked (by admin 2)
+..WARNING 2026-11-20 11:43:32,207 log Unauthorized: /api/auth/me/
+.WARNING 2026-11-20 11:43:32,905 log Bad Request: /api/auth/logout/
+WARNING 2026-11-20 11:43:32,906 log Unauthorized: /api/auth/me/
+.INFO 2026-11-20 11:43:33,833 views [push] device registered for user 1 (role hospital)
+INFO 2026-11-20 11:43:34,296 views Hospital password reset for mobile ending ...0101
+WARNING 2026-11-20 11:43:34,297 log Unauthorized: /api/auth/me/
+WARNING 2026-11-20 11:43:34,298 log Unauthorized: /api/auth/token/refresh/
+WARNING 2026-11-20 11:43:34,299 log Unauthorized: /api/auth/me/
+WARNING 2026-11-20 11:43:34,300 log Unauthorized: /api/auth/token/refresh/
+.WARNING 2026-11-20 11:43:34,996 log Unauthorized: /api/auth/token/refresh/
+.WARNING 2026-11-20 11:43:36,397 log Unauthorized: /api/auth/me/
+WARNING 2026-11-20 11:43:36,398 log Unauthorized: /api/auth/me/
+WARNING 2026-11-20 11:43:36,399 log Unauthorized: /api/auth/me/
+.INFO 2026-11-20 11:43:37,097 views [push] device registered for user 1 (role hospital)
+.WARNING 2026-11-20 11:43:38,026 log Unauthorized: /api/auth/me/
+WARNING 2026-11-20 11:43:38,027 log Unauthorized: /api/auth/token/refresh/
+.WARNING 2026-11-20 11:43:38,262 log Forbidden: /api/auth/sessions/
+WARNING 2026-11-20 11:43:38,263 log Forbidden: /api/auth/sessions/revoke-others/
+..INFO 2026-11-20 11:43:39,190 auth_views User 1 → blocked (by admin 2)
+.INFO 2026-11-20 11:43:39,192 razorpay_utils Captured authorized payment pay_0 on order order_1 at verify.
+..INFO 2026-11-20 11:43:39,192 razorpay_utils Captured authorized payment pay_0 on order order_1 at verify.
+........
+----------------------------------------------------------------------
+Ran 1449 tests in 130.228s
+
+OK (skipped=3)
+Destroying test database for alias 'default'...
+Found 1449 test(s).
+System check identified no issues (0 silenced).
+Closed 0 stale in-progress booking(s).
+Closed 1 stale in-progress booking(s).
+Closed 0 stale in-progress booking(s).
+Closed 0 stale in-progress booking(s).
+Marked 0 finished-day confirmed booking(s) as no-show.
+Marked 1 finished-day confirmed booking(s) as no-show.
+Marked 0 finished-day confirmed booking(s) as no-show.
+Marked 0 finished-day confirmed booking(s) as no-show.
+Marked 0 finished-day confirmed booking(s) as no-show.
+Marked 0 finished-day confirmed booking(s) as no-show.
+Marked 0 finished-day confirmed booking(s) as no-show.
+Marked 0 finished-day confirmed booking(s) as no-show.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+2 registered device(s) — all roles, version 1.3.0.
+Dry run — nothing sent. Re-run with --send to deliver.
+2 registered device(s) — all roles, version 1.3.0.
+Sent to 2 device(s). Delivery is best-effort; dead tokens are pruned automatically.
+Reminder run complete. Sent 1 reminder(s).
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 2 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 2.
+Influencer commission rows written: 0.
+Pass expiry run complete. Nudged 0 pass(es).
+Pass expiry run complete. Nudged 1 pass(es).
+Pass expiry run complete. Nudged 0 pass(es).
+Pass expiry run complete. Nudged 1 pass(es).
+Pass expiry run complete. Nudged 2 pass(es).
+Ledgered 2 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 2.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 2 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 2.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 1.
+Influencer commission rows written: 0.
+Ledgered 0 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+Ledgered 1 booking(s). Payouts are manual — see the admin payouts page.
+Staff incentive rows written: 0.
+Influencer commission rows written: 0.
+
+┌──────────────────────────────────────────────────┐
+│  📱 DEV OTP  │  Mobile: 9111111115  │  OTP: 428459  │
+└──────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────┐
+│  📱 DEV OTP  │  Mobile: 9111111113  │  OTP: 183776  │
+└──────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────┐
+│  📱 DEV OTP  │  Mobile: 9111333001  │  OTP: 309327  │
+└──────────────────────────────────────────────────┘
+
+EXIT 0

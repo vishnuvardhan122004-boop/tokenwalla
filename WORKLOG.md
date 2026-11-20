@@ -3,6 +3,12 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-20 — An influencer can no longer use their own code
+
+- **Found** while checking the influencer features locally: the code check accepted the influencer's own code, so on their own first booking they got ₹5 off and then earned the ₹5 commission (about ₹10 out on one visit).
+- **Fixed** in `influencers/utils.py: promo_problem`, the one place create-order and the code check both use: refused as `promo_own` ("You can't use your own code.") for the influencer's account, and for a token booked for their number. +3 tests, red then green; full backend 1449 pass.
+- **Not covered:** one person with a second account and number can still use a code once. Stopping that needs more than a rule.
+
 ## 2026-11-20 — Stray `node_modules` link and `test.db` taken out of git
 
 - **Found:** #304 committed a `node_modules` symlink that points at itself and an empty `backend/test.db`. Merging `main` into any checkout swapped its real `node_modules` for the broken link (web tests then printed nothing until `npm ci`). Cause: `.gitignore` had `node_modules/`, which matches directories only, so a symlink slipped past it.
