@@ -12,8 +12,8 @@ cd backend && python manage.py test
 CI=true npx react-scripts test --watchAll=false
 ```
 
-Paste the real pass/fail counts. Baseline as of 2026-11-19: **1399 backend (3
-skipped), 617 frontend**. If either number dropped, something got deleted; say
+Paste the real pass/fail counts. Baseline as of 2026-11-20: **1452 backend (3
+skipped), 667 frontend**. If either number dropped, something got deleted; say
 so. If it rose, update this line in the same PR — a stale baseline defeats the
 check. Count what YOUR branch produces AFTER merging current `main` into it —
 not what your branch alone reads. This line said 603 while #121 and #122 sat
