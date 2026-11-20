@@ -87,7 +87,7 @@ class HospitalCannotBookTests(PassWorldMixin, TestCase):
 
     @mock.patch('payments.views.confirm_order_paid')
     def test_a_hospital_order_already_captured_still_reconciles(self, mock_confirm):
-        mock_confirm.return_value = (True, 'rzp_pay_legacy', Decimal('25.37'), {
+        mock_confirm.return_value = (True, 'rzp_pay_legacy', Decimal('26.00'), {
             'plan': 'booking', 'user_id': str(self.hosp_user.id),
             'doctor_id': str(self.doctor.id), 'doctor_fee': '200',
             'collection_mode': 'SERVICE_ONLY', 'pass': '',

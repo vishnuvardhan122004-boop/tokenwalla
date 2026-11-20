@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import API from '../services/api';
 import verifyPayment from '../services/verifyPayment';
 import { tenDigitMobile } from '../services/phone';
-import { computeFeeBreakdown } from '../services/fees';
+import { computeFeeBreakdown, SERVICE_FEE_WAS } from '../services/fees';
 import { providerLabel } from '../services/providerLabel';
 
 const inr = (n) => Number(n).toFixed(2);
@@ -506,6 +506,7 @@ export default function Payment() {
           background: #E8F7EE; border: 1px solid #BFE6CE; border-radius: 100px;
           font-size: 11px; font-weight: 700; color: #1B7F45; vertical-align: middle;
         }
+        .pay-was { color: #8a94a1; font-weight: 500; margin-right: 6px; }
         .pay-for-tag {
           display: inline-block; margin-left: 8px; padding: 2px 8px;
           background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 100px;
@@ -679,10 +680,19 @@ export default function Payment() {
                         {passData.bookings} visits · {passData.days} days
                       </span>
                     </span>
-                    <span className="pay-row-value">₹{inr(passData.price)}</span>
+                    <span className="pay-row-value">
+                      {passData.original_price && <s className="pay-was">₹{inr(passData.original_price)}</s>}
+                      ₹{inr(passData.price)}
+                    </span>
                   </div>
                 ) : (
                   <>
+                    {!Number(breakdown.shop_discount) && serviceFeeTotal !== null && (
+                      <div className="pay-row">
+                        <span className="pay-row-label">Offer price <span className="pay-for-tag">service fee</span></span>
+                        <span className="pay-row-value"><s className="pay-was">₹{SERVICE_FEE_WAS}</s> ₹{inr(serviceFeeTotal)}</span>
+                      </div>
+                    )}
                     <div className="pay-row">
                       <span className="pay-row-label">Platform Fee</span>
                       <span className="pay-row-value">₹{inr(breakdown.platform_fee)}</span>

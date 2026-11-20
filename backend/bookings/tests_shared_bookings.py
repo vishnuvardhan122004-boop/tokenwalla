@@ -100,7 +100,7 @@ class BookedForMobileIsCleanedTests(TestCase):
             hospital=self.hospital, name='Rao', specialization='GP',
             mobile='9900000003', fee=200, slots=['09:00 AM'], max_per_slot=5)
         AppointmentPass.objects.create(
-            user=self.user, price=Decimal('35.00'), total_bookings=2,
+            user=self.user, price=Decimal('40.00'), total_bookings=2,
             used_bookings=0, expires_at=AppointmentPass.default_expiry())
         self.client = APIClient()
         self.client.force_authenticate(self.user)

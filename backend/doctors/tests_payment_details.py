@@ -31,7 +31,7 @@ class FeeBreakdownModeTests(TestCase):
                       else compute_fee_breakdown(200, mode))
                 self.assertEqual(bd['doctor_fee'], Decimal('0.00'))
                 self.assertEqual(bd['offline_doctor_fee'], Decimal('200.00'))
-                self.assertEqual(bd['final_amount'], Decimal('25.37'))
+                self.assertEqual(bd['final_amount'], Decimal('26.00'))
                 self.assertEqual(bd['collection_mode'], 'SERVICE_ONLY')
 
     def test_service_only_excludes_doctor_fee_online(self):
@@ -39,7 +39,7 @@ class FeeBreakdownModeTests(TestCase):
         self.assertEqual(bd['doctor_fee'], Decimal('0.00'))         # nothing online
         self.assertEqual(bd['offline_doctor_fee'], Decimal('200.00'))
         # Online total is just service fee + GST (no consultation fee).
-        self.assertEqual(bd['final_amount'], Decimal('25.37'))
+        self.assertEqual(bd['final_amount'], Decimal('26.00'))
 
 
 class PaymentDetailsEndpointTests(TestCase):
@@ -185,12 +185,12 @@ class PaymentSummaryTests(TestCase):
         data = r.json()
         row = data['doctors'][0]
         self.assertEqual(row['appointments'], 1)
-        self.assertEqual(Decimal(row['service_revenue']), Decimal('20.00'))
+        self.assertEqual(Decimal(row['service_revenue']), Decimal('20.53'))
         self.assertEqual(Decimal(row['doctor_fees_collected']), Decimal('200.00'))
         self.assertEqual(Decimal(row['pending_payout']), Decimal('0'))
         self.assertEqual(Decimal(row['paid_amount']), Decimal('200.00'))
         self.assertIsNotNone(row['last_payout_date'])
-        self.assertEqual(Decimal(data['totals']['service_revenue']), Decimal('20.00'))
+        self.assertEqual(Decimal(data['totals']['service_revenue']), Decimal('20.53'))
 
     def test_pending_nets_out_refunds_and_clawbacks(self):
         # A second booking, cancelled and refunded before completion: its doctor
@@ -209,7 +209,7 @@ class PaymentSummaryTests(TestCase):
         # 70% of the (200 fee + 20 service) pool = 154, split proportionally.
         split = compute_refund_split(payment, Decimal('0.70'))
         self.assertEqual((split['doctor_loss'], split['platform_loss']),
-                         (Decimal('140.00'), Decimal('14.00')))
+                         (Decimal('140.00'), Decimal('14.37')))
         Refund.objects.create(payment=payment, refund_percentage=Decimal('0.70'),
                               doctor_loss=split['doctor_loss'],
                               platform_loss=split['platform_loss'])
@@ -226,12 +226,12 @@ class PaymentSummaryTests(TestCase):
         self.assertEqual(Decimal(row['refunded_from_doctor_fee']), Decimal('140.00'))
         self.assertEqual(Decimal(row['pending_payout']), Decimal('30.00'))
         # Platform side: two payments × ₹20 service fee, less the ₹14 handed back.
-        self.assertEqual(Decimal(row['refunded_from_service']), Decimal('14.00'))
-        self.assertEqual(Decimal(row['service_revenue']), Decimal('26.00'))
-        self.assertEqual(Decimal(data['totals']['service_revenue']), Decimal('26.00'))
+        self.assertEqual(Decimal(row['refunded_from_service']), Decimal('14.37'))
+        self.assertEqual(Decimal(row['service_revenue']), Decimal('26.69'))
+        self.assertEqual(Decimal(data['totals']['service_revenue']), Decimal('26.69'))
         # The dashboard column shows the whole pool the patient got back.
-        self.assertEqual(Decimal(row['refunded_to_patient']), Decimal('154.00'))
-        self.assertEqual(Decimal(data['totals']['refunded_to_patient']), Decimal('154.00'))
+        self.assertEqual(Decimal(row['refunded_to_patient']), Decimal('154.37'))
+        self.assertEqual(Decimal(data['totals']['refunded_to_patient']), Decimal('154.37'))
         # …and the remainder still reconciles, on the row and in the totals:
         #   total_collected == doctor_fees_collected + service_total
         for scope in (row, data['totals']):
@@ -266,7 +266,7 @@ class PaymentSummaryTests(TestCase):
         self.assertEqual(Decimal(row['offline_doctor_fee']), Decimal('300.00'))
         # …and is rolled into doctor fees (200 online + 300 offline)…
         self.assertEqual(Decimal(row['doctor_fees_collected']), Decimal('500.00'))
-        # …and into the grand total (225.37 online + 25.37 online + 300 offline).
+        # …and into the grand total (226.00 online + 26.00 online + 300 offline).
         self.assertEqual(Decimal(row['total_collected']),
                          bd['final_amount'] + compute_fee_breakdown(200, 'FULL')['final_amount'] + Decimal('300.00'))
         self.assertEqual(Decimal(data['totals']['doctor_fees_collected']), Decimal('500.00'))
@@ -298,10 +298,10 @@ class PaymentSummaryTests(TestCase):
         r = self.client.get(f'/api/doctors/payment-summary/?hospital={self.hospital.id}')
         row = r.json()['doctors'][0]
 
-        self.assertEqual(Decimal(row['service_revenue']), Decimal('20.00'))   # platform
+        self.assertEqual(Decimal(row['service_revenue']), Decimal('20.53'))   # platform
         self.assertEqual(Decimal(row['gateway_fee']),     Decimal('1.50'))
-        self.assertEqual(Decimal(row['gst_collected']),   Decimal('3.87'))
-        self.assertEqual(Decimal(row['service_total']),   Decimal('25.37'))
+        self.assertEqual(Decimal(row['gst_collected']),   Decimal('3.97'))
+        self.assertEqual(Decimal(row['service_total']),   Decimal('26.00'))
 
         self.assertEqual(
             Decimal(row['doctor_fees_collected']) + Decimal(row['service_total']),
@@ -330,10 +330,10 @@ class PaymentSummaryTests(TestCase):
         r = self.client.get(f'/api/doctors/payment-summary/?hospital={self.hospital.id}')
         row = r.json()['doctors'][0]
 
-        self.assertEqual(Decimal(row['total_collected']), Decimal('240.37'))  # 225.37 + 15
+        self.assertEqual(Decimal(row['total_collected']), Decimal('241.00'))  # 226.00 + 15
         self.assertEqual(Decimal(row['doctor_fees_collected']), Decimal('200.00'))
         # The whole legacy ₹15 was TokenWalla's — it lands here, not in a gap.
-        self.assertEqual(Decimal(row['service_total']), Decimal('40.37'))
+        self.assertEqual(Decimal(row['service_total']), Decimal('41.00'))
         self.assertEqual(
             Decimal(row['doctor_fees_collected']) + Decimal(row['service_total']),
             Decimal(row['total_collected']),
@@ -377,7 +377,7 @@ class DoctorFeeBreakdownFieldTests(TestCase):
                             payment_collection_mode='FULL')
         expected = compute_fee_breakdown(200, 'FULL')
         self.assertEqual(Decimal(b['final_amount']), expected['final_amount'])
-        self.assertEqual(Decimal(b['final_amount']), Decimal('225.37'))
+        self.assertEqual(Decimal(b['final_amount']), Decimal('226.00'))
         self.assertEqual(Decimal(b['doctor_fee']), Decimal('200.00'))
         self.assertEqual(Decimal(b['offline_doctor_fee']), Decimal('0.00'))
 
@@ -385,7 +385,7 @@ class DoctorFeeBreakdownFieldTests(TestCase):
         b = self._breakdown(mobile='9000000092', fee=200,
                             payment_collection_mode='SERVICE_ONLY')
         # Patient pays only the service fee online; ₹200 is due at the clinic.
-        self.assertEqual(Decimal(b['final_amount']), Decimal('25.37'))
+        self.assertEqual(Decimal(b['final_amount']), Decimal('26.00'))
         self.assertEqual(Decimal(b['doctor_fee']), Decimal('0.00'))
         self.assertEqual(Decimal(b['offline_doctor_fee']), Decimal('200.00'))
         self.assertEqual(b['collection_mode'], 'SERVICE_ONLY')

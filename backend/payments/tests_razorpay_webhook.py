@@ -43,9 +43,9 @@ class RazorpayWebhookTests(DailyOpsMixin, TestCase):
                       'doctor_fee': '200', 'collection_mode': 'FULL', 'priority_fee': '0',
                       'date': self.tomorrow, 'slot': '09:00 AM'}
         self.gw = mock.Mock()
-        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22537, 'notes': self.notes}
+        self.gw.order.fetch.side_effect = lambda oid: {'amount': 22600, 'notes': self.notes}
         self.gw.order.payments.return_value = {'items': [
-            {'id': 'pay_lost', 'status': 'captured', 'amount': 22537}]}
+            {'id': 'pay_lost', 'status': 'captured', 'amount': 22600}]}
         self.gw.payment.refund.return_value = {'id': 'rfnd_1'}
         self.gw.payment.fetch_multiple_refund.return_value = {'items': []}
         patcher = mock.patch('payments.razorpay_utils.get_client', return_value=self.gw)
@@ -73,9 +73,9 @@ class RazorpayWebhookTests(DailyOpsMixin, TestCase):
 
     def test_payment_authorized_also_books_and_captures(self):
         self.gw.order.payments.return_value = {'items': [
-            {'id': 'pay_lost', 'status': 'authorized', 'amount': 22537}]}
+            {'id': 'pay_lost', 'status': 'authorized', 'amount': 22600}]}
         self._hook(_event('payment.authorized'))
-        self.gw.payment.capture.assert_called_once_with('pay_lost', 22537, {'currency': 'INR'})
+        self.gw.payment.capture.assert_called_once_with('pay_lost', 22600, {'currency': 'INR'})
         self.assertEqual(Booking.objects.count(), 1)
 
     def test_the_phones_verify_after_the_webhook_gets_the_same_token_and_fills_in(self):

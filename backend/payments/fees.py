@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 # ── Patient-facing fee constants ──────────────────────────────────────────────
-PLATFORM_FEE = Decimal('20.00')   # TokenWalla's flat platform fee
+PLATFORM_FEE = Decimal('20.53')   # TokenWalla's flat platform fee (₹26.00 all-in with gateway + GST, from 2026-11-20)
 GATEWAY_FEE  = Decimal('1.50')    # gateway passthrough, shown as a line item
 GST_RATE     = Decimal('0.18')    # 18% GST
 
@@ -36,8 +36,12 @@ TWO_PLACES = Decimal('0.01')
 # ₹35 rather than built up from a taxable base like a single booking is.
 #
 # It clears cost because only ONE gateway fee is paid across the two visits.
-PASS_PRICE    = Decimal('35.00')
+PASS_PRICE    = Decimal('40.00')   # ₹40 since 2026-11-20 (was ₹35)
 PASS_BOOKINGS = 2
+# DISPLAY ONLY (Vishnu, 2026-11-20): the struck-out "offer price" reference
+# shown beside what is actually charged. Never used in any money math.
+SERVICE_FEE_WAS = Decimal('35.00')   # beside the ₹26 booking
+PASS_PRICE_WAS  = Decimal('55.00')   # beside the ₹40 pass
 PASS_DAYS     = 30
 
 # What a fee breakdown is doing about a pass.
@@ -56,9 +60,9 @@ PRIORITY_FEE_MAX = 200
 # ── Stationery-shop discount (ROADMAP 72) ─────────────────────────────────────
 # An approved shop that books a token for a walk-in customer pays ₹5.00 LESS in
 # total. It comes out of TokenWalla's own platform fee only, taken BEFORE GST:
-# platform 20 − 4.24 = 15.76, GST 18% × (15.76 + 1.50) = 3.11, total 20.37 vs
-# 25.37. The doctor's fee, priority fee and payout are never touched.
-SHOP_PLATFORM_DISCOUNT = Decimal('4.24')
+# platform 20.53 − 4.23 = 16.30, GST 18% × (16.30 + 1.50) = 3.20, total 21.00 vs
+# 26.00. The doctor's fee, priority fee and payout are never touched.
+SHOP_PLATFORM_DISCOUNT = Decimal('4.23')
 
 # ── Staff incentive ───────────────────────────────────────────────────────────
 # ROADMAP 60. TokenWalla pays one front-desk person per hospital this much for
@@ -94,10 +98,10 @@ SERVICE_ONLY = 'SERVICE_ONLY'  # patient pays ONLY the service fee online
 def compute_pass_split() -> dict:
     """Split the GST-INCLUSIVE pass price back into platform / gateway / GST.
 
-        taxable  = 35.00 / 1.18            = 29.66
-        gst      = 35.00 − taxable         =  5.34   (remainder, NOT taxable×18%)
+        taxable  = 40.00 / 1.18            = 33.90
+        gst      = 40.00 − taxable         =  6.10   (remainder, NOT taxable×18%)
         gateway  = the usual passthrough   =  1.50
-        platform = taxable − gateway       = 28.16
+        platform = taxable − gateway       = 32.40
 
     GST is taken as the REMAINDER on purpose: 29.66 × 0.18 rounds to 5.34 here,
     but that is luck, not arithmetic. Deriving it as the remainder guarantees the
@@ -157,9 +161,9 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
     `taxable_value`. 0 leaves every figure exactly as it was.
 
     Returns Decimals (2dp). `doctor_fee` may be an int/str/Decimal.
-    Example: doctor_fee=200, FULL → total 225.37; SERVICE_ONLY → total 25.37;
-    SERVICE_ONLY + PASS_BUY → 35.00; SERVICE_ONLY + PASS_REDEEM → 0.00;
-    SERVICE_ONLY + priority 50 → 84.37.
+    Example: doctor_fee=200, FULL → total 226.00; SERVICE_ONLY → total 26.00;
+    SERVICE_ONLY + PASS_BUY → 40.00; SERVICE_ONLY + PASS_REDEEM → 0.00;
+    SERVICE_ONLY + priority 50 → 85.00.
     """
     doctor_fee   = _q(doctor_fee)
     priority_fee = _q(priority_fee or 0)

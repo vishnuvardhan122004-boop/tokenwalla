@@ -54,7 +54,7 @@ from payments.razorpay_utils import (
 # Server-side fee math — the client is never trusted for booking amounts.
 from payments.fees import (
     compute_fee_breakdown,
-    SAC_CODE, GST_RATE, PASS_PRICE, PASS_BOOKINGS, PASS_DAYS,
+    SAC_CODE, GST_RATE, PASS_PRICE, PASS_PRICE_WAS, PASS_BOOKINGS, PASS_DAYS,
     PASS_BUY, PASS_REDEEM, FULL,
 )
 from payments.pass_utils import PassUnavailable, active_pass, serialize_pass
@@ -1662,6 +1662,7 @@ class PassView(APIView):
         return Response({
             'enabled':  bool(settings.PASS_ENABLED),
             'price':    str(PASS_PRICE),
+            'original_price': str(PASS_PRICE_WAS),   # struck-out, display only
             'bookings': PASS_BOOKINGS,
             'days':     PASS_DAYS,
             'pass':     serialize_pass(held),

@@ -11,9 +11,12 @@
 // charged always comes from the server's order. Keep the constants below in
 // sync with payments/fees.py.
 
-export const PLATFORM_FEE = 20.0;
+export const PLATFORM_FEE = 20.53;
 export const GATEWAY_FEE  = 1.5;
 export const GST_RATE     = 0.18;
+// Display only (mirrors SERVICE_FEE_WAS in payments/fees.py): the struck-out
+// reference beside the ₹26 that is actually charged. Never used in money math.
+export const SERVICE_FEE_WAS = 35;
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 

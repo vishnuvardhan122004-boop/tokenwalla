@@ -70,9 +70,9 @@ class CreateScanOrderTests(ScanWorldMixin, TestCase):
     def test_service_only_charges_only_the_service_fee(self, mock_create):
         r = self.client.post(self.URL, {'scanId': self.scan.id}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
-        # ₹25.37 — the ₹4500 scan price is settled at the centre, not online.
-        self.assertEqual(r.json()['breakdown']['final_amount'], '25.37')
-        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('25.37'))
+        # ₹26.00 — the ₹4500 scan price is settled at the centre, not online.
+        self.assertEqual(r.json()['breakdown']['final_amount'], '26.00')
+        self.assertEqual(mock_create.call_args.kwargs['amount_rupees'], Decimal('26.00'))
         self.assertEqual(r.json()['breakdown']['doctor_fee'], '0.00')
 
     @mock.patch('payments.views.create_order',
@@ -153,7 +153,7 @@ class VerifyScanBookingTests(ScanWorldMixin, TestCase):
     def setUp(self):
         self.make_world()
         self.breakdown = compute_fee_breakdown(4500, 'SERVICE_ONLY')
-        self.amount    = self.breakdown['final_amount']      # Decimal 25.37
+        self.amount    = self.breakdown['final_amount']      # Decimal 26.00
 
     def _confirm(self, *, scan_id=None, ref='rzp_pay_scan_1'):
         return (True, ref, self.amount, {
@@ -193,7 +193,7 @@ class VerifyScanBookingTests(ScanWorldMixin, TestCase):
         p = Payment.objects.get(booking__token=r.json()['token'])
         self.assertEqual(p.doctor_fee, Decimal('0.00'))
         self.assertEqual(p.offline_doctor_fee, Decimal('4500.00'))
-        self.assertEqual(p.final_amount, Decimal('25.37'))
+        self.assertEqual(p.final_amount, Decimal('26.00'))
 
     @mock.patch('payments.views.confirm_order_paid')
     def test_the_response_keeps_doctorName_for_installed_apps(self, mock_confirm):

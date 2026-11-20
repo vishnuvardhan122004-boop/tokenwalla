@@ -16,7 +16,7 @@ from shops.tests import CUSTOMER, FUTURE_DATE, ShopWorld, User
 
 SHOP_NUMBER = '9111100001'          # the shop's login mobile
 OK = {'success': True, 'message_id': 'wamid.1', 'error': None}
-REFUND = {'refunded': True, 'amount': '15.76'}
+REFUND = {'refunded': True, 'amount': '16.30'}
 
 
 class _Base(ShopWorld):
@@ -79,9 +79,9 @@ class ShopCopyTests(_Base, TestCase):
         whatsapp.send_booking_cancelled(self.booking(), REFUND)
         by_to = {(c.kwargs.get('to_mobile')): c.kwargs['params'][5] for c in m.call_args_list}
         self.assertEqual(by_to[CUSTOMER],
-                         'The ₹15.76 refund goes back to Sri Xerox, who booked this token')
+                         'The ₹16.30 refund goes back to Sri Xerox, who booked this token')
         self.assertEqual(by_to[SHOP_NUMBER],
-                         'A refund of ₹15.76 will reach you in 5-7 working days')
+                         'A refund of ₹16.30 will reach you in 5-7 working days')
 
     def test_a_walk_in_for_someone_else_uses_that_name_in_the_shops_copy(self, m):
         b = self.booking(booked_for_name='Ramesh')
@@ -96,7 +96,7 @@ class ShopCopyTests(_Base, TestCase):
         whatsapp.send_booking_cancelled(b, REFUND)
         self.assertEqual(m.call_count, 1)
         self.assertEqual(m.call_args.kwargs['params'][5],
-                         'A refund of ₹15.76 will reach you in 5-7 working days')
+                         'A refund of ₹16.30 will reach you in 5-7 working days')
 
 
 @mock.patch('payments.views._dispatch_booking_notifications', lambda b: None)
@@ -141,7 +141,7 @@ class WhatsappToTagTests(ShopWorld, TestCase):
 
     def test_verify_ignores_a_whatsapp_to_in_the_client_body(self):
         with mock.patch('payments.views.confirm_order_paid', return_value=(
-                True, 'pay_x', __import__('decimal').Decimal('20.37'),
+                True, 'pay_x', __import__('decimal').Decimal('21.00'),
                 {'plan': 'booking', 'doctor_id': str(self.doctor.id), 'doctor_fee': '200',
                  'user_id': str(self.shop_user.id), 'collection_mode': 'SERVICE_ONLY',
                  'pass': '', 'priority_fee': '0', 'shop': '1', 'wa_to': 'customer',

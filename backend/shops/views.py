@@ -109,11 +109,12 @@ class ShopMeView(APIView):
         mine = (Booking.objects.filter(booked_by_shop=request.user)
                 .exclude(status=Booking.CANCELLED))
         month = mine.filter(created__date__gte=today.replace(day=1))
-        # Per booking, then summed: the saving is ₹4.24 plus its GST, i.e. ₹5.00
-        # a booking, and rounding each row keeps the total a whole multiple.
-        saved = sum((_q(p * (1 + GST_RATE)) for p in
+        # Per booking, then summed: each saving is exactly ₹5.00, and rounding
+        # each row keeps the total a whole multiple.
+        saved = sum((_shop_saving(*row) for row in
                      month.filter(payment__shop_discount__gt=0)
-                     .values_list('payment__shop_discount', flat=True)), Decimal('0'))
+                     .values_list('payment__platform_fee', 'payment__gateway_fee',
+                                  'payment__shop_discount')), Decimal('0'))
         return Response({
             'shop_name': profile.shop_name, 'owner_name': profile.owner_name,
             'city': profile.city, 'address': profile.address, 'status': profile.status,
@@ -129,13 +130,27 @@ class ShopMeView(APIView):
         })
 
 
+def _shop_saving(platform_fee, gateway_fee, discount):
+    """What the discount really took off the total, GST included. Worked out the
+    way checkout prices it (a GST of its own on each side), so the receipt's
+    ₹5.00 never drifts a paisa — and it reads the stored row, so a booking made
+    at an older platform fee still reports what it actually saved."""
+    def total(p):
+        t = p + gateway_fee
+        return t + _q(t * GST_RATE)
+    return total(platform_fee + discount) - total(platform_fee)
+
+
 def _customer_price(pay):
     """The normal price of this token: what the shop paid plus its saving
-    (the ₹4.24 discount plus its GST = ₹5.00). The slip shows this, since the
+    (the discount plus its GST = ₹5.00). The slip shows this, since the
     customer pays the shop the normal price (ROADMAP 72c)."""
     if pay is None:
         return '0'
-    return str(_q(pay.final_amount + _q((pay.shop_discount or 0) * (1 + GST_RATE))))
+    if not pay.shop_discount:
+        return str(_q(pay.final_amount))
+    return str(_q(pay.final_amount + _shop_saving(
+        pay.platform_fee, pay.gateway_fee, pay.shop_discount)))
 
 
 def _wa_to(b):

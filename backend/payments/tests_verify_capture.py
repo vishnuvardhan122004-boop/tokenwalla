@@ -14,9 +14,9 @@ from payments import razorpay_utils
 
 def _client(*statuses, capture_error=None, fetched_status=None):
     c = mock.Mock()
-    c.order.fetch.return_value = {'amount': 2537, 'notes': {'plan': 'booking'}}
+    c.order.fetch.return_value = {'amount': 2600, 'notes': {'plan': 'booking'}}
     c.order.payments.return_value = {'items': [
-        {'id': f'pay_{i}', 'status': s, 'amount': 2537} for i, s in enumerate(statuses)]}
+        {'id': f'pay_{i}', 'status': s, 'amount': 2600} for i, s in enumerate(statuses)]}
     if capture_error:
         c.payment.capture.side_effect = capture_error
     c.payment.fetch.return_value = {'status': fetched_status}
@@ -32,7 +32,7 @@ class ConfirmOrderPaidCaptureTests(SimpleTestCase):
     def test_captured_payment_is_used_without_capturing_again(self):
         c = _client('failed', 'captured')
         paid, ref, amount, tags = self._confirm(c)
-        self.assertEqual((paid, ref, amount), (True, 'pay_1', Decimal('25.37')))
+        self.assertEqual((paid, ref, amount), (True, 'pay_1', Decimal('26.00')))
         self.assertEqual(tags, {'plan': 'booking'})
         c.payment.capture.assert_not_called()
 
@@ -40,7 +40,7 @@ class ConfirmOrderPaidCaptureTests(SimpleTestCase):
         c = _client('authorized')
         paid, ref, _, _ = self._confirm(c)
         self.assertEqual((paid, ref), (True, 'pay_0'))
-        c.payment.capture.assert_called_once_with('pay_0', 2537, {'currency': 'INR'})
+        c.payment.capture.assert_called_once_with('pay_0', 2600, {'currency': 'INR'})
 
     def test_capture_losing_the_race_to_auto_capture_still_counts(self):
         c = _client('authorized', capture_error=Exception('already captured'),

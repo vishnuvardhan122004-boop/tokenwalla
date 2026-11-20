@@ -114,11 +114,11 @@ class DailyNumbersTests(DailyOpsMixin, TestCase):
         self.make_world()
         self.add_booking()
         s = build_daily_summary()['collected']
-        # 200 doctor + 20 platform + 1.50 gateway + 3.87 GST
-        self.assertEqual(s['gross'], '225.37')
+        # 200 doctor + 20 platform + 1.50 gateway + 3.97 GST
+        self.assertEqual(s['gross'], '226.00')
         self.assertEqual(s['doctor_fees'], '200.00')
-        self.assertEqual(s['gst'], '3.87')
-        self.assertEqual(s['tokenwalla_revenue'], '21.50')   # platform + gateway
+        self.assertEqual(s['gst'], '3.97')
+        self.assertEqual(s['tokenwalla_revenue'], '22.03')   # platform + gateway
         # Gross reconciles exactly — no rupee is unaccounted for.
         self.assertEqual(
             Decimal(s['doctor_fees']) + Decimal(s['tokenwalla_revenue'])
@@ -238,7 +238,7 @@ class DailyOpsEndpointTests(DailyOpsMixin, TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data['date'], str(self.today))
         self.assertEqual(res.data['bookings']['completed'], 1)
-        self.assertEqual(res.data['collected']['tokenwalla_revenue'], '21.50')
+        self.assertEqual(res.data['collected']['tokenwalla_revenue'], '22.03')
 
     def test_the_summary_never_writes_anything(self):
         """Payouts are manual on purpose. A read-only report that quietly

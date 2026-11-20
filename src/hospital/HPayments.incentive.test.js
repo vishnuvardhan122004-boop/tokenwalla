@@ -138,6 +138,6 @@ test('the ₹500 example says the patient pays the fee PLUS the service charge',
   // It read "₹500 consultation → patient pays ₹25.37", which no patient does.
   setup();
   const eg = await screen.findByText(/Example: ₹500 consultation/);
-  expect(eg.textContent).toMatch(/patient pays ₹500 \+ ₹25\.37 service\s+fee/);
-  expect(eg.textContent).toMatch(/TokenWalla keeps ₹25\.37/);
+  expect(eg.textContent).toMatch(/patient pays ₹500 \+ ₹26\.00 service\s+fee/);
+  expect(eg.textContent).toMatch(/TokenWalla keeps ₹26\.00/);
 });

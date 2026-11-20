@@ -34,7 +34,7 @@ BAD_SLOT = '11:59 PM'      # not one of the doctor's slots → SlotUnavailable(i
 class VerifyClaimTests(WorldMixin, TestCase):
     def setUp(self):
         self.make_actors(fee=200)
-        self.amount = compute_fee_breakdown(200, 'FULL')['final_amount']   # 225.37
+        self.amount = compute_fee_breakdown(200, 'FULL')['final_amount']   # 226.00
         self.tags = {
             'plan': 'booking', 'doctor_fee': '200', 'collection_mode': 'FULL',
             'user_id': str(self.user.id), 'doctor_id': str(self.doctor.id),

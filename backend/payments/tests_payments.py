@@ -36,10 +36,10 @@ User = get_user_model()
 class FeeMathTests(TestCase):
     def test_breakdown_matches_spec_example(self):
         b = compute_fee_breakdown(200, 'FULL')
-        self.assertEqual(b['platform_fee'], Decimal('20.00'))
+        self.assertEqual(b['platform_fee'], Decimal('20.53'))
         self.assertEqual(b['gateway_fee'],  Decimal('1.50'))
-        self.assertEqual(b['gst_amount'],   Decimal('3.87'))   # 18% of 21.50
-        self.assertEqual(b['final_amount'], Decimal('225.37'))
+        self.assertEqual(b['gst_amount'],   Decimal('3.97'))   # 18% of 22.03
+        self.assertEqual(b['final_amount'], Decimal('226.00'))
 
     def test_doctor_fee_is_gst_exempt(self):
         # GST must not depend on the doctor fee.
@@ -129,7 +129,7 @@ class CancellationRefundTests(BaseDataMixin, TestCase):
         self.assertIsNotNone(refund)
         self.assertEqual(refund.razorpay_refund_id, 'rfnd_test')
         # >24h out → 70% of (200+20).
-        self.assertEqual(refund.doctor_loss + refund.platform_loss, Decimal('154.00'))
+        self.assertEqual(refund.doctor_loss + refund.platform_loss, Decimal('154.37'))
         # Idempotent — second call returns the same refund, no duplicate.
         again, info2 = process_cancellation_refund(self.booking)
         self.assertEqual(again.id, refund.id)
@@ -393,9 +393,9 @@ class ReceiptEndpointTests(BaseDataMixin, TestCase):
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertEqual(data['seller']['gstin'], '36ABCDE1234F1Z5')
-        self.assertEqual(data['total'], '225.37')
-        self.assertEqual(data['taxable_value'], '21.50')
-        self.assertEqual(data['gst']['amount'], '3.87')
+        self.assertEqual(data['total'], '226.00')
+        self.assertEqual(data['taxable_value'], '22.03')
+        self.assertEqual(data['gst']['amount'], '3.97')
         # Doctor fee line marked GST-exempt.
         doc_line = data['line_items'][0]
         self.assertEqual(doc_line['gst_amount'], '0.00')
@@ -514,8 +514,8 @@ class AbsenceClawbackSettlementTests(TestCase):
         Payment.objects.create(
             booking=b, order_id=f'o{self._n}', payment_id=f'pay_{self._n}',
             amount=225, doctor_fee=fee, platform_fee=Decimal('20.00'),
-            gateway_fee=Decimal('1.50'), gst_amount=Decimal('3.87'),
-            final_amount=Decimal('225.37'), status=Payment.PAID)
+            gateway_fee=Decimal('1.50'), gst_amount=Decimal('3.97'),
+            final_amount=Decimal('226.00'), status=Payment.PAID)
         return b
 
     @mock.patch('payments.views._notify_doctor_payout_async', lambda b: None)
@@ -593,7 +593,7 @@ class RefundRetryReconciliationTests(TestCase):
             booking=self.booking, order_id='o1', payment_id='pay_rr1',
             amount=225, doctor_fee=Decimal('200.00'),
             platform_fee=Decimal('20.00'), gateway_fee=Decimal('1.50'),
-            gst_amount=Decimal('3.87'), final_amount=Decimal('225.37'),
+            gst_amount=Decimal('3.97'), final_amount=Decimal('226.00'),
             status=Payment.PAID)
 
     def test_a_retry_after_a_lost_response_adopts_the_refund_instead_of_repeating(self):
@@ -662,7 +662,7 @@ class NoShowPayoutTests(TestCase):
             booking=b, order_id=f'o{b.id}', payment_id=f'pay_{b.id}',
             amount=225, doctor_fee=Decimal('200.00'),
             platform_fee=Decimal('20.00'), gateway_fee=Decimal('1.50'),
-            gst_amount=Decimal('3.87'), final_amount=Decimal('225.37'),
+            gst_amount=Decimal('3.97'), final_amount=Decimal('226.00'),
             status=Payment.PAID)
         return b
 
@@ -719,8 +719,8 @@ class ForceDeleteFinancialGuardTests(TestCase):
         Payment.objects.create(
             booking=b, order_id='o1', payment_id='pay_fd1', amount=225,
             doctor_fee=Decimal('200.00'), platform_fee=Decimal('20.00'),
-            gateway_fee=Decimal('1.50'), gst_amount=Decimal('3.87'),
-            final_amount=Decimal('225.37'), status=Payment.PAID)
+            gateway_fee=Decimal('1.50'), gst_amount=Decimal('3.97'),
+            final_amount=Decimal('226.00'), status=Payment.PAID)
         return b
 
     def test_hospital_force_delete_is_refused_when_payments_exist(self):
