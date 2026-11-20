@@ -9275,3 +9275,81 @@ those two amounts were never charged, so we don't claim a saving.
 - Web: struck-out price on checkout, the pass row, and the home page; the home "Booking Fee" note now says gateway and GST are included.
 - **Open:** no Railway flag for the offer (Vishnu chose one for the earlier ₹35→₹26 idea, then changed the request). Reverting is a PR.
 - **Seen 2026-11-20** locally (phone 375px and a narrow desktop pane): home fee cards, checkout offer row, pass row. No horizontal scroll. Not seen on a wide desktop or in the app.
+
+### 83. Money-path walk as a patient, 2026-11-20 🟡 — built (`fix/money-path-audit`), not merged
+
+Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a ₹26 booking with a promo code (₹21.00 = 16.30 + 1.50 + 3.20, influencer bound), a FULL ₹500 doctor plus the pass (₹540), the pass's paid second visit (₹500, service fee ₹0), and two cancels (50% → ₹8.15; pass purchase 60% → ₹309.72 with the unused half of the pass). Every Booking, Payment, PaymentClaim, Refund and AppointmentPass row matched the fee rules.
+
+**Bug fixed:** My Bookings' cancel toast always said "Refund will be processed in 5–7 days" (and "the payment is refunded" for a pass), even when nothing or only part was refunded. It now says the server's amount, or "No refund was due", plus the pass line, as the push already did. Web only; no API change.
+
+**Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Questions for Vishnu:** the token page says "You're next! Head to the clinic" hours before a later slot today; should it wait until near the slot?
+
+### 84. Share my queue: a WhatsApp link family can watch without logging in ⏸️ — SPEC 2026-11-20, **PARKED** (not built)
+
+> **Parked by Vishnu, 2026-11-20:** no hospital desk runs its whole queue through TokenWalla yet ("No, paper tokens"), so the live
+> position would be wrong. Unpark when one pilot desk does; the spec below is ready for that session.
+>
+> **Then, same day:** Vishnu first kept the front-desk *Add walk-in* button off, then asked for it behind a Railway variable. It is
+> back as `WALK_IN_ENABLED` (#315, item 50), switched **ON** by Vishnu 2026-11-20 and seen on a live hospital dashboard. So a desk
+> can now put paper walk-ins into TokenWalla. Pilot: Sri Sarwodhaya (one doctor, one completed visit), Jathin as backup. Unpark
+> this item once that desk runs a whole day on TokenWalla tokens.
+
+**The loop.** A patient books → taps **Share my queue** → WhatsApps a link to family → a relative opens a live page on
+tokenwalla.com ("3 people ahead · Dr. Rao is running 20 min late") → the page offers TokenWalla for next time → some book → they share.
+Mapped by three code readers, then attacked by three reviewers (privacy, correctness, demand); every fix below survived review.
+
+**Why ASK, not BUILD (two real blockers, both from the demand review, checked in code):**
+1. **The position would be wrong in Hindupur today.** It counts only CONFIRMED TokenWalla rows for that provider and day
+   (`bookings/serializers.py:185-193`); paper-token walk-ins are invisible and it moves only when the desk presses Call/Complete/Scan.
+   At a desk that doesn't run its whole queue through TokenWalla, family would see "You're next" behind 30 people.
+2. **Nothing to multiply yet.** Bookings are near zero and mostly our own phones; item 58(d) (one poster on one real wall) is still
+   untried. A sharing loop multiplies bookings; the front desk creates them.
+→ Build when **one pilot desk runs its whole day through TokenWalla** (or ~10 real third-party bookings/week). Until then, the cheap
+   test is to ask the next 5 real bookers "would you send your family a live queue link?".
+
+**/idea check (for when it is built)**
+1. Demand — maybe; see above.
+2. Web + app — web button + public page; backend one NEW public path and one NEW nullable field, additive only; `/api/payment/*`
+   untouched. App button waits for December (November already has 3 uploaded releases, vc62 built). Links always open the browser
+   (no app links exist), which suits relatives without the app.
+3. Money/safety — no money, no migration. Exposes one visit's doctor, hospital, date, slot and position to the link holder; the rules
+   below keep it to exactly that.
+4. Smallest slice (one session, web + backend):
+   - **Key:** `signing.dumps({'b': pk, 'd': str(date), 's': slot}, salt='booking-live')` (the `hospitals/desk_staff.py:38` pattern),
+     no `max_age`. The pk and issue time are *readable* in the key and that is accepted — its job is unforgeability. NEVER
+     `Booking.token` (the reception QR credential, ~24 random bits). Signing date+slot means **any reschedule kills old links**, which
+     is also the patient's "stop sharing" without a migration.
+   - **Issue:** My Bookings rows gain `live_key`, gated like `offline_doctor_fee` (`serializers.py:130-132`): only with
+     `context['my_bookings']`, only when `obj.user_id == request.user.id`, status CONFIRMED/IN_PROGRESS/ON_HOLD, `queue_access`
+     true, not a shop booking, and **not a book-for-someone-else row** (`booked_for_name`/`booked_for_mobile` set — the payer must not
+     broadcast another adult's visit). Never on the hospital queue or staff responses. Installed apps ignore the field.
+   - **Read:** `GET /api/bookings/live/<key>/`, `AllowAny`, `authentication_classes = []`, own `AnonRateThrottle` scope `queue_live`
+     (60/minute, added to `DEFAULT_THROTTLE_RATES`). Bad signature, or date/slot no longer matching the row → `done`. Hand-built dict,
+     never a serializer: `provider_name`, `provider_kind`, `hospital_name`, `date`, `slot`, `state`, `queue_position`, `delay_minutes`,
+     `delay_reason`, `doctor_id`, `scan_id`. No patient name, mobile, token, amount, or anyone else's data.
+     States: `waiting` (CONFIRMED, today), `with_doctor` (IN_PROGRESS), `on_hold` (ON_HOLD: "the desk has paused this token"),
+     `upcoming` (future date: "Starts on 24 Nov, 10:30 AM", no position, no delay), `done` (COMPLETED/CANCELLED/NO_SHOW, **or any
+     date before today whatever the status** — stale CONFIRMED/ON_HOLD rows exist). Position (lift `get_queue_position`'s slow path so
+     both use one function) **only when the desk is live today** — at least one IN_PROGRESS or COMPLETED booking for that provider
+     today; otherwise "Booked for 10:30 AM" with no number. Delay only for a doctor, today, `waiting`, reusing
+     `DoctorSerializer.get_delay_reason`. `Cache-Control: no-store`.
+   - **Page:** `/q/:key?lang=<sender's language>` (calls `i18n.changeLanguage`), public, in `STANDALONE_PATHS`, `<SEO noIndex />`,
+     `X-Robots-Tag: noindex` for `/q/(.*)` in `vercel.json` (robots.txt alone doesn't stop a bare URL being indexed). Plain axios, no
+     auth interceptor. `useVisiblePolling` 15 s; only a 404 says "link not valid" — a 429 or network error keeps the last answer.
+     Footer: things a not-sick relative can keep — **See doctors in <city>** (item 74 pages) and **Get the app** — plus the doctor or
+     scan-centre page.
+   - **Buttons:** **Share on WhatsApp** + **Copy link** on the web My Bookings card and the post-payment token page, copying
+     `Poster.js:58-73`. Text through `t()` with `providerLabel` (no "Dr. Dr. Rao", no "Dr. MRI Centre"), two strings by date: today
+     "I'm at {hospital} with {provider}. Follow my place in the queue: {link}"; later "I have a token with {provider} on {date},
+     {slot}: {link}". en/hi/te/kn (`src/i18n/keys.test.js`).
+   - **Red-checked tests:** only the listed fields come back (patient name/mobile/token absent); a tampered key → `done`;
+     reschedule → old key `done`; held → `on_hold`; past-dated CONFIRMED → `done`; future → `upcoming` with no delay; no position when
+     the desk has nothing IN_PROGRESS/COMPLETED today; `live_key` null on `?shared=1` viewer rows, book-for-someone-else rows, shop rows
+     and the hospital queue; `loads(live_key)` round-trips (keys differ per fetch — never compare strings); throttle scope set
+     (`cache.clear()` in setup). Dates from `timezone.localdate()`, clock pinned.
+   - **Left out:** the app button (December), the patient's name on the page, a stored "doctor arrived" state, desk walk-in sharing,
+     reading `?src=` for conversion (needs src in order tags — its own money-path slice).
+5. UI check: `/q/:key` logged out in a second browser, and My Bookings, at desktop and 375 px.
+
+**Measure:** first, do patients press Share at all (ask 5 bookers; later a count). Then opens per booking. Bookings from it need
+`src` carried into the order tags (item 80's `booked_via` is the model).
