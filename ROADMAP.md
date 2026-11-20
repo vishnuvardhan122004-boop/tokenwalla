@@ -9278,7 +9278,10 @@ Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a
 
 **Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Questions for Vishnu:** the token page says "You're next! Head to the clinic" hours before a later slot today; should it wait until near the slot?
 
-### 84. Share my queue: a WhatsApp link family can watch without logging in 🔵 — SPEC 2026-11-20, verdict **ASK** (not built)
+### 84. Share my queue: a WhatsApp link family can watch without logging in ⏸️ — SPEC 2026-11-20, **PARKED** (not built)
+
+> **Parked by Vishnu, 2026-11-20:** no hospital desk runs its whole queue through TokenWalla yet ("No, paper tokens"), so the live
+> position would be wrong. Unpark when one pilot desk does; the spec below is ready for that session.
 
 **The loop.** A patient books → taps **Share my queue** → WhatsApps a link to family → a relative opens a live page on
 tokenwalla.com ("3 people ahead · Dr. Rao is running 20 min late") → the page offers TokenWalla for next time → some book → they share.
