@@ -3429,15 +3429,17 @@ Root Directory `backend` on all three. The cron services use the 18 shared varia
 - **API start empty** → `backend/Procfile` has the same gunicorn line (workers 3, threads 8, timeout 60) without `--bind`, so the API would still start. Set it anyway.
 - **A cron's schedule empty** → it never fires, with **no error**. Reminders, pass-expiry nudges, stale-booking close, no-shows (reminders cron) and the nightly `DoctorLedger` writes (payouts cron) all stop silently.
 
-**Order (do not delete a file before its dashboard form is saved and read back):**
-1. For each of the three services: Settings, type the values from the table, **save, then reload the page and read every field back.** A file still wins while it exists, so this step changes nothing live.
-2. Note any custom **Config File** path on each service (the cron services use `/backend/railway.cron.json` and its payouts twin). Clear it only in step 4.
-3. In one PR, delete the three files from `backend/`. Merging is the deploy (CI green first). Do this **before 2026-12-01 and not on the day**, so a mistake is found while there is time.
-4. After the deploy: API `/health/` answers, and the Railway deploy log shows the pre-deploy command ran (`Operations to perform` / `No migrations to apply`).
-5. After the next tick: reminders cron Logs show `Reminder run complete`; after 15:00 UTC the payouts cron shows `Ledgered N booking(s)` (or none to do). `Starting Container` alone proves nothing.
+**Order: CORRECTED 2026-11-21.** The first version said to fill the dashboard first while the files exist. That can't be done: while a service's **Config File** path is set, Railway locks every field it controls ("The value is set in /backend/railway.json"; Vishnu hit this on the API's Build Command). Railway's IaC migration guide (read 2026-11-21) says clearing the path starts no deploy and the running deployment keeps going; the next deploy is the first to stop reading the file. It also says *do not push a deletion of the file until after* the path is cleared, or the build fails "config file not found". A service with no path still auto-reads a `railway.json` at its root (`backend/`), which for the crons is the **API's** file (gunicorn). So the crons must not deploy between clearing their path and the deletion merging.
+**Seen 2026-11-21 (Vishnu, API service):** the Config File path was `/backend/railway.json`; after clearing it, Build Command was editable and is saved, but Start Command and Pre-deploy Command stay locked, because the file in `backend/` is still read automatically. So those two can only be set after the deletion merges. The crons are likely the same, and clearing a cron's path early makes it read the API's file. Revised order:
+1. ✅ 2026-11-21: **API:** Config File path cleared, Build Command `python manage.py collectstatic --no-input` saved.
+2. **Leave the crons' Config File paths set.** Merge PR #329 (CI green) when there are ~20 minutes to finish steps 3–4, and not between 14:50 and 15:10 UTC (the payouts run). **Before 2026-12-01, not on the day.** The API deploys with the saved build, starts from `backend/Procfile` (same gunicorn line; gunicorn binds `$PORT` itself) and runs no pre-deploy. #329 has no migration, so that one deploy is safe. Each cron's deploy fails "config file not found", which is expected: its last good deployment stays live and keeps firing on schedule.
+3. **API, straight after:** set Start Command, **Pre-deploy Command** and Restart (On failure, 10) from the table. Save, reload, read back. **No PR with a migration may merge before Pre-deploy is set.**
+4. **Each cron:** clear the Config File path, set Start Command, Cron Schedule and Restart Never from the table, save, read back, then redeploy that cron.
+4. After the deploy: API `/health/` answers, and the API deploy log shows the pre-deploy command ran (`Operations to perform` / `No migrations to apply`).
+5. After the next tick: reminders cron Logs show `Reminder run complete`; after 15:00 UTC the payouts cron shows `Ledgered N booking(s)` (or none to do). `Starting Container` alone proves nothing. A cron log showing gunicorn means it read the API's file: redeploy it.
 6. Update this item and WORKLOG with the dates and what each log showed.
 
-**What a session can do, and not:** a session may prepare the deletion PR (three files, nothing else) once step 1 is read back. It must not touch Railway variables, services or the dashboard, and must not run `railway run`. The `Procfile` stays.
+**What a session can do, and not:** a session may prepare the deletion PR (three files, nothing else): done 2026-11-21 as draft #329. It must not touch Railway variables, services or the dashboard, and must not run `railway run`. The `Procfile` stays.
 
 **Not seen:** the dashboard's current fields (no session has access), and whether the dashboard copy is blank or stale. Step 1 overwrites them either way.
 
