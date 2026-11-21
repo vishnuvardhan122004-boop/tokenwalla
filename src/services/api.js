@@ -92,7 +92,10 @@ API.interceptors.response.use(
         const access = await refreshAccessToken();
         original.headers.Authorization = `Bearer ${access}`;
         return API(original);
-      } catch {
+      } catch (refreshErr) {
+        // The refresh goes through bare axios, past this interceptor: report it
+        // here too, or a refresh that never reached the server is invisible.
+        reportUnreachable(refreshErr);
         clearSessionAndRedirect();
       }
     }
