@@ -160,6 +160,9 @@ class CancelRaceTests(StatusGuardBase):
             r = self.patient_client.patch(f'/api/bookings/cancel/{b.id}/')
 
         self.assertEqual(r.status_code, 502, r.content)
+        # Says the booking still stands and where to go, not just "try again".
+        self.assertIn('booking is still active', r.json()['message'])
+        self.assertIn('contact TokenWalla support', r.json()['message'])
         b.refresh_from_db()
         self.assertEqual(b.status, Booking.CONFIRMED)
         self.assertFalse(Refund.objects.filter(payment__booking=b).exists())
