@@ -1,8 +1,11 @@
-// Website error reporting (Sentry). Off unless REACT_APP_SENTRY_DSN is set at
-// build time, and only in a production build — never from `npm start`.
+// Website error reporting (Sentry): the heavy part, loaded as its own chunk by
+// errorReport.js so the SDK (~31 KB gzipped) never sits in the main bundle.
+// Off unless REACT_APP_SENTRY_DSN is set at build time, and only in a
+// production build — never from `npm start`.
 //
-// What it catches: a screen that crashes (React's root error hooks), any other
-// uncaught error, and a button whose request never reached the server at all
+// What it catches: a screen that crashes (React 19 hands an uncaught render
+// error to the browser's reportError, which Sentry's global handler hears),
+// any other uncaught error, and a button whose request never reached the server at all
 // (offline, timeout, server down). A 5xx the server DID answer is already
 // reported by the backend (tokenwalla/error_alerts.py), so it isn't sent twice.
 //
@@ -48,17 +51,6 @@ export function initSentry(dsn = process.env.REACT_APP_SENTRY_DSN) {
     on = true;
   } catch { /* reporting must never break the page */ }
   return on;
-}
-
-// createRoot options: React 19's own crash hooks, reported to Sentry. Empty
-// (React's defaults) while Sentry is off.
-export function rootOptions() {
-  if (!on) return {};
-  return {
-    onUncaughtError: Sentry.reactErrorHandler(),
-    onCaughtError: Sentry.reactErrorHandler(),
-    onRecoverableError: Sentry.reactErrorHandler(),
-  };
 }
 
 // An axios error with no response: the request never reached the server.

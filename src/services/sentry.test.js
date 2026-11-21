@@ -2,7 +2,6 @@
 jest.mock('@sentry/react', () => ({
   init: jest.fn(),
   captureMessage: jest.fn(),
-  reactErrorHandler: jest.fn(),
 }));
 
 const DSN = 'https://key@o1.ingest.sentry.io/1';
@@ -27,7 +26,6 @@ test('stays off with no DSN, or outside a production build', () => {
   expect(t.mod.initSentry(DSN)).toBe(false);
   t.restore();
   expect(t.Sentry.init).not.toHaveBeenCalled();
-  expect(t.mod.rootOptions()).toEqual({});
   t.mod.reportUnreachable({ config: { url: '/x' } });
   expect(t.Sentry.captureMessage).not.toHaveBeenCalled();
 });
@@ -36,12 +34,8 @@ test('a production build with a DSN turns on, with no PII and no tracing', () =>
   const t = load();
   expect(t.mod.initSentry(DSN)).toBe(true);
   t.restore();
-  t.Sentry.reactErrorHandler.mockReturnValue('handler');   // CRA's resetMocks clears the factory's
   const opts = t.Sentry.init.mock.calls[0][0];
   expect(opts).toMatchObject({ dsn: DSN, sendDefaultPii: false, tracesSampleRate: 0 });
-  expect(t.mod.rootOptions()).toEqual({
-    onUncaughtError: 'handler', onCaughtError: 'handler', onRecoverableError: 'handler',
-  });
 });
 
 test('events lose the query string, the Referer and any user', () => {
