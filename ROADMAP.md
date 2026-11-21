@@ -3429,15 +3429,15 @@ Root Directory `backend` on all three. The cron services use the 18 shared varia
 - **API start empty** → `backend/Procfile` has the same gunicorn line (workers 3, threads 8, timeout 60) without `--bind`, so the API would still start. Set it anyway.
 - **A cron's schedule empty** → it never fires, with **no error**. Reminders, pass-expiry nudges, stale-booking close, no-shows (reminders cron) and the nightly `DoctorLedger` writes (payouts cron) all stop silently.
 
-**Order (do not delete a file before its dashboard form is saved and read back):**
-1. For each of the three services: Settings, type the values from the table, **save, then reload the page and read every field back.** A file still wins while it exists, so this step changes nothing live.
-2. Note any custom **Config File** path on each service (the cron services use `/backend/railway.cron.json` and its payouts twin). Clear it only in step 4.
-3. In one PR, delete the three files from `backend/`. Merging is the deploy (CI green first). Do this **before 2026-12-01 and not on the day**, so a mistake is found while there is time.
-4. After the deploy: API `/health/` answers, and the Railway deploy log shows the pre-deploy command ran (`Operations to perform` / `No migrations to apply`).
-5. After the next tick: reminders cron Logs show `Reminder run complete`; after 15:00 UTC the payouts cron shows `Ledgered N booking(s)` (or none to do). `Starting Container` alone proves nothing.
+**Order: CORRECTED 2026-11-21.** The first version said to fill the dashboard first while the files exist. That can't be done: while a service's **Config File** path is set, Railway locks every field it controls ("The value is set in /backend/railway.json"; Vishnu hit this on the API's Build Command). Railway's IaC migration guide (read 2026-11-21) says clearing the path starts no deploy and the running deployment keeps going; the next deploy is the first to stop reading the file. It also says *do not push a deletion of the file until after* the path is cleared, or the build fails "config file not found". A service with no path still auto-reads a `railway.json` at its root (`backend/`), which for the crons is the **API's** file (gunicorn). So the crons must not deploy between clearing their path and the deletion merging.
+1. **API service:** Settings → Config-as-code → clear the Config File path. Safe at any time: the file is still at its root and auto-read until the deletion merges. Then type the values from the table, save, reload, read every field back. If the fields are still locked after clearing, stop and bring it to a session.
+2. **Both cron services, in one sitting with step 3:** clear the Config File path, type the values, save, reload, read back. Nothing else may merge to `main` between this and step 3.
+3. Mark PR #329 (the three deletions, CI green) ready and merge it straight away. **Before 2026-12-01, not on the day.**
+4. After the deploy: API `/health/` answers, and the API deploy log shows the pre-deploy command ran (`Operations to perform` / `No migrations to apply`).
+5. After the next tick: reminders cron Logs show `Reminder run complete`; after 15:00 UTC the payouts cron shows `Ledgered N booking(s)` (or none to do). `Starting Container` alone proves nothing. A cron log showing gunicorn means it read the API's file: redeploy it.
 6. Update this item and WORKLOG with the dates and what each log showed.
 
-**What a session can do, and not:** a session may prepare the deletion PR (three files, nothing else) once step 1 is read back. It must not touch Railway variables, services or the dashboard, and must not run `railway run`. The `Procfile` stays.
+**What a session can do, and not:** a session may prepare the deletion PR (three files, nothing else): done 2026-11-21 as draft #329. It must not touch Railway variables, services or the dashboard, and must not run `railway run`. The `Procfile` stays.
 
 **Not seen:** the dashboard's current fields (no session has access), and whether the dashboard copy is blank or stale. Step 1 overwrites them either way.
 
