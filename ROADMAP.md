@@ -7444,8 +7444,16 @@ on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in
 3. ✅ 2026-11-21: the project's alert ("Send a notification for high priority issues") now also fires on *A new issue is
    created* and *A resolved issue regresses*, emailing the org's active members, every trigger.
 Then check: a failed refund or any 5xx shows up in Sentry and in his inbox within a minute.
-Not covered: a crash inside the website's own JavaScript (no web Sentry) and Railway being fully down (Railway's own
-deploy/health emails).
+Not covered here: Railway being fully down (Railway's own deploy/health emails).
+
+**2026-11-21: website Sentry** (`feat/web-sentry`). `src/services/errorReport.js` loads `src/services/sentry.js` (`@sentry/react`
+11.11.0, pinned) as its own chunk only when `REACT_APP_SENTRY_DSN` is built in, so `main.js` grows 0.2 KB, not 31 KB. It reports
+a screen that crashes, any uncaught error, and a request that never reached the server (one grouped issue,
+"Website could not reach the API"). A 5xx the server answered is the backend's to report, never sent twice. No IP, user,
+query strings, console lines, tracing or replay. Sentry project `tokenwalla-web` (React) made, its alert given the same four
+triggers as the backend's. **Inert until Vishnu:** Vercel → the website project → Settings → Environment Variables →
+`REACT_APP_SENTRY_DSN` = the `tokenwalla-web` DSN, **Production** only, set BEFORE merging (CRA bakes it in at build time;
+set after, it needs a redeploy).
 
 **Open:**
 1. **Vishnu:** Railway → Postgres → Backups: confirm scheduled backups are on. A session can't look.
