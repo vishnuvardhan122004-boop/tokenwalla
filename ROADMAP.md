@@ -7451,9 +7451,10 @@ Not covered here: Railway being fully down (Railway's own deploy/health emails).
 a screen that crashes, any uncaught error, and a request that never reached the server (one grouped issue,
 "Website could not reach the API"). A 5xx the server answered is the backend's to report, never sent twice. No IP, user,
 query strings, console lines, tracing or replay. Sentry project `tokenwalla-web` (React) made, its alert given the same four
-triggers as the backend's. **Inert until Vishnu:** Vercel → the website project → Settings → Environment Variables →
-`REACT_APP_SENTRY_DSN` = the `tokenwalla-web` DSN, **Production** only, set BEFORE merging (CRA bakes it in at build time;
-set after, it needs a redeploy).
+triggers as the backend's. **✅ LIVE 2026-11-21:** Vishnu set `REACT_APP_SENTRY_DSN` (the `tokenwalla-web` DSN, Production
+only) on Vercel before merging #326 (`da60523`, 13:20 UTC); CRA bakes it in at build time, so a changed DSN needs a rebuild.
+Checked on tokenwalla.com: the DSN is in `main.js`, the SDK is not, the Sentry chunk loads, and the running client reports to
+project `tokenwalla-web` with `sendDefaultPii` false and tracing 0. No test event was sent.
 
 **Open:**
 1. **Vishnu:** Railway → Postgres → Backups: confirm scheduled backups are on. A session can't look.
