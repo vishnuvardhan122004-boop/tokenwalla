@@ -559,7 +559,10 @@ class CancelBookingView(APIView):
         except Exception as exc:
             logger.exception('Refund failed while cancelling booking %s: %s', pk, exc)
             return Response(
-                {'message': 'Could not process the refund. Please try again.'},
+                # Not "please try again": on 2026-11-21 Razorpay refused every
+                # refund ("Access is forbidden") and retrying could never help.
+                {'message': "We couldn't refund this right now, so the booking is still "
+                            'active. Please try later or contact TokenWalla support.'},
                 status=502,
             )
         booking.status = Booking.CANCELLED
