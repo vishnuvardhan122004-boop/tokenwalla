@@ -1,14 +1,8 @@
 import { useEffect, useState } from 'react';
 import API from '../services/api';
 
-const staticContacts = [
-  { id: 's1', name: 'TokenWalla Support',  role: 'Technical Support', mobile: '+91-9000000001', active: true  },
-  { id: 's2', name: 'Billing Team',        role: 'Payment Issues',    mobile: '+91-9000000002', active: true  },
-  { id: 's3', name: 'Hospital Onboarding', role: 'Hospital Support',  mobile: '+91-9000000003', active: false },
-];
-
 const Support = () => {
-  const [contacts, setContacts] = useState(staticContacts);
+  const [contacts, setContacts] = useState([]);
   const [loading,  setLoading]  = useState(false);
 
   useEffect(() => {
@@ -70,7 +64,7 @@ const Support = () => {
       <div className="sp-contact-grid">
         {[
           { icon: 'bi-envelope', label: 'Email Support', content: <a href="mailto:support@tokenwalla.com">support@tokenwalla.com</a> },
-          { icon: 'bi-telephone', label: 'Phone Support', content: <a href="tel:+919000000001">+91-9000000001</a> },
+          { icon: 'bi-telephone', label: 'Phone Support', content: <a href="tel:+917286995933">+91-7286995933</a> },
           { icon: 'bi-building', label: 'Office',        content: <span style={{ color: 'var(--gray-600)' }}>Hindupur – Nimpalli Road, AP – 515201</span> },
         ].map(c => (
           <div key={c.label} className="sp-contact-card">

@@ -92,7 +92,8 @@ test('English: the slot tooltip reads "1 slot remaining", and one year is singul
   expect(slot).toHaveAttribute('title', '1 slot remaining');   // was "1 left slots remaining"
   expect(screen.getByText('1 yr exp')).toBeInTheDocument();     // was "1 yrs exp"
   expect(screen.getAllByText('Consultation Fee')[0]).toBeInTheDocument();   // card + phone bar
-  expect(screen.getByText('Refundable if cancelled 2hrs before slot', { exact: false })).toBeInTheDocument();
+  // The refund is 70/60/50% and never the gateway fee or GST, so never "Refundable" alone.
+  expect(screen.getByText('Part refund if cancelled 2+ hrs before slot', { exact: false })).toBeInTheDocument();
 });
 
 describe.each(Object.keys(DICTS))('%s', (lang) => {

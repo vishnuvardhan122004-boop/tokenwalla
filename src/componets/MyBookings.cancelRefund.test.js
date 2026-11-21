@@ -68,3 +68,9 @@ test('ending a pass says the part refunded, not "the payment"', async () => {
     'Appointment cancelled. Your Appointment Pass ended with it. ₹309.72 will be refunded in 5–7 days.',
   )).toBeInTheDocument();
 });
+
+test('the Cancel button never promises a refund (none is due under 2 hours)', async () => {
+  render(<MemoryRouter><MyBookings /></MemoryRouter>);
+  expect(await screen.findByText(/Part refund if 2\+ hrs before slot/)).toBeInTheDocument();
+  expect(screen.queryByText(/Refund in 5–7 days/)).not.toBeInTheDocument();
+});

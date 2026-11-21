@@ -997,6 +997,14 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-21: web + app cross-check. Two PRs open, NOT merged: web #321, app #134.** Found: (1) the app still said
+> "You're next! Head to the clinic" hours before the slot (web fixed it in #320; the app was missed); (2) both said
+> "Refund in 5–7 days" on Cancel, and the web doctor page said "Refundable if cancelled 2hrs before slot", but the refund is
+> 70/60/50% and nothing under 2 hours; (3) the admin Support page showed made-up phone numbers. Dead code removed: web
+> `IsOwnerOrAdmin`; app `getStoredNotifications`, `_resetUpdatePromptForTests`, `CenterKind`. hi/te/kn lines are a session's,
+> so a native reader should check them. App #134 ships in the first December build. **Still the top risk, and still Vishnu's:
+> item 14b, the 2026-12-01 Railway deadline (10 days).**
+
 > 🟢 **2026-11-20 (wrap): walk-ins can get a TokenWalla token again — the pilot step is Vishnu's.** Today a money-path walk as a
 > patient (Razorpay test mode) found one bug, the cancel toast promising a refund that wasn't coming (fixed, #314, item 83). The
 > growth question became: no Hindupur desk runs its whole queue through TokenWalla ("No, paper tokens"), so Share my queue (item 84)
