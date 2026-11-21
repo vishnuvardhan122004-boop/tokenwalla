@@ -3,6 +3,19 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-21 — Railway config files deleted; all three services on dashboard settings (ROADMAP 14b done)
+
+- **#329 → `4facda6`:** deleted `backend/railway.json`, `railway.cron.json` and `railway.payouts.cron.json`. #328 (`e7692ca`) fixed three stale ROADMAP headings first.
+- **Order learned the hard way:** Railway locks dashboard fields while a Config File path is set, and a `railway.json` in the service folder is still read with the path cleared. So Start and Pre-deploy could only be set after the deletion. ROADMAP 14b records the corrected order.
+- **Production config, 2026-11-21, all typed by Vishnu in the Railway dashboard** (the session read each back read-only through the Railway connector and changed nothing):
+  - API `tokenwalla`: Config File cleared; Root `backend`; Build `python manage.py collectstatic --no-input` (was `bash build.sh`); Start the gunicorn line; Pre-deploy `migrate && createcachetable tw_cache_table && create_admin_user` (replaced an old line that reset user `9999999999`'s password). Deployed 14:29 UTC.
+  - `payouts.cron`: Config File cleared; Build empty; Start `python manage.py run_daily_payouts`; schedule `0 15 * * *`; restart Never. Deployed 14:43 UTC.
+  - `send_appointment_reminders`: Config File cleared; Start the four commands; schedule `*/10 * * * *`; restart Never. Deployed 14:47 UTC.
+- **Verified in the logs:** API pre-deploy `No migrations to apply`, `/health/` → `4facda69`; reminders ran 15:40–16:11 UTC every 10 minutes; payouts ran 15:00 UTC (`Ledgered 0`).
+- **Slips, none harmful:** two API builds failed on `bash build.sh` and on a cron path in Root Directory; the reminders service ran `run_daily_payouts` once at 14:40 UTC (0 rows written), so no reminders ran 14:40–14:47.
+- **Vishnu to do:** check user `9999999999` in the Django admin (change its password or deactivate it).
+- **Counts unchanged:** backend 1457 (3 skipped), web 679. Docs-only commit; suites not re-run.
+
 ## 2026-11-21 — Website Sentry live (#326)
 
 - **Built (#326 → `da60523`, LIVE):** `src/services/errorReport.js` loads `src/services/sentry.js` (`@sentry/react` 11.11.0) as its own chunk only when `REACT_APP_SENTRY_DSN` is built in. It reports a screen that crashes, any uncaught error, and a request or token refresh that never reached the server (one grouped issue). A 5xx stays the backend's to report. No IP, user, query strings, console lines, tracing or replay. `main.js` +0.2 KB; the SDK is a 33 KB chunk loaded after start. Web +10, red-checked; Codex's one finding (the token refresh bypassed the interceptor) fixed in the PR.
