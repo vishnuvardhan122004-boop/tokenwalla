@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-21 — Website Sentry live (#326)
+
+- **Built (#326 → `da60523`, LIVE):** `src/services/errorReport.js` loads `src/services/sentry.js` (`@sentry/react` 11.11.0) as its own chunk only when `REACT_APP_SENTRY_DSN` is built in. It reports a screen that crashes, any uncaught error, and a request or token refresh that never reached the server (one grouped issue). A 5xx stays the backend's to report. No IP, user, query strings, console lines, tracing or replay. `main.js` +0.2 KB; the SDK is a 33 KB chunk loaded after start. Web +10, red-checked; Codex's one finding (the token refresh bypassed the interceptor) fixed in the PR.
+- **CI snag, fixed in the PR:** local npm 11 dropped tailwind's optional `yaml` lock entry and CI's npm 10.8.2 refused `npm ci`. Restored from main (memory: npm11-lockfile-breaks-ci-npm10).
+- **Production config, 2026-11-21 (before the 13:20 UTC merge, as Vishnu reported it): `REACT_APP_SENTRY_DSN` set on Vercel → `tokenwalla`, Production only, by Vishnu.** The session checked the name and target only (Production, has a value), not the value. Sentry project `tokenwalla-web` (React, errors only) and its email alert were made by the session in Chrome.
+- **Verified live:** tokenwalla.com's `main.js` carries the DSN and no SDK; the Sentry chunk loads; the running client reports to project `tokenwalla-web` (id `4512469888204800`), `sendDefaultPii` false, tracing 0. No test event sent, so the email itself is unproven until the first real one.
+- **Counts:** backend **1457** (3 skipped), web **679**.
+
 ## 2026-11-21 — Shop Cancel failing: Razorpay refused refunds; every failed button now reaches Sentry
 
 - **Diagnosis (live logs, read-only):** a shop's Cancel on booking 47 failed twice at 14:12 IST. Razorpay answered **"Access is forbidden"** to both listing and creating the refund on `pay_U2lKLdJQL7axr4`, while orders, payment fetches and the webhook still worked. Refunds on 17 and 19 Nov had worked. This is an account-side refund block, not our code. **Vishnu takes it to Razorpay.** Booking 47 is still CONFIRMED, nothing refunded. Every cancel that owes a refund fails until it's lifted; ₹0 ones still work.
