@@ -7436,10 +7436,11 @@ on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in
 **2026-11-21: every failed button now reaches Sentry** (`feat/alert-on-every-5xx`). A shop's Cancel failed for hours
 (Razorpay refused refunds, our view answered 502) and nobody knew until the shop said so: Sentry ignores Django's
 "Bad Gateway" line, so 17 handled 5xx paths were silent. `tokenwalla/error_alerts.py` logs every 5xx on
-`tokenwalla.errors` (method, path, status; no body or query). **Still inert until step 2 is done:**
+`tokenwalla.errors` (method, path, status; no body or query). **Live since 2026-11-21:**
 1. ✅ 2026-11-21: Sentry project `tokenwalla-backend` (Django, error monitoring only) made in the `tokenwalla` org, next
    to the app's `react-native` one. DSN: Settings → Projects → tokenwalla-backend → Client Keys (DSN).
-2. ⬜ **Vishnu:** Railway → `tokenwalla` service → Variables → `SENTRY_DSN` = that DSN (a secret: his step, never a session's).
+2. ✅ 2026-11-21 ~09:24 UTC, by Vishnu: `SENTRY_DSN` set on Railway → `tokenwalla` (a secret: his step, never a session's).
+   #324 deployed on top of it at 09:27 UTC, so the 5xx alerts are live from then.
 3. ✅ 2026-11-21: the project's alert ("Send a notification for high priority issues") now also fires on *A new issue is
    created* and *A resolved issue regresses*, emailing the org's active members, every trigger.
 Then check: a failed refund or any 5xx shows up in Sentry and in his inbox within a minute.

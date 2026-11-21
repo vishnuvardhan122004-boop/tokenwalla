@@ -3,6 +3,14 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-21 — Shop Cancel failing: Razorpay refused refunds; every failed button now reaches Sentry
+
+- **Diagnosis (live logs, read-only):** a shop's Cancel on booking 47 failed twice at 14:12 IST. Razorpay answered **"Access is forbidden"** to both listing and creating the refund on `pay_U2lKLdJQL7axr4`, while orders, payment fetches and the webhook still worked. Refunds on 17 and 19 Nov had worked. This is an account-side refund block, not our code. **Vishnu takes it to Razorpay.** Booking 47 is still CONFIRMED, nothing refunded. Every cancel that owes a refund fails until it's lifted; ₹0 ones still work.
+- **Fixed (#323 → `c6e3894`, LIVE):** a failed refund's message said "Please try again", which can't help while refunds are blocked. Now: "We couldn't refund this right now, so the booking is still active. Please try later or contact TokenWalla support." Shop, web and app all show the server's text. Red-checked.
+- **Built (#324 → `74f94b6`, merged 09:27 UTC):** `tokenwalla/error_alerts.py` logs every 5xx the API answers on `tokenwalla.errors`, because Sentry ignores Django's own "Bad Gateway" line and 17 handled 5xx paths were silent. Method, path and status only. Backend +5, red-checked.
+- **Production config, 2026-11-21 (~09:24 UTC, as Vishnu reported it): `SENTRY_DSN` set on Railway → `tokenwalla` by Vishnu** (a secret, his step). The session made the Sentry project `tokenwalla-backend` in the `tokenwalla` org and added *A new issue is created* and *A resolved issue regresses* to its email alert. Not verified: an event actually arriving (none forced in production).
+- **Counts:** backend **1457** (3 skipped), web **669**.
+
 ## 2026-11-21 — Web + app cross-check: refund wording, "Head to the clinic" in the app, dead code (wrap)
 
 - **App (#134 → `0d17fec`, merged, in no build):** My Bookings said "You're next! Head to the clinic" hours before the slot; web fixed it in #320, the app was missed. Now `nearSlot()` (`utils/booking.ts`, web's tests copied) shows the slot time until the last 30 minutes. +5 helper tests, +2 screen tests with only `Date` faked; the screen tests fail on `HEAD~1`.
