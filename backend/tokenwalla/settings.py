@@ -55,6 +55,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'tokenwalla.error_alerts.AlertOn5xxMiddleware',   # every 5xx reaches Sentry
 ]
 
 ROOT_URLCONF     = 'tokenwalla.urls'
