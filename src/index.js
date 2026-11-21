@@ -4,8 +4,11 @@ import './index.css';
 import './i18n';
 import App from './App';
 import { BrowserRouter as Router } from 'react-router';
+import { initSentry, rootOptions } from './services/sentry';
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
+initSentry();
+
+const root = ReactDOM.createRoot(document.getElementById('root'), rootOptions());
 root.render(
   <Router>
     <App />
