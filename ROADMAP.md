@@ -7,7 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
+- **Last updated:** 2026-11-21 (wrap). **Web + app cross-check: 4 bugs fixed (refund wording on both, the app's early "Head to the clinic", fake admin support numbers), dead code removed. Web LIVE (`/health/` → `0b8780a3`), app #134 merged in no build.** Nothing open in either repo. **Top risk is Vishnu's: item 14b, Railway's 2026-12-01 deadline (10 days).** Before that: 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
 - **Before that:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged and `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access not changed yet; one log line still to see.**
 - **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
 - **Before that:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
@@ -997,13 +997,22 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟡 **2026-11-21: web + app cross-check. Two PRs open, NOT merged: web #321, app #134.** Found: (1) the app still said
-> "You're next! Head to the clinic" hours before the slot (web fixed it in #320; the app was missed); (2) both said
-> "Refund in 5–7 days" on Cancel, and the web doctor page said "Refundable if cancelled 2hrs before slot", but the refund is
-> 70/60/50% and nothing under 2 hours; (3) the admin Support page showed made-up phone numbers. Dead code removed: web
-> `IsOwnerOrAdmin`; app `getStoredNotifications`, `_resetUpdatePromptForTests`, `CenterKind`. hi/te/kn lines are a session's,
-> so a native reader should check them. App #134 ships in the first December build. **Still the top risk, and still Vishnu's:
-> item 14b, the 2026-12-01 Railway deadline (10 days).**
+> 🟢 **2026-11-21 (wrap): web + app cross-check — 4 bugs fixed, web LIVE (`/health/` → `0b8780a3`), app merged in no build.**
+> Web #321 → `0b8780a`; app #134 → `0d17fec`. Fixed: (1) the app said "You're next! Head to the clinic" hours before the slot
+> (web had it fixed in #320, the app was missed; now "You're first in line. Your slot is at …" until the last 30 minutes); (2) Cancel
+> said "Refund in 5–7 days" on web and app (and the app's confirm "Refunds are processed within 5–7 business days"), even under 2 hours
+> where nothing is refunded; now "Part refund if 2+ hrs before slot"; (3) the web doctor page said "Refundable if cancelled 2hrs before
+> slot" (the app already said "Part refund"); (4) the admin Support page showed made-up numbers (+91-9000000001…); now +91-7286995933.
+> Dead code removed: web `IsOwnerOrAdmin`; app `getStoredNotifications`, `_resetUpdatePromptForTests`, `CenterKind`. Live check: the
+> new strings are in the live bundle and lazy chunks, the old ones and the fake numbers are gone. **Not seen:** the live pages in a
+> browser; the app change on a phone (JS only, first December build).
+> 1. **Vishnu, top risk: item 14b, the 2026-12-01 Railway deadline — 10 days.** Nothing records it as done. Without it, crons
+>    (reminders, no-shows, nightly payout ledger) and pre-deploy migrations stop silently.
+> 2. **Vishnu (field), unchanged from 2026-11-20:** one full day at Sri Sarwodhaya with every walk-in on a TokenWalla token.
+> 3. **Small, open:** a native reader checks the new hi/te/kn lines (web `refundNote`; app `mb_queue_first`, `refund_in_days`,
+>    `mb_refund_note`); the app's Cancel line doesn't special-case pass bookings the way the web's does ("the visit goes back on your
+>    pass" / "this ends your pass"); "8 doctors across 1 cities"; the dead Create Admin tab at `/2004` (`src/ADMIN/Admin.js`,
+>    `ADMIN_SETUP_KEY` deleted so it answers 503); Sri Venkateshwara clinic listed twice (data).
 
 > 🟢 **2026-11-20 (wrap): walk-ins can get a TokenWalla token again — the pilot step is Vishnu's.** Today a money-path walk as a
 > patient (Razorpay test mode) found one bug, the cancel toast promising a refund that wasn't coming (fixed, #314, item 83). The
@@ -1017,7 +1026,7 @@ the things that can lose money or break a live booking come first.
 > 3. **Not done today:** priority, shop, scan and paid-reschedule checkouts were not walked in a browser (tests cover them); the app's
 >    Add walk-in button is built behind the same flag (app #133, waiting for merge; ships in December's first release); the
 >    Hindupur CRM sheet still says all 9 are "Pending"; Sri Venkateshwara clinic is listed twice on the live site (one empty).
-> 4. Open question for Vishnu (item 83): should "You're next! Head to the clinic" wait until near the slot time?
+> 4. ~~Open question for Vishnu (item 83): should "You're next! Head to the clinic" wait until near the slot time?~~ Answered yes; web LIVE (#320), app merged (#134), 2026-11-21.
 
 > 🟡 **2026-11-20: influencer promo codes, ALL 3 slices built (item 81; PRs stacked `feat/influencer-codes` → `feat/influencer-onboarding` → `feat/influencer-admin`, NOT merged; merge in that order).** Slice 2: the private `/partner` page (sign up with OTP, log in, apply from an existing patient account, dashboard with code, uses, bookings, earned, payout details). Slice 3: admin Influencers page (Pending / Active / Rejected with Instagram link, stats, Approve / Reject) and a Payouts tab with Mark paid (UTR, minimum ₹100). Link-click counts were NOT built (code-only, no link). Slice 1 notes follow. A patient's first booking
 > with an approved influencer's code is ₹5.00 off (₹25.37 → ₹20.37, from our platform fee only) and the influencer earns ₹5 once the visit is
@@ -8396,6 +8405,7 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
+- **2026-11-21** — **Web + app cross-check: 4 bugs fixed.** Web #321 (`0b8780a`, LIVE): doctor page "Part refund if cancelled 2+ hrs before slot", My Bookings Cancel no longer promises a refund, admin Support shows the real number, `IsOwnerOrAdmin` deleted. App #134 (`0d17fec`, merged, in no build): "Head to the clinic" waits until 30 minutes before the slot (item 83's app half), Cancel and its confirm no longer promise a refund, three unused exports removed. Red-checked both; backend 1452, web 669, app jest 824.
 - **2026-11-14** — **UI audit + security check, web #269 merged and live (`5dec7e7`).** Slots in clock order, the Django admin login under the five-try cap, one counted tap per IP per hour, readable My Bookings badges, a contrast pass, copy fixes, "Andhra Pradesh" only. Read-only live check after the merge: API on `5dec7e79`, all 22 multi-slot doctors in clock order, the live HTML/JS/CSS carry the changes. Vishnu deleted `ADMIN_SETUP_KEY` (create-admin → 503). App #111 (axios) and #112 (text overflow on phones) are open, not done.
 - **2026-11-08 (end of day)** — **Open PRs cleared and item 60 finished.** Web **#226** (`1616250`: doctor photo viewer, mobile UI fixes, admin
   booking counts, hospital number on the token; `main` merged in, +6 backend / +5 web tests), **#220** (bulk-select test timeout), **#236**
@@ -9309,7 +9319,7 @@ Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a
 
 **Bug fixed:** My Bookings' cancel toast always said "Refund will be processed in 5–7 days" (and "the payment is refunded" for a pass), even when nothing or only part was refunded. It now says the server's amount, or "No refund was due", plus the pass line, as the push already did. Web only; no API change.
 
-**Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Question for Vishnu, ANSWERED 2026-11-20: yes, wait until near the slot** (suggested: last ~30 minutes; before that a plain "Your slot is at <time>"). **Web BUILT 2026-11-20** on `feat/clinic-text-near-slot` (`ec3f67a`, not merged; `src/services/nearSlot.js`, 30-minute window, My Bookings and the token page; an unreadable slot keeps the old text; backend 1452, web 667; red-checked: the two "hours before" tests fail on the old source). **Not seen in a browser.** **App half not built** (display only, no API change): it follows in the December build.
+**Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Question for Vishnu, ANSWERED 2026-11-20: yes, wait until near the slot** (suggested: last ~30 minutes; before that a plain "Your slot is at <time>"). **Web LIVE** (#320 → `bde7bb5`; built 2026-11-20 on `feat/clinic-text-near-slot`; `src/services/nearSlot.js`, 30-minute window, My Bookings and the token page; an unreadable slot keeps the old text; backend 1452, web 667; red-checked: the two "hours before" tests fail on the old source). **Not seen in a browser.** **App half merged 2026-11-21** (app #134 → `0d17fec`, `nearSlot()` in `utils/booking.ts`, the web's tests copied; display only, no API change): in no build yet, ships in the first December build.
 
 ### 84. Share my queue: a WhatsApp link family can watch without logging in ⏸️ — SPEC 2026-11-20, **PARKED** (not built)
 
