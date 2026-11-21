@@ -6712,7 +6712,7 @@ patient-side text. Bump CLAUDE.md's test-count line to what the suite prints.
 
 **Not doing:** date ranges, a refund option, custom WhatsApp text, the app's hospital screens (next release batch), and scans' leave.
 
-### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slices 1 and 2 LIVE (#219 → `05bd8cb`, #221 → `28aa87f`); slice 3 (the app) BUILT as app PR #82, waits on Vishnu
+### 62. Continue with Google (patients, then hospital staff, then the app) 🟡 — slices 1 and 2 LIVE (#219 → `05bd8cb`, #221 → `28aa87f`); slice 3 (the app) MERGED 2026-11-08 (app #82 → `789f39d`), shipped in vc55 (1.8.0)
 
 **Where it stands (carried from the unmerged wrap PR #223, written 2026-11-07; app #82's state not re-read since).**
 - **Patient sign-in is confirmed working on the live site.** The hospital path has been tested only in code and a stubbed browser. Vishnu:
@@ -8094,7 +8094,7 @@ shop paid and only it may cancel. **Fix (Vishnu: replace Cancel):** My Bookings 
 booking no shop made and outside My Bookings, no extra query), and the page shows "Booked at <shop>. Ask the shop to cancel it." in place
 of the button. App mirror in its next build. Tests: `bookings/tests_my_bookings_shop.py` (4), `src/componets/MyBookings.queueShop.test.js` (5). **Review fix:** the page now works out today's date on every render (`localToday()`), so one left open past midnight moves to the new day on its 15 s refresh (queue panel, Running Late banner, reschedule date picker). The app already did this. **Not seen live:** a real shop customer's My Bookings.
 
-### 80. Admin Reports: was this token booked from the app, the website or the front desk? 🟡 — built 2026-11-19, PR #297 open with CI green and the ship gate passed; Vishnu said hold, 2026-11-19 — do not merge until he says
+### 80. Admin Reports: was this token booked from the app, the website or the front desk? 🟢 — LIVE: merged 2026-11-19 (#297 → `c6b6d64`)
 
 Vishnu asked to see, for each token, whether it came from the website or the app. **Built:** `Booking.booked_via` — `app`, `web` or
 `desk` (front-desk walk-in), blank on every booking made before this ships (shows "—"). Stamped in `_handle_new_booking` (so /verify/,
@@ -9323,7 +9323,7 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ---
 
-### 82. Offer prices: booking ₹26 (shown ₹35), pass ₹40 (shown ₹55) 🟡 — built 2026-11-20 (`feat/offer-prices`), not merged
+### 82. Offer prices: booking ₹26 (shown ₹35), pass ₹40 (shown ₹55) 🟢 — LIVE: merged 2026-11-20 (#309 → `c3613b4`); app half #129 in vc64 (1.13.0, built, pending upload)
 Asked by Vishnu 2026-11-20. **What the patient pays goes UP a little:** the service fee ₹25.37 → **₹26.00** and the pass ₹35 → **₹40**.
 The struck-out ₹35 / ₹55 are **display only** (`SERVICE_FEE_WAS`, `PASS_PRICE_WAS`, never in money math) and read "Offer price", not "% off" —
 those two amounts were never charged, so we don't claim a saving.
