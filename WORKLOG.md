@@ -5,7 +5,7 @@ Newest entry on top. Update the **Status** columns as things land.
 
 ## 2026-11-21 — App vc64 (1.13.0) uploaded; `APP_LATEST_VERSION=1.13.0`
 
-- **By Vishnu (reported in session):** vc64 / 1.13.0 uploaded to Google Play, and `APP_LATEST_VERSION=1.13.0` set on Railway. Read back from `/api/app-version/`: `latest_version 1.13.0`, `min_version` empty, so the update prompt is a nudge and nobody is forced.
+- **By Vishnu (reported in session):** vc64 / 1.13.0 uploaded to Google Play and **live** (past review), and `APP_LATEST_VERSION=1.13.0` set on Railway. Read back from `/api/app-version/`: `latest_version 1.13.0`, `min_version` empty, so the update prompt is a nudge and nobody is forced.
 - vc64 carries offer prices, the promo-code box, and the Play portrait-screen fix (app #129–#132). App #133 (Add walk-in) and #134 (near-slot text, refund wording) are in no build yet; they ship in the first December build. November's releases are used up (4 of 2, the extra ones on Vishnu's go-ahead).
 - Tally: app PR #135.
 
