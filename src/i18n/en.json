@@ -333,7 +333,7 @@
     "walkInNoOnline": "No online booking for this doctor.",
     "feesAtCheckout": "+ platform fee & GST shown at checkout",
     "securedBy": "Secured by Razorpay · UPI · Cards · Wallets",
-    "refundNote": "Refundable if cancelled 2hrs before slot"
+    "refundNote": "Part refund if cancelled 2+ hrs before slot"
   },
   "footer": {
     "desc": "Smart hospital token & queue management platform helping patients and hospitals reduce waiting time.",

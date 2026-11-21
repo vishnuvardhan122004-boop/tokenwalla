@@ -884,7 +884,7 @@ export default function MyBookings() {
                               ? 'Cancel before your turn · the visit goes back on your pass'
                               : booking.pass_role === 'purchase'
                                 ? 'Cancel before your turn · this ends your pass'
-                                : 'Cancel before your turn · Refund in 5–7 days'}
+                                : 'Cancel before your turn · Part refund if 2+ hrs before slot'}
                           </div>
                         </div>
                         <button

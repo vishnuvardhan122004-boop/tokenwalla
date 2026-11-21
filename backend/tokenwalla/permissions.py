@@ -109,19 +109,3 @@ class IsScanOwnerCenterOrAdmin(BasePermission):
             getattr(user, 'role', None) == 'hospital' and
             str(getattr(user, 'last_name', '')) == str(obj.center_id)
         )
-
-
-class IsOwnerOrAdmin(BasePermission):
-    """
-    Object-level: user must own the object (obj.user) or be admin.
-    """
-    message = 'You do not have permission to access this resource.'
-
-    def has_object_permission(self, request, view, obj):
-        if not request.user or not request.user.is_authenticated:
-            return False
-        if getattr(request.user, 'role', None) == 'admin':
-            return True
-        if hasattr(obj, 'user'):
-            return obj.user == request.user
-        return False
