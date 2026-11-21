@@ -7433,6 +7433,17 @@ and the OTP caps counted in the database. Replicas, PgBouncer and a worker queue
 on Railway. No request bodies, PII or frame locals are sent (`SENTRY_OPTIONS` in `settings.py`, pinned by
 `tokenwalla/tests_sentry.py`).
 
+**2026-11-21: every failed button now reaches Sentry** (`feat/alert-on-every-5xx`). A shop's Cancel failed for hours
+(Razorpay refused refunds, our view answered 502) and nobody knew until the shop said so: Sentry ignores Django's
+"Bad Gateway" line, so 17 handled 5xx paths were silent. `tokenwalla/error_alerts.py` logs every 5xx on
+`tokenwalla.errors` (method, path, status; no body or query). **Still inert until Vishnu does all three:**
+1. sentry.io → create a Django project → copy its DSN.
+2. Railway → `tokenwalla` service → Variables → `SENTRY_DSN` = that DSN (a secret: his step, never a session's).
+3. Sentry → Alerts → an issue alert that emails him on every new issue (and on a regression).
+Then check: a failed refund or any 5xx shows up in Sentry and in his inbox within a minute.
+Not covered: a crash inside the website's own JavaScript (no web Sentry) and Railway being fully down (Railway's own
+deploy/health emails).
+
 **Open:**
 1. **Vishnu:** Railway → Postgres → Backups: confirm scheduled backups are on. A session can't look.
 2. **(Measured locally 2026-11-11, see the Now block; a number on Railway's CPU is still unmeasured.) Before the push, measure first:** `backend/stress_test.sh`, including `--checkout` with the test key pair, locally.
