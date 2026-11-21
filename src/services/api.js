@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { reportUnreachable } from './errorReport';
 
 const BASE = process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000/api';
 
@@ -77,6 +78,7 @@ function refreshAccessToken() {
 API.interceptors.response.use(
   (res) => res,
   async (err) => {
+    reportUnreachable(err);   // never reached the server: tell Sentry (no-op when off)
     const original = err.config;
 
     if (shouldSkipRefresh(original?.url)) {
@@ -90,7 +92,10 @@ API.interceptors.response.use(
         const access = await refreshAccessToken();
         original.headers.Authorization = `Bearer ${access}`;
         return API(original);
-      } catch {
+      } catch (refreshErr) {
+        // The refresh goes through bare axios, past this interceptor: report it
+        // here too, or a refresh that never reached the server is invisible.
+        reportUnreachable(refreshErr);
         clearSessionAndRedirect();
       }
     }
