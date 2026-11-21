@@ -999,8 +999,8 @@ the things that can lose money or break a live booking come first.
 
 > 🟢 **2026-11-21 (evening): item 14b is DONE, ten days before the Railway cutoff.** The three config files are deleted (#329) and all
 > three services run from dashboard settings: API deploy proven (`/health/` → `4facda69`, migrations ran), reminders cron firing every 10 minutes,
-> payouts cron ran at 15:00 UTC. 🔴 **Vishnu:** check user `9999999999` in the Django admin. The old dashboard pre-deploy (replaced today, never run
-> today) reset its password to a fixed weak one. Still open from this morning: Razorpay's refund block.
+> payouts cron ran at 15:00 UTC. User `9999999999` (the old pre-deploy's password reset) doesn't exist (0 users), and no booking is owed
+> the ₹7 incentive. Still open from this morning: Razorpay's refund block.
 
 > 🟢 **2026-11-21 (wrap): web + app cross-check — 4 bugs fixed, web LIVE (`/health/` → `0b8780a3`), app merged in no build.**
 > Web #321 → `0b8780a`; app #134 → `0d17fec`. Fixed: (1) the app said "You're next! Head to the clinic" hours before the slot
@@ -3419,9 +3419,9 @@ repo keeps the whole schedule reviewable in a PR. A half-created service
 - **Reminders cron**: `*/10 * * * *`, all four commands ran at 15:40, 15:50, 16:00 and 16:11 UTC (`Reminder run complete`, `Pass expiry run complete`, `Closed 0 stale`, `Marked 0 … no-show`).
 - **Payouts cron**: `0 15 * * *`, ran 15:00 UTC (`Ledgered 0 booking(s)`, staff 0, influencer 0).
 
-**What went wrong on the way (all caught before harm):** the dashboard held June-era values nobody had looked at, and they took over the moment the files were gone. Build `bash build.sh` (no such file) failed two API deploys; the API's Root Directory briefly held a cron's file path; the payouts command went into a Build Command once (Railway refused it, since build and start were the same); the reminders cron ran `run_daily_payouts` once at 14:40 UTC (wrote 0 rows, purged 7 rate-limit counters), so reminders were off from 14:40 to the 14:47 redeploy. 🔴 **The API's old dashboard Pre-deploy reset user `9999999999`'s password to a fixed weak one on every deploy.** It never ran today, because both of those builds failed first, and it has been replaced. **Vishnu:** in the Django admin, check whether user `9999999999` exists; if it does, change its password or deactivate it, since that line may have run in June before `railway.json` overrode it.
+**What went wrong on the way (all caught before harm):** the dashboard held June-era values nobody had looked at, and they took over the moment the files were gone. Build `bash build.sh` (no such file) failed two API deploys; the API's Root Directory briefly held a cron's file path; the payouts command went into a Build Command once (Railway refused it, since build and start were the same); the reminders cron ran `run_daily_payouts` once at 14:40 UTC (wrote 0 rows, purged 7 rate-limit counters), so reminders were off from 14:40 to the 14:47 redeploy. 🔴 **The API's old dashboard Pre-deploy reset user `9999999999`'s password to a fixed weak one on every deploy.** It never ran today, because both of those builds failed first, and it has been replaced. ✅ Checked 2026-11-21 by Vishnu: Django admin → Users → `9999999999` → 0 users. No such account exists, so the reset never touched anyone.
 
-**Follow-ups:** ✅ 2026-11-21 `STAFF_INCENTIVE_ENABLED` added to both crons as a reference to the API's value (it was missing, so cron-closed bookings were stamped ₹0; see WORKLOG). Still open: count the cron-closed bookings since 2026-11-18 stamped ₹0 that are owed ₹7. `PASS_ENABLED` and `INFLUENCER_CODES_ENABLED` are not read by any cron; `backend/notifications/CRON_SETUP.md`, `CAPACITY.md` and three command docstrings still describe the deleted files. The single sheet below is kept as history.
+**Follow-ups:** ✅ 2026-11-21 `STAFF_INCENTIVE_ENABLED` added to both crons as a reference to the API's value (it was missing, so cron-closed bookings were stamped ₹0; see WORKLOG). ✅ Nobody owed: Vishnu found no COMPLETED bookings dated on or after 2026-11-08 (Django admin, 2026-11-21). `PASS_ENABLED` and `INFLUENCER_CODES_ENABLED` are not read by any cron; `backend/notifications/CRON_SETUP.md`, `CAPACITY.md` and three command docstrings still describe the deleted files. The single sheet below is kept as history.
 
 **▶ 2026-11-14: THE SINGLE SHEET (read this first; the older text below is the history). Deadline 2026-12-01, 17 days out. Every step is Vishnu's.**
 
