@@ -3,6 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-21 — `STAFF_INCENTIVE_ENABLED` added to both cron services
+
+- **Found:** the two cron services never had `STAFF_INCENTIVE_ENABLED`, so they read it as off. `close_stale_bookings` (reminders cron) stamps `incentive_rate=current_rate()` on each booking it auto-completes, so **every auto-closed paid booking was stamped ₹0 for staff while the flag was ON on the API.** `run_daily_payouts` also falls back to the flag for unstamped (pre-2026-11-18) bookings. Probably since the stamp shipped (2026-11-18). How many bookings were affected is unknown: a session can't query production.
+- **Production config, 2026-11-21 ~16:30 UTC, by Vishnu:** `STAFF_INCENTIVE_ENABLED` = `${{tokenwalla.STAFF_INCENTIVE_ENABLED}}` (a reference to the API's value, which Vishnu reports is `True`) on `send_appointment_reminders` (redeploy `aa175fbd` SUCCESS 16:31 UTC) and `payouts.cron` (redeploy `c5eb056d` SUCCESS 16:32 UTC). Because it's a reference, flipping the API's flag now switches the crons too. The session confirmed the variable name on both services; it didn't read the values.
+- **Not needed on the crons (checked in code):** `PASS_ENABLED` (only checkout reads it; it just prints a log warning) and `INFLUENCER_CODES_ENABLED` (the nightly commission step runs whatever it says).
+- **Open:** check in the admin how many bookings closed by the cron since 2026-11-18 carry `incentive_rate = 0` and are owed ₹7.
+
 ## 2026-11-21 — Railway config files deleted; all three services on dashboard settings (ROADMAP 14b done)
 
 - **#329 → `4facda6`:** deleted `backend/railway.json`, `railway.cron.json` and `railway.payouts.cron.json`. #328 (`e7692ca`) fixed three stale ROADMAP headings first.
