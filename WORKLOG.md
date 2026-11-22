@@ -3,6 +3,13 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-22 — Wrap: Railway move done, vc64 live, refund block unclear
+
+- **Merged 2026-11-21:** #328 (stale ROADMAP headings), #329 (Railway config files deleted), #330–#333 (docs), app #135 (vc64 tally). Every one was docs or file deletion: no code, no migration, no API contract change.
+- **Production (all by Vishnu, read back by the session):** all three Railway services on dashboard settings (14b); `STAFF_INCENTIVE_ENABLED` on both crons; vc64 live on Play; `APP_LATEST_VERSION=1.13.0`.
+- **Refund block:** booking 47 was completed on the 22nd, so no refund is owed on it. Whether Razorpay lifted the block is unproven: no refund ran through our server between 14:12 IST on the 21st and 07:30 IST on the 22nd. Sentry's 5xx email will catch the next failure.
+- **Counts unchanged:** backend 1457 (3 skipped), web 679 (both suites run on 2026-11-21 before #329's commit).
+
 ## 2026-11-21 — App vc64 (1.13.0) uploaded; `APP_LATEST_VERSION=1.13.0`
 
 - **By Vishnu (reported in session):** vc64 / 1.13.0 uploaded to Google Play and **live** (past review), and `APP_LATEST_VERSION=1.13.0` set on Railway. Read back from `/api/app-version/`: `latest_version 1.13.0`, `min_version` empty, so the update prompt is a nudge and nobody is forced.
@@ -367,7 +374,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-21 wrap):** website `main` **`0b8780a`** (#321; this wrap's docs PR lands on top), live on `/health/`. App `main` **`0d17fec`** (#134). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-22 wrap):** website `main` **`570ec0d`** (#333; this wrap's docs PR lands on top), live on Railway. App `main` **`6a73931`** (#135). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-21 wrap, before this):** website `main` **`0b8780a`** (#321; this wrap's docs PR lands on top), live on `/health/`. App `main` **`0d17fec`** (#134). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-20 wrap, before this):** website `main` **`a6286ee`** (#314; #316 `af42765`, #315 `7e774bd` before it; this wrap's docs PR lands on top), live on `/health/`. App `main` **`f7ae768`** (#132). **Open:** web #311 (unused code), app #131 (RELEASING tally). Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-16 wrap, before this):** website `main` **`d166b0c`** (#275; #274 `6650f03` before it; this wrap's docs PR lands on top); app `main` **`af50759`** (#113). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-14 wrap, before this):** website `main` **`5dec7e7`** (#269); app `main` **`eaf36e5`** (#110). **Open:** web #270 (this wrap's docs), app #111, app #112. Run `gh pr list` in both repos before assuming anything.

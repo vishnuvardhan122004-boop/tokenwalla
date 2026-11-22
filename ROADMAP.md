@@ -7,7 +7,8 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-21 (wrap). **Web + app cross-check: 4 bugs fixed (refund wording on both, the app's early "Head to the clinic", fake admin support numbers), dead code removed. Web LIVE (`/health/` → `0b8780a3`), app #134 merged in no build.** Nothing open in either repo. **Top risk is Vishnu's: item 14b, Railway's 2026-12-01 deadline (10 days).** Before that: 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
+- **Last updated:** 2026-11-22 (wrap). **Item 14b DONE ten days early:** the three Railway config files are deleted (#329) and the API, reminders cron and payouts cron run from dashboard settings, each proven in its log. Found and closed on the way: an old dashboard pre-deploy that reset user `9999999999`'s password (replaced; the user doesn't exist), and `STAFF_INCENTIVE_ENABLED` missing on both crons (added as a reference to the API's value; nobody owed). **App 1.13.0 (vc64) is live on Play**, with `APP_LATEST_VERSION=1.13.0`. Web `main` `570ec0d`, app `main` `6a73931`; nothing open in either repo. **Top risk now: whether Razorpay's refund block is lifted is unknown** (see Now).
+- **Before that:** 2026-11-21 (wrap). **Web + app cross-check: 4 bugs fixed (refund wording on both, the app's early "Head to the clinic", fake admin support numbers), dead code removed. Web LIVE (`/health/` → `0b8780a3`), app #134 merged in no build.** Nothing open in either repo. **Top risk is Vishnu's: item 14b, Railway's 2026-12-01 deadline (10 days).** Before that: 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
 - **Before that:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged and `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access not changed yet; one log line still to see.**
 - **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
 - **Before that:** 2026-11-16 (end of day). **Medical stores are live (item 72d, web #274 → `6650f03`); nothing is open in either repo.** **App vc60 / 1.11.0 is built (2026-11-16, November's 3rd release on Vishnu's go-ahead) and waits for his Play upload:** it carries app #110–#114, including the shop link (#113). Item 73 (#275, another session) also merged today. **Top risk is unchanged: the Railway 2026-12-01 deadline (item 14b, Vishnu's).**
@@ -997,6 +998,20 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-22 (wrap): the Railway cutoff is behind us; refunds are the open question.**
+> 1. **Razorpay refund block, status unknown (Vishnu).** Refunds failed with "Access is forbidden" on 2026-11-21 at 14:12 IST (booking 47).
+>    Booking 47 was COMPLETED on 2026-11-22, so it no longer needs a refund. Vishnu received a refund for `TW-143124-F7B4B3` on the morning of
+>    2026-11-22, but no cancel or refund went through our server between the block and 07:30 IST on the 22nd, so it was most likely created
+>    before the block (or from the dashboard). **Check:** Razorpay Dashboard → Refunds → that refund's "Created on". Otherwise the next real cancel
+>    is the test: a failed refund answers 502, and Sentry's 5xx alert emails Vishnu within a minute. Keep the support ticket open until then.
+> 2. **Vishnu (field), unchanged:** one full day at Sri Sarwodhaya with every walk-in on a TokenWalla token.
+> 3. **Switched off and waiting on Vishnu:** `INFLUENCER_CODES_ENABLED` (item 81, built), the item-49 WhatsApp templates (Active at Meta).
+>    Checks only he can do: Railway Postgres backups (item 70.1), Play Console App access (item 75), Meta status of `staff_incentive_weekly`.
+> 4. **Small, for a session:** `backend/notifications/CRON_SETUP.md`, `CAPACITY.md` (lines 69, 152, 190) and the docstrings of
+>    `send_pass_expiry_reminders`, `close_stale_bookings` and `mark_daily_no_shows` still describe the deleted Railway files.
+> **Lesson from 14b:** each cron service has its own variables. A flag the cron code reads (today `STAFF_INCENTIVE_ENABLED`) must exist there
+> too, as `${{tokenwalla.NAME}}`, or the cron silently reads the default.
+
 > 🟢 **2026-11-21 (evening): item 14b is DONE, ten days before the Railway cutoff.** The three config files are deleted (#329) and all
 > three services run from dashboard settings: API deploy proven (`/health/` → `4facda69`, migrations ran), reminders cron firing every 10 minutes,
 > payouts cron ran at 15:00 UTC. User `9999999999` (the old pre-deploy's password reset) doesn't exist (0 users), and no booking is owed
@@ -1011,7 +1026,7 @@ the things that can lose money or break a live booking come first.
 > Dead code removed: web `IsOwnerOrAdmin`; app `getStoredNotifications`, `_resetUpdatePromptForTests`, `CenterKind`. Live check: the
 > new strings are in the live bundle and lazy chunks, the old ones and the fake numbers are gone. **Not seen:** the live pages in a
 > browser; the app change on a phone (JS only, first December build).
-> 1. **Vishnu, top risk: item 14b, the 2026-12-01 Railway deadline — 10 days.** Nothing records it as done. Without it, crons
+> 1. ~~**Vishnu, top risk: item 14b, the 2026-12-01 Railway deadline — 10 days.**~~ ✅ done 2026-11-21 evening. Nothing records it as done. Without it, crons
 >    (reminders, no-shows, nightly payout ledger) and pre-deploy migrations stop silently.
 > 2. **Vishnu (field), unchanged from 2026-11-20:** one full day at Sri Sarwodhaya with every walk-in on a TokenWalla token.
 > 3. **Small, open:** a native reader checks the new hi/te/kn lines (web `refundNote`; app `mb_queue_first`, `refund_in_days`,
