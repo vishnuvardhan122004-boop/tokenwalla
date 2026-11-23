@@ -70,13 +70,13 @@ export default function Hlogin() {
       }
 
       // ── Step 2: Account confirmed and active — send OTP ───────────────────
-      await API.post('/auth/otp/request/', { mobile: details.mobile });
+      const { data: sent } = await API.post('/auth/otp/request/', { mobile: details.mobile });
       setOtpSent(true);
-      startCooldown();
+      startCooldown(sent?.retry_after);
 
     } catch (err) {
       setError(err?.response?.data?.message || 'OTP failed. Please try again.');
-      if (err?.response?.status === 429) startCooldown();
+      if (err?.response?.status === 429) startCooldown(err.response.data?.retry_after);
     } finally {
       setOtpLoading(false);
     }

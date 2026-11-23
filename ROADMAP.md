@@ -997,6 +997,14 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-23: OTP Resend waits 10s, 15s, 30s, then 60s (was a flat 60s), `feat/otp-cooldown-ladder`.** Asked by Vishnu while
+> testing. Per number; a correct code or an hour with no OTP starts it over; the 10-a-day SMS cap is unchanged. The server now says the
+> wait as `retry_after` (additive, on the send and the 429) and every website OTP button counts it down. **App follow-up:** the app's
+> countdown is still a fixed 60s, so it waits longer than needed until it reads `retry_after` too.
+> **Also reported, not fixed: Google sign-in asked a returning patient for the mobile + OTP again** (live website and installed app,
+> after a first sign-in that finished). The code signs a linked Google account straight in and only a password reset (hospital) or
+> an account delete removes a link, so the cause is in the data: Vishnu to check `/admin/users/googleidentity/` for his Google email.
+
 > 🟢 **2026-11-21 (evening): item 14b is DONE, ten days before the Railway cutoff.** The three config files are deleted (#329) and all
 > three services run from dashboard settings: API deploy proven (`/health/` → `4facda69`, migrations ran), reminders cron firing every 10 minutes,
 > payouts cron ran at 15:00 UTC. User `9999999999` (the old pre-deploy's password reset) doesn't exist (0 users), and no booking is owed
