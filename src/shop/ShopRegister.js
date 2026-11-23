@@ -29,8 +29,8 @@ export default function ShopRegister() {
   const requestOtp = async () => {
     if (!/^[6-9]\d{9}$/.test(f.mobile)) { setError('Enter a valid 10-digit mobile number.'); return; }
     setError('');
-    try { await API.post('/auth/otp/request/', { mobile: f.mobile }); setOtpSent(true); startCooldown(); }
-    catch (err) { fail(err); if (err?.response?.status === 429) startCooldown(); }
+    try { const { data: sent } = await API.post('/auth/otp/request/', { mobile: f.mobile }); setOtpSent(true); startCooldown(sent?.retry_after); }
+    catch (err) { fail(err); if (err?.response?.status === 429) startCooldown(err.response.data?.retry_after); }
   };
 
   const verifyOtp = async () => {

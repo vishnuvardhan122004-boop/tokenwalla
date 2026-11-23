@@ -225,13 +225,13 @@ const Hprofile = () => {
     if (!isValidMobile(form.mobile)) { showToast("Enter a valid 10-digit mobile number.", "error"); return; }
     setOtpLoading(true);
     try {
-      await API.post("/auth/otp/request/", { mobile: form.mobile.trim(), via: "sms" });
+      const { data: sent } = await API.post("/auth/otp/request/", { mobile: form.mobile.trim(), via: "sms" });
       setOtpSent(true); setOtpVerified(false);
       showToast("OTP sent to the new number.");
-      startCooldown();
+      startCooldown(sent?.retry_after);
     } catch (err) {
       showToast(err?.response?.data?.message || "Could not send OTP. Try again.", "error");
-      if (err?.response?.status === 429) startCooldown();
+      if (err?.response?.status === 429) startCooldown(err.response.data?.retry_after);
     } finally { setOtpLoading(false); }
   };
 

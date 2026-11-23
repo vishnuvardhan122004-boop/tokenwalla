@@ -1,5 +1,7 @@
 import hmac
+import math
 import secrets
+import time
 import re
 import logging
 from urllib.parse import quote
@@ -63,6 +65,14 @@ OTP_SEND_CAP_WINDOW   = 60 * 60 * 24  # seconds (24h)
 
 
 OTP_ATTEMPT_WINDOW = 300   # seconds a wrong-guess count stays alive
+
+# The wait before a number can be sent another OTP grows with each send:
+# 10s after the first, then 15s, 30s, and 60s from the fourth on. A first
+# Resend is quick for an SMS that is just slow; someone tapping again and
+# again soon waits a minute. A correct code starts it over (_clear_otp_state),
+# and so does an hour with no OTP. The daily cap above still bounds the spend.
+OTP_COOLDOWN_LADDER = (10, 15, 30, 60)
+OTP_STREAK_WINDOW   = 60 * 60  # seconds
 
 # How long "this number proved it owns the OTP" stays true, for the endpoints
 # that consume it (register, reset-password, the mobile change, and the hospital
@@ -272,6 +282,7 @@ def _clear_otp_state(mobile):
     """
     cache.delete(f'otp_session:{mobile}')
     cache.delete(f'otp_via:{mobile}')
+    cache.delete(f'otp_streak:{mobile}')   # next OTP waits the shortest step again
     RateCounter.reset(f'otp_attempts:{mobile}')
 
 
@@ -621,8 +632,9 @@ class RequestOTPView(APIView):
                         mobile[-4:], requester(request))
             return Response({'message': 'OTP sent.'})
 
-        if cache.get(f'otp_limit:{mobile}'):
-            return Response({'message': 'Wait 60 seconds before requesting again.'}, status=429)
+        until = cache.get(f'otp_limit:{mobile}')
+        if until:
+            return _otp_wait(until)
 
         # Per-IP daily ceiling — checked before the per-number budget so a host
         # that's already over its limit can't burn a real number's allowance.
@@ -649,8 +661,13 @@ class RequestOTPView(APIView):
         # two taps landing together both passed the check and both texted — and
         # the later session overwrites the earlier, so the first SMS to arrive
         # carries a code that no longer verifies.
-        if not cache.add(f'otp_limit:{mobile}', True, timeout=60):
-            return Response({'message': 'Wait 60 seconds before requesting again.'}, status=429)
+        # ponytail: the streak is a plain get/set, so two taps at the same instant
+        # may both read one step. Harmless: add() below still lets one through.
+        streak = cache.get(f'otp_streak:{mobile}', 0)
+        wait   = OTP_COOLDOWN_LADDER[min(streak, len(OTP_COOLDOWN_LADDER) - 1)]
+        if not cache.add(f'otp_limit:{mobile}', time.time() + wait, timeout=wait):
+            return _otp_wait(cache.get(f'otp_limit:{mobile}'))
+        cache.set(f'otp_streak:{mobile}', streak + 1, timeout=OTP_STREAK_WINDOW)
         cache.delete(f'otp_attempts:{mobile}')  # fresh code → reset the counter
         session_id = send_otp(mobile, otp, via=via)
 
@@ -662,7 +679,19 @@ class RequestOTPView(APIView):
         # carries only the last four digits.
         logger.info('OTP requested for mobile ...%s from %s', mobile[-4:], requester(request))
 
-        return Response({'message': 'OTP sent.'})
+        return Response({'message': 'OTP sent.', 'retry_after': wait})
+
+
+def _otp_wait(until):
+    """429 for an OTP asked for inside the cooldown. `retry_after` is the
+    seconds left, so the Resend countdown shows the real wait. `until` is the
+    expiry time stored with the cooldown; an old `True` from before the ladder
+    has no time on it, so it says the longest step."""
+    left = OTP_COOLDOWN_LADDER[-1]
+    if isinstance(until, float):
+        left = max(1, math.ceil(until - time.time()))
+    return Response({'message': f'Please wait {left} seconds before asking for another OTP.',
+                     'retry_after': left}, status=429)
 
 
 class VerifyOTPView(APIView):
