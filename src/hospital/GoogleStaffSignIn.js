@@ -52,12 +52,12 @@ const GoogleStaffSignIn = ({ showToast }) => {
   const sendOtp = async () => {
     setBusy(true); setError("");
     try {
-      await API.post("/auth/otp/request/", { mobile });
-      startCooldown();
+      const { data: sent } = await API.post("/auth/otp/request/", { mobile });
+      startCooldown(sent?.retry_after);
       setStep(1);
     } catch (err) {
       setError(err?.response?.data?.message || "Could not send the OTP. Try again.");
-      if (err?.response?.status === 429) startCooldown();
+      if (err?.response?.status === 429) startCooldown(err.response.data?.retry_after);
     } finally { setBusy(false); }
   };
 
