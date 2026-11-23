@@ -46,6 +46,7 @@ there to stop.
 | `STAFF_INCENTIVE_ENABLED` | no new incentive is earned; bookings completed while off are recorded at ₹0 |
 | `SHOP_DISCOUNT_ENABLED` | shops pay the normal price; shop bookings still work |
 | `WALK_IN_ENABLED` | the website's hospital queue hides *Add walk-in*; `POST /api/bookings/walk-in/` still answers installed apps. No money either way (a walk-in is ₹0) |
+| `STAFF_NAMED_ONLY` | (off is today's behaviour) the desk picker offers "main desk" and a booking with nobody named pays the hospital's own UPI. ON holds that ₹7 until someone is named, up to 30 days, then drops it: every hospital with no staff added stops getting it (ROADMAP 85b) |
 
 Every time, all four:
 
