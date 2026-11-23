@@ -997,6 +997,11 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-23: the checkout promo box hides while promo codes are off, `feat/hide-promo-when-off`.** Asked by Vishnu after a check
+> found the code works (50 backend + 18 web tests) but `INFLUENCER_CODES_ENABLED` was never set on Railway, so every code typed on the
+> live site is refused. `/payment/pass/` (already called by checkout) adds `promo_codes_enabled` (additive); the website shows the box
+> only when it is true. **App follow-up:** `app/(patient)/payment.tsx` still always shows its promo box.
+
 > 🟢 **2026-11-21 (evening): item 14b is DONE, ten days before the Railway cutoff.** The three config files are deleted (#329) and all
 > three services run from dashboard settings: API deploy proven (`/health/` → `4facda69`, migrations ran), reminders cron firing every 10 minutes,
 > payouts cron ran at 15:00 UTC. User `9999999999` (the old pre-deploy's password reset) doesn't exist (0 users), and no booking is owed
