@@ -307,3 +307,19 @@ class CheckCodeEndpointTests(World, TestCase):
         self.client.force_authenticate(None)
         self.assertIn(self.check(code='STAR5').status_code, (401, 403))
         self.assertFalse(InfluencerCommission.objects.exists())
+
+
+class PromoBoxFlagTests(TestCase):
+    """Checkout reads /payment/pass/ already; its `promo_codes_enabled` decides
+    whether the promo box shows. It must follow INFLUENCER_CODES_ENABLED."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_off_by_default(self):
+        with override_settings(INFLUENCER_CODES_ENABLED=False):
+            self.assertIs(self.client.get('/api/payment/pass/').json()['promo_codes_enabled'], False)
+
+    def test_on_with_the_flag(self):
+        with override_settings(INFLUENCER_CODES_ENABLED=True):
+            self.assertIs(self.client.get('/api/payment/pass/').json()['promo_codes_enabled'], True)

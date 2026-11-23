@@ -67,3 +67,33 @@ test('the countdown runs down to zero and releases the button', () => {
     jest.useRealTimers();
   }
 });
+
+/* The wait grows per number (10s, 15s, 30s, 60s) and the server says it as
+   `retry_after`. The countdown must show that wait, from a send or a 429. */
+test("the countdown shows the server's wait after a send and after a 429", async () => {
+  API.post.mockImplementation((url) =>
+    url === '/auth/check-mobile/' ? Promise.resolve({ data: { exists: true, status: 'active' } })
+                                  : Promise.resolve({ data: { message: 'OTP sent.', retry_after: 10 } }));
+  render(<MemoryRouter><Login /></MemoryRouter>);
+  await userEvent.type(screen.getByLabelText('Mobile Number'), '9876543210');
+  await userEvent.click(screen.getByRole('button', { name: 'Get OTP' }));
+  expect(await screen.findByRole('button', { name: 'Resend in 10s' })).toBeDisabled();
+});
+
+test("a 429's retry_after is the countdown, not a fixed 60", async () => {
+  API.post.mockImplementation((url) =>
+    url === '/auth/check-mobile/' ? Promise.resolve({ data: { exists: true, status: 'active' } })
+                                  : Promise.reject({ response: { status: 429, data: { retry_after: 27 } } }));
+  render(<MemoryRouter><Login /></MemoryRouter>);
+  await userEvent.type(screen.getByLabelText('Mobile Number'), '9876543210');
+  await userEvent.click(screen.getByRole('button', { name: 'Get OTP' }));
+  expect(await screen.findByRole('button', { name: 'Resend in 27s' })).toBeDisabled();
+});
+
+test('no retry_after (an older server) falls back to the full 60s', () => {
+  const { result } = renderHook(() => useOtpCooldown());
+  act(() => result.current[1](undefined));
+  expect(result.current[0]).toBe(60);
+  act(() => result.current[1](15));
+  expect(result.current[0]).toBe(15);
+});
