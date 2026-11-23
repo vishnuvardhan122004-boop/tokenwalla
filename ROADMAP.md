@@ -999,8 +999,8 @@ the things that can lose money or break a live booking come first.
 
 > 🟡 **2026-11-23: OTP Resend waits 10s, 15s, 30s, then 60s (was a flat 60s), `feat/otp-cooldown-ladder`.** Asked by Vishnu while
 > testing. Per number; a correct code or an hour with no OTP starts it over; the 10-a-day SMS cap is unchanged. The server now says the
-> wait as `retry_after` (additive, on the send and the 429) and every website OTP button counts it down. **App follow-up:** the app's
-> countdown is still a fixed 60s, so it waits longer than needed until it reads `retry_after` too.
+> wait as `retry_after` (additive, on the send and the 429) and every website OTP button counts it down. **App:** tokenwalla.app#136
+> reads `retry_after` on all 10 OTP screens (60s if the server doesn't say); JS only, rides the next production build.
 > **Also reported, not fixed: Google sign-in asked a returning patient for the mobile + OTP again** (live website and installed app,
 > after a first sign-in that finished). The code signs a linked Google account straight in and only a password reset (hospital) or
 > an account delete removes a link, so the cause is in the data: Vishnu to check `/admin/users/googleidentity/` for his Google email.
