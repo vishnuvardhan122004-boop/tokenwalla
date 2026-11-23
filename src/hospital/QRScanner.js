@@ -599,7 +599,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
                   </div>
                 )}
                 {changing && (
-                  <DeskPicker hospitalId={hospitalId} staff={deskStaff}
+                  <DeskPicker hospitalId={hospitalId} staff={deskStaff} namedOnly={scanResult?.staff_named_only === true}
                               mainName={scanResult?.main_desk_name || mainName}
                               patient={booking.patient_name} busy={confirming} initial={pickedId}
                               onCancel={() => setChanging(false)}
@@ -607,6 +607,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
                 )}
                 {picking && !isConfirmed && (
                   <DeskPicker hospitalId={hospitalId} staff={deskStaff} mainName={scanResult?.main_desk_name || mainName}
+                              namedOnly={scanResult?.staff_named_only === true}
                               patient={booking.patient_name} busy={confirming}
                               onCancel={() => setPicking(false)}
                               onPick={(id) => markAttended(booking.token, { staff_id: id })} />

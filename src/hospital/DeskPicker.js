@@ -53,13 +53,15 @@ export const useDeskStaff = (hospitalId, refresh) => {
   return staff;
 };
 
-const DeskPicker = ({ hospitalId, staff, mainName, patient, initial, busy, onPick, onCancel }) => {
+// `namedOnly` (STAFF_NAMED_ONLY, ROADMAP 85b): no "main desk" row; only a
+// named person can be picked, and a reward nobody is named for is held.
+const DeskPicker = ({ hospitalId, staff, mainName, namedOnly = false, patient, initial, busy, onPick, onCancel }) => {
   const remembered = lastPick(hospitalId);
-  const valid = (id) => id === null || staff.some((s) => s.id === id);
+  const valid = (id) => (id === null ? !namedOnly : staff.some((s) => s.id === id));
   const start = initial !== undefined && valid(initial) ? initial
-    : valid(remembered) ? remembered : null;
+    : valid(remembered) ? remembered : namedOnly ? undefined : null;
   const pick = (id) => { saveLastPick(hospitalId, id); onPick(id); };
-  const people = [{ id: null, name: mainName || "Main desk" }, ...staff];
+  const people = namedOnly ? staff : [{ id: null, name: mainName || "Main desk" }, ...staff];
 
   // A portal: inside the scanner's animated result card a position:fixed
   // modal is placed relative to the card, off screen, not over the page.

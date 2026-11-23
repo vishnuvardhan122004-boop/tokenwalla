@@ -7,6 +7,7 @@ import HPayments from './HPayments';
 import StaffIncentiveCard from './StaffIncentiveCard';
 import DeskStaffBar from './DeskStaffBar';
 import DeskPicker, { useDeskStaff, staffTodayMessage, changeHandledBy } from './DeskPicker';
+import UnnamedRewards from './UnnamedRewards';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { appendKeyword, suggestKeywordsForList } from '../services/searchKeywords';
 import { BLOOD_NAMES, SCAN_NAMES, BLOOD_TYPES, SCAN_TYPES } from '../services/testSuggestions';
@@ -162,6 +163,7 @@ const Hdashboard = () => {
   const [pickFor,              setPickFor]              = useState(null);        // the booking whose Complete waits on "who handled it"
   const [pickBusy,             setPickBusy]             = useState(false);
   const [mainDeskName,         setMainDeskName]         = useState("");   // the payee's name, from the queue response
+  const [namedOnly,            setNamedOnly]            = useState(false);  // STAFF_NAMED_ONLY: no "main desk" (ROADMAP 85b)
   const [walkInEnabled,        setWalkInEnabled]        = useState(false); // WALK_IN_ENABLED, from the queue response
   const [pickBar,              setPickBar]              = useState(null);  // {id, msg, staffId, canChange}: the 10 s "Change" bar
   const [changing,             setChanging]             = useState(false);
@@ -210,6 +212,7 @@ const Hdashboard = () => {
     try {
       const { data } = await API.get(`/bookings/queue/${hospital.id}/`);
       setMainDeskName(data.main_desk_name || "");
+      setNamedOnly(data.staff_named_only === true);
       setWalkInEnabled(data.walk_in_enabled === true);
       setQueue({
         waiting:    data.waiting    || [],
@@ -1006,7 +1009,7 @@ const Hdashboard = () => {
       )}
       {changing && pickBar && (
         <DeskPicker hospitalId={hospital?.id} staff={deskStaff} mainName={mainDeskName || hospital?.incentive_name}
-                    initial={pickBar.staffId ?? null} busy={pickBusy}
+                    namedOnly={namedOnly} initial={pickBar.staffId ?? null} busy={pickBusy}
                     onPick={changePicked} onCancel={() => setChanging(false)} />
       )}
       {leaveFor && (
@@ -1325,6 +1328,8 @@ const Hdashboard = () => {
           <>
             <DeskStaffBar hospitalId={hospital?.id} token={deskToken} onToken={setDeskToken}
                           onManage={() => { setActiveTab("payments"); setTimeout(() => document.getElementById("staff-manager")?.scrollIntoView({ behavior: "smooth" }), 400); }} />
+            <UnnamedRewards hospitalId={hospital?.id} staff={deskStaff} namedOnly={namedOnly} refresh={queue.completed?.length}
+                            onManage={() => { setActiveTab("payments"); setTimeout(() => document.getElementById("staff-manager")?.scrollIntoView({ behavior: "smooth" }), 400); }} />
             <StaffIncentiveCard hospitalId={hospital?.id} onOpen={() => setActiveTab("payments")} />
             {/* Add walk-in: shown only while WALK_IN_ENABLED is on (Railway). */}
             {sellsConsults && walkInEnabled && <WalkInForm doctors={doctors} onAdded={loadQueue} />}
@@ -1470,7 +1475,7 @@ const Hdashboard = () => {
                           {queueHead(p)}
                           <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                           <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                          {deskStaff.length > 0 && <div className="small text-success" data-testid="completed-by"><i className="bi bi-person-check me-1" />Completed by {p.completed_by_name || mainDeskName || "Main desk"}</div>}
+                          {deskStaff.length > 0 && <div className="small text-success" data-testid="completed-by"><i className="bi bi-person-check me-1" />Completed by {p.completed_by_name || (namedOnly ? "nobody named yet" : mainDeskName || "Main desk")}</div>}
                           {/* A visit doesn't end when the patient walks out: the
                               scan report, the lab result, the discharge summary
                               all come back later. Offered on every booking — a
@@ -2489,7 +2494,7 @@ const Hdashboard = () => {
 
         {pickFor && (
           <DeskPicker hospitalId={hospital?.id} staff={deskStaff} mainName={mainDeskName || hospital?.incentive_name}
-                      patient={pickFor.patient_name} initial={pickFor.completed_by_staff_id ?? undefined}
+                      namedOnly={namedOnly} patient={pickFor.patient_name} initial={pickFor.completed_by_staff_id ?? undefined}
                       busy={pickBusy} onPick={completePicked} onCancel={() => setPickFor(null)} />
         )}
 
