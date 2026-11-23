@@ -9429,3 +9429,33 @@ Mapped by three code readers, then attacked by three reviewers (privacy, correct
 
 **Measure:** first, do patients press Share at all (ask 5 bookers; later a count). Then opens per booking. Bookings from it need
 `src` carried into the order tags (item 80's `booked_via` is the model).
+
+### 85. Hospital staff: the reward card, no "main desk", and slots that earn 🟡 — card in review; main-desk removal SPEC 2026-11-23 (not built); slots PARKED
+
+Asked by Vishnu 2026-11-23 while testing the hospital app. Three parts, decided in session:
+
+**(a) The reward card, IN REVIEW (app #138).** After Done or a QR scan, "Lata +₹7 · 5 today · ₹35" + Change was one line with no
+width limit and ran off a phone screen. Now a green card bounces in: 🎉 **+₹7** big, the name, "5 patients today · ₹35", Change.
+No ₹ while the incentive is off. Vishnu picked: bottom card + pop/bounce (not confetti, vibration or milestone lines). App only, no
+server change. **Web follow-up:** `src/hospital` shows the same one-line toast; give it the card if Vishnu wants parity.
+
+**(b) Remove the main desk, SPEC, not built. Vishnu's call: "held until someone is named".**
+Today the "Who handled this patient?" picker lists "<hospital> (main desk)" first; a booking with no pick (`completed_by_staff_id`
+null), or at a hospital with no staff added, is ledgered by `run_daily_payouts` (staff incentive step) to the hospital's own UPI.
+The ₹7 is TokenWalla's money (`fees.STAFF_INCENTIVE`, out of the platform fee).
+- **Picker:** only named staff; "Front-desk staff" is renamed **Staff** (any role) on web and app.
+- **Server:** an earning booking with no named person is **held**: the nightly step writes no `StaffIncentive` row for it. Naming a
+  person later (`PATCH /bookings/handled-by/<id>/`, already there) releases it to the next nightly run. No migration: held = no row.
+- **Dashboard:** a "Needs a name" list of held bookings with the picker, web and app; a hospital with no staff sees "Add your staff
+  to reward them" instead of the picker.
+- **Already paid / already ledgered** main-desk rows stay as they are; the hospital UPI field stays for them.
+- **Installed apps** still show the main-desk row until they update and send `staff_id: null`, so those bookings are held and named
+  on the new list. The request and response shapes don't change, but what null MEANS does: call it out in the PR (`/ship`).
+- **Open questions for Vishnu before building:** (1) a cut-off: after how many days is a held ₹7 never paid? (2) behind a flag, so
+  the switch from "pays the hospital UPI" to "held" is a Railway variable, not a deploy? (3) tell the hospitals that rely on the
+  main desk today (count them first, admin incentive page) before it lands.
+- **/idea:** demand: weak (keeps desk staff motivated, doesn't bring hospitals). Money: changes who is paid, `run_daily_payouts`
+  and the payout pages; red-check the ledger. Web + app + backend.
+
+**(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
+unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
