@@ -58,6 +58,7 @@ describe('UnnamedRewards', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Lata/ }));
     expect(API.patch).toHaveBeenCalledWith('/bookings/handled-by/41/', { staff_id: 8 });
     expect(await screen.findByText(/1 reward needs a name/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Saved. Lata gets the reward for Anil.');
     expect(screen.queryByText('Anil')).not.toBeInTheDocument();
   });
 

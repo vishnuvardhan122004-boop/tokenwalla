@@ -36,7 +36,9 @@ export default function UnnamedRewards({ hospitalId, staff = [], namedOnly, refr
     setBusy(false);
     if (r.ok) {
       setRows((all) => all.filter((x) => x.id !== naming.id));
-      setMsg(r.msg);
+      // Not the desk's "+₹7 · N today": this visit may be from another day.
+      const who = staff.find((s) => s.id === staffId)?.name || "They";
+      setMsg(`Saved. ${who} gets the reward for ${naming.patient_name}.`);
     } else {
       setMsg(r.msg);
     }
