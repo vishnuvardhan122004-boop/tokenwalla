@@ -25,6 +25,36 @@ EARNS_Q = Q(date__gte=STAFF_INCENTIVE_FROM,
             payment__platform_fee__gt=0)
 
 
+# How long a reward with no named staff member waits for a name while
+# STAFF_NAMED_ONLY is on (Vishnu 2026-11-23). Older ones are dropped at ₹0.
+STAFF_NAME_WINDOW_DAYS = 30
+
+
+def name_cutoff():
+    """The oldest booking date that can still be named."""
+    return timezone.localdate() - timedelta(days=STAFF_NAME_WINDOW_DAYS)
+
+
+def unnamed_held(hospital_id):
+    """Rewards waiting for a name (STAFF_NAMED_ONLY): completed, earning money,
+    nobody named, not yet ledgered, inside the window. Empty while the flag is
+    off, because then nobody is held: the hospital's own UPI is paid."""
+    from bookings.models import Booking
+    if not settings.STAFF_NAMED_ONLY:
+        return Booking.objects.none()
+    # Money, the way the nightly run prices it: the rate stamped at completion,
+    # or the flag now for a booking completed before the stamp existed.
+    rate_on = Q(incentive_rate__gt=0)
+    if current_rate() > 0:
+        rate_on |= Q(incentive_rate__isnull=True)
+    return (Booking.objects
+            .filter(EARNS_Q, rate_on, hospital_id=hospital_id, status=Booking.COMPLETED,
+                    completed_by_staff__isnull=True, staff_incentive__isnull=True,
+                    date__gte=name_cutoff())
+            .exclude(payment__refunds__isnull=False)
+            .order_by('-date', '-id'))
+
+
 def current_rate() -> Decimal:
     """What a booking completed right now earns: ₹0 while the flag is off.
 

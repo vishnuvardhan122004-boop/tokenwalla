@@ -191,6 +191,31 @@ class HospitalStaffListView(APIView):
         return Response(HospitalStaffSerializer(staff).data, status=201)
 
 
+class HospitalStaffUnnamedView(APIView):
+    """GET /api/hospitals/<pk>/staff/unnamed/ — rewards waiting for a name.
+
+    While STAFF_NAMED_ONLY is on, a completed booking that earns money and has
+    nobody named is held (ROADMAP 85b). The dashboard lists them so the desk can
+    name who handled each one (PATCH /bookings/handled-by/<id>/). `[]` while
+    the flag is off. Read only."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        from payments.incentive_utils import STAFF_NAME_WINDOW_DAYS, unnamed_held
+        hospital, err = _owned_hospital(request, pk)
+        if err:
+            return err
+        rows = unnamed_held(hospital.pk).select_related('doctor', 'scan', 'user')[:200]
+        return Response({
+            'window_days': STAFF_NAME_WINDOW_DAYS,
+            'bookings': [{
+                'id': b.id, 'token': b.token, 'date': str(b.date), 'slot': b.slot,
+                'patient_name': b.patient_display_name,
+                'provider_name': (b.doctor.name if b.doctor_id else getattr(b.scan, 'name', '')) or '',
+            } for b in rows],
+        })
+
+
 class HospitalStaffDetailView(APIView):
     """PATCH /api/hospitals/<pk>/staff/<sid>/ — edit, reset the PIN, or deactivate.
     DELETE — remove the person (ROADMAP 71); see `delete`."""
