@@ -109,6 +109,7 @@
     "titleAccent": "Doctor Appointment",
     "loading": "Loading doctors...",
     "summary": "{{count}} doctors across {{cities}} cities",
+    "summaryOneCity": "{{count}} doctors in 1 city",
     "findYourDoctor": "Find Your Doctor",
     "searchPlaceholder": "Search by doctor, specialization, hospital, city, location...",
     "allCities": "All Cities",

@@ -109,6 +109,7 @@
     "titleAccent": "डॉक्टर अपॉइंटमेंट",
     "loading": "डॉक्टर लोड हो रहे हैं...",
     "summary": "{{cities}} शहरों में {{count}} डॉक्टर",
+    "summaryOneCity": "1 शहर में {{count}} डॉक्टर",
     "findYourDoctor": "अपना डॉक्टर खोजें",
     "searchPlaceholder": "डॉक्टर, विशेषज्ञता, अस्पताल, शहर, स्थान से खोजें...",
     "allCities": "सभी शहर",

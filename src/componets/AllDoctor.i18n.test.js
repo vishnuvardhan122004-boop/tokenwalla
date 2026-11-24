@@ -88,3 +88,16 @@ test('a failed load reads in Telugu too', async () => {
   expect(screen.getByText('మళ్లీ ప్రయత్నించండి')).toBeInTheDocument();
   expect(visibleText()).not.toContain("Couldn't load doctors");
 });
+
+test('one city reads "in 1 city", not "across 1 cities"', async () => {
+  serve({ doctors: [DOCTOR, { ...DOCTOR, id: 2, name: 'Ravi K' }] });
+  show();
+  expect(await screen.findByText('2 doctors in 1 city')).toBeInTheDocument();
+  expect(visibleText()).not.toMatch(/1 cities/);
+});
+
+test('two cities still say "across 2 cities"', async () => {
+  serve({ doctors: [DOCTOR, { ...DOCTOR, id: 2, name: 'Ravi K', city: 'Anantapur' }] });
+  show();
+  expect(await screen.findByText('2 doctors across 2 cities')).toBeInTheDocument();
+});

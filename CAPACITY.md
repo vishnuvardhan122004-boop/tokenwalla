@@ -66,7 +66,7 @@ the moment two patients book the same popular slot concurrently.
 
 ### Gunicorn: 3 workers × 8 threads
 
-`backend/Procfile` and `backend/railway.json` start
+`backend/Procfile` and the API's Start command (Railway dashboard) start
 `gunicorn tokenwalla.wsgi --workers 3 --threads 8 --timeout 60`, so up to **24
 requests run at once** (it was the default of 1 sync worker, one request at a
 time, until the hardening in step 5 below).
@@ -149,7 +149,7 @@ behind it are.
 ### This week — the cheap 10× on throughput
 
 5. ✅ **Done: `gunicorn tokenwalla.wsgi --workers 3 --threads 8 --timeout 60`** in both
-   `Procfile` and `railway.json`. Sync workers spend the verify call blocked on
+   `Procfile` and the Railway dashboard's Start command. Sync workers spend the verify call blocked on
    I/O, so threads help a lot here. This alone lifts concurrency ~12×.
 6. **Bound `HospitalQueueView`** — filter to `date=today` (the queue is a
    today-only view) and drop the unbounded `completed` list to today's as well.
@@ -187,5 +187,5 @@ where it should be.
 - `backend/bookings/views.py:367-394` — reschedule (correct locking, use as model)
 - `backend/tokenwalla/utils.py:36` — `is_slot_bookable`
 - `backend/tokenwalla/settings.py:93-101,113-123` — cache, throttles
-- `backend/Procfile`, `backend/railway.json` — gunicorn start command
+- `backend/Procfile`, Railway dashboard → `tokenwalla` → Start command — gunicorn start command
 - `src/hospital/Hdashboard.js:135`, `src/componets/MyBookings.js:101`

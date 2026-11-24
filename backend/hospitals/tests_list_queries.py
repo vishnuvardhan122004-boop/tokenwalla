@@ -16,6 +16,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 
+from doctors.models import Doctor
 from hospitals.models import Hospital, HospitalPhoto
 
 User = get_user_model()
@@ -32,6 +33,8 @@ class HospitalListQueryCountTests(TestCase):
             h = Hospital.objects.create(
                 name=f'Clinic {self._n}', city='Hyd', status='active',
                 mobile=f'90000{self._n:05d}', password='x')
+            # The public list leaves out a hospital with no doctor (2026-11-24).
+            Doctor.objects.create(name=f'Dr {self._n}', hospital=h, fee=100)
             for _ in range(photos):
                 # image left blank: get_gallery filters those out, but only
                 # AFTER the related manager has been hit — which is the query

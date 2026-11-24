@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password, check_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
@@ -171,6 +171,16 @@ class HospitalListView(APIView):
         kind    = request.query_params.get('kind')
         segment = Hospital.KIND_TO_SEGMENT.get(kind, Hospital.SEG_CONSULT)
         hospitals = in_segment(hospitals, segment)
+
+        from doctors.models import Doctor
+        from scans.models import Scan
+        # Leave out a provider with nothing to book: a hospital with no doctor,
+        # a centre with no test. An empty duplicate listing (Sri Venkateshwara,
+        # 2026-11-24) looked like a broken hospital. Its own page still opens.
+        if segment == Hospital.SEG_CONSULT:
+            hospitals = hospitals.filter(Exists(Doctor.objects.filter(hospital=OuterRef('pk'))))
+        else:
+            hospitals = hospitals.filter(Exists(Scan.objects.filter(center=OuterRef('pk'))))
 
         if not show_test_hospitals_to(request.user):
             hospitals = exclude_test_hospitals(hospitals)
