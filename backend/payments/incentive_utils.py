@@ -9,7 +9,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Min, Q
+from django.db.models import DecimalField, Min, Q, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from payments.fees import STAFF_INCENTIVE, STAFF_INCENTIVE_FROM
@@ -53,6 +54,29 @@ def unnamed_held(hospital_id):
                     date__gte=name_cutoff())
             .exclude(payment__refunds__isnull=False)
             .order_by('-date', '-id'))
+
+
+def waiting_rewards(hospital_id=None):
+    """Completed visits that earn money for a named person (or, while
+    STAFF_NAMED_ONLY is off, the main desk) but are not in the ledger yet.
+
+    The ledger is written once a night (run_daily_payouts, 20:30 IST), so
+    without this a reward is invisible from Complete until then, and for days
+    if a run is missed. DISPLAY ONLY: annotated `rate` is what the nightly run
+    will write. Payouts never read this; money moves only from StaffIncentive.
+    """
+    from bookings.models import Booking
+    rate = Coalesce('incentive_rate', Value(current_rate()),
+                    output_field=DecimalField(max_digits=6, decimal_places=2))
+    qs = (Booking.objects
+          .filter(EARNS_Q, status=Booking.COMPLETED, staff_incentive__isnull=True)
+          .exclude(payment__refunds__isnull=False)
+          .annotate(rate=rate).filter(rate__gt=0))
+    if settings.STAFF_NAMED_ONLY:     # nobody named = held, shown on its own card
+        qs = qs.filter(completed_by_staff__isnull=False)
+    if hospital_id is not None:
+        qs = qs.filter(hospital_id=hospital_id)
+    return qs
 
 
 def current_rate() -> Decimal:

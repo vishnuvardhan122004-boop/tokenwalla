@@ -2533,11 +2533,22 @@ class IncentiveLeaderboardView(APIView):
                 n=Count('id', distinct=True), earned=Sum('amount'),
                 paid=Sum('amount', filter=Q(paid_at__isnull=False))))}
 
+        # Completed since the last nightly run (ROADMAP 85d): shown at once, kept
+        # apart from earned/paid/unpaid so those still match Payouts.
+        from payments.incentive_utils import waiting_rewards
+        waiting = waiting_rewards()
+        if since:
+            waiting = waiting.filter(date__gte=since)
+        waits = {(w['hospital_id'], w['completed_by_staff_id']): w for w in (
+            waiting.order_by().values('hospital_id', 'completed_by_staff_id')
+            .annotate(n=Count('id'), total=Sum('rate')))}
+
         def money(v):
             return str((v or zero).quantize(Decimal('0.01')))
 
         def person(h, s):
             t = totals.get((h.id, s.id if s else None), {})
+            w = waits.get((h.id, s.id if s else None), {})
             earned, paid = t.get('earned') or zero, t.get('paid') or zero
             return {
                 'staff_id': s.id if s else None,
@@ -2549,6 +2560,7 @@ class IncentiveLeaderboardView(APIView):
                 'active': s.active if s else True,
                 'bookings': t.get('n', 0),
                 'earned': money(earned), 'paid': money(paid), 'unpaid': money(earned - paid),
+                'waiting_count': w.get('n', 0), 'waiting_amount': money(w.get('total')),
             }
 
         staff_by_h = {}
@@ -2558,7 +2570,8 @@ class IncentiveLeaderboardView(APIView):
         for h in Hospital.objects.exclude(status='rejected').order_by('name'):
             people = [person(h, None)] + [person(h, s) for s in staff_by_h.get(h.id, [])]
             # The main desk only shows when it is set up or has earned something.
-            if not (h.incentive_name or h.incentive_upi or people[0]['bookings']):
+            if not (h.incentive_name or h.incentive_upi or people[0]['bookings']
+                    or people[0]['waiting_count']):
                 people = people[1:]
             people.sort(key=lambda p: (-Decimal(p['earned']), -p['bookings'], p['name'].lower()))
             out.append({

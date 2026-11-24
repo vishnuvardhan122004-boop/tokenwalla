@@ -315,7 +315,8 @@ class HospitalStaffEarningsView(APIView):
         from django.conf import settings
         from django.db.models import Count, Sum
         from payments.fees import STAFF_INCENTIVE
-        from payments.incentive_utils import earned_incentives, today_count, unpaid_incentives
+        from payments.incentive_utils import (earned_incentives, today_count, unpaid_incentives,
+                                              waiting_rewards)
         from payments.models import StaffIncentive
 
         hospital, err = _owned_hospital(request, pk)
@@ -349,14 +350,22 @@ class HospitalStaffEarningsView(APIView):
         extra = max(live - mine.filter(booking__date=today).count(), 0)
         extra_amt = STAFF_INCENTIVE * extra if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')
 
-        def period(qs):
-            agg = qs.aggregate(n=Count('id'), total=Sum('amount'))
-            return {'count': agg['n'] + extra, 'amount': money((agg['total'] or Decimal('0')) + extra_amt)}
+        # Earlier days the nightly ledger has not written yet (a missed run):
+        # completed and credited to this person, so they count at once.
+        waiting = waiting_rewards(hospital.pk).filter(completed_by_staff=staff, date__lt=today)
 
+        def period(qs, since=None):
+            agg = qs.aggregate(n=Count('id'), total=Sum('amount'))
+            w = (waiting.filter(date__gte=since) if since else waiting).aggregate(
+                n=Count('id'), total=Sum('rate'))
+            return {'count': agg['n'] + extra + w['n'],
+                    'amount': money((agg['total'] or Decimal('0')) + extra_amt + (w['total'] or Decimal('0')))}
+
+        week_from = today - timedelta(days=6)
         periods = {
             'today': {'count': live, 'amount': money(STAFF_INCENTIVE * live if settings.STAFF_INCENTIVE_ENABLED else Decimal('0'))},
-            'week':  period(mine.filter(booking__date__gt=today - timedelta(days=7))),
-            'month': period(mine.filter(booking__date__gte=first, booking__date__lt=next_first)),
+            'week':  period(mine.filter(booking__date__gte=week_from), week_from),
+            'month': period(mine.filter(booking__date__gte=first, booking__date__lt=next_first), first),
             'all':   period(mine),
         }
         return Response({
