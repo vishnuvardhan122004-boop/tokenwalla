@@ -46,6 +46,7 @@ const HospitalStaff = () => {
         .hs-money { text-align:right; flex-shrink:0; }
         .hs-earned { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; color:var(--blue-600); }
         .hs-split { font-size:12px; color:var(--gray-500); white-space:nowrap; }
+        .hs-new { color:var(--color-success-text); font-weight:600; white-space:normal; }
         .hs-empty { padding:16px; font-size:14px; color:var(--gray-400); }
         .hs-manage { padding:12px 16px; background:var(--gray-50); border-top:1px solid var(--blue-50); }
         @media (max-width:520px) { .hs-row { flex-wrap:wrap; } .hs-money { text-align:left; width:100%; padding-left:40px; } }
@@ -95,6 +96,12 @@ const HospitalStaff = () => {
                 <div className="hs-earned">{rupees(p.earned)}</div>
                 <div className="hs-split">{p.bookings} booking{p.bookings === 1 ? '' : 's'}</div>
                 <div className="hs-split">Paid {rupees(p.paid)} · Owed {rupees(p.unpaid)}</div>
+                {p.waiting_count > 0 && (
+                  <div className="hs-split hs-new" data-testid="hs-waiting">
+                    +{rupees(p.waiting_amount)} just completed ({p.waiting_count}) · {p.upi
+                      ? 'added to Owed after 8:30 pm' : 'add a UPI to move it to Owed'}
+                  </div>
+                )}
               </div>
             </div>
           ))}

@@ -9530,5 +9530,14 @@ The ₹7 is TokenWalla's money (`fees.STAFF_INCENTIVE`, out of the platform fee)
 - **/idea:** demand: weak (keeps desk staff motivated, doesn't bring hospitals). Money: changes who is paid, `run_daily_payouts`
   and the payout pages; red-check the ledger. Web + app + backend.
 
+**(d) Rewards show the moment a token is completed, BUILT 2026-11-24 (`feat/incentive-live`).** Vishnu: staff saw no earnings
+and the admin page showed nothing for named staff after Complete. Cause: both screens read only `StaffIncentive` rows, which
+`run_daily_payouts` writes at 20:30 IST, so a reward stayed invisible until then (and for days if a run is missed, e.g. while
+Railway was unpaid 21–24 Nov). Now `incentive_utils.waiting_rewards()` (completed, earning, credited, not yet ledgered) is
+**display only**: the admin Hospital Staff page shows "+₹X just completed (n) · added to Owed after 8:30 pm" per person
+(`waiting_count` / `waiting_amount`, additive), and My earnings' week / month / all chips count earlier un-ledgered days. Earned,
+paid and owed still come from the ledger alone, so they match Payouts; no payout path, migration or API shape changed. Not done:
+the hospital's Payments tab per-person list (ledger only, as before).
+
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
