@@ -2535,13 +2535,24 @@ class IncentiveLeaderboardView(APIView):
 
         # Completed since the last nightly run (ROADMAP 85d): shown at once, kept
         # apart from earned/paid/unpaid so those still match Payouts.
-        from payments.incentive_utils import waiting_rewards
+        from django.db.models import DecimalField, Min, Value
+        from django.db.models.functions import Coalesce
+        from payments.incentive_utils import (STAFF_NAME_WINDOW_DAYS, current_rate,
+                                              unnamed_held, waiting_rewards)
         waiting = waiting_rewards()
         if since:
             waiting = waiting.filter(date__gte=since)
         waits = {(w['hospital_id'], w['completed_by_staff_id']): w for w in (
             waiting.order_by().values('hospital_id', 'completed_by_staff_id')
             .annotate(n=Count('id'), total=Sum('rate')))}
+
+        # Held for a name (STAFF_NAMED_ONLY): nobody's yet, dropped at ₹0 after
+        # STAFF_NAME_WINDOW_DAYS, so shown whatever the period. Empty while off.
+        rate = Coalesce('incentive_rate', Value(current_rate()),
+                        output_field=DecimalField(max_digits=6, decimal_places=2))
+        held = {u['hospital_id']: u for u in (
+            unnamed_held().order_by().values('hospital_id')
+            .annotate(n=Count('id'), total=Sum(rate), oldest=Min('date')))}
 
         def money(v):
             return str((v or zero).quantize(Decimal('0.01')))
@@ -2573,14 +2584,26 @@ class IncentiveLeaderboardView(APIView):
             if not (h.incentive_name or h.incentive_upi or people[0]['bookings']
                     or people[0]['waiting_count']):
                 people = people[1:]
-            people.sort(key=lambda p: (-Decimal(p['earned']), -p['bookings'], p['name'].lower()))
+            # Ranked by ledger + just completed, so a reward counts the moment
+            # the token is completed; earned/paid/unpaid stay the ledger's.
+            people.sort(key=lambda p: (-(Decimal(p['earned']) + Decimal(p['waiting_amount'])),
+                                       -(p['bookings'] + p['waiting_count']), p['name'].lower()))
+            u = held.get(h.id, {})
             out.append({
                 'hospital_id': h.id, 'hospital_name': h.name, 'city': h.city,
                 'earned': money(sum((Decimal(p['earned']) for p in people), zero)),
                 'bookings': sum(p['bookings'] for p in people),
+                'waiting_count': sum(p['waiting_count'] for p in people),
+                'waiting_amount': money(sum((Decimal(p['waiting_amount']) for p in people), zero)),
+                'unnamed_count': u.get('n', 0),
+                'unnamed_amount': money(u.get('total')),
+                # The last day the oldest one can still be named.
+                'unnamed_name_by': (str(u['oldest'] + timedelta(days=STAFF_NAME_WINDOW_DAYS))
+                                    if u else None),
                 'staff': people,
             })
-        out.sort(key=lambda c: (-Decimal(c['earned']), -c['bookings'], c['hospital_name'].lower()))
+        out.sort(key=lambda c: (-(Decimal(c['earned']) + Decimal(c['waiting_amount'])),
+                                -(c['bookings'] + c['waiting_count']), c['hospital_name'].lower()))
         return Response({'period': period, 'since': str(since) if since else None, 'hospitals': out})
 
 

@@ -8,6 +8,7 @@ import StaffManager from '../hospital/StaffManager';
 // Paying stays in Doctor Payouts.
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
+const day = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const rupees = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const HospitalStaff = () => {
@@ -47,6 +48,7 @@ const HospitalStaff = () => {
         .hs-earned { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; color:var(--blue-600); }
         .hs-split { font-size:12px; color:var(--gray-500); white-space:nowrap; }
         .hs-new { color:var(--color-success-text); font-weight:600; white-space:normal; }
+        .hs-held { margin-top:6px; padding:6px 10px; border-radius:10px; font-size:13px; font-weight:600; background:var(--color-warning-bg); color:var(--color-warning-text); }
         .hs-empty { padding:16px; font-size:14px; color:var(--gray-400); }
         .hs-manage { padding:12px 16px; background:var(--gray-50); border-top:1px solid var(--blue-50); }
         @media (max-width:520px) { .hs-row { flex-wrap:wrap; } .hs-money { text-align:left; width:100%; padding-left:40px; } }
@@ -73,7 +75,14 @@ const HospitalStaff = () => {
               <div className="hs-name">{h.hospital_name}</div>
               <div className="hs-meta">
                 {h.city ? `${h.city} · ` : ''}{h.bookings} booking{h.bookings === 1 ? '' : 's'} · {rupees(h.earned)} earned
+                {h.waiting_count > 0 && <span className="hs-new"> · +{rupees(h.waiting_amount)} just completed</span>}
               </div>
+              {h.unnamed_count > 0 && (
+                <div className="hs-held" data-testid="hs-unnamed">
+                  {rupees(h.unnamed_amount)} from {h.unnamed_count} visit{h.unnamed_count === 1 ? '' : 's'} needs a staff name.
+                  {' '}Name {h.unnamed_count === 1 ? 'it' : 'them'} by {day(h.unnamed_name_by)} or {h.unnamed_count === 1 ? "it's" : "they're"} dropped.
+                </div>
+              )}
             </div>
             <button type="button" className="hs-btn" aria-expanded={open === h.hospital_id}
                     onClick={() => setOpen(open === h.hospital_id ? null : h.hospital_id)}>
@@ -84,7 +93,7 @@ const HospitalStaff = () => {
           {h.staff.length === 0 && <div className="hs-empty">No staff yet.</div>}
           {h.staff.map((p, i) => (
             <div className="hs-row" key={p.staff_id ?? 'main'}>
-              <div className={`hs-rank${i === 0 && Number(p.earned) > 0 ? ' top' : ''}`}>{i + 1}</div>
+              <div className={`hs-rank${i === 0 && Number(p.earned) + Number(p.waiting_amount || 0) > 0 ? ' top' : ''}`}>{i + 1}</div>
               <div className="hs-who">
                 <span className="hs-person">{p.name}</span>
                 {p.main_desk && <span className="hs-tag">Main desk</span>}

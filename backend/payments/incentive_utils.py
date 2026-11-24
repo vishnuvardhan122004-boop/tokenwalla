@@ -36,7 +36,7 @@ def name_cutoff():
     return timezone.localdate() - timedelta(days=STAFF_NAME_WINDOW_DAYS)
 
 
-def unnamed_held(hospital_id):
+def unnamed_held(hospital_id=None):
     """Rewards waiting for a name (STAFF_NAMED_ONLY): completed, earning money,
     nobody named, not yet ledgered, inside the window. Empty while the flag is
     off, because then nobody is held: the hospital's own UPI is paid."""
@@ -48,12 +48,14 @@ def unnamed_held(hospital_id):
     rate_on = Q(incentive_rate__gt=0)
     if current_rate() > 0:
         rate_on |= Q(incentive_rate__isnull=True)
-    return (Booking.objects
-            .filter(EARNS_Q, rate_on, hospital_id=hospital_id, status=Booking.COMPLETED,
-                    completed_by_staff__isnull=True, staff_incentive__isnull=True,
-                    date__gte=name_cutoff())
-            .exclude(payment__refunds__isnull=False)
-            .order_by('-date', '-id'))
+    qs = (Booking.objects
+          .filter(EARNS_Q, rate_on, status=Booking.COMPLETED,
+                  completed_by_staff__isnull=True, staff_incentive__isnull=True,
+                  date__gte=name_cutoff())
+          .exclude(payment__refunds__isnull=False)
+          .order_by('-date', '-id'))
+    # None = every hospital (the admin leaderboard, ROADMAP 85d).
+    return qs if hospital_id is None else qs.filter(hospital_id=hospital_id)
 
 
 def waiting_rewards(hospital_id=None):

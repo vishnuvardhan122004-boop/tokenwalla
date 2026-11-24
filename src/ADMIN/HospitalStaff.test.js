@@ -78,3 +78,21 @@ test('a reward completed since the nightly run shows at once, beside Owed', asyn
   expect(within(screen.getByText('Asha').closest('.hs-row')).getByTestId('hs-waiting'))
     .toHaveTextContent('+₹7.00 just completed (1) · add a UPI to move it to Owed');
 });
+
+test('the header adds just-completed rewards and warns about ones needing a name', async () => {
+  const board = { hospitals: [{ hospital_id: 3, hospital_name: 'Apollo', city: '', bookings: 1, earned: '7.00',
+    waiting_count: 2, waiting_amount: '14.00', unnamed_count: 2, unnamed_amount: '14.00', unnamed_name_by: '2026-12-20',
+    staff: [] }] };
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/') ? board : [] }));
+  render(<HospitalStaff />);
+  const card = (await screen.findByText('Apollo')).closest('.hs-card');
+  expect(within(card).getByText('· +₹14.00 just completed', { exact: false })).toBeInTheDocument();
+  expect(within(card).getByTestId('hs-unnamed'))
+    .toHaveTextContent('₹14.00 from 2 visits needs a staff name. Name them by 20 Dec or they\'re dropped.');
+});
+
+test('no warning when nothing needs a name', async () => {
+  render(<HospitalStaff />);
+  await screen.findByText('Latha');
+  expect(screen.queryByTestId('hs-unnamed')).toBeNull();
+});

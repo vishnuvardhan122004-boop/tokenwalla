@@ -129,3 +129,48 @@ class WaitingOnHospitalCardTests(WaitingBase, TestCase):
         self.assertEqual(self.mine()['unpaid_amount'], '14.00')
         run_payouts()
         self.assertEqual(self.mine()['unpaid_amount'], '14.00')  # moved, not doubled
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class LeaderboardHeldAndRankTests(WaitingBase, TestCase):
+    """Admin sees rewards waiting for a name, and just-completed rewards count
+    in the ranking and the hospital header (ROADMAP 85d, gaps 3 and 4)."""
+
+    def apollo(self, period='month'):
+        self.api.force_authenticate(self.admin)
+        return next(c for c in self.api.get(URL, {'period': period}).json()['hospitals']
+                    if c['hospital_name'] == 'Apollo')
+
+    def test_just_completed_rewards_count_in_the_ranking_and_header(self):
+        latha = self.latha_or_other()
+        self.incentive(self.book(date=self.today), '7.00', staff=latha)     # ledgered
+        self.completed(self.night)
+        self.completed(self.night)                                         # 2 waiting
+        card = self.apollo()
+        self.assertEqual([p['name'] for p in card['staff']][:2], ['Sita', 'Latha'])
+        self.assertEqual((card['earned'], card['waiting_count'], card['waiting_amount']),
+                         ('7.00', 2, '14.00'))
+
+    @override_settings(STAFF_NAMED_ONLY=True)
+    def test_admin_sees_rewards_waiting_for_a_name_with_the_last_day(self):
+        old = self.today - timedelta(days=5)
+        self.completed(None, date=old)
+        self.completed(None)
+        self.completed(None, rate='0.00')                     # earns nothing: not held
+        card = self.apollo('week')                            # held shows whatever the period
+        self.assertEqual((card['unnamed_count'], card['unnamed_amount']), (2, '14.00'))
+        self.assertEqual(card['unnamed_name_by'], str(old + timedelta(days=30)))
+        self.assertEqual(card['waiting_count'], 0)            # nobody's yet
+
+    @override_settings(STAFF_NAMED_ONLY=True)
+    def test_naming_it_moves_it_from_held_to_that_person(self):
+        b = self.completed(None)
+        Booking.objects.filter(pk=b.pk).update(completed_by_staff=self.night)
+        card = self.apollo()
+        self.assertEqual(card['unnamed_count'], 0)
+        self.assertEqual(card['waiting_count'], 1)
+
+    def test_nothing_is_held_while_the_switch_is_off(self):
+        self.completed(None)                                  # pays the main desk instead
+        card = self.apollo()
+        self.assertEqual((card['unnamed_count'], card['unnamed_name_by']), (0, None))
