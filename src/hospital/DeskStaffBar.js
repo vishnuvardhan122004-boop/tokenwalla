@@ -50,6 +50,20 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
+  // While My earnings is open, re-read it every 30 s: another desk may finish
+  // a patient, and the note promises it shows at once. A failed re-read keeps
+  // the last figures; closing stops it.
+  const showing = Boolean(earn && earn.periods);
+  useEffect(() => {
+    if (!showing) return undefined;
+    const id = setInterval(() => {
+      API.post(`/hospitals/${hospitalId}/staff/me/`, { token })
+        .then(({ data }) => setEarn((cur) => (cur ? data : cur)))
+        .catch(() => {});
+    }, 30000);
+    return () => clearInterval(id);
+  }, [showing, hospitalId, token]);
+
   const manage = onManage && (
     <button type="button" className="btn btn-link btn-sm p-0" onClick={onManage}>
       {staff.length ? "Manage staff" : "+ Add staff"}

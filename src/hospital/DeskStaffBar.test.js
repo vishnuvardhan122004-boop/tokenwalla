@@ -3,7 +3,7 @@
  * is checked by the server and the token it returns is handed to the parent,
  * which sends it with Complete.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import API from '../services/api';
 import DeskStaffBar from './DeskStaffBar';
@@ -130,4 +130,30 @@ test('My earnings has period chips: Today first, then 7 days, This month and All
   expect(screen.getByTestId('my-earnings-note'))
     .toHaveTextContent('Updates as soon as a patient is done. Paid goes up when TokenWalla sends the money.');
   expect(screen.queryByText(/overnight/)).toBeNull();
+});
+
+test('My earnings re-reads every 30 s while open, and stops once closed', async () => {
+  jest.useFakeTimers();
+  try {
+    sessionStorage.setItem('tw_desk_3', JSON.stringify({ id: 8, name: 'Sita', token: 'tok123' }));
+    API.get.mockResolvedValue({ data: STAFF });
+    const figures = (n) => ({ data: {
+      name: 'Sita', enabled: true, per_booking: '7.00', upi_set: true, month_count: n, month_amount: '0.00',
+      unpaid_amount: '0.00', paid_total: '0.00', daily: [], payments: [],
+      periods: { today: { count: n, amount: `${7 * n}.00` }, week: { count: n, amount: '0.00' },
+                 month: { count: n, amount: '0.00' }, all: { count: n, amount: '0.00' } },
+    } });
+    API.post.mockResolvedValueOnce(figures(1)).mockResolvedValueOnce(figures(2));
+    render(<DeskStaffBar hospitalId={3} token="tok123" onToken={jest.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'My earnings' }));
+    expect(await screen.findByTestId('my-earnings-period')).toHaveTextContent('₹7.00');
+    await act(async () => { jest.advanceTimersByTime(30000); });
+    expect(await screen.findByText('₹14.00')).toBeInTheDocument();     // another desk finished one
+    expect(API.post).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await act(async () => { jest.advanceTimersByTime(60000); });
+    expect(API.post).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
 });
