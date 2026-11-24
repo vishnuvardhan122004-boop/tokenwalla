@@ -71,10 +71,68 @@ test('a reward completed since the nightly run shows at once, beside Owed', asyn
   API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/') ? board : [] }));
   render(<HospitalStaff />);
   const latha = (await screen.findByText('Latha')).closest('.hs-row');
-  expect(within(latha).getByTestId('hs-waiting')).toHaveTextContent('+₹14.00 just completed (2) · added to Owed after 8:30 pm');
+  expect(within(latha).getByTestId('hs-waiting')).toHaveTextContent('+₹14.00 just completed (2) · added to Owed tonight');
   expect(within(latha).getByText('Paid ₹0.00 · Owed ₹0.00')).toBeInTheDocument();
   expect(within(screen.getByText('Sita').closest('.hs-row')).queryByTestId('hs-waiting')).toBeNull();
   // No UPI: the nightly run holds it, so never promise tonight.
   expect(within(screen.getByText('Asha').closest('.hs-row')).getByTestId('hs-waiting'))
     .toHaveTextContent('+₹7.00 just completed (1) · add a UPI to move it to Owed');
+});
+
+test('the header adds just-completed rewards and warns about ones needing a name', async () => {
+  const board = { hospitals: [{ hospital_id: 3, hospital_name: 'Apollo', city: '', bookings: 1, earned: '7.00',
+    waiting_count: 2, waiting_amount: '14.00', unnamed_count: 2, unnamed_amount: '14.00', unnamed_name_by: '2026-12-20',
+    staff: [] }] };
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/') ? board : [] }));
+  render(<HospitalStaff />);
+  const card = (await screen.findByText('Apollo')).closest('.hs-card');
+  expect(within(card).getByText('· +₹14.00 just completed', { exact: false })).toBeInTheDocument();
+  expect(within(card).getByTestId('hs-unnamed'))
+    .toHaveTextContent('₹14.00 from 2 visits needs a staff name. No staff added yet: add staff and name them by 20 Dec or they\'re dropped.');
+});
+
+test('with staff on the card, the warning just says to name them', async () => {
+  const board = { hospitals: [{ hospital_id: 3, hospital_name: 'Apollo', city: '', bookings: 0, earned: '0.00',
+    waiting_count: 0, waiting_amount: '0.00', unnamed_count: 1, unnamed_amount: '7.00', unnamed_name_by: '2026-12-20',
+    staff: [person({ staff_id: 8, name: 'Latha' })] }] };
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/') ? board : [] }));
+  render(<HospitalStaff />);
+  expect(await screen.findByTestId('hs-unnamed'))
+    .toHaveTextContent('₹7.00 from 1 visit needs a staff name. Name it by 20 Dec or it\'s dropped.');
+});
+
+test('no warning when nothing needs a name', async () => {
+  render(<HospitalStaff />);
+  await screen.findByText('Latha');
+  expect(screen.queryByTestId('hs-unnamed')).toBeNull();
+});
+
+test('Bookings opens that person\'s list, and Name them opens the held rewards', async () => {
+  const board = { hospitals: [{ hospital_id: 3, hospital_name: 'Apollo', city: '', bookings: 0, earned: '0.00',
+    waiting_count: 1, waiting_amount: '7.00', unnamed_count: 1, unnamed_amount: '7.00', unnamed_name_by: '2026-12-20',
+    staff: [person({ staff_id: 8, name: 'Latha', upi: 'l@okhdfc', waiting_count: 1, waiting_amount: '7.00' }),
+            person({ staff_id: 9, name: 'Sita' })] }] };
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/incentives/leaderboard')
+    ? board : url.endsWith('/unnamed/') ? { bookings: [], window_days: 30 } : { rows: [], people: [] } }));
+  render(<HospitalStaff />);
+  const latha = (await screen.findByText('Latha')).closest('.hs-row');
+  expect(within(screen.getByText('Sita').closest('.hs-row')).queryByRole('button', { name: 'Bookings' })).toBeNull();
+  await userEvent.click(within(latha).getByRole('button', { name: 'Bookings' }));
+  expect(API.get).toHaveBeenCalledWith('/payment/incentives/detail/', { params: { hospital_id: 3, staff_id: 8 } });
+  await userEvent.click(screen.getByRole('button', { name: 'Name it' }));
+  expect(API.get).toHaveBeenCalledWith('/hospitals/3/staff/unnamed/');
+});
+
+test('a missed nightly run is called out at the top', async () => {
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/')
+    ? { ...BOARD, run_missed: true, oldest_waiting: '2026-11-21' } : [] }));
+  render(<HospitalStaff />);
+  expect(await screen.findByTestId('hs-run-missed'))
+    .toHaveTextContent('Rewards from 21 Nov are still not recorded, so the nightly run may have stopped.');
+});
+
+test('no missed-run warning on a normal day', async () => {
+  render(<HospitalStaff />);
+  await screen.findByText('Latha');
+  expect(screen.queryByTestId('hs-run-missed')).toBeNull();
 });

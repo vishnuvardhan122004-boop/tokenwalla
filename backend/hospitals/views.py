@@ -1132,10 +1132,11 @@ class HospitalIncentiveView(APIView):
         from datetime import timedelta
         from decimal import Decimal
         from django.conf import settings
-        from django.db.models import Count, Sum
+        from django.db.models import Count, Min, Sum
         from payments.fees import STAFF_INCENTIVE
         from payments.incentive_utils import (
-            cycle_days, earned_incentives, next_payout, unpaid_incentives)
+            cycle_days, earned_incentives, merge_daily, next_payout, payout_day, unpaid_incentives,
+            waiting_rewards)
         from payments.models import StaffIncentive
 
         try:
@@ -1157,6 +1158,20 @@ class HospitalIncentiveView(APIView):
         def money(v):
             return str((v or Decimal('0')).quantize(Decimal('0.01')))
 
+        # Completed since the last nightly run (ROADMAP 85d): counted in this
+        # month and in waiting-to-be-paid at once, not after 20:30. Display
+        # only; mark-paid still settles StaffIncentive rows alone.
+        waiting = waiting_rewards(hospital.pk)
+        w_month = waiting.filter(date__gte=first, date__lt=next_first)
+        zero = Decimal('0')
+
+        def w_tally(qs):
+            return {r['completed_by_staff_id']: r for r in qs.order_by()
+                    .values('completed_by_staff_id').annotate(n=Count('id'), total=Sum('rate'))}
+        w_month_by, w_all_by = w_tally(w_month), w_tally(waiting)
+        w_m = w_month.aggregate(n=Count('id'), total=Sum('rate'))
+        w_all = waiting.aggregate(total=Sum('rate'))['total'] or zero
+
         # Day by day (last 30 days, by visit date) and payment by payment. Counts
         # and totals only: no booking, patient or token ever leaves this view.
         daily = (earned_incentives()
@@ -1168,6 +1183,14 @@ class HospitalIncentiveView(APIView):
                     .order_by().values('paid_at', 'utr')
                     .annotate(n=Count('id'), total=Sum('amount')).order_by('-paid_at')[:12])
         next_date, due = next_payout(hospital)
+        # A waiting reward is in "Waiting to be paid" above, so it gets its
+        # payout date here too (the card only; Payouts' `due` stays ledger-only,
+        # because mark-paid can only settle ledgered rows).
+        w_oldest = waiting.aggregate(m=Min('date'))['m']
+        if w_oldest:
+            w_next = payout_day(hospital.incentive_frequency, w_oldest)
+            if next_date is None or w_next < next_date:
+                next_date = w_next
 
         # Per person (ROADMAP 69): the main payee (staff_id null) first, then each
         # extra desk staff member. Counts and totals only, like everything here.
@@ -1181,28 +1204,29 @@ class HospitalIncentiveView(APIView):
         # A deleted person (ROADMAP 71) still shows while money is owed to them.
         people += [{'staff_id': s.id, 'name': s.name, 'active': s.active}
                    for s in hospital.desk_staff.all()
-                   if not s.deleted_at or s.id in unpaid_by or s.id in month_by]
+                   if not s.deleted_at or s.id in unpaid_by or s.id in month_by or s.id in w_all_by]
         for p in people:
             m, u = month_by.get(p['staff_id']), unpaid_by.get(p['staff_id'])
-            p['month_count'] = m['n'] if m else 0
-            p['month_amount'] = money(m['total'] if m else None)
-            p['unpaid_amount'] = money(u['total'] if u else None)
+            wm, wa = w_month_by.get(p['staff_id'], {}), w_all_by.get(p['staff_id'], {})
+            p['month_count'] = (m['n'] if m else 0) + wm.get('n', 0)
+            p['month_amount'] = money((m['total'] if m else zero) + (wm.get('total') or zero))
+            p['unpaid_amount'] = money((u['total'] if u else zero) + (wa.get('total') or zero))
 
         return Response({
             'people':        people,
             'enabled':       bool(settings.STAFF_INCENTIVE_ENABLED),
             'per_booking':   str(STAFF_INCENTIVE),
-            'month_count':   month['n'],
-            'month_amount':  money(month['total']),
-            'unpaid_amount': money(unpaid['total']),
+            'month_count':   month['n'] + w_m['n'],
+            'month_amount':  money((month['total'] or zero) + (w_m['total'] or zero)),
+            'unpaid_amount': money((unpaid['total'] or zero) + w_all),
             'paid_total':    money(paid['total']),
             'payee_set':     bool((hospital.incentive_upi or '').strip()),
             'payee_name':    hospital.incentive_name,
             'frequency':        hospital.incentive_frequency,
             'frequency_days':   cycle_days(hospital),
             'next_payout_date': str(next_date) if next_date else None,
-            'daily': [{'date': str(d['booking__date']), 'count': d['n'], 'amount': money(d['total'])}
-                      for d in daily],
+            'daily': [{'date': str(d), 'count': n, 'amount': money(t)} for d, n, t in merge_daily(
+                daily, waiting.filter(date__gt=timezone.localdate() - timedelta(days=30)))],
             'payments': [{'paid_at': p['paid_at'], 'utr': p['utr'], 'count': p['n'],
                           'amount': money(p['total'])} for p in payments],
         })

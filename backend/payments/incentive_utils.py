@@ -9,7 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import DecimalField, Min, Q, Value
+from django.db.models import Count, DecimalField, Min, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -36,7 +36,7 @@ def name_cutoff():
     return timezone.localdate() - timedelta(days=STAFF_NAME_WINDOW_DAYS)
 
 
-def unnamed_held(hospital_id):
+def unnamed_held(hospital_id=None):
     """Rewards waiting for a name (STAFF_NAMED_ONLY): completed, earning money,
     nobody named, not yet ledgered, inside the window. Empty while the flag is
     off, because then nobody is held: the hospital's own UPI is paid."""
@@ -48,12 +48,14 @@ def unnamed_held(hospital_id):
     rate_on = Q(incentive_rate__gt=0)
     if current_rate() > 0:
         rate_on |= Q(incentive_rate__isnull=True)
-    return (Booking.objects
-            .filter(EARNS_Q, rate_on, hospital_id=hospital_id, status=Booking.COMPLETED,
-                    completed_by_staff__isnull=True, staff_incentive__isnull=True,
-                    date__gte=name_cutoff())
-            .exclude(payment__refunds__isnull=False)
-            .order_by('-date', '-id'))
+    qs = (Booking.objects
+          .filter(EARNS_Q, rate_on, status=Booking.COMPLETED,
+                  completed_by_staff__isnull=True, staff_incentive__isnull=True,
+                  date__gte=name_cutoff())
+          .exclude(payment__refunds__isnull=False)
+          .order_by('-date', '-id'))
+    # None = every hospital (the admin leaderboard, ROADMAP 85d).
+    return qs if hospital_id is None else qs.filter(hospital_id=hospital_id)
 
 
 def waiting_rewards(hospital_id=None):
@@ -66,17 +68,41 @@ def waiting_rewards(hospital_id=None):
     will write. Payouts never read this; money moves only from StaffIncentive.
     """
     from bookings.models import Booking
-    rate = Coalesce('incentive_rate', Value(current_rate()),
-                    output_field=DecimalField(max_digits=6, decimal_places=2))
     qs = (Booking.objects
           .filter(EARNS_Q, status=Booking.COMPLETED, staff_incentive__isnull=True)
           .exclude(payment__refunds__isnull=False)
-          .annotate(rate=rate).filter(rate__gt=0))
+          .annotate(rate=saved_rate()).filter(rate__gt=0))
     if settings.STAFF_NAMED_ONLY:     # nobody named = held, shown on its own card
         qs = qs.filter(completed_by_staff__isnull=False)
     if hospital_id is not None:
         qs = qs.filter(hospital_id=hospital_id)
     return qs
+
+
+def missed_run(today=None):
+    """(count, oldest date) of rewards a nightly run should already have
+    recorded: still waiting and dated before yesterday (yesterday's late
+    completions are tonight's). (0, None) when every run has kept up. Shared
+    by admin Hospital Staff and Daily Ops so they agree."""
+    today = today or timezone.localdate()
+    agg = (waiting_rewards().filter(date__lt=today - timedelta(days=1))
+           .aggregate(n=Count('id'), m=Min('date')))
+    return agg['n'], agg['m']
+
+
+def merge_daily(ledger, waiting):
+    """A day-by-day list that adds waiting_rewards() to the ledger's days.
+
+    `ledger`: rows of {booking__date, n, total}; `waiting`: a waiting_rewards()
+    queryset. Returns [(date, count, amount)], newest first, so a card's day
+    list adds up to its month total the moment a token is completed.
+    """
+    days = {d['booking__date']: [d['n'], d['total'] or Decimal('0')] for d in ledger}
+    for w in waiting.order_by().values('date').annotate(n=Count('id'), total=Sum('rate')):
+        day = days.setdefault(w['date'], [0, Decimal('0')])
+        day[0] += w['n']
+        day[1] += w['total'] or Decimal('0')
+    return sorted(((d, n, t) for d, (n, t) in days.items()), reverse=True)
 
 
 def current_rate() -> Decimal:
@@ -105,13 +131,35 @@ def today_count(hospital_id, day, staff_id=None):
     read it a day late; this counts started and finished ones as they happen,
     the same set the desk toast shows. `staff_id` None = the main desk.
     """
+    return _today_qs(hospital_id, day, staff_id).count()
+
+
+def _today_qs(hospital_id, day, staff_id):
     from bookings.models import Booking
     return (Booking.objects
             .filter(EARNS_Q, hospital_id=hospital_id, date=day,
                     completed_by_staff_id=staff_id,
                     status__in=(Booking.IN_PROGRESS, Booking.COMPLETED))
-            .exclude(payment__refunds__isnull=False)
-            .count())
+            .exclude(payment__refunds__isnull=False))
+
+
+def saved_rate():
+    """What a booking pays: the rate stamped at completion, or for one not
+    completed yet (or completed before the stamp existed) the rate now, which
+    is what Complete or the nightly run will stamp/use."""
+    return Coalesce('incentive_rate', Value(current_rate()),
+                    output_field=DecimalField(max_digits=6, decimal_places=2))
+
+
+def today_amount(hospital_id, day, staff_id=None, *, unledgered=False):
+    """(count, amount) of today_count's bookings, each at saved_rate(), so a
+    flag flipped mid-day never re-prices visits already completed. With
+    `unledgered`, only those the nightly ledger has not written yet."""
+    qs = _today_qs(hospital_id, day, staff_id)
+    if unledgered:
+        qs = qs.filter(staff_incentive__isnull=True)
+    agg = qs.aggregate(n=Count('id'), total=Sum(saved_rate()))
+    return agg['n'], agg['total'] or Decimal('0')
 
 
 def staff_today(booking):
@@ -124,11 +172,12 @@ def staff_today(booking):
     if not booking_earns_incentive(booking):
         return None
     staff = booking.completed_by_staff if booking.completed_by_staff_id else None
-    count = today_count(booking.hospital_id, booking.date, booking.completed_by_staff_id)
+    count, amount = today_amount(booking.hospital_id, booking.date, booking.completed_by_staff_id)
     name = staff.name if staff else (booking.hospital.incentive_name or 'Main desk')
     rate = current_rate()
     # Display only (the toast); the ledger never reads this. float keeps 4.75 as 4.75.
-    return {'name': name, 'count': count, 'amount': float(rate * count), 'per_booking': float(rate)}
+    # amount: each visit at its saved rate, not count × today's rate.
+    return {'name': name, 'count': count, 'amount': float(amount), 'per_booking': float(rate)}
 
 # Days in each payout cycle a hospital can pick (Hospital.incentive_frequency).
 # Reported as `frequency_days`; the payout DATE comes from payout_day().

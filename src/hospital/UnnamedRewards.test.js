@@ -2,7 +2,7 @@
  * STAFF_NAMED_ONLY (ROADMAP 85b): no "main desk" in the picker, and a card that
  * lists the rewards held because nobody was named, so the desk can name them.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import API from '../services/api';
 import DeskPicker from './DeskPicker';
@@ -60,6 +60,16 @@ describe('UnnamedRewards', () => {
     expect(await screen.findByText(/1 reward needs a name/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Saved. Lata gets the reward for Anil.');
     expect(screen.queryByText('Anil')).not.toBeInTheDocument();
+  });
+
+  test('tells the page after a name is saved, so admin totals reload', async () => {
+    API.get.mockResolvedValue({ data: HELD });
+    API.patch.mockResolvedValue({ data: {} });
+    const onNamed = jest.fn();
+    render(<UnnamedRewards hospitalId={1} staff={STAFF} namedOnly onNamed={onNamed} />);
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Name' }))[0]);
+    await userEvent.click(screen.getByRole('button', { name: /^Lata/ }));
+    await waitFor(() => expect(onNamed).toHaveBeenCalledTimes(1));
   });
 
   test('with no staff added it asks the hospital to add them', async () => {

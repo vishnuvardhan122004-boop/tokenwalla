@@ -8,7 +8,7 @@ import DeskPicker, { changeHandledBy } from "./DeskPicker";
    say who handled each one; a held reward not named within the window (30
    days) is lost. Nothing shows while the switch is off or nothing is held.
 ─────────────────────────────────────────────────────────────────────────── */
-export default function UnnamedRewards({ hospitalId, staff = [], namedOnly, refresh, onManage }) {
+export default function UnnamedRewards({ hospitalId, staff = [], namedOnly, refresh, onManage, onNamed }) {
   const [rows, setRows] = useState([]);
   const [days, setDays] = useState(30);
   const [naming, setNaming] = useState(null);   // the row whose picker is open
@@ -39,6 +39,7 @@ export default function UnnamedRewards({ hospitalId, staff = [], namedOnly, refr
       // Not the desk's "+₹7 · N today": this visit may be from another day.
       const who = staff.find((s) => s.id === staffId)?.name || "They";
       setMsg(`Saved. ${who} gets the reward for ${naming.patient_name}.`);
+      if (onNamed) onNamed();
     } else {
       setMsg(r.msg);
     }

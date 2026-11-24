@@ -64,3 +64,14 @@ test('the CSV has one line per booking and defuses formula cells', () => {
   expect(csv[1]).toContain('"TW-11"');
   expect(csv[2]).toContain(`"'=cmd"`);
 });
+
+test('a reward completed since the nightly run is listed and can be moved now', async () => {
+  API.get.mockResolvedValue({ data: { ...DETAIL, rows: [
+    { booking_id: 12, token: 'TW-12', date: '2026-11-24', slot: '11:00 AM', provider: 'Dr Rao',
+      patient_first_name: 'Ravi', amount: '7.00', state: 'WAITING', paid_at: null, utr: '' },
+    ...DETAIL.rows] } });
+  render(<IncentiveDetail hospitalId={3} staffId={8} amountDue="7.00" />);
+  expect(await screen.findByText('Completed, added tonight')).toBeInTheDocument();
+  expect(screen.getByLabelText('Move booking TW-12')).toBeInTheDocument();
+  expect(screen.getByTestId('incentive-check')).toHaveTextContent('✓ Unpaid bookings add up to ₹7.00');
+});
