@@ -153,7 +153,7 @@ class ApplyAndMeTests(TestCase):
                          (True, 'active', 'SITA5', True))
         self.assertEqual(d['stats'], {'bookings': 3, 'completed': 2, 'waiting': 1,
                                       'earned': '10.00', 'paid': '5.00', 'owed': '5.00'})
-        self.assertEqual((d['commission'], d['min_payout']), ('5.00', '100.00'))
+        self.assertEqual((d['commission'], d['min_payout'], d['code_uses']), ('5.00', '100.00', 5))
         # Never a patient's name, number or doctor.
         self.assertTrue(all(set(r) == {'date', 'status', 'earned'} for r in d['recent']))
         self.assertNotIn('Secret', str(d))

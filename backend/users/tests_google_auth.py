@@ -231,10 +231,20 @@ class GoogleLinkTests(GoogleAuthTestBase):
         self.assertEqual(r.status_code, 403)
         self.assertFalse(GoogleIdentity.objects.exists())
 
+    def test_shop_number_is_refused_with_the_shop_wording(self):
+        # A shop owner was told "belongs to a hospital account".
+        User.objects.create(username='9876500015', mobile='9876500015', role='shop')
+        r = self.link(self.link_token(), '9876500015', issue_otp_token('9876500015'))
+        self.assertEqual(r.status_code, 403)
+        self.assertIn('shop account', r.data['message'])
+        self.assertNotIn('hospital', r.data['message'])
+        self.assertFalse(GoogleIdentity.objects.exists())
+
     def test_admin_number_is_refused(self):
         User.objects.create(username='9876500012', mobile='9876500012', role='admin')
         r = self.link(self.link_token(), '9876500012', issue_otp_token('9876500012'))
         self.assertEqual(r.status_code, 403)
+        self.assertNotIn('hospital', r.data['message'])
         self.assertFalse(GoogleIdentity.objects.exists())
 
     def test_google_account_already_on_another_number_is_409(self):

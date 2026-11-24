@@ -169,6 +169,7 @@ class MeView(APIView):
             'bank_details': inf.bank_details,
             'codes_live': bool(settings.INFLUENCER_CODES_ENABLED),
             'commission': str(INFLUENCER_COMMISSION), 'min_payout': str(MIN_PAYOUT),
+            'code_uses': settings.INFLUENCER_CODE_USES,
             'stats': influencer_stats(inf),
             # No patient details, ever: when, what became of it, what it earned.
             'recent': [{'date': str(b.date), 'status': b.status,
