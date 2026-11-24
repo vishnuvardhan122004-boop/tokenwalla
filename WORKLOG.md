@@ -10,6 +10,15 @@ Newest entry on top. Update the **Status** columns as things land.
 - **Refund block:** booking 47 was completed on the 22nd, so no refund is owed on it. Whether Razorpay lifted the block is unproven: no refund ran through our server between 14:12 IST on the 21st and 07:30 IST on the 22nd. Sentry's 5xx email will catch the next failure.
 - **Counts unchanged:** backend 1457 (3 skipped), web 679 (both suites run on 2026-11-21 before #329's commit).
 
+## 2026-11-24 — Merged 23–24 Nov: OTP wait, promo box, no main desk; Railway stopped deploying
+
+- **Merged (website):** #335 OTP Resend 10s/15s/30s/60s (`c95ac9c`), #336 promo box hidden while codes are off (`a3ffcb0`), #334 22 Nov wrap (`399f24a`), #338 no main desk behind `STAFF_NAMED_ONLY`, default OFF (`e86829c`), #337 ROADMAP 85 (`29fb4d1`). #336 and #338 hit ROADMAP/CLAUDE.md conflicts only; fixed by merging `main` in, suites re-run (backend 1476, 3 skipped; web 690).
+- **Merged (app):** #136 OTP wait, #137 promo box, #138 reward card, #140 no main desk (#139 had landed on `feat/reward-card`, not `main`, so it was re-opened as #140). All JS only; they ship with the next production build.
+- **Website LIVE:** every change found in tokenwalla.com's chunks.
+- **API NOT live until this PR deploys:** Railway made no deployment after `570ec0d` (2026-11-21 17:02 UTC); none built, queued or failed for any merge since. Service source was correct (`main`, root `backend`, no CI wait). Vishnu paid Railway on 2026-11-24, and this docs PR is the push that checks deploys run again. Until the API deploys the website behaves as before: 60s Resend, no promo box, main desk unchanged.
+- **`STAFF_NAMED_ONLY` not set** on Railway (off). Before turning it on: tell hospitals with no staff added, and wait for the app half to be in a store build.
+- **Counts:** backend **1476** (3 skipped), web **690**. Docs-only commit; suites not re-run.
+
 ## 2026-11-21 — App vc64 (1.13.0) uploaded; `APP_LATEST_VERSION=1.13.0`
 
 - **By Vishnu (reported in session):** vc64 / 1.13.0 uploaded to Google Play and **live** (past review), and `APP_LATEST_VERSION=1.13.0` set on Railway. Read back from `/api/app-version/`: `latest_version 1.13.0`, `min_version` empty, so the update prompt is a nudge and nobody is forced.
