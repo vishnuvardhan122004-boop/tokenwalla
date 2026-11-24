@@ -7,7 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-22 (wrap). **Item 14b DONE ten days early:** the three Railway config files are deleted (#329) and the API, reminders cron and payouts cron run from dashboard settings, each proven in its log. Found and closed on the way: an old dashboard pre-deploy that reset user `9999999999`'s password (replaced; the user doesn't exist), and `STAFF_INCENTIVE_ENABLED` missing on both crons (added as a reference to the API's value; nobody owed). **App 1.13.0 (vc64) is live on Play**, with `APP_LATEST_VERSION=1.13.0`. Web `main` `570ec0d`, app `main` `6a73931`; nothing open in either repo. **Top risk now: whether Razorpay's refund block is lifted is unknown** (see Now).
+- **Last updated:** 2026-11-24 (wrap). Everything built today is LIVE (web `main` `9d63911`): self check-in (switch `SELF_CHECKIN`, still `off`), Share my queue (own and family tokens), web reward card, empty hospitals hidden, promo codes ×5 with uses left, a push per self check-in, Google's shop wording. Google "asked again" is closed. App `main` `bb44934` carries #136–#142, all waiting for **vc65** (not built; it would be November's 5th upload, approved by Vishnu). Nothing open in either repo. **Top risk unchanged: Razorpay's refund block** (see Now). Before that: 2026-11-22 (wrap). **Item 14b DONE ten days early:** the three Railway config files are deleted (#329) and the API, reminders cron and payouts cron run from dashboard settings, each proven in its log. Found and closed on the way: an old dashboard pre-deploy that reset user `9999999999`'s password (replaced; the user doesn't exist), and `STAFF_INCENTIVE_ENABLED` missing on both crons (added as a reference to the API's value; nobody owed). **App 1.13.0 (vc64) is live on Play**, with `APP_LATEST_VERSION=1.13.0`. Web `main` `570ec0d`, app `main` `6a73931`; nothing open in either repo. **Top risk now: whether Razorpay's refund block is lifted is unknown** (see Now).
 - **Before that:** 2026-11-21 (wrap). **Web + app cross-check: 4 bugs fixed (refund wording on both, the app's early "Head to the clinic", fake admin support numbers), dead code removed. Web LIVE (`/health/` → `0b8780a3`), app #134 merged in no build.** Nothing open in either repo. **Top risk is Vishnu's: item 14b, Railway's 2026-12-01 deadline (10 days).** Before that: 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
 - **Before that:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged and `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access not changed yet; one log line still to see.**
 - **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
@@ -998,19 +998,25 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟡 **2026-11-24: three gaps closed after a real-user check (`feat/nov24-gaps`, Vishnu's calls).** (1) Share my queue now works
+> 🔵 **Order for the next session (2026-11-24 wrap).** (1) **App vc65**: everything merged in the app today (#136 OTP wait, #137 promo box,
+> #138 reward card, #140 no main desk, #141 self check-in tag/switch + Share + pass Cancel line, #142 family Share wording) reaches phones only
+> through it, and installed apps still offer "main desk" while `STAFF_NAMED_ONLY` is on. November's 5th upload: Vishnu approved it in session
+> 2026-11-24 but has not yet said "build". Ask once, then follow `RELEASING.md`. (2) Vishnu's checks: Razorpay refund "Created on" for
+> `TW-143124-F7B4B3`; tell hospitals with no staff the ₹7 stopped; a native read of today's hi/te/kn lines; `SELF_CHECKIN` when he wants it.
+
+> 🟢 **2026-11-24: three gaps closed after a real-user check, LIVE (web #346 `9d63911`, app #142 `bb44934`; Vishnu's calls).** (1) Share my queue now works
 > on a token booked for family: the message names who it's for ("Token for Amma at …"), the public page still shows no names. (2) The
 > promo check says how many more bookings the code covers ("You can use it on 2 more bookings after this one", `uses_left`, additive;
 > installed apps show the server's message). (3) Each self check-in pushes the hospital's devices ("🔔 Self check-in"). App half (the
-> family message) on tokenwalla.app `feat/family-share`, rides vc65.
+> family message) is app #142, merged, rides vc65.
 
 > 🟢 **2026-11-24 (wrap): everything built today is LIVE (API `886a112`).** #341 (self check-in behind `SELF_CHECKIN`, still `off`;
 > Share my queue; web reward card; empty hospitals hidden; cron docs current) and #342 (promo codes ×5, which #341's merge had missed;
 > Google sign-in tells a shop's number it is a shop account). App #141 and #136 are merged; they ship in **vc65**, not built yet (it would be
 > November's 5th upload, approved by Vishnu earlier today). **Vishnu's updates today:** the field day at Sri Sarwodhaya is dropped (self
 > check-in is off, so not needed); Meta `staff_incentive_weekly` is **live** (Active). **Google "asked again" report:** the link works,
-> a patient account was linked today at 13:05 IST (`/admin/users/googleidentity/` row 24). Next: sign in again with that same Gmail on
-> the website or app; straight in = closed, asked for the number again = a real bug to bring to a session. Still Vishnu's: Razorpay
+> a patient account was linked today at 13:05 IST (`/admin/users/googleidentity/` row 24), and signing in again with that Gmail went
+> **straight in** (Vishnu). **Closed.** Still Vishnu's: Razorpay
 > refund "Created on" check, `SELF_CHECKIN` when wanted, telling hospitals with no staff that the ₹7 stopped, a native read of hi/te/kn.
 
 > 🟡 **2026-11-24: promo codes work on up to 5 bookings per patient per code (`feat/nov24-batch`, item 81).** Vishnu's calls: 5 per
@@ -8520,6 +8526,10 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
+- **2026-11-24** — **Self check-in (59), Share my queue (84), web reward card (85a), "which slots earn" closed (85c), promo codes ×5 (81), all LIVE.**
+  Web #341 (`b1172aa`), #342 (`886a112`: promo ×5, missed by #341's merge, and Google's shop wording), #346 (`9d63911`: family Share, promo
+  uses left, a push per self check-in); app #141 and #142 merged for vc65. New Railway flags: `SELF_CHECKIN` (off/optional/on, default off),
+  `INFLUENCER_CODE_USES` (default 5). Google "asked again" checked and closed (a linked Gmail signs straight in). Backend 1552, web 732, app 854.
 - **2026-11-21** — **Web + app cross-check: 4 bugs fixed.** Web #321 (`0b8780a`, LIVE): doctor page "Part refund if cancelled 2+ hrs before slot", My Bookings Cancel no longer promises a refund, admin Support shows the real number, `IsOwnerOrAdmin` deleted. App #134 (`0d17fec`, merged, in no build): "Head to the clinic" waits until 30 minutes before the slot (item 83's app half), Cancel and its confirm no longer promise a refund, three unused exports removed. Red-checked both; backend 1452, web 669, app jest 824.
 - **2026-11-14** — **UI audit + security check, web #269 merged and live (`5dec7e7`).** Slots in clock order, the Django admin login under the five-try cap, one counted tap per IP per hour, readable My Bookings badges, a contrast pass, copy fixes, "Andhra Pradesh" only. Read-only live check after the merge: API on `5dec7e79`, all 22 multi-slot doctors in clock order, the live HTML/JS/CSS carry the changes. Vishnu deleted `ADMIN_SETUP_KEY` (create-admin → 503). App #111 (axios) and #112 (text overflow on phones) are open, not done.
 - **2026-11-08 (end of day)** — **Open PRs cleared and item 60 finished.** Web **#226** (`1616250`: doctor photo viewer, mobile UI fixes, admin
