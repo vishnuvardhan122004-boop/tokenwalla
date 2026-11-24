@@ -14,7 +14,7 @@ Newest entry on top. Update the **Status** columns as things land.
 
 - **Production config, 2026-11-24 ~05:09 UTC, by Vishnu:** `STAFF_NAMED_ONLY` = `True`, a new variable on the API service `tokenwalla` (it did not exist before, so it read as off). Set in the Railway dashboard by Vishnu; the session read back the name (not the value) through the Railway connector, and the API redeploy `d7a404de` finished at 05:10 UTC.
 - **What ON means:** no "main desk" in the desk picker. A completed visit that earns ₹7 with nobody named is held until someone is named, up to 30 days, then dropped at ₹0. Hospitals with no staff added stop getting that ₹7 to their own UPI. Installed apps older than app #140 still offer "main desk": that pick is held and can be named on the website's "rewards need a name" card.
-- **Gap, Vishnu to fix:** `payouts.cron` has no `STAFF_NAMED_ONLY`, and `run_daily_payouts` (the nightly 15:00 UTC run) is what holds or pays. Without it the cron reads off and pays unnamed visits to the hospital as before. Add `STAFF_NAMED_ONLY` = `${{tokenwalla.STAFF_NAMED_ONLY}}` on `payouts.cron`. The reminders cron doesn't read it.
+- **`payouts.cron` too, 2026-11-24 ~05:12 UTC, by Vishnu:** `STAFF_NAMED_ONLY` = `${{tokenwalla.STAFF_NAMED_ONLY}}` (it was missing, so the nightly `run_daily_payouts` would have read off and paid unnamed visits to the hospital). Session read the name back through the Railway connector. The reminders cron doesn't read it.
 - **`INFLUENCER_CODES_ENABLED` stays on** (Vishnu, 2026-11-24). Live `/api/payment/pass/` says `promo_codes_enabled: true`, so checkout shows the promo box.
 
 ## 2026-11-24 — Merged 23–24 Nov: OTP wait, promo box, no main desk; Railway stopped deploying
