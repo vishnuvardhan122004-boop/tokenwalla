@@ -117,7 +117,7 @@ export default function Poster({ kind }) {
         </button>
       </div>
 
-      {isCheckin && !info.self_checkin_enabled && (
+      {isCheckin && !info.self_checkin_open && (
         <div className="alert alert-warning text-center d-print-none" role="alert">{t('checkin.posterOff')}</div>
       )}
 

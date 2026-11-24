@@ -26,6 +26,9 @@ class HospitalSerializer(serializers.ModelSerializer):
     # so a request awaiting approval is visible instead of looking like an
     # option nobody ever ticked.
     capabilities = serializers.SerializerMethodField()
+    # Self check-in (ROADMAP 59): the Railway switch, and whether it is open here.
+    self_checkin_mode = serializers.SerializerMethodField()
+    self_checkin_open = serializers.BooleanField(read_only=True)
 
     class Meta:
         model  = Hospital
@@ -38,7 +41,12 @@ class HospitalSerializer(serializers.ModelSerializer):
             'description', 'announcement', 'announcement_until',
             'announcement_active', 'open_time', 'close_time',
             'image', 'logo', 'gallery', 'self_checkin_enabled',
+            'self_checkin_mode', 'self_checkin_open',
         ]
+
+    def get_self_checkin_mode(self, obj):
+        from django.conf import settings
+        return settings.SELF_CHECKIN
 
     def get_segments(self, obj):
         return obj.active_segments

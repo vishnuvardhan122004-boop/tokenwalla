@@ -20,7 +20,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -38,6 +38,7 @@ TEN_AM = timezone.make_aware(datetime.combine(TODAY, time(10, 0)))
 NEW = '9876500011'
 
 
+@override_settings(SELF_CHECKIN='optional')
 @mock.patch('django.utils.timezone.now', lambda: TEN_AM)
 @mock.patch('bookings.views._whatsapp_async')
 class SelfCheckinTests(TestCase):
@@ -92,6 +93,22 @@ class SelfCheckinTests(TestCase):
         self.assertEqual([(d['name'], d['slots']) for d in r.data['doctors']],
                          [('Anita Rao', ['09:30 AM'])])
         self.assertNotIn(off.id, [d['id'] for d in r.data['doctors']])
+
+    def test_the_railway_switch_off_closes_it_everywhere(self, wa):
+        with override_settings(SELF_CHECKIN='off'):    # the default
+            self.assertEqual((self.info().data['enabled'], self.info().data['doctors']), (False, []))
+            self.assertEqual(self.post().data['code'], 'paused')
+
+    def test_the_railway_switch_on_opens_it_without_the_hospitals_switch(self, wa):
+        self.hospital.self_checkin_enabled = False
+        self.hospital.save()
+        with override_settings(SELF_CHECKIN='on'):
+            self.assertTrue(self.info().data['enabled'])
+            self.assertEqual(self.post().status_code, 201)
+
+    def test_an_unknown_value_is_closed(self, wa):
+        with override_settings(SELF_CHECKIN='yes please'):
+            self.assertFalse(self.info().data['enabled'])
 
     def test_a_pending_hospital_has_no_page(self, wa):
         self.hospital.status = 'pending'
@@ -183,6 +200,14 @@ class SelfCheckinSwitchTests(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(self.staff)
 
+    def test_the_hospital_object_says_the_railway_switch(self):
+        url = f'/api/hospitals/{self.hospital.id}/'
+        self.assertEqual(self.client.get(url).data['self_checkin_mode'], 'off')   # the default
+        with override_settings(SELF_CHECKIN='on'):
+            d = self.client.get(url).data
+            self.assertEqual((d['self_checkin_mode'], d['self_checkin_open']), ('on', True))
+
+    @override_settings(SELF_CHECKIN='optional')
     def test_off_by_default_then_on_then_off(self):
         url = f'/api/hospitals/{self.hospital.id}/'
         self.assertFalse(self.client.get(url).data['self_checkin_enabled'])

@@ -847,14 +847,7 @@ const Hprofile = () => {
           )}
         </div>
 
-        <SelfCheckinCard hospital={hospital} showToast={showToast}
-                         onSaved={(h) => {
-                           setHospital(h);
-                           try {
-                             const raw = localStorage.getItem("user");
-                             if (raw) { const u = JSON.parse(raw); u.hospital = h; localStorage.setItem("user", JSON.stringify(u)); }
-                           } catch { /* ignore */ }
-                         }} />
+        <SelfCheckinCard hospital={hospital} showToast={showToast} />
 
         {/* Photo gallery */}
         <div className="card shadow-sm border-0 p-4 mb-4">

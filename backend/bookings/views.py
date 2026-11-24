@@ -1147,8 +1147,9 @@ class WalkInBookingView(APIView):
 # A patient scans the hospital's "Scan to get your token" poster, picks one of
 # today's doctors, proves their mobile with an OTP and gets a ₹0 token, the
 # same booking the desk walk-in makes. Staff do nothing: it lands in Waiting
-# with a "Self check-in" tag (booked_via='self'). OFF until the hospital turns
-# it on in Profile; that switch is also the pause.
+# with a "Self check-in" tag (booked_via='self'). The Railway switch
+# SELF_CHECKIN decides who has it: off (default), optional (each hospital's
+# Profile switch, also its pause) or on (every hospital).
 
 SELF_CHECKIN_LATE_MINUTES = 60   # a slot that started up to an hour ago is still offered
 SELF_ACTIVE = (Booking.CONFIRMED, Booking.IN_PROGRESS, Booking.ON_HOLD)
@@ -1200,8 +1201,8 @@ class SelfCheckinInfoView(APIView):
         if hospital is None:
             return Response({'message': 'Hospital not found.'}, status=404)
         body = {'hospital': {'id': hospital.id, 'name': hospital.name, 'city': hospital.city},
-                'enabled': hospital.self_checkin_enabled, 'doctors': []}
-        if hospital.self_checkin_enabled:
+                'enabled': hospital.self_checkin_open, 'doctors': []}
+        if hospital.self_checkin_open:
             today, now = timezone.localdate(), timezone.now()
             for d in _self_checkin_doctors(hospital, today):
                 slots = _self_checkin_slots(d, today, now)
@@ -1262,7 +1263,7 @@ class SelfCheckinView(APIView):
             hospital = doctor and _self_checkin_hospital(doctor.hospital_id)
             if hospital is None:
                 return Response({'message': 'Doctor not found.'}, status=404)
-            if not hospital.self_checkin_enabled:
+            if not hospital.self_checkin_open:
                 return Response({'code': 'paused',
                                  'message': 'Self check-in is off here. Please ask at the desk.'}, status=409)
             if doctor not in _self_checkin_doctors(hospital, today):

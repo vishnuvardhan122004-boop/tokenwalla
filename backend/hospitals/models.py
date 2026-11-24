@@ -249,6 +249,14 @@ class Hospital(models.Model):
     # takes today's token themselves. OFF until the hospital switches it on in
     # Profile (Vishnu 2026-11-20); turning it off is the pause.
     self_checkin_enabled = models.BooleanField(default=False, db_default=False)
+
+    @property
+    def self_checkin_open(self):
+        """Can a patient self check in here now? The Railway switch SELF_CHECKIN
+        decides: off = nobody, on = everybody, optional = this hospital's choice."""
+        from django.conf import settings
+        mode = settings.SELF_CHECKIN
+        return mode == 'on' or (mode == 'optional' and self.self_checkin_enabled)
     # ── Registration / licence number ─────────────────────────────────────────
     # The registration a centre operates under (states differ: Clinical
     # Establishments Act, AERB for CT/PET, a lab's NABL id). NOT asked for at
