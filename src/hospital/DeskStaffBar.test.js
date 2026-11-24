@@ -126,5 +126,8 @@ test('My earnings has period chips: Today first, then 7 days, This month and All
   await userEvent.click(screen.getByRole('button', { name: '7 days' }));
   expect(screen.getByTestId('my-earnings-period')).toHaveTextContent('₹35.00');
   await userEvent.click(screen.getByRole('button', { name: 'All' }));
-  expect(screen.getByTestId('my-earnings-period')).toHaveTextContent('20 bookings');
+  expect(screen.getByTestId('my-earnings-period')).toHaveTextContent('20 bookings');  // The server counts a reward the moment it's done (ROADMAP 85d): never "overnight".
+  expect(screen.getByTestId('my-earnings-note'))
+    .toHaveTextContent('Updates as soon as a patient is done. Paid goes up when TokenWalla sends the money.');
+  expect(screen.queryByText(/overnight/)).toBeNull();
 });

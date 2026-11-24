@@ -130,7 +130,7 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
                       <div className="col-4"><div className="text-muted">Waiting to be paid</div><strong>{inr(earn.unpaid_amount)}</strong></div>
                       <div className="col-4"><div className="text-muted">Paid so far</div><strong>{inr(earn.paid_total)}</strong></div>
                     </div>
-                    <p className="small text-muted mb-2">Today is live. Waiting and Paid update overnight.</p>
+                    <p className="small text-muted mb-2" data-testid="my-earnings-note">Updates as soon as a patient is done. Paid goes up when TokenWalla sends the money.</p>
                   </>) : (<>
                   {earn.today_count !== undefined && (
                     <p className="small mb-2" data-testid="my-earnings-today">
