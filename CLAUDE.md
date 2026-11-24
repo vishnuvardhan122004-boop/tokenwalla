@@ -48,6 +48,7 @@ there to stop.
 | `WALK_IN_ENABLED` | the website's hospital queue hides *Add walk-in*; `POST /api/bookings/walk-in/` still answers installed apps. No money either way (a walk-in is ₹0) |
 | `STAFF_NAMED_ONLY` | (off is today's behaviour) the desk picker offers "main desk" and a booking with nobody named pays the hospital's own UPI. ON holds that ₹7 until someone is named, up to 30 days, then drops it: every hospital with no staff added stops getting it (ROADMAP 85b) |
 | `SELF_CHECKIN` | (`off`, the default) patients can't take a token at reception and Profile shows no switch. Not a boolean: `optional` lets each hospital switch it on in Profile, `on` gives it to every hospital with no switch. No money either way (a self check-in is a ₹0 token, ROADMAP 59) |
+| `INFLUENCER_CODE_USES` | (a number, default `5`) how many bookings one patient may make with one influencer's code, ₹5 off each, and how many completed visits per patient earn that influencer ₹5. `1` is the original rule: a patient's first booking only, one commission per patient. Lower is the safe direction |
 
 Every time, all four:
 
