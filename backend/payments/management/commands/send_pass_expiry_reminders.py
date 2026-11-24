@@ -1,6 +1,7 @@
 """
-Runs off the EXISTING reminders cron, every 10 minutes — see
-backend/railway.cron.json:
+Runs off the EXISTING reminders cron, every 10 minutes. Its Start command is set in
+the Railway dashboard (`send_appointment_reminders` service; the config files were
+deleted in ROADMAP 14b, 2026-11-21):
 
     python manage.py send_appointment_reminders; python manage.py send_pass_expiry_reminders
 

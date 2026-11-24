@@ -504,7 +504,7 @@ export default function AllDoctor() {
                 <div className="tw-section-label">{t('doctors.findYourDoctor')}</div>
                 <h1 className="ad-title">{t('doctors.titlePrefix')} <span style={{ color: 'var(--blue-600)' }}>{t('doctors.titleAccent')}</span></h1>
                 <p className="ad-sub">
-                  {loading ? t('doctors.loading') : t('doctors.summary', { count: doctors.length, cities: cities.length })}
+                  {loading ? t('doctors.loading') : (cities.length === 1 ? t('doctors.summaryOneCity', { count: doctors.length }) : t('doctors.summary', { count: doctors.length, cities: cities.length }))}
                 </p>
                 <div className="spec-pills">
                   {actualSpecs.map(spec => (

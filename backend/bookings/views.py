@@ -1141,3 +1141,243 @@ class WalkInBookingView(APIView):
         if consent:
             _whatsapp_async(send_booking_confirmation, booking, 'walk-in')
         return Response(BookingSerializer(booking, context={'request': request}).data, status=201)
+
+
+# ── Self check-in at reception (ROADMAP 59) ──────────────────────────────────
+# A patient scans the hospital's "Scan to get your token" poster, picks one of
+# today's doctors, proves their mobile with an OTP and gets a ₹0 token, the
+# same booking the desk walk-in makes. Staff do nothing: it lands in Waiting
+# with a "Self check-in" tag (booked_via='self'). The Railway switch
+# SELF_CHECKIN decides who has it: off (default), optional (each hospital's
+# Profile switch, also its pause) or on (every hospital).
+
+SELF_CHECKIN_LATE_MINUTES = 60   # a slot that started up to an hour ago is still offered
+SELF_ACTIVE = (Booking.CONFIRMED, Booking.IN_PROGRESS, Booking.ON_HOLD)
+
+
+def _self_checkin_hospital(pk):
+    """The hospital, if a patient may see its check-in page: active, not a
+    [TEST] fixture. None otherwise (the page then says not found)."""
+    from hospitals.models import exclude_test_hospitals
+    return exclude_test_hospitals(Hospital.objects.filter(pk=pk, status='active')).first()
+
+
+def _self_checkin_slots(doctor, today, now):
+    """Today's slots a patient at reception may take: seats left, and not
+    started more than an hour ago. A doctor with no slots has one walk-in queue."""
+    from tokenwalla.utils import parse_slot_datetime
+    if not doctor.slots:
+        return [WALK_IN_SLOT]
+    late = now - timedelta(minutes=SELF_CHECKIN_LATE_MINUTES)
+    out = []
+    for slot in doctor.slots:
+        start = parse_slot_datetime(today, slot)
+        if start is None or start < late:
+            continue
+        if _booked_count(doctor, today, slot) < doctor.max_per_slot:
+            out.append(slot)
+    return out
+
+
+def _self_checkin_doctors(hospital, today):
+    """Doctors a patient may check in with today: available, working today, not on leave."""
+    from doctors.models import Doctor, DoctorLeave
+    day = today.strftime('%a')
+    on_leave = set(DoctorLeave.objects.filter(date=today, doctor__hospital=hospital)
+                   .values_list('doctor_id', flat=True))
+    return [d for d in Doctor.objects.filter(hospital=hospital, available=True).order_by('name')
+            if d.id not in on_leave and (not d.days or day in d.days)]
+
+
+class SelfCheckinInfoView(APIView):
+    """GET /api/bookings/self-checkin/<hospital_id>/ — public. What the poster's
+    page shows: the hospital, whether check-in is on, today's doctors and the
+    slots still open. Reads only."""
+    permission_classes = []
+    authentication_classes = []
+
+    def get(self, request, hospital_id):
+        hospital = _self_checkin_hospital(hospital_id)
+        if hospital is None:
+            return Response({'message': 'Hospital not found.'}, status=404)
+        body = {'hospital': {'id': hospital.id, 'name': hospital.name, 'city': hospital.city},
+                'enabled': hospital.self_checkin_open, 'doctors': []}
+        if hospital.self_checkin_open:
+            today, now = timezone.localdate(), timezone.now()
+            for d in _self_checkin_doctors(hospital, today):
+                slots = _self_checkin_slots(d, today, now)
+                body['doctors'].append({'id': d.id, 'name': d.name, 'fee': d.fee,
+                                        'specialization': d.specialization, 'slots': slots})
+        return Response(body)
+
+
+class SelfCheckinView(APIView):
+    """POST /api/bookings/self-checkin/ — take today's token at reception.
+
+    Body: doctor_id, slot, whatsapp_consent, and, unless signed in as a patient,
+    mobile + otp_token (from /auth/otp/verify/) + name for a new number. A new
+    number gets a password-less account (as the desk walk-in makes) and the
+    response carries a login so the token page opens straight away.
+
+    One active token per patient per doctor per day: a second scan answers 409
+    `already` with the token they hold.
+    """
+    permission_classes = []
+
+    def post(self, request):
+        import re
+        from doctors.models import Doctor
+        from payments.views import _generate_token
+        from users.auth_views import check_otp_proof, clear_otp_proof
+        from users.models import User
+        from users.serializers import UserSerializer
+        from users.sessions import issue_tokens
+
+        d = request.data
+        consent = d.get('whatsapp_consent') is True
+        try:
+            doctor_id = int(d.get('doctor_id'))
+        except (TypeError, ValueError):
+            return Response({'message': 'Pick a doctor.'}, status=400)
+
+        signed_in = getattr(request.user, 'is_authenticated', False)
+        if signed_in:
+            if request.user.role != 'patient':
+                return Response({'message': 'Sign in as a patient to take a token.'}, status=403)
+            mobile = request.user.mobile
+        else:
+            mobile = str(d.get('mobile', '')).strip()
+            otp_token = str(d.get('otp_token', '')).strip()
+            if not re.match(r'^[6-9]\d{9}$', mobile):
+                return Response({'message': 'Enter a valid 10-digit mobile number.'}, status=400)
+            # The nonce only, never the legacy flag: a new path has no old installs to carry.
+            if not otp_token or not check_otp_proof(mobile, otp_token):
+                return Response({'code': 'otp_required',
+                                 'message': 'Verify your mobile with the OTP first.'}, status=401)
+        name = ' '.join(str(d.get('name', '')).split())[:100]
+
+        today, now = timezone.localdate(), timezone.now()
+        with transaction.atomic():
+            doctor = (Doctor.objects.select_for_update().select_related('hospital')
+                      .filter(pk=doctor_id).first())
+            hospital = doctor and _self_checkin_hospital(doctor.hospital_id)
+            if hospital is None:
+                return Response({'message': 'Doctor not found.'}, status=404)
+            if not hospital.self_checkin_open:
+                return Response({'code': 'paused',
+                                 'message': 'Self check-in is off here. Please ask at the desk.'}, status=409)
+            if doctor not in _self_checkin_doctors(hospital, today):
+                return Response({'message': f'{doctor.name} is not seeing patients today.'}, status=409)
+            slot = str(d.get('slot', '')).strip() or (WALK_IN_SLOT if not doctor.slots else '')
+            if slot not in _self_checkin_slots(doctor, today, now):
+                return Response({'code': 'slot_full',
+                                 'message': 'That time is full or over. Pick another.'}, status=409)
+
+            user = request.user if signed_in else User.objects.filter(mobile=mobile).first()
+            if user is not None and user.role != 'patient':
+                return Response({'message': 'This number belongs to a hospital or admin account.'},
+                                status=400)
+            if user is not None and user.status != 'active':
+                return Response({'message': 'This account is blocked.'}, status=400)
+            if user is None:
+                if len(name) < 2:
+                    return Response({'code': 'name_required', 'message': 'Enter your name.'}, status=400)
+                user = User(username=mobile, mobile=mobile, first_name=name, whatsapp_opt_in=consent)
+                user.set_unusable_password()
+                user.save()
+
+            held = (Booking.objects.filter(user=user, doctor=doctor, date=today, status__in=SELF_ACTIVE)
+                    .first())
+            if held is not None:
+                return Response({'code': 'already', 'message': 'You already have a token for today.',
+                                 'booking': BookingSerializer(held, context={'request': request}).data},
+                                status=409)
+
+            booking = Booking.objects.create(
+                user=user, doctor=doctor, hospital_id=doctor.hospital_id,
+                date=today, slot=slot, token=_generate_token(),
+                status=Booking.CONFIRMED, queue_access=True,
+                reminder_sent=True,      # they're at reception already
+                booked_via='self',
+            )
+
+        body = {'booking': BookingSerializer(booking, context={'request': request}).data}
+        if not signed_in:
+            clear_otp_proof(mobile)
+            r = issue_tokens(user, request)
+            body.update(access=str(r.access_token), refresh=str(r), user=UserSerializer(user).data)
+        if consent:
+            _whatsapp_async(send_booking_confirmation, booking, 'walk-in')
+        return Response(body, status=201)
+
+
+# ── Share my queue (ROADMAP 84) ──────────────────────────────────────────────
+# A patient sends family a link; the page shows where they are in the queue,
+# with no login. The key is signed (unforgeable) and carries the booking's
+# date and slot, so a reschedule kills old links.
+
+from rest_framework.throttling import AnonRateThrottle
+
+
+class QueueLiveThrottle(AnonRateThrottle):
+    scope = 'queue_live'
+
+
+class QueueLiveView(APIView):
+    """GET /api/bookings/live/<key>/ — public. Exactly these fields, nothing
+    about the patient: provider, hospital, date, slot, state, position (only
+    once the desk is working through TokenWalla today), doctor delay."""
+    permission_classes = []
+    authentication_classes = []
+    throttle_classes = [QueueLiveThrottle]
+
+    def get(self, request, key):
+        from django.core import signing
+        from doctors.serializers import DoctorSerializer
+        from .serializers import LIVE_SALT, waiting_position
+
+        done = {'state': 'done'}
+        try:
+            data = signing.loads(key, salt=LIVE_SALT)
+            b = (Booking.objects.select_related('doctor', 'scan', 'hospital')
+                 .filter(pk=data['b']).first())
+        except (signing.BadSignature, KeyError, TypeError, ValueError):
+            b = None
+        if b is None or str(b.date) != data.get('d') or b.slot != data.get('s'):
+            return self._send(done)
+
+        today = timezone.localdate()
+        body = {
+            'provider_name': b.doctor.name if b.doctor_id else (b.scan.name if b.scan_id else ''),
+            'provider_kind': 'DOCTOR' if b.doctor_id else 'SCAN',
+            'hospital_name': b.hospital.name if b.hospital_id else '',
+            'city': b.hospital.city if b.hospital_id else '',
+            'date': str(b.date), 'slot': b.slot,
+            'doctor_id': b.doctor_id, 'scan_id': b.scan_id,
+            'queue_position': None, 'delay_minutes': 0, 'delay_reason': '',
+        }
+        if b.date < today or b.status not in ('CONFIRMED', 'IN_PROGRESS', 'ON_HOLD'):
+            body['state'] = 'done'
+        elif b.date > today:
+            body['state'] = 'upcoming'
+        elif b.status == 'IN_PROGRESS':
+            body['state'] = 'with_doctor'
+        elif b.status == 'ON_HOLD':
+            body['state'] = 'on_hold'
+        else:
+            body['state'] = 'waiting'
+            # The number is right only if the desk runs today's queue on TokenWalla.
+            desk_live = Booking.objects.filter(**b.provider_filter, date=today,
+                                               status__in=('IN_PROGRESS', 'COMPLETED')).exists()
+            if desk_live:
+                body['queue_position'] = waiting_position(b)
+            if b.doctor_id and b.doctor.running_delay_minutes > 0:
+                body['delay_minutes'] = b.doctor.running_delay_minutes
+                body['delay_reason'] = DoctorSerializer().get_delay_reason(b.doctor)
+        return self._send(body)
+
+    @staticmethod
+    def _send(body):
+        r = Response(body)
+        r['Cache-Control'] = 'no-store'
+        return r

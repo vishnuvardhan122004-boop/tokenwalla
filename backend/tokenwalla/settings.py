@@ -284,6 +284,15 @@ STAFF_INCENTIVE_ENABLED = config('STAFF_INCENTIVE_ENABLED', default=False, cast=
 # stops the ₹7 to every hospital that has added no staff.
 STAFF_NAMED_ONLY = config('STAFF_NAMED_ONLY', default=False, cast=bool)
 
+# ── Self check-in at reception (ROADMAP 59) ──────────────────────────────────
+# off      = nobody has it; Profile shows no switch (the default).
+# optional = each hospital turns it on or off in Profile (Hospital.self_checkin_enabled).
+# on       = every hospital has it, always; no switch.
+# Anything else reads as off. No money moves: a self check-in is a ₹0 token.
+SELF_CHECKIN = config('SELF_CHECKIN', default='off').strip().lower()
+if SELF_CHECKIN not in ('off', 'optional', 'on'):
+    SELF_CHECKIN = 'off'
+
 # ── Front-desk walk-in button (ROADMAP 50) ────────────────────────────────────
 # On = the website's hospital queue shows "Add walk-in" again (removed
 # 2026-10-26). Off = hidden. It only hides the button: POST /api/bookings/walk-in/
@@ -378,6 +387,7 @@ REST_FRAMEWORK = {
         'otp_verify': '30/minute',  # verifying / checking (cheap, several per flow)
         'admin_setup': '10/hour',   # /auth/create-admin/ — anti brute-force on the setup key
         'google_auth': '30/minute', # /auth/google/ and /auth/google/link/ (verify a Google ID token)
+        'queue_live': '60/minute',  # /bookings/live/<key>/ — Share my queue's public page polls every 15 s
     },
 }
 

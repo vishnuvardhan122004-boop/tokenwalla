@@ -71,7 +71,7 @@ describe('who handled this patient', () => {
     API.post.mockResolvedValue({ data: { success: true, staff_today: { name: 'Sita', count: 2, amount: 14 } } });
     await userEvent.click(within(box).getByRole('button', { name: /Sita/ }));
     expect(API.post).toHaveBeenCalledWith('/bookings/scan/TW-1/', { staff_id: 8 });
-    expect(await screen.findByText(/Sita \+₹7 · ₹14 today/)).toBeInTheDocument();
+    expect(await screen.findByLabelText('+₹7 for Sita. 2 patients today · ₹14')).toBeInTheDocument();
     expect(box).not.toBeInTheDocument();
     expect(localStorage.getItem('tw_lastpick_3')).toBe('8');
   });
@@ -107,14 +107,14 @@ describe('who handled this patient', () => {
     expect(within(box).getByRole('button', { name: /Ravi K \(main desk\)/ })).toBeInTheDocument();
     API.post.mockResolvedValue({ data: { staff_today: { name: 'Sita', count: 1, amount: 7 } } });
     await userEvent.click(within(box).getByRole('button', { name: /Sita/ }));
-    await screen.findByText(/Sita \+₹7/);
+    await screen.findByLabelText(/\+₹7 for Sita/);
     await userEvent.click(screen.getByRole('button', { name: 'Change' }));
     box = await screen.findByRole('dialog', { name: 'Who handled this patient' });
     expect(within(box).getByRole('button', { name: /Sita · last time/ })).toBeInTheDocument();
     API.patch.mockResolvedValue({ data: { staff_today: { name: 'Ravi K', count: 1, amount: 7 } } });
     await userEvent.click(within(box).getByRole('button', { name: /Ravi K/ }));
     expect(API.patch).toHaveBeenCalledWith('/bookings/handled-by/11/', { staff_id: null });
-    expect(await screen.findByText(/Ravi K \+₹7/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/\+₹7 for Ravi K/)).toBeInTheDocument();
   });
 
   it('a 409 on Change says admin must move it and drops the button', async () => {
@@ -141,7 +141,7 @@ describe('who handled this patient', () => {
       userEvent.type(screen.getByLabelText('Enter Booking Token'), 'TW-1');
       userEvent.click(screen.getByRole('button', { name: 'Verify' }));
       userEvent.click(within(await screen.findByRole('dialog', { name: 'Who handled this patient' })).getByRole('button', { name: /Sita/ }));
-      await screen.findByText(/Sita \+₹7/);
+      await screen.findByLabelText(/\+₹7 for Sita/);
       act(() => { jest.advanceTimersByTime(9000); });
       expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
       act(() => { jest.advanceTimersByTime(1500); });

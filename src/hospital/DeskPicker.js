@@ -28,7 +28,7 @@ export const staffTodayMessage = (t) => {
 export const changeHandledBy = async (bookingId, staffId) => {
   try {
     const { data } = await API.patch(`/bookings/handled-by/${bookingId}/`, { staff_id: staffId });
-    return { ok: true, msg: staffTodayMessage(data?.staff_today) };
+    return { ok: true, msg: staffTodayMessage(data?.staff_today), today: data?.staff_today || null };
   } catch (err) {
     const tooLate = err?.response?.status === 409;
     return { ok: false, tooLate,

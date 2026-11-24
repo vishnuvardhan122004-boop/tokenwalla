@@ -1,5 +1,5 @@
 /**
- * Pasting a number into the admin login / create-admin forms.
+ * Pasting a number into the admin login form. (The create-admin form is gone.)
  *
  * Both mobile boxes filtered digits with /\D/ — no g flag — so a pasted
  * "+91 98765 43210" became "91 98765 4". The create-admin field is the worse
@@ -31,25 +31,9 @@ test('the login mobile keeps only its digits, country code dropped', async () =>
   }
 });
 
-test('the create-admin mobile does too', async () => {
+test('there is no Create Admin tab: the server refuses it (ADMIN_SETUP_KEY deleted)', () => {
   render(<MemoryRouter><Admin /></MemoryRouter>);
-  await userEvent.click(screen.getByRole('button', { name: /create admin/i }));
-  const box = () => screen.getByPlaceholderText('10-digit mobile number');
-
-  for (const [pasted, expected] of CASES) {
-    await userEvent.clear(box());
-    await userEvent.paste(box(), pasted);
-    expect(box().value).toBe(expected);
-  }
-});
-
-test('neither mobile box carries maxLength — it clips a paste before onChange', async () => {
-  // The attribute, not the paste, is the thing to guard: verified in Chrome 152,
-  // maxLength=10 hands the handler "+91 98765 " and tenDigitMobile cannot
-  // recover the lost characters.
-  render(<MemoryRouter><Admin /></MemoryRouter>);
-  expect(screen.getByPlaceholderText('10-digit mobile')).not.toHaveAttribute('maxlength');
-
-  await userEvent.click(screen.getByRole('button', { name: /create admin/i }));
-  expect(screen.getByPlaceholderText('10-digit mobile number')).not.toHaveAttribute('maxlength');
+  expect(screen.queryByRole('button', { name: /create admin/i })).toBeNull();
+  expect(screen.queryByText(/setup key/i)).toBeNull();
+  expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
 });

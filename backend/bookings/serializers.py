@@ -64,6 +64,8 @@ class BookingSerializer(serializers.ModelSerializer):
     # patient paid online for the seat, and what they still settle at the desk.
     priority_paid   = serializers.SerializerMethodField()
     collect_at_desk = serializers.SerializerMethodField()
+    # Share my queue (ROADMAP 84): the payer's own live link key, My Bookings only.
+    live_key        = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -77,7 +79,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'booked_for_name', 'booked_for_mobile', 'is_for_other', 'is_shared', 'offline_doctor_fee', 'booked_by_shop_name',
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
-            'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk',
+            'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk', 'live_key',
         ]
         read_only_fields = ['is_priority', 'instructions', 'booked_via']
 
@@ -180,20 +182,46 @@ class BookingSerializer(serializers.ModelSerializer):
         if queue_map is not None:
             return queue_map.get(obj.id)
 
-        # Slow path (single-object detail view): one extra query, acceptable
-        # provider_filter, not `doctor=obj.doctor`: on a scan booking doctor is
-        # None, which would filter `doctor__isnull=True` and queue the patient
-        # against every scan booking in the system.
-        waiting = (
-            Booking.objects
-            .filter(**obj.provider_filter, date=obj.date, status='CONFIRMED')
-            .values('id', 'date', 'slot', 'is_priority', 'created')
-        )
-        waiting_ids = [r['id'] for r in sorted(waiting, key=queue_sort_key)]
-        try:
-            return waiting_ids.index(obj.id) + 1
-        except ValueError:
+        return waiting_position(obj)
+
+    def get_live_key(self, obj):
+        """Share my queue: a signed key to the public live page, for the payer's
+        own active visit only. Never on a shop booking, a book-for-someone-else
+        row (the payer must not broadcast another adult's visit), a shared
+        viewer's row or any hospital response. Signing date+slot means a
+        reschedule kills old links."""
+        request = self.context.get('request')
+        if not (self.context.get('my_bookings') and request
+                and request.user.id == obj.user_id
+                and obj.status in ('CONFIRMED', 'IN_PROGRESS', 'ON_HOLD')
+                and obj.queue_access and not obj.booked_by_shop_id
+                and not obj.booked_for_name and not obj.booked_for_mobile):
             return None
+        return live_key_for(obj)
+
+
+LIVE_SALT = 'booking-live'
+
+
+def live_key_for(booking):
+    from django.core import signing
+    return signing.dumps({'b': booking.pk, 'd': str(booking.date), 's': booking.slot}, salt=LIVE_SALT)
+
+
+def waiting_position(obj):
+    """1 + the CONFIRMED bookings ahead of `obj` for its provider and day, in
+    queue order. One query. provider_filter, not `doctor=obj.doctor`: on a scan
+    booking doctor is None, which would queue it against every scan booking."""
+    waiting = (
+        Booking.objects
+        .filter(**obj.provider_filter, date=obj.date, status='CONFIRMED')
+        .values('id', 'date', 'slot', 'is_priority', 'created')
+    )
+    waiting_ids = [r['id'] for r in sorted(waiting, key=queue_sort_key)]
+    try:
+        return waiting_ids.index(obj.id) + 1
+    except ValueError:
+        return None
 
 
 def build_queue_map(bookings):

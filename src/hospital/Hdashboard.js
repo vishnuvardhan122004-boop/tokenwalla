@@ -7,6 +7,7 @@ import HPayments from './HPayments';
 import StaffIncentiveCard from './StaffIncentiveCard';
 import DeskStaffBar from './DeskStaffBar';
 import DeskPicker, { useDeskStaff, staffTodayMessage, changeHandledBy } from './DeskPicker';
+import RewardCard from './RewardCard';
 import UnnamedRewards from './UnnamedRewards';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { appendKeyword, suggestKeywordsForList } from '../services/searchKeywords';
@@ -543,7 +544,7 @@ const Hdashboard = () => {
     try {
       const { data } = await (body ? API.patch(`/bookings/complete/${id}/`, body) : API.patch(`/bookings/complete/${id}/`));
       loadQueue();
-      if (body) setPickBar({ id, msg: staffTodayMessage(data?.staff_today), staffId: body.staff_id, canChange: true });
+      if (body) setPickBar({ id, msg: staffTodayMessage(data?.staff_today), today: data?.staff_today || null, staffId: body.staff_id, canChange: true });
       return true;
     } catch (err) {
       showToast(err?.response?.data?.message || "Failed to complete booking", "error");
@@ -575,7 +576,7 @@ const Hdashboard = () => {
     setPickBusy(false);
     setChanging(false);
     if (r.ok) loadQueue();
-    setPickBar(r.ok ? { ...pickBar, msg: r.msg, staffId } : { ...pickBar, msg: r.msg, canChange: !r.tooLate, isError: true });
+    setPickBar(r.ok ? { ...pickBar, msg: r.msg, today: r.today, staffId } : { ...pickBar, msg: r.msg, canChange: !r.tooLate, isError: true });
   };
   // Skip a patient who isn't ready without cancelling them. The same endpoint
   // toggles: waiting → held (hold), held → waiting (resume).
@@ -994,7 +995,12 @@ const Hdashboard = () => {
           {toast.msg}
         </div>
       )}
-      {pickBar && (
+      {pickBar && pickBar.today && !pickBar.isError && (
+        <RewardCard today={pickBar.today} onChange={pickBar.canChange ? () => setChanging(true) : undefined}
+                    style={{ position: "fixed", bottom: toast ? 84 : 28, left: "50%", transform: "translateX(-50%)",
+                             zIndex: 9999, width: "min(92vw, 420px)" }} />
+      )}
+      {pickBar && !(pickBar.today && !pickBar.isError) && (
         <div role="status" style={{
           position: "fixed", bottom: toast ? 84 : 28, left: "50%", transform: "translateX(-50%)",
           padding: "10px 16px", borderRadius: 12, zIndex: 9999, display: "flex", alignItems: "center", gap: 12,
@@ -1383,6 +1389,11 @@ const Hdashboard = () => {
                               Priority ₹{Number(p.priority_paid)} paid online
                               {Number(p.collect_at_desk) > 0 ? ` · Collect ₹${Number(p.collect_at_desk)} at the desk` : " · Nothing to collect"}
                             </div>
+                          )}
+                          {p.booked_via === "self" && (
+                            <span className="badge bg-info text-dark mb-1">
+                              <i className="bi bi-qr-code-scan me-1" />Self check-in
+                            </span>
                           )}
                           {queueHead(p)}
                           <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>

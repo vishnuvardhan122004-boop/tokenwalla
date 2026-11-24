@@ -29,6 +29,7 @@ const show = (path) => render(
     <Routes>
       <Route path="/poster/doctor/:id" element={<Poster kind="doctor" />} />
       <Route path="/poster/scan/:id"   element={<Poster kind="scan" />} />
+      <Route path="/poster/checkin/:id" element={<Poster kind="checkin" />} />
     </Routes>
   </MemoryRouter>,
 );
@@ -109,4 +110,19 @@ test('Share on WhatsApp sends the doctor and the link', async () => {
   const text = decodeURIComponent(href.slice('https://wa.me/?text='.length));
   expect(text).toMatch(/Dr\. Anita Rao/);
   expect(text).toMatch(/https:\/\/www\.tokenwalla\.com\/doctor\/7$/);
+});
+
+test('the check-in poster points at the self check-in page (ROADMAP 59)', async () => {
+  API.get.mockResolvedValue({ data: { ...CENTRE, self_checkin_open: true } });
+  show('/poster/checkin/3');
+  await screen.findByText('Lotus Lab');
+  expect(qr()).toBe('https://www.tokenwalla.com/checkin/3?src=poster');
+  expect(screen.getByText(/Scan to get your token/)).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('the check-in poster warns staff while self check-in is off', async () => {
+  API.get.mockResolvedValue({ data: { ...CENTRE, self_checkin_open: false } });
+  show('/poster/checkin/3');
+  expect(await screen.findByRole('alert')).toHaveTextContent(/Turn it on in Profile/);
 });

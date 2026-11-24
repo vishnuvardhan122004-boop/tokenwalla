@@ -8,6 +8,7 @@ import jsQR from 'jsqr';
 import API from '../services/api';
 import { providerLabel } from '../services/providerLabel';
 import DeskPicker, { staffTodayMessage, changeHandledBy } from './DeskPicker';
+import RewardCard from './RewardCard';
 
 // ── Extract token from QR data ────────────────────────────────────────────────
 function extractToken(raw) {
@@ -64,6 +65,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
   const [confirming,  setConfirming]  = useState(false);
   const [picking,     setPicking]     = useState(false);
   const [handledBy,   setHandledBy]   = useState(null);   // name shown after a picked scan
+  const [reward,      setReward]      = useState(null);   // staff_today: the reward card (85a)
   const [pickedId,    setPickedId]    = useState(null);   // who was picked, to highlight on "Change"
   const [changing,    setChanging]    = useState(false);
   const [canChange,   setCanChange]   = useState(false);
@@ -212,6 +214,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
       const { data } = await (body ? API.post(`/bookings/scan/${token}/`, body) : API.post(`/bookings/scan/${token}/`));
       if (body) {
         setHandledBy(staffTodayMessage(data?.staff_today));
+        setReward(data?.staff_today || null);
         setPickedId(body.staff_id);
         setCanChange(true);
       }
@@ -313,6 +316,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
     setConfirming(false);
     setChanging(false);
     setHandledBy(r.msg);
+    setReward(r.ok ? r.today : null);
     if (r.ok) setPickedId(id); else if (r.tooLate) setCanChange(false);
   };
 
@@ -334,6 +338,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
     setChanging(false);
     setCanChange(false);
     setHandledBy(null);
+    setReward(null);
     setScanResult(null);
     setScanState('idle');
     setErrorMsg('');
@@ -574,6 +579,10 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
                 </div>
               </div>
 
+              {isConfirmed && reward && (
+                <RewardCard today={reward} style={{ margin: '0 0 12px' }}
+                            onChange={canChange ? () => setChanging(true) : undefined} />
+              )}
               <div className="qs-result-actions">
                 {!isDone && !isConfirmed && (
                   <button className="qs-confirm-btn" disabled={confirming}
@@ -591,8 +600,8 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                     fontSize: 14, fontWeight: 600, color: 'var(--color-success-text)',
                   }}>
-                    ✅ Patient marked In Consultation{handledBy ? ` · ${handledBy}` : ''}
-                    {canChange && (
+                    ✅ Patient marked In Consultation{handledBy && !reward ? ` · ${handledBy}` : ''}
+                    {canChange && !reward && (
                       <button type="button" className="btn btn-outline-success btn-sm"
                               onClick={() => setChanging(true)}>Change</button>
                     )}

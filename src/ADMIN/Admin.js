@@ -1,8 +1,8 @@
 // src/ADMIN/Admin.js — v3
 // ─────────────────────────────────────────────────────────────────────────────
-// Admin login page (/2004) with integrated "Create Admin Account" panel.
-// The create-admin flow is protected by a ADMIN_SETUP_KEY that must be
-// configured in the Django backend's environment variables.
+// Admin login page (/2004). The old "Create Admin" tab is gone: the server's
+// create-admin answers 503 since ADMIN_SETUP_KEY was deleted (ROADMAP 63), so
+// the tab could only ever fail. Admins are made in the Django admin.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState } from 'react';
@@ -10,31 +10,14 @@ import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
 import { tenDigitMobile } from '../services/phone';
 
-const TABS = { login: 'login', create: 'create' };
-
 export default function Admin() {
   const navigate = useNavigate();
-
-  // ── Tab ──────────────────────────────────────────────────────────────────
-  const [tab, setTab] = useState(TABS.login);
 
   // ── Login state ───────────────────────────────────────────────────────────
   const [mobile,      setMobile]      = useState('');
   const [password,    setPassword]    = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError,   setLoginError]   = useState('');
-
-  // ── Create-admin state ────────────────────────────────────────────────────
-  const [setupKey,       setSetupKey]       = useState('');
-  const [newName,        setNewName]        = useState('');
-  const [newMobile,      setNewMobile]      = useState('');
-  const [newPassword,    setNewPassword]    = useState('');
-  const [confirmPass,    setConfirmPass]    = useState('');
-  const [createLoading,  setCreateLoading]  = useState(false);
-  const [createError,    setCreateError]    = useState('');
-  const [createSuccess,  setCreateSuccess]  = useState('');
-  const [showSetupKey,   setShowSetupKey]   = useState(false);
-  const [showNewPass,    setShowNewPass]    = useState(false);
 
   // ── Login handler ─────────────────────────────────────────────────────────
   const handleLogin = async (e) => {
@@ -56,51 +39,6 @@ export default function Admin() {
       setLoginError(err?.response?.data?.message || 'Invalid credentials');
     } finally {
       setLoginLoading(false);
-    }
-  };
-
-  // ── Create-admin handler ──────────────────────────────────────────────────
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    setCreateError('');
-    setCreateSuccess('');
-
-    if (!setupKey.trim())              { setCreateError('Setup key is required.'); return; }
-    if (!newName.trim() || newName.trim().length < 2)
-                                       { setCreateError('Name must be at least 2 characters.'); return; }
-    if (!/^\d{10}$/.test(newMobile))   { setCreateError('Mobile must be exactly 10 digits.'); return; }
-    if (newPassword.length < 8)        { setCreateError('Password must be at least 8 characters.'); return; }
-    if (newPassword !== confirmPass)   { setCreateError('Passwords do not match.'); return; }
-
-    setCreateLoading(true);
-    try {
-      const { data } = await API.post('/auth/create-admin/', {
-        setup_key: setupKey.trim(),
-        mobile:    newMobile,
-        password:  newPassword,
-        name:      newName.trim(),
-      });
-      setCreateSuccess(data.message || 'Admin account created! You can now log in.');
-      // Pre-fill the login form for convenience
-      setMobile(newMobile);
-      setPassword('');
-      // Clear create form
-      setSetupKey('');
-      setNewName('');
-      setNewMobile('');
-      setNewPassword('');
-      setConfirmPass('');
-    } catch (err) {
-      const msg = err?.response?.data?.message;
-      if (err?.response?.status === 503) {
-        setCreateError('Admin setup is not enabled on the server. Set ADMIN_SETUP_KEY in your backend .env file.');
-      } else if (err?.response?.status === 403) {
-        setCreateError('Invalid setup key. Check your ADMIN_SETUP_KEY value.');
-      } else {
-        setCreateError(msg || 'Failed to create admin account. Try again.');
-      }
-    } finally {
-      setCreateLoading(false);
     }
   };
 
@@ -329,36 +267,12 @@ export default function Admin() {
               <span className="al-brand-name"><span className="acc">Token</span>walla</span>
             </Link>
 
-            {/* Tab switcher */}
-            <div className="al-tabs">
-              <button
-                className={`al-tab ${tab === TABS.login ? 'active' : ''}`}
-                onClick={() => { setTab(TABS.login); setLoginError(''); setCreateSuccess(''); }}
-              >
-                <i className="bi bi-shield-lock me-1" />Admin Login
-              </button>
-              <button
-                className={`al-tab ${tab === TABS.create ? 'active' : ''}`}
-                onClick={() => { setTab(TABS.create); setCreateError(''); setCreateSuccess(''); }}
-              >
-                <i className="bi bi-plus-lg me-1" />Create Admin
-              </button>
-            </div>
-
-            {/* ── LOGIN TAB ── */}
-            {tab === TABS.login && (
-              <>
                 <div className="al-label">Admin Access</div>
                 <div className="al-title">Sign In</div>
                 <div className="al-sub">Use your admin credentials to access the dashboard.</div>
 
                 {loginError && (
                   <div className="al-error"><span><i className="bi bi-exclamation-triangle me-1" /></span> {loginError}</div>
-                )}
-                {createSuccess && (
-                  <div className="al-success">
-                    <i className="bi bi-check-circle me-1" />{createSuccess} — Enter your credentials below.
-                  </div>
                 )}
 
                 <form onSubmit={handleLogin}>
@@ -397,173 +311,8 @@ export default function Admin() {
                 </form>
 
                 <div className="al-footer" style={{ marginTop: 20 }}>
-                  Don't have an admin account?{' '}
-                  <span
-                    style={{ color: '#185FA5', cursor: 'pointer', fontWeight: 500 }}
-                    onClick={() => setTab(TABS.create)}
-                  >
-                    Create one →
-                  </span>
+                  New admins are added in the Django admin.
                 </div>
-              </>
-            )}
-
-            {/* ── CREATE ADMIN TAB ── */}
-            {tab === TABS.create && (
-              <>
-                <div className="al-label">Setup</div>
-                <div className="al-title">Create Admin Account</div>
-                <div className="al-sub">
-                  Requires the <strong>ADMIN_SETUP_KEY</strong> from your backend environment.
-                </div>
-
-                <div className="al-hint">
-                  <span className="al-hint-icon"><i className="bi bi-shield-check me-1" /></span>
-                  <span>
-                    Add <code>ADMIN_SETUP_KEY=your-secret-key</code> to your backend
-                    <code>.env</code> file and restart the server. Then enter that key below.
-                  </span>
-                </div>
-
-                {createError   && <div className="al-error"><span><i className="bi bi-exclamation-triangle me-1" /></span> {createError}</div>}
-                {createSuccess && <div className="al-success"><i className="bi bi-check-circle me-1" />{createSuccess}</div>}
-
-                {!createSuccess && (
-                  <form onSubmit={handleCreate}>
-                    <div className="al-field">
-                      <label htmlFor="adm-your-admin-setup-key-value">Setup Key <span style={{ color: '#A32D2D' }}>*</span></label>
-                      <div className="al-wrap">
-                        <span className="al-icon"><i className="bi bi-lock me-1" /></span>
-                        <input id="adm-your-admin-setup-key-value"
-                          className={`al-input ${showSetupKey ? '' : 'has-eye'}`}
-                          type={showSetupKey ? 'text' : 'password'}
-                          placeholder="Your ADMIN_SETUP_KEY value"
-                          value={setupKey}
-                          onChange={e => setSetupKey(e.target.value)}
-                          autoFocus
-                        />
-                        <button
-                          type="button"
-                          className="al-eye"
-                          onClick={() => setShowSetupKey(p => !p)}
-                        >
-                          <i className={`bi ${showSetupKey ? "bi-eye-slash" : "bi-eye"}`} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="al-divider">admin details</div>
-
-                    <div className="al-field">
-                      <label htmlFor="adm-e-g-site-administrator">Full Name <span style={{ color: '#A32D2D' }}>*</span></label>
-                      <div className="al-wrap">
-                        <span className="al-icon"><i className="bi bi-person-circle me-1" /></span>
-                        <input id="adm-e-g-site-administrator"
-                          className="al-input" type="text"
-                          placeholder="e.g. Site Administrator"
-                          value={newName}
-                          onChange={e => setNewName(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="al-field">
-                      <label htmlFor="adm-10-digit-mobile-number">Mobile Number <span style={{ color: '#A32D2D' }}>*</span></label>
-                      <div className="al-wrap">
-                        <span className="al-icon"><i className="bi bi-phone me-1" /></span>
-                        <input id="adm-10-digit-mobile-number"
-                          className="al-input" type="text"
-                          placeholder="10-digit mobile number"
-                          value={newMobile}
-                          onChange={e => setNewMobile(tenDigitMobile(e.target.value))}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="al-field">
-                      <label htmlFor="adm-minimum-8-characters">Password <span style={{ color: '#A32D2D' }}>*</span></label>
-                      <div className="al-wrap">
-                        <span className="al-icon"><i className="bi bi-key me-1" /></span>
-                        <input id="adm-minimum-8-characters"
-                          className={`al-input has-eye`}
-                          type={showNewPass ? 'text' : 'password'}
-                          placeholder="Minimum 8 characters"
-                          value={newPassword}
-                          onChange={e => setNewPassword(e.target.value)}
-                        />
-                        <button
-                          type="button"
-                          className="al-eye"
-                          onClick={() => setShowNewPass(p => !p)}
-                        >
-                          <i className={`bi ${showNewPass ? "bi-eye-slash" : "bi-eye"}`} />
-                        </button>
-                      </div>
-                      {/* Password strength bars */}
-                      {newPassword.length > 0 && (
-                        <div className="al-password-strength">
-                          {[1,2,3,4].map(i => {
-                            const strength = Math.min(Math.floor(newPassword.length / 3), 4);
-                            const colors   = ['#F09595', '#EF9F27', '#97C459', '#3B6D11'];
-                            return (
-                              <div
-                                key={i}
-                                className="al-ps-bar"
-                                style={{ background: i <= strength ? colors[strength - 1] : '#E2E8F0' }}
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="al-field">
-                      <label htmlFor="adm-re-enter-your-password">Confirm Password <span style={{ color: '#A32D2D' }}>*</span></label>
-                      <div className="al-wrap">
-                        <span className="al-icon"><i className="bi bi-lock me-1" /></span>
-                        <input id="adm-re-enter-your-password"
-                          className="al-input" type="password"
-                          placeholder="Re-enter your password"
-                          value={confirmPass}
-                          onChange={e => setConfirmPass(e.target.value)}
-                        />
-                      </div>
-                      {confirmPass && newPassword !== confirmPass && (
-                        <div style={{ fontSize: 11, color: '#A32D2D', marginTop: 4 }}>
-                          <i className="bi bi-exclamation-triangle me-1" />Passwords don't match
-                        </div>
-                      )}
-                    </div>
-
-                    <button className="al-btn" type="submit" disabled={createLoading}>
-                      {createLoading
-                        ? <><div className="al-spinner" /> Creating account…</>
-                        : 'Create Admin Account'}
-                    </button>
-                  </form>
-                )}
-
-                {createSuccess && (
-                  <button
-                    className="al-btn"
-                    onClick={() => { setTab(TABS.login); setCreateSuccess(''); }}
-                  >
-                    Go to Login →
-                  </button>
-                )}
-
-                <div className="al-footer" style={{ marginTop: 20 }}>
-                  Already have an account?{' '}
-                  <span
-                    style={{ color: '#185FA5', cursor: 'pointer', fontWeight: 500 }}
-                    onClick={() => setTab(TABS.login)}
-                  >
-                    Sign in →
-                  </span>
-                </div>
-              </>
-            )}
-
           </div>
         </div>
 

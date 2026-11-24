@@ -50,3 +50,13 @@ test('with nothing left to pay it says so; a normal booking shows no money line'
   expect(await screen.findByTestId('priority-money')).toHaveTextContent('Nothing to collect');
   expect(screen.getAllByTestId('priority-money')).toHaveLength(1);
 });
+
+test('a self check-in token is tagged in Waiting; others are not (ROADMAP 59)', async () => {
+  setup([
+    { ...base, id: 1, token: 'TW-1', booked_via: 'self' },
+    { ...base, id: 2, token: 'TW-2', booked_via: 'web' },
+  ]);
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  expect(await screen.findByText('Self check-in')).toBeInTheDocument();
+  expect(screen.getAllByText('Self check-in')).toHaveLength(1);
+});

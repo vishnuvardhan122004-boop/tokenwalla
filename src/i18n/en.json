@@ -109,6 +109,7 @@
     "titleAccent": "Doctor Appointment",
     "loading": "Loading doctors...",
     "summary": "{{count}} doctors across {{cities}} cities",
+    "summaryOneCity": "{{count}} doctors in 1 city",
     "findYourDoctor": "Find Your Doctor",
     "searchPlaceholder": "Search by doctor, specialization, hospital, city, location...",
     "allCities": "All Cities",
@@ -367,5 +368,47 @@
     "whatsapp": "Share on WhatsApp",
     "shareText": "Book your token on Tokenwalla",
     "notFound": "We couldn't find this page."
+  },
+  "checkin": {
+    "title": "Get your token",
+    "off": "Self check-in is off here. Please ask at the reception desk.",
+    "noDoctors": "No doctor is taking check-ins right now. Please ask at the desk.",
+    "pickDoctor": "Pick your doctor",
+    "pickTime": "Pick a time",
+    "full": "No times left today. Please ask at the desk.",
+    "mobile": "Your mobile number",
+    "getOtp": "Get OTP",
+    "resendIn": "Resend in {{s}}s",
+    "otp": "Enter the OTP sent to {{mobile}}",
+    "name": "Your name",
+    "whatsapp": "Send my token on WhatsApp",
+    "getToken": "Get my token",
+    "notFound": "We couldn't find this hospital.",
+    "error": "Something went wrong. Please try again.",
+    "posterTagline": "Scan to get your token. No queue at the desk.",
+    "posterOff": "Self check-in is off. Turn it on in Profile before you put this up."
+  },
+  "share": {
+    "button": "Share my queue",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "today": "I'm at {{hospital}} with {{provider}}. Follow my place in the queue: {{link}}",
+    "later": "I have a token with {{provider}} on {{date}}, {{slot}}: {{link}}"
+  },
+  "live": {
+    "title": "Live queue",
+    "next": "Next in line",
+    "ahead_one": "{{count}} person ahead",
+    "ahead_other": "{{count}} people ahead",
+    "booked": "Booked for {{slot}}",
+    "withDoctor": "With the doctor now",
+    "onHold": "The desk has paused this token for now",
+    "upcoming": "Starts on {{date}}, {{slot}}",
+    "done": "This visit is over, or the link has changed.",
+    "late": "{{provider}} is running {{minutes}} min late",
+    "updates": "Updates every 15 seconds",
+    "invalid": "This link isn't valid.",
+    "seeDoctor": "See this doctor",
+    "bookOwn": "Book your own token on TokenWalla"
   }
 }

@@ -4,6 +4,7 @@ import API from '../services/api';
 import verifyPayment from '../services/verifyPayment';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import { downloadBookingTicket } from '../services/downloadTicket';
+import ShareQueue from './ShareQueue';
 import { downloadReport as fetchReportFile } from '../services/downloadReport';
 import BookingQR from './BookingQR';
 import ReceiptModal from './ReceiptModal';
@@ -827,6 +828,17 @@ export default function MyBookings() {
                             {downloadingId === booking.id ? '⏳ Preparing…' : 'Download'}
                           </button>
                         </div>
+                      </div>
+                    )}
+
+                    {/* ── SHARE MY QUEUE (ROADMAP 84): the payer's own active visit only ── */}
+                    {booking.live_key && (
+                      <div className="mb-action-panel">
+                        <div>
+                          <div className="mb-action-title"><i className="bi bi-people me-1" />Share my queue</div>
+                          <div className="mb-action-desc">Send family a link to watch your place in the queue</div>
+                        </div>
+                        <ShareQueue booking={booking} />
                       </div>
                     )}
 

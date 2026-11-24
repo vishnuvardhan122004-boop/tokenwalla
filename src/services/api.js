@@ -3,6 +3,8 @@ import { reportUnreachable } from './errorReport';
 
 const BASE = process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000/api';
 
+// The bare base, for a public page that must not send the login (Share my queue).
+export const API_BASE_URL = BASE;
 const API = axios.create({ baseURL: BASE });
 
 // ── Request: attach access token ──────────────────────────────────────────────

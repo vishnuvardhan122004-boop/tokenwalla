@@ -239,6 +239,10 @@ class BloodCenterTests(TestCase):
             name='Lotus Pathology Lab', city='Hindupur',
             mobile='9000000403', status='active', password='x',
             kind=Hospital.BLOOD_CENTER)
+        # The public list leaves out a provider with nothing to book (2026-11-24).
+        Doctor.objects.create(name='Hari', hospital=self.hospital, fee=200)
+        Scan.objects.create(center=self.scan_centre, name='MRI Brain', price=4500)
+        Scan.objects.create(center=self.blood_centre, name='CBC', price=300)
 
     def names(self, res):
         body = res.json()
@@ -273,7 +277,7 @@ class BloodCenterTests(TestCase):
             slots=['09:00 AM'], days=['Mon'])
         rows = self.client.get('/api/scans/', {'center': self.blood_centre.id}).json()
         rows = rows['results'] if isinstance(rows, dict) and 'results' in rows else rows
-        self.assertEqual([r['name'] for r in rows], ['Complete Blood Count'])
+        self.assertEqual([r['name'] for r in rows], ['CBC', 'Complete Blood Count'])  # CBC from setUp
 
     def test_a_test_cannot_be_listed_at_a_plain_hospital(self):
         """The centre guard still refuses hospitals — it widened, not opened."""
@@ -324,6 +328,10 @@ class HybridProviderTests(TestCase):
         self.pure_hospital = Hospital.objects.create(
             name='City Care', city='Hindupur',
             mobile='9000000603', status='active', password='x')
+        # The public list leaves out a provider with nothing to book (2026-11-24).
+        Doctor.objects.create(name='Hari', hospital=self.hybrid, fee=200)
+        Doctor.objects.create(name='Ravi', hospital=self.pure_hospital, fee=200)
+        Scan.objects.create(center=self.pure_centre, name='CT Chest', price=2000)
 
     def names(self, res):
         body = res.json()
@@ -332,6 +340,7 @@ class HybridProviderTests(TestCase):
 
     def test_a_hybrid_appears_in_both_lists(self):
         """The whole feature in one assertion."""
+        Scan.objects.create(center=self.hybrid, name='X-ray', price=300)
         self.assertIn('Sri Sarwodhaya orthopaedic hospital',
                       self.names(self.client.get(self.URL)))
         self.assertIn('Sri Sarwodhaya orthopaedic hospital',
@@ -395,6 +404,7 @@ class HybridProviderTests(TestCase):
         legacy = Hospital.objects.create(
             name='Legacy Centre', city='Hindupur', mobile='9000000604',
             status='active', password='x', kind=Hospital.SCAN_CENTER)
+        Scan.objects.create(center=legacy, name='MRI', price=4000)
         self.assertTrue(legacy.offers(Hospital.SEG_SCAN))
         self.assertIn('Legacy Centre',
                       self.names(self.client.get(self.URL, {'kind': 'SCAN_CENTER'})))
@@ -589,3 +599,43 @@ class RegistrationCapabilityTests(TestCase):
         self.assertCountEqual(h.active_segments, ['CONSULT'])
         self.assertEqual(h.svc_scans, Hospital.CAP_PENDING)
         self.assertEqual(h.svc_blood, Hospital.CAP_OFF)
+
+
+class EmptyProviderHiddenTests(TestCase):
+    """2026-11-24: a provider with nothing to book is left out of the public list.
+
+    Live, a second "Sri Venkateshwara clinic" with no doctors sat next to the
+    real one and looked like a broken listing. Its own page still opens.
+    """
+    URL = '/api/hospitals/'
+
+    def setUp(self):
+        self.client = APIClient()
+        self.full = Hospital.objects.create(
+            name='Sri Venkateshwara clinic', city='Hindupur',
+            mobile='9000000801', status='active', password='x')
+        Doctor.objects.create(name='Hari', hospital=self.full, fee=200, available=False)
+        self.empty = Hospital.objects.create(
+            name='Sri Venkateshwara clinic (copy)', city='Hindupur',
+            mobile='9000000802', status='active', password='x')
+        self.centre = Hospital.objects.create(
+            name='Vijaya Diagnostics', city='Hindupur', mobile='9000000803',
+            status='active', password='x', kind=Hospital.SCAN_CENTER)
+        self.empty_centre = Hospital.objects.create(
+            name='Empty Diagnostics', city='Hindupur', mobile='9000000804',
+            status='active', password='x', kind=Hospital.SCAN_CENTER)
+        Scan.objects.create(center=self.centre, name='MRI Brain', price=4500, available=False)
+
+    def names(self, res):
+        return [r['name'] for r in res.json()]
+
+    def test_a_hospital_with_no_doctor_is_left_out(self):
+        names = self.names(self.client.get(self.URL))
+        self.assertEqual(names, ['Sri Venkateshwara clinic'])  # a doctor off today still counts
+
+    def test_a_centre_with_no_test_is_left_out(self):
+        names = self.names(self.client.get(self.URL, {'kind': 'SCAN_CENTER'}))
+        self.assertEqual(names, ['Vijaya Diagnostics'])
+
+    def test_its_own_page_still_opens(self):
+        self.assertEqual(self.client.get(f'{self.URL}{self.empty.pk}/').status_code, 200)
