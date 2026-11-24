@@ -9545,9 +9545,12 @@ hospitals rank by ledger + just completed, with the just-completed total in the 
 day-by-day lists on the hospital card and My earnings include today at once (`merge_daily`); admin's incentive detail lists
 waiting rewards as "Completed, added tonight" with Move to (reassign already accepted an unrecorded booking), opened from a
 Bookings button per person on Hospital Staff; and the needs-a-name warning has "Name them", reusing the hospital's own
-`UnnamedRewards` list (handled-by already allowed admin), so admin can name a held reward. **Still open, small and older than
-this work:** My earnings' Today chip counts scanned-not-completed tokens and prices them at the current flag, not the stamped
-rate; "after 8:30 pm" is written into the page and assumes `payouts.cron` keeps its 15:00 UTC schedule.
+`UnnamedRewards` list (handled-by already allowed admin), so admin can name a held reward. Last: My earnings' Today chip, its
+period chips and the desk toast price each visit at its saved rate (`saved_rate()`: stamped at completion, today's rate for one
+only scanned), not count × the flag now; scanned visits still count, as 85c decided ("earn for every token they scan and
+accept"), and drop out if cancelled. The page says "added to Owed tonight" (no fixed time), and admin Hospital Staff warns
+"Rewards from <day> are still not recorded… check payouts.cron" when one from before yesterday is still unrecorded
+(`run_missed`). Nothing known left open.
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
