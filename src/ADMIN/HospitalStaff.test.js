@@ -64,7 +64,8 @@ test('a failed load says so in plain words', async () => {
 
 test('a reward completed since the nightly run shows at once, beside Owed', async () => {
   const board = { hospitals: [{ hospital_id: 3, hospital_name: 'Apollo', city: '', bookings: 0, earned: '0.00', staff: [
-    person({ staff_id: 8, name: 'Latha', waiting_count: 2, waiting_amount: '14.00' }),
+    person({ staff_id: 8, name: 'Latha', upi: 'latha@okhdfc', waiting_count: 2, waiting_amount: '14.00' }),
+    person({ staff_id: 10, name: 'Asha', waiting_count: 1, waiting_amount: '7.00' }),
     person({ staff_id: 9, name: 'Sita', waiting_count: 0, waiting_amount: '0.00' }),
   ] }] };
   API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/') ? board : [] }));
@@ -73,4 +74,7 @@ test('a reward completed since the nightly run shows at once, beside Owed', asyn
   expect(within(latha).getByTestId('hs-waiting')).toHaveTextContent('+₹14.00 just completed (2) · added to Owed after 8:30 pm');
   expect(within(latha).getByText('Paid ₹0.00 · Owed ₹0.00')).toBeInTheDocument();
   expect(within(screen.getByText('Sita').closest('.hs-row')).queryByTestId('hs-waiting')).toBeNull();
+  // No UPI: the nightly run holds it, so never promise tonight.
+  expect(within(screen.getByText('Asha').closest('.hs-row')).getByTestId('hs-waiting'))
+    .toHaveTextContent('+₹7.00 just completed (1) · add a UPI to move it to Owed');
 });

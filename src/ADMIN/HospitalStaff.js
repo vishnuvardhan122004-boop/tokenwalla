@@ -98,7 +98,8 @@ const HospitalStaff = () => {
                 <div className="hs-split">Paid {rupees(p.paid)} · Owed {rupees(p.unpaid)}</div>
                 {p.waiting_count > 0 && (
                   <div className="hs-split hs-new" data-testid="hs-waiting">
-                    +{rupees(p.waiting_amount)} just completed ({p.waiting_count}) · added to Owed after 8:30 pm
+                    +{rupees(p.waiting_amount)} just completed ({p.waiting_count}) · {p.upi
+                      ? 'added to Owed after 8:30 pm' : 'add a UPI to move it to Owed'}
                   </div>
                 )}
               </div>
