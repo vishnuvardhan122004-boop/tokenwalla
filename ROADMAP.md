@@ -9541,7 +9541,13 @@ as #343. Follow-up (`feat/incentive-live-2`): the hospital's own card (web Payme
 `/hospitals/<pk>/incentive/`) adds them to This month and Waiting to be paid, per person too, and My earnings' Waiting to be
 paid does the same. Also on it: admin Hospital Staff shows each hospital's rewards held for a name (`STAFF_NAMED_ONLY`) with
 the last day the oldest can be named, whatever the period ("add staff and name…" when the hospital has nobody), and people and
-hospitals rank by ledger + just completed, with the just-completed total in the header. Nothing left open here.
+hospitals rank by ledger + just completed, with the just-completed total in the header. Then (Vishnu, same day): the
+day-by-day lists on the hospital card and My earnings include today at once (`merge_daily`); admin's incentive detail lists
+waiting rewards as "Completed, added tonight" with Move to (reassign already accepted an unrecorded booking), opened from a
+Bookings button per person on Hospital Staff; and the needs-a-name warning has "Name them", reusing the hospital's own
+`UnnamedRewards` list (handled-by already allowed admin), so admin can name a held reward. **Still open, small and older than
+this work:** My earnings' Today chip counts scanned-not-completed tokens and prices them at the current flag, not the stamped
+rate; "after 8:30 pm" is written into the page and assumes `payouts.cron` keeps its 15:00 UTC schedule.
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
