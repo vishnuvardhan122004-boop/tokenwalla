@@ -998,6 +998,12 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-24: three gaps closed after a real-user check (`feat/nov24-gaps`, Vishnu's calls).** (1) Share my queue now works
+> on a token booked for family: the message names who it's for ("Token for Amma at …"), the public page still shows no names. (2) The
+> promo check says how many more bookings the code covers ("You can use it on 2 more bookings after this one", `uses_left`, additive;
+> installed apps show the server's message). (3) Each self check-in pushes the hospital's devices ("🔔 Self check-in"). App half (the
+> family message) on tokenwalla.app `feat/family-share`, rides vc65.
+
 > 🟢 **2026-11-24 (wrap): everything built today is LIVE (API `886a112`).** #341 (self check-in behind `SELF_CHECKIN`, still `off`;
 > Share my queue; web reward card; empty hospitals hidden; cron docs current) and #342 (promo codes ×5, which #341's merge had missed;
 > Google sign-in tells a shop's number it is a shop account). App #141 and #136 are merged; they ship in **vc65**, not built yet (it would be
