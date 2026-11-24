@@ -123,6 +123,18 @@ class WaitingOnHospitalCardTests(WaitingBase, TestCase):
         self.night.save()
         self.assertIn('Sita', [p['name'] for p in self.card()['people']])
 
+    def test_a_waiting_reward_gets_its_next_payout_date(self):
+        from payments.incentive_utils import payout_day
+        self.assertIsNone(self.card()['next_payout_date'])      # nothing owed, nothing scheduled
+        self.completed(self.night)
+        self.assertEqual(self.card()['next_payout_date'],
+                         str(payout_day(self.hospital.incentive_frequency, self.today)))
+
+    def test_admin_payouts_due_stays_ledger_only(self):
+        from payments.incentive_utils import next_payout
+        self.completed(self.night)                              # mark-paid can't settle it yet
+        self.assertEqual(next_payout(self.hospital), (None, False))
+
     def test_my_earnings_waiting_to_be_paid_counts_it_at_once(self):
         self.completed(self.night)
         self.completed(self.night, date=self.today - timedelta(days=1))

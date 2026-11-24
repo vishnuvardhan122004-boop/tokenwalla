@@ -1132,10 +1132,10 @@ class HospitalIncentiveView(APIView):
         from datetime import timedelta
         from decimal import Decimal
         from django.conf import settings
-        from django.db.models import Count, Sum
+        from django.db.models import Count, Min, Sum
         from payments.fees import STAFF_INCENTIVE
         from payments.incentive_utils import (
-            cycle_days, earned_incentives, next_payout, unpaid_incentives, waiting_rewards)
+            cycle_days, earned_incentives, next_payout, payout_day, unpaid_incentives, waiting_rewards)
         from payments.models import StaffIncentive
 
         try:
@@ -1182,6 +1182,14 @@ class HospitalIncentiveView(APIView):
                     .order_by().values('paid_at', 'utr')
                     .annotate(n=Count('id'), total=Sum('amount')).order_by('-paid_at')[:12])
         next_date, due = next_payout(hospital)
+        # A waiting reward is in "Waiting to be paid" above, so it gets its
+        # payout date here too (the card only; Payouts' `due` stays ledger-only,
+        # because mark-paid can only settle ledgered rows).
+        w_oldest = waiting.aggregate(m=Min('date'))['m']
+        if w_oldest:
+            w_next = payout_day(hospital.incentive_frequency, w_oldest)
+            if next_date is None or w_next < next_date:
+                next_date = w_next
 
         # Per person (ROADMAP 69): the main payee (staff_id null) first, then each
         # extra desk staff member. Counts and totals only, like everything here.
