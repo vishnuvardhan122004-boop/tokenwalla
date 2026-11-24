@@ -7,6 +7,7 @@ import useOtpCooldown from "../componets/useOtpCooldown";
 import LocationSearch from "../componets/LocationSearch";
 import SignedInDevices from "./SignedInDevices";
 import GoogleStaffSignIn from "./GoogleStaffSignIn";
+import SelfCheckinCard from "./SelfCheckinCard";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
 const LocationPicker = lazy(() => import("../componets/LocationPicker"));
@@ -845,6 +846,15 @@ const Hprofile = () => {
             })()
           )}
         </div>
+
+        <SelfCheckinCard hospital={hospital} showToast={showToast}
+                         onSaved={(h) => {
+                           setHospital(h);
+                           try {
+                             const raw = localStorage.getItem("user");
+                             if (raw) { const u = JSON.parse(raw); u.hospital = h; localStorage.setItem("user", JSON.stringify(u)); }
+                           } catch { /* ignore */ }
+                         }} />
 
         {/* Photo gallery */}
         <div className="card shadow-sm border-0 p-4 mb-4">

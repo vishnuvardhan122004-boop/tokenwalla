@@ -8,7 +8,8 @@ import { providerLabel } from '../services/providerLabel';
 import { isTestHospital } from '../services/testHospitals';
 
 /**
- * The page a clinic prints for its wall: /poster/doctor/:id or /poster/scan/:id.
+ * The page a clinic prints for its wall: /poster/doctor/:id, /poster/scan/:id, or
+ * /poster/checkin/:id (ROADMAP 59: scan to take today's token at reception).
  *
  * The QR points at the production site, never window.location: a poster printed
  * from staging or localhost has to work on a wall. `src=poster` is only a label
@@ -18,6 +19,7 @@ export default function Poster({ kind }) {
   const { id } = useParams();
   const { t } = useTranslation();
   const isDoctor = kind === 'doctor';
+  const isCheckin = kind === 'checkin';
   const [info, setInfo] = useState(undefined);   // undefined = loading, null = no poster
   const [copied, setCopied] = useState(false);
 
@@ -50,7 +52,7 @@ export default function Poster({ kind }) {
     );
   }
 
-  const path  = isDoctor ? `/doctor/${id}` : `/scan-center/${id}`;
+  const path  = isDoctor ? `/doctor/${id}` : isCheckin ? `/checkin/${id}` : `/scan-center/${id}`;
   const link  = `${BASE_URL}${path}`;
   const label = isDoctor ? providerLabel(info.name) : info.name;
   const detail = isDoctor ? [info.specialization, info.hospital_name].filter(Boolean).join(' · ') : '';
@@ -62,7 +64,7 @@ export default function Poster({ kind }) {
       isDoctor && info.hospital_name  ? `🏥 ${info.hospital_name}`  : null,
       info.city ? `📍 ${info.city}` : null,
       '',
-      t('poster.shareText'),
+      isCheckin ? t('checkin.posterTagline') : t('poster.shareText'),
     ].filter(Boolean).join('\n');
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`, '_blank', 'noopener');
   };
@@ -115,13 +117,17 @@ export default function Poster({ kind }) {
         </button>
       </div>
 
+      {isCheckin && !info.self_checkin_enabled && (
+        <div className="alert alert-warning text-center d-print-none" role="alert">{t('checkin.posterOff')}</div>
+      )}
+
       <div className="poster-sheet">
         <div className="poster-brand">TokenWalla</div>
         <h1 className="poster-name">{label}</h1>
         {detail && <div className="poster-detail">{detail}</div>}
         {info.city && <div className="poster-city">{info.city}</div>}
         <div className="poster-qr"><QRCodeSVG value={`${link}?src=poster`} size={320} level="M" /></div>
-        <p className="poster-tagline">{t('poster.tagline')}</p>
+        <p className="poster-tagline">{isCheckin ? t('checkin.posterTagline') : t('poster.tagline')}</p>
         <p className="poster-url">{t('poster.orVisit')} {`tokenwalla.com${path}`}</p>
       </div>
     </div>

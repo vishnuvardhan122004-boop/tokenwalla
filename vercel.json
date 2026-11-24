@@ -9,7 +9,7 @@
   "rewrites": [{ "source": "/(.*)", "destination": "/" }],
   "headers": [
     {
-      "source": "/(2004|Adashboard.*)",
+      "source": "/(2004|Adashboard.*|q/.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

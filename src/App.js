@@ -29,6 +29,7 @@ const STANDALONE_PATHS = [
   '/payment',
   '/booking-token',
   '/shop',
+  '/q',          // Share my queue's public page: no site menu for a relative
 ];
 
 function Layout() {

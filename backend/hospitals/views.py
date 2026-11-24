@@ -544,6 +544,11 @@ class HospitalDetailView(APIView):
                 setattr(hospital, field, str(request.data[field]).strip())
         for field, value in links.items():
             setattr(hospital, field, value)
+        # Self check-in on/off (ROADMAP 59). JSON sends a boolean, a form
+        # sends 'true'/'false'; anything else is ignored.
+        sc = request.data.get('self_checkin_enabled')
+        if sc in (True, False, 'true', 'false'):
+            hospital.self_checkin_enabled = sc in (True, 'true')
 
         # Landline: display-only, so blank is always allowed — it just has to be
         # a real landline when present. NOT a substitute for `mobile`, which is

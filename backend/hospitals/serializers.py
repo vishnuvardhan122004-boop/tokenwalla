@@ -37,7 +37,7 @@ class HospitalSerializer(serializers.ModelSerializer):
             'instagram', 'youtube', 'facebook', 'services',
             'description', 'announcement', 'announcement_until',
             'announcement_active', 'open_time', 'close_time',
-            'image', 'logo', 'gallery',
+            'image', 'logo', 'gallery', 'self_checkin_enabled',
         ]
 
     def get_segments(self, obj):

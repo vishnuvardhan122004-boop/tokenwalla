@@ -1390,6 +1390,11 @@ const Hdashboard = () => {
                               {Number(p.collect_at_desk) > 0 ? ` · Collect ₹${Number(p.collect_at_desk)} at the desk` : " · Nothing to collect"}
                             </div>
                           )}
+                          {p.booked_via === "self" && (
+                            <span className="badge bg-info text-dark mb-1">
+                              <i className="bi bi-qr-code-scan me-1" />Self check-in
+                            </span>
+                          )}
                           {queueHead(p)}
                           <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
                           <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>

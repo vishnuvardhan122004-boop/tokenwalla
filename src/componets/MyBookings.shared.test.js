@@ -56,3 +56,13 @@ test('on a leave day the shared viewer is told who can reschedule', async () => 
   await show(booking({ is_shared: true, free_reschedule: true }));
   expect(screen.getByText(/Ask Ravi to reschedule it at no charge/)).toBeInTheDocument();
 });
+
+test('Share my queue shows only when the server gives a live link (ROADMAP 84)', async () => {
+  await show(booking({ is_for_other: false, live_key: 'K1' }));
+  expect(screen.getByRole('button', { name: /Share my queue/ })).toBeInTheDocument();
+});
+
+test('no live link, no Share my queue', async () => {
+  await show(booking({ is_for_other: false, live_key: null }));
+  expect(screen.queryByRole('button', { name: /Share my queue/ })).toBeNull();
+});

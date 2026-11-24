@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router';
+import ShareQueue from './ShareQueue';
 import API from '../services/api';
 import { useVisiblePolling } from '../services/useVisiblePolling';
 import { downloadBookingTicket } from '../services/downloadTicket';
@@ -21,6 +22,7 @@ export default function BookingToken() {
 
   const [queuePos,  setQueuePos]  = useState(null);
   const [bookingId, setBookingId] = useState(null);
+  const [shareRow,  setShareRow]  = useState(null);   // the booking, for Share my queue
   const [downloading, setDownloading] = useState(false);
 
   const handleDownload = async () => {
@@ -52,6 +54,7 @@ export default function BookingToken() {
         if (found) {
           setBookingId(found.id);
           setQueuePos(found.queue_position);
+          setShareRow(found);
         }
       })
       .catch(() => {});
@@ -327,6 +330,13 @@ export default function BookingToken() {
                 <div className="bt-pos-text">{queueMsg()}</div>
                 <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 3 }}>Auto-refreshes every 15s (pauses when tab is hidden)</div>
               </div>
+            </div>
+          )}
+
+          {shareRow?.live_key && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, margin: '0 0 14px' }}>
+              <div style={{ fontSize: 13, color: 'var(--gray-500)' }}>Send family a link to watch your place in the queue</div>
+              <ShareQueue booking={shareRow} />
             </div>
           )}
 
