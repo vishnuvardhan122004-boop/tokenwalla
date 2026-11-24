@@ -998,6 +998,15 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-11-24 (wrap): everything built today is LIVE (API `886a112`).** #341 (self check-in behind `SELF_CHECKIN`, still `off`;
+> Share my queue; web reward card; empty hospitals hidden; cron docs current) and #342 (promo codes ×5, which #341's merge had missed;
+> Google sign-in tells a shop's number it is a shop account). App #141 and #136 are merged; they ship in **vc65**, not built yet (it would be
+> November's 5th upload, approved by Vishnu earlier today). **Vishnu's updates today:** the field day at Sri Sarwodhaya is dropped (self
+> check-in is off, so not needed); Meta `staff_incentive_weekly` is **live** (Active). **Google "asked again" report:** the link works,
+> a patient account was linked today at 13:05 IST (`/admin/users/googleidentity/` row 24). Next: sign in again with that same Gmail on
+> the website or app; straight in = closed, asked for the number again = a real bug to bring to a session. Still Vishnu's: Razorpay
+> refund "Created on" check, `SELF_CHECKIN` when wanted, telling hospitals with no staff that the ₹7 stopped, a native read of hi/te/kn.
+
 > 🟡 **2026-11-24: promo codes work on up to 5 bookings per patient per code (`feat/nov24-batch`, item 81).** Vishnu's calls: 5 per
 > patient per code, any time (another influencer's code has its own 5), the influencer earns ₹5 on each completed visit (up to 5 per
 > patient), the number is the Railway variable `INFLUENCER_CODE_USES` (default 5; 1 = the old first-booking rule). A cancelled booking
@@ -1036,9 +1045,9 @@ the things that can lose money or break a live booking come first.
 >    2026-11-22, but no cancel or refund went through our server between the block and 07:30 IST on the 22nd, so it was most likely created
 >    before the block (or from the dashboard). **Check:** Razorpay Dashboard → Refunds → that refund's "Created on". Otherwise the next real cancel
 >    is the test: a failed refund answers 502, and Sentry's 5xx alert emails Vishnu within a minute. Keep the support ticket open until then.
-> 2. **Vishnu (field), unchanged:** one full day at Sri Sarwodhaya with every walk-in on a TokenWalla token.
+> 2. ~~**Vishnu (field):** one full day at Sri Sarwodhaya with every walk-in on a TokenWalla token.~~ Dropped 2026-11-24 (Vishnu: not needed while self check-in is off).
 > 3. **Switched off and waiting on Vishnu:** `INFLUENCER_CODES_ENABLED` (item 81, built), the item-49 WhatsApp templates (Active at Meta).
->    Checks only he can do: Railway Postgres backups (item 70.1), Play Console App access (item 75), Meta status of `staff_incentive_weekly`.
+>    Checks only he can do: Railway Postgres backups (item 70.1), Play Console App access (item 75). (Meta `staff_incentive_weekly`: live, per Vishnu 2026-11-24.)
 > 4. **Small, for a session:** `backend/notifications/CRON_SETUP.md`, `CAPACITY.md` (lines 69, 152, 190) and the docstrings of
 >    `send_pass_expiry_reminders`, `close_stale_bookings` and `mark_daily_no_shows` still describe the deleted Railway files.
 > **Lesson from 14b:** each cron service has its own variables. A flag the cron code reads (today `STAFF_INCENTIVE_ENABLED`) must exist there

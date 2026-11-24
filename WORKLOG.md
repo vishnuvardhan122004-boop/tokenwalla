@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-24 — Wrap: self check-in, Share my queue, promo ×5 live; Google link confirmed
+
+- **Merged (website):** #341 (`b1172aa`): self check-in behind `SELF_CHECKIN` (off), Share my queue, web reward card, empty hospitals hidden, cron docs. #341 was merged at `773463e`, before the promo ×5 commits were pushed, so they went in #342 (`886a112`), with Google sign-in's shop wording. API live on `886a112` (read back from `/health/`).
+- **Merged (app):** #141 (self check-in tag and switch, Share my queue, pass lines on Cancel). With #136–#140 it waits for **vc65**, not built yet (November's 5th upload, approved by Vishnu in session).
+- **Checked live, read-only:** 19 hospitals listed, all with doctors; self check-in answers `enabled: false`; a bad Share link answers `done` with nothing else; Google sign-in configured on the API and in the website's chunks.
+- **Google "asked again":** Vishnu found a link row made today at 13:05 IST, so linking works. To close: sign in again with the same Gmail.
+- **From Vishnu:** Sri Sarwodhaya field day dropped (self check-in is off); Meta `staff_incentive_weekly` is live.
+- **Counts:** backend **1519** (3 skipped), web **722**. Docs-only commit; suites not re-run.
+
 ## 2026-11-22 — Wrap: Railway move done, vc64 live, refund block unclear
 
 - **Merged 2026-11-21:** #328 (stale ROADMAP headings), #329 (Railway config files deleted), #330–#333 (docs), app #135 (vc64 tally). Every one was docs or file deletion: no code, no migration, no API contract change.
