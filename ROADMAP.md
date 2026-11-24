@@ -9550,7 +9550,11 @@ period chips and the desk toast price each visit at its saved rate (`saved_rate(
 only scanned), not count × the flag now; scanned visits still count, as 85c decided ("earn for every token they scan and
 accept"), and drop out if cancelled. The page says "added to Owed tonight" (no fixed time), and admin Hospital Staff warns
 "Rewards from <day> are still not recorded… check payouts.cron" when one from before yesterday is still unrecorded
-(`run_missed`). Nothing known left open.
+(`run_missed`). Daily Ops (the screen checked every morning) raises the same thing as a high attention item,
+`staff_rewards_not_recorded`, from the shared `missed_run()`: its doctor-ledger check (`ledger_not_running`) can stay quiet
+because most bookings owe a doctor nothing. **Left as they are (small, Vishnu's call 2026-11-24):** staff "This month" counts
+scanned-not-completed tokens while the hospital card counts completed only; the Monday WhatsApp summary is skipped if
+Monday's run is missed; Hospital Staff's Bookings button follows the period picked.
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
