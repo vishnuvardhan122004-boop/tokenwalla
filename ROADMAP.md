@@ -9539,8 +9539,9 @@ Railway was unpaid 21–24 Nov). Now `incentive_utils.waiting_rewards()` (comple
 paid and owed still come from the ledger alone, so they match Payouts; no payout path, migration or API shape changed. Merged
 as #343. Follow-up (`feat/incentive-live-2`): the hospital's own card (web Payments tab, the app's card, same endpoint
 `/hospitals/<pk>/incentive/`) adds them to This month and Waiting to be paid, per person too, and My earnings' Waiting to be
-paid does the same. Still open: admin can't see unnamed held rewards (only the hospital's "needs a name" card), and the admin
-ranking and hospital header ignore waiting rewards.
+paid does the same. Also on it: admin Hospital Staff shows each hospital's rewards held for a name (`STAFF_NAMED_ONLY`) with
+the last day the oldest can be named, whatever the period ("add staff and name…" when the hospital has nobody), and people and
+hospitals rank by ledger + just completed, with the just-completed total in the header. Nothing left open here.
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
