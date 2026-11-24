@@ -244,3 +244,46 @@ class DailyListsAndAdminActionTests(WaitingBase, TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         run_payouts()
         self.assertEqual(StaffIncentive.objects.get(booking=b).staff_id, self.night.id)
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class SavedRateAndMissedRunTests(WaitingBase, TestCase):
+    """Today's live figures use each visit's saved rate, and admin is told when
+    a nightly run was missed instead of being promised 'tonight'."""
+
+    def test_today_is_priced_at_each_visits_saved_rate_not_the_flag_now(self):
+        self.completed(self.night, rate='0.00')                  # completed while the flag was off
+        self.completed(self.night)                               # completed at ₹7
+        b = self.book(date=self.today, status='IN_PROGRESS')     # scanned, not completed: today's rate
+        Booking.objects.filter(pk=b.pk).update(completed_by_staff=self.night)
+        d = self.mine()
+        self.assertEqual((d['today_count'], d['today_amount']), (3, '14.00'))
+        self.assertEqual(d['periods']['today'], {'count': 3, 'amount': '14.00'})
+        self.assertEqual(d['periods']['week']['amount'], '14.00')
+
+    def test_the_desk_toast_uses_the_saved_rate_too(self):
+        from payments.incentive_utils import staff_today
+        self.completed(self.night, rate='0.00')
+        b = self.completed(self.night)
+        self.assertEqual(staff_today(Booking.objects.get(pk=b.pk))['amount'], 7.0)
+
+    def test_today_is_not_counted_twice_once_ledgered(self):
+        self.completed(self.night)
+        run_payouts()
+        self.assertEqual(self.mine()['periods']['week'], {'count': 1, 'amount': '7.00'})
+
+    def board(self):
+        self.api.force_authenticate(self.admin)
+        return self.api.get(URL).json()
+
+    def test_admin_is_told_when_a_nightly_run_was_missed(self):
+        two_days = self.today - timedelta(days=2)
+        self.completed(self.night, date=two_days)
+        d = self.board()
+        self.assertEqual((d['run_missed'], d['oldest_waiting']), (True, str(two_days)))
+
+    def test_last_nights_late_completions_are_not_a_missed_run(self):
+        self.completed(self.night)
+        self.completed(self.night, date=self.today - timedelta(days=1))   # after yesterday's run
+        d = self.board()
+        self.assertEqual((d['run_missed'], d['oldest_waiting']), (False, None))

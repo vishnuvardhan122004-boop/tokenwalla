@@ -68,12 +68,10 @@ def waiting_rewards(hospital_id=None):
     will write. Payouts never read this; money moves only from StaffIncentive.
     """
     from bookings.models import Booking
-    rate = Coalesce('incentive_rate', Value(current_rate()),
-                    output_field=DecimalField(max_digits=6, decimal_places=2))
     qs = (Booking.objects
           .filter(EARNS_Q, status=Booking.COMPLETED, staff_incentive__isnull=True)
           .exclude(payment__refunds__isnull=False)
-          .annotate(rate=rate).filter(rate__gt=0))
+          .annotate(rate=saved_rate()).filter(rate__gt=0))
     if settings.STAFF_NAMED_ONLY:     # nobody named = held, shown on its own card
         qs = qs.filter(completed_by_staff__isnull=False)
     if hospital_id is not None:
@@ -122,13 +120,35 @@ def today_count(hospital_id, day, staff_id=None):
     read it a day late; this counts started and finished ones as they happen,
     the same set the desk toast shows. `staff_id` None = the main desk.
     """
+    return _today_qs(hospital_id, day, staff_id).count()
+
+
+def _today_qs(hospital_id, day, staff_id):
     from bookings.models import Booking
     return (Booking.objects
             .filter(EARNS_Q, hospital_id=hospital_id, date=day,
                     completed_by_staff_id=staff_id,
                     status__in=(Booking.IN_PROGRESS, Booking.COMPLETED))
-            .exclude(payment__refunds__isnull=False)
-            .count())
+            .exclude(payment__refunds__isnull=False))
+
+
+def saved_rate():
+    """What a booking pays: the rate stamped at completion, or for one not
+    completed yet (or completed before the stamp existed) the rate now, which
+    is what Complete or the nightly run will stamp/use."""
+    return Coalesce('incentive_rate', Value(current_rate()),
+                    output_field=DecimalField(max_digits=6, decimal_places=2))
+
+
+def today_amount(hospital_id, day, staff_id=None, *, unledgered=False):
+    """(count, amount) of today_count's bookings, each at saved_rate(), so a
+    flag flipped mid-day never re-prices visits already completed. With
+    `unledgered`, only those the nightly ledger has not written yet."""
+    qs = _today_qs(hospital_id, day, staff_id)
+    if unledgered:
+        qs = qs.filter(staff_incentive__isnull=True)
+    agg = qs.aggregate(n=Count('id'), total=Sum(saved_rate()))
+    return agg['n'], agg['total'] or Decimal('0')
 
 
 def staff_today(booking):
@@ -141,11 +161,12 @@ def staff_today(booking):
     if not booking_earns_incentive(booking):
         return None
     staff = booking.completed_by_staff if booking.completed_by_staff_id else None
-    count = today_count(booking.hospital_id, booking.date, booking.completed_by_staff_id)
+    count, amount = today_amount(booking.hospital_id, booking.date, booking.completed_by_staff_id)
     name = staff.name if staff else (booking.hospital.incentive_name or 'Main desk')
     rate = current_rate()
     # Display only (the toast); the ledger never reads this. float keeps 4.75 as 4.75.
-    return {'name': name, 'count': count, 'amount': float(rate * count), 'per_booking': float(rate)}
+    # amount: each visit at its saved rate, not count × today's rate.
+    return {'name': name, 'count': count, 'amount': float(amount), 'per_booking': float(rate)}
 
 # Days in each payout cycle a hospital can pick (Hospital.incentive_frequency).
 # Reported as `frequency_days`; the payout DATE comes from payout_day().

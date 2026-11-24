@@ -16,6 +16,7 @@ const rupees = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFrac
 const HospitalStaff = () => {
   const [period, setPeriod] = useState('month');
   const [cards, setCards] = useState(null);
+  const [missed, setMissed] = useState(null);   // oldest unrecorded day, when a nightly run was missed
   const [error, setError] = useState('');
   const [open, setOpen] = useState(null);   // hospital_id whose Manage panel is open
   const [naming, setNaming] = useState(null);   // hospital_id whose held rewards are open
@@ -23,7 +24,7 @@ const HospitalStaff = () => {
 
   const load = useCallback(() => {
     API.get('/payment/incentives/leaderboard/', { params: { period } })
-      .then(({ data }) => { setCards(data.hospitals || []); setError(''); })
+      .then(({ data }) => { setCards(data.hospitals || []); setMissed(data.run_missed ? data.oldest_waiting : null); setError(''); })
       .catch(() => setError('Could not load hospital staff. Try again.'));
   }, [period]);
   useEffect(load, [load]);
@@ -71,6 +72,12 @@ const HospitalStaff = () => {
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}
+      {missed && (
+        <div className="hs-held" role="alert" data-testid="hs-run-missed" style={{ marginBottom: 16 }}>
+          Rewards from {day(missed)} are still not recorded, so the nightly run may have stopped.
+          {' '}Check payouts.cron on Railway. Nobody can be paid for them until it runs.
+        </div>
+      )}
       {!cards && !error && <div className="hs-empty">Loading…</div>}
 
       {cards && cards.map((h) => (
@@ -128,7 +135,7 @@ const HospitalStaff = () => {
                 {p.waiting_count > 0 && (
                   <div className="hs-split hs-new" data-testid="hs-waiting">
                     +{rupees(p.waiting_amount)} just completed ({p.waiting_count}) · {p.upi
-                      ? 'added to Owed after 8:30 pm' : 'add a UPI to move it to Owed'}
+                      ? 'added to Owed tonight' : 'add a UPI to move it to Owed'}
                   </div>
                 )}
                 {(p.bookings > 0 || p.waiting_count > 0) && (

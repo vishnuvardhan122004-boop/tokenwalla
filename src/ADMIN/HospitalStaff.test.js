@@ -71,7 +71,7 @@ test('a reward completed since the nightly run shows at once, beside Owed', asyn
   API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/') ? board : [] }));
   render(<HospitalStaff />);
   const latha = (await screen.findByText('Latha')).closest('.hs-row');
-  expect(within(latha).getByTestId('hs-waiting')).toHaveTextContent('+₹14.00 just completed (2) · added to Owed after 8:30 pm');
+  expect(within(latha).getByTestId('hs-waiting')).toHaveTextContent('+₹14.00 just completed (2) · added to Owed tonight');
   expect(within(latha).getByText('Paid ₹0.00 · Owed ₹0.00')).toBeInTheDocument();
   expect(within(screen.getByText('Sita').closest('.hs-row')).queryByTestId('hs-waiting')).toBeNull();
   // No UPI: the nightly run holds it, so never promise tonight.
@@ -121,4 +121,18 @@ test('Bookings opens that person\'s list, and Name them opens the held rewards',
   expect(API.get).toHaveBeenCalledWith('/payment/incentives/detail/', { params: { hospital_id: 3, staff_id: 8 } });
   await userEvent.click(screen.getByRole('button', { name: 'Name it' }));
   expect(API.get).toHaveBeenCalledWith('/hospitals/3/staff/unnamed/');
+});
+
+test('a missed nightly run is called out at the top', async () => {
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/')
+    ? { ...BOARD, run_missed: true, oldest_waiting: '2026-11-21' } : [] }));
+  render(<HospitalStaff />);
+  expect(await screen.findByTestId('hs-run-missed'))
+    .toHaveTextContent('Rewards from 21 Nov are still not recorded, so the nightly run may have stopped.');
+});
+
+test('no missed-run warning on a normal day', async () => {
+  render(<HospitalStaff />);
+  await screen.findByText('Latha');
+  expect(screen.queryByTestId('hs-run-missed')).toBeNull();
 });
