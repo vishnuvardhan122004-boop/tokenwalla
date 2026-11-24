@@ -42,6 +42,16 @@ def is_first_booking(user, for_mobile=''):
     return not Booking.objects.filter(who).exclude(status=Booking.CANCELLED).exists()
 
 
+def code_uses(influencer, user, for_mobile=''):
+    """How many of this patient's bookings already used `influencer`'s code. A
+    cancelled one gives the use back; matched by account AND mobile, as
+    is_first_booking is, so booking "for someone else" can't dodge it."""
+    mobiles = {m for m in (getattr(user, 'mobile', ''), for_mobile) if m}
+    who = Q(user=user) | Q(user__mobile__in=mobiles) | Q(booked_for_mobile__in=mobiles)
+    return (Booking.objects.filter(who, payment__influencer=influencer)
+            .exclude(status=Booking.CANCELLED).count())
+
+
 def promo_problem(code, user, for_mobile=''):
     """(influencer, None) when the code works for this patient right now,
     otherwise (None, {'code': ..., 'message': ...}) in plain English."""
@@ -56,7 +66,13 @@ def promo_problem(code, user, for_mobile=''):
     mobiles = {getattr(user, 'mobile', ''), for_mobile} - {''}
     if influencer.user_id == getattr(user, 'id', None) or influencer.user.mobile in mobiles:
         return None, {'code': 'promo_own', 'message': "You can't use your own code."}
-    if not is_first_booking(user, for_mobile):
-        return None, {'code': 'promo_not_first',
-                      'message': 'This code is only for a first booking.'}
+    uses = settings.INFLUENCER_CODE_USES
+    if uses == 1:
+        # The original rule (ROADMAP 81): a patient's first booking, any code.
+        if not is_first_booking(user, for_mobile):
+            return None, {'code': 'promo_not_first',
+                          'message': 'This code is only for a first booking.'}
+    elif code_uses(influencer, user, for_mobile) >= uses:
+        return None, {'code': 'promo_used_up',
+                      'message': f"You've already used this code {uses} times."}
     return influencer, None

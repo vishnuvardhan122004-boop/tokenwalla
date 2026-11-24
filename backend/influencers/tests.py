@@ -122,6 +122,7 @@ class CheckoutTests(World, TestCase):
         self.assertEqual(r.json()['amount'], '26.00')
         self.assertNotIn('influencer', mock_create.call_args.kwargs['tags'])
 
+    @override_settings(INFLUENCER_CODE_USES=1)   # the original first-booking rule
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_every_refusal_is_plain_and_creates_no_order(self, mock_create):
         # unknown code
@@ -159,6 +160,7 @@ class CheckoutTests(World, TestCase):
         self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_off'))
         mock_create.assert_not_called()
 
+    @override_settings(INFLUENCER_CODE_USES=1)   # the original first-booking rule
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_a_cancelled_earlier_booking_does_not_spend_the_first_booking(self, _):
         Booking.objects.create(user=self.patient, doctor=self.doctor, hospital=self.hospital,
@@ -166,6 +168,66 @@ class CheckoutTests(World, TestCase):
                                status=Booking.CANCELLED)
         self.assertEqual(self.order(promoCode='STAR5').status_code, 200)
 
+    # ── 5 uses per patient per code (Vishnu 2026-11-24) ─────────────────────
+    def coded_booking(self, user=None, status=Booking.COMPLETED, influencer=None, **kw):
+        self._n = getattr(self, '_n', 0) + 1
+        b = Booking.objects.create(user=user or self.patient, doctor=self.doctor, hospital=self.hospital,
+                                   date=timezone.localdate(), slot='10:00 AM', status=status,
+                                   token=f'TW-C{self._n}', **kw)
+        Payment.objects.create(booking=b, order_id=f'o{b.id}', amount=2100, status=Payment.PAID,
+                               influencer=influencer or self.inf)
+        return b
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_a_patient_who_booked_before_can_still_use_a_code(self, _):
+        Booking.objects.create(user=self.patient, doctor=self.doctor, hospital=self.hospital,
+                               date=timezone.localdate(), slot='10:00 AM', status=Booking.COMPLETED)
+        self.assertEqual(self.order(promoCode='STAR5').json()['amount'], '21.00')
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_the_code_works_five_times_then_says_used_up(self, mock_create):
+        for _ in range(4):
+            self.coded_booking()
+        self.assertEqual(self.order(promoCode='STAR5').status_code, 200)    # the 5th
+        self.coded_booking()
+        r = self.order(promoCode='STAR5')
+        self.assertEqual((r.status_code, r.json()['code']), (400, 'promo_used_up'))
+        self.assertEqual(r.json()['message'], "You've already used this code 5 times.")
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_a_cancelled_booking_gives_the_use_back(self, _):
+        for _ in range(4):
+            self.coded_booking()
+        self.coded_booking(status=Booking.CANCELLED)
+        self.assertEqual(self.order(promoCode='STAR5').status_code, 200)
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_another_influencers_code_has_its_own_five(self, _):
+        other_user = User.objects.create(username='9333300002', mobile='9333300002', role='patient')
+        other = Influencer.objects.create(user=other_user, code='LATA5', instagram_id='lata',
+                                          status=Influencer.ACTIVE)
+        for _ in range(5):
+            self.coded_booking()
+        self.assertEqual(self.order(promoCode='STAR5').json()['code'], 'promo_used_up')
+        self.assertEqual(self.order(promoCode='LATA5').status_code, 200)
+        self.assertEqual(other.code, 'LATA5')
+
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_booking_for_someone_else_counts_their_uses(self, _):
+        relative = User.objects.create(username='9444400001', mobile='9444400001', role='patient')
+        for _ in range(5):
+            self.coded_booking(user=relative)
+        r = self.order(promoCode='STAR5', bookedForName='Amma', bookedForMobile='9444400001')
+        self.assertEqual(r.json()['code'], 'promo_used_up')
+
+    @override_settings(INFLUENCER_CODE_USES=2)
+    @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
+    def test_the_railway_number_sets_the_limit(self, _):
+        self.coded_booking(); self.coded_booking()
+        r = self.order(promoCode='STAR5')
+        self.assertEqual(r.json()['message'], "You've already used this code 2 times.")
+
+    @override_settings(INFLUENCER_CODE_USES=1)   # the original first-booking rule
     @mock.patch('payments.views.create_order', return_value={'order_id': 'o', 'key': 'k'})
     def test_booking_for_someone_else_cannot_dodge_it(self, _):
         # The relative already has a token at this hospital under their own number.
@@ -261,6 +323,7 @@ class CommissionTests(World, TestCase):
         self.nightly()
         self.assertFalse(InfluencerCommission.objects.exists())
 
+    @override_settings(INFLUENCER_CODE_USES=1)   # the original rule
     def test_one_commission_per_patient_even_if_two_discounted_orders_got_paid(self):
         b1 = self.book('pay_a', '09:00 AM')
         b2 = self.book('pay_b', '10:00 AM')       # raced past the first-booking check
@@ -268,6 +331,20 @@ class CommissionTests(World, TestCase):
         self.nightly()
         self.assertEqual(InfluencerCommission.objects.count(), 1)
         self.assertEqual(InfluencerCommission.objects.get().booking_id, b1.id)
+
+    def test_each_completed_visit_earns_up_to_five_per_patient(self):
+        slots = ['09:00 AM', '10:00 AM', '11:00 AM']
+        booked = []
+        for i in range(6):        # six discounted orders paid before any was booked
+            self.doctor.slots = slots + [f'0{i + 1}:30 PM']
+            self.doctor.save()
+            booked.append(self.book(f'pay_{i}', f'0{i + 1}:30 PM'))
+        Booking.objects.filter(pk__in=[b.pk for b in booked]).update(status=Booking.COMPLETED)
+        self.nightly()
+        self.nightly()
+        rows = InfluencerCommission.objects.order_by('booking_id')
+        self.assertEqual([r.booking_id for r in rows], [b.id for b in booked[:5]])
+        self.assertTrue(all(r.amount == Decimal('5.00') for r in rows))
 
     def test_a_booking_with_no_code_never_earns_anyone_anything(self):
         b = self.book(amount='26.00', influencer='')

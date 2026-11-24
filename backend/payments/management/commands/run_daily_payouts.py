@@ -222,14 +222,14 @@ class Command(BaseCommand):
         return written
 
     def _ledger_influencer_commissions(self) -> int:
-        """Step 5: ₹5 to the influencer whose code a patient's first booking used.
+        """Step 5: ₹5 to the influencer for each completed visit booked with their code.
 
         Only a COMPLETED booking earns, so a cancelled, refunded or no-show one
         never does and nothing needs clawing back. Eligible = a PAID Payment
         that carries an influencer, no Refund. One row per booking (`booking` is
-        unique) and one per patient: if that patient already earned someone a
-        commission, a second discounted booking (two orders paid before either
-        was booked) earns nothing. Runs whatever INFLUENCER_CODES_ENABLED says:
+        unique) and at most INFLUENCER_CODE_USES (5) per patient per influencer,
+        so extra discounted orders paid before any was booked earn nothing
+        (at 1: one per patient, any influencer, the original rule). Runs whatever INFLUENCER_CODES_ENABLED says:
         a booking already discounted was promised its commission.
         """
         from influencers.models import InfluencerCommission
@@ -252,11 +252,18 @@ class Command(BaseCommand):
                               .exclude(payment__refunds__isnull=False).first())
                     if locked is None:
                         continue
-                    if InfluencerCommission.objects.filter(
-                            booking__user_id=locked.user_id).exists():
-                        logger.warning('Booking %s: patient %s already earned a promo '
-                                       'commission; none for this one.',
-                                       locked.id, locked.user_id)
+                    # Up to INFLUENCER_CODE_USES commissions per patient per
+                    # influencer (2026-11-24); at 1, one per patient, any
+                    # influencer, as first written. Caps orders paid before
+                    # any of them was booked.
+                    uses = settings.INFLUENCER_CODE_USES
+                    earned = InfluencerCommission.objects.filter(booking__user_id=locked.user_id)
+                    if uses > 1:
+                        earned = earned.filter(influencer_id=booking.payment.influencer_id)
+                    if earned.count() >= uses:
+                        logger.warning('Booking %s: patient %s already earned %s promo '
+                                       'commission(s); none for this one.',
+                                       locked.id, locked.user_id, uses)
                         continue
                     _, created = InfluencerCommission.objects.get_or_create(
                         booking=locked,

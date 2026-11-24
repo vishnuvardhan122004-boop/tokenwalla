@@ -940,7 +940,7 @@ export default function Payment() {
             )}
           </div>
 
-          {/* Promo code — first booking only; the server judges it. */}
+          {/* Promo code: up to INFLUENCER_CODE_USES (5) bookings per patient per code; the server judges it. */}
           {promoOffered && (
             <div className="pay-card pay-promo-card">
               <label className="pay-other-label" htmlFor="pay-promo">Have a promo code?</label>
