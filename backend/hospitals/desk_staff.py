@@ -338,6 +338,10 @@ class HospitalStaffEarningsView(APIView):
         month = mine.filter(booking__date__gte=first, booking__date__lt=next_first) \
                     .aggregate(n=Count('id'), total=Sum('amount'))
         unpaid = unpaid_incentives().filter(hospital=hospital, staff=staff).aggregate(total=Sum('amount'))
+        # Completed but not in the nightly ledger yet (ROADMAP 85d): already
+        # theirs, so "Waiting to be paid" counts it at once. Display only.
+        mine_waiting = waiting_rewards(hospital.pk).filter(completed_by_staff=staff)
+        w_unpaid = mine_waiting.aggregate(total=Sum('rate'))['total'] or Decimal('0')
         paid_rows = StaffIncentive.objects.filter(hospital=hospital, staff=staff, paid_at__isnull=False)
         daily = (mine.filter(booking__date__gt=today - timedelta(days=30))
                  .order_by().values('booking__date')
@@ -380,7 +384,7 @@ class HospitalStaffEarningsView(APIView):
             'today_amount':  money(STAFF_INCENTIVE * live if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')),
             'month_count':   month['n'],
             'month_amount':  money(month['total']),
-            'unpaid_amount': money(unpaid['total']),
+            'unpaid_amount': money((unpaid['total'] or Decimal('0')) + w_unpaid),
             'paid_total':    money(paid_rows.aggregate(total=Sum('amount'))['total']),
             'daily': [{'date': str(d['booking__date']), 'count': d['n'], 'amount': money(d['total'])}
                       for d in daily],

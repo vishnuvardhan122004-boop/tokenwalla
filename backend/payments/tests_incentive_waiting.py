@@ -22,8 +22,7 @@ from payments.tests_staff_incentive import run_payouts
 URL = '/api/payment/incentives/leaderboard/'
 
 
-@override_settings(STAFF_INCENTIVE_ENABLED=True)
-class WaitingRewardTests(StaffDeskBase, TestCase):
+class WaitingBase(StaffDeskBase):
     def setUp(self):
         cache.clear()
         super().setUp()
@@ -44,6 +43,13 @@ class WaitingRewardTests(StaffDeskBase, TestCase):
     def mine(self):
         return self.as_owner().post(f'/api/hospitals/{self.hospital.id}/staff/me/',
                                     {'token': issue_desk_token(self.night)}, format='json').json()
+
+    def latha_or_other(self):
+        return self.add_staff('Latha', 'latha@okhdfc', phone='9222222222')
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class WaitingRewardTests(WaitingBase, TestCase):
 
     def test_admin_sees_a_completed_reward_before_the_nightly_run(self):
         self.completed(self.night)
@@ -88,5 +94,38 @@ class WaitingRewardTests(StaffDeskBase, TestCase):
         self.assertEqual(d['periods']['all'], {'count': 2, 'amount': '14.00'})
         self.assertFalse(StaffIncentive.objects.exists())       # display only: nothing ledgered
 
-    def latha_or_other(self):
-        return self.add_staff('Latha', 'latha@okhdfc', phone='9222222222')
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class WaitingOnHospitalCardTests(WaitingBase, TestCase):
+    """The hospital's own incentive card (web Payments tab, the app's card)
+    and My earnings' "Waiting to be paid" count it at once too."""
+
+    def card(self):
+        return self.as_owner().get(f'/api/hospitals/{self.hospital.id}/incentive/').json()
+
+    def test_the_hospital_card_counts_it_this_month_and_waiting(self):
+        self.completed(self.night)
+        self.completed(None)                                    # main desk (flag off)
+        d = self.card()
+        self.assertEqual((d['month_count'], d['month_amount'], d['unpaid_amount']), (2, '14.00', '14.00'))
+        sita = next(p for p in d['people'] if p['name'] == 'Sita')
+        self.assertEqual((sita['month_count'], sita['month_amount'], sita['unpaid_amount']), (1, '7.00', '7.00'))
+
+    def test_the_card_does_not_count_it_twice_after_the_run(self):
+        self.completed(self.night)
+        run_payouts()
+        d = self.card()
+        self.assertEqual((d['month_count'], d['unpaid_amount']), (1, '7.00'))
+
+    def test_a_removed_person_with_a_waiting_reward_still_shows(self):
+        self.completed(self.night)
+        self.night.deleted_at, self.night.active = timezone.now(), False
+        self.night.save()
+        self.assertIn('Sita', [p['name'] for p in self.card()['people']])
+
+    def test_my_earnings_waiting_to_be_paid_counts_it_at_once(self):
+        self.completed(self.night)
+        self.completed(self.night, date=self.today - timedelta(days=1))
+        self.assertEqual(self.mine()['unpaid_amount'], '14.00')
+        run_payouts()
+        self.assertEqual(self.mine()['unpaid_amount'], '14.00')  # moved, not doubled
