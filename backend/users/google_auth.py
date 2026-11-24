@@ -253,11 +253,19 @@ class GoogleLinkView(APIView):
                     else:
                         if getattr(user, 'status', 'active') != 'active':
                             return _blocked()
-                        if user.role != 'patient':
+                        if user.role == 'hospital':
                             return Response(
                                 {'message': 'This number belongs to a hospital account. Sign in '
                                             'at Hospital Login, then add Google under '
                                             'Profile → Google sign-in.'},
+                                status=403,
+                            )
+                        if user.role != 'patient':
+                            # A shop or an admin: Google is for patients and hospitals.
+                            which = 'a shop' if user.role == 'shop' else 'not a patient'
+                            return Response(
+                                {'message': f'This number is {which} account. Sign in with your '
+                                            'mobile number and password.'},
                                 status=403,
                             )
                     GoogleIdentity.objects.create(sub=sub, user=user, email=google.get('email', ''))
