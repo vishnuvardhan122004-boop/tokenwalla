@@ -998,6 +998,12 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-24: promo codes work on up to 5 bookings per patient per code (`feat/nov24-batch`, item 81).** Vishnu's calls: 5 per
+> patient per code, any time (another influencer's code has its own 5), the influencer earns ₹5 on each completed visit (up to 5 per
+> patient), the number is the Railway variable `INFLUENCER_CODE_USES` (default 5; 1 = the old first-booking rule). A cancelled booking
+> gives the use back. Cost per discounted booking: ₹5 off + ₹5 commission out of the ₹20.53 platform fee (about ₹4 left if the ₹7 staff
+> reward also applies). No app change: the app shows the server's message.
+
 > 🟡 **2026-11-24: everything pending built on `feat/nov24-batch` (Vishnu: "complete all features now").** Self check-in (item 59, behind
 > the Railway switch `SELF_CHECKIN`, default off), Share my queue (item 84), the web reward card (85a), "which slots earn" closed (85c: paid tokens, every slot),
 > empty hospitals hidden from the public list (the second Sri Venkateshwara, and Dr Mansoor Orthopedic with no doctors), "1 city", the dead

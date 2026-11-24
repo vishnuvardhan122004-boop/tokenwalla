@@ -212,7 +212,9 @@ function Dashboard({ me, reload, logout }) {
             ))}
           </div>
           <p className="small text-muted">
-            You earn ₹{inr(me.commission)} for each patient's first visit that is completed. {s.waiting > 0 && `${s.waiting} booked, waiting for the visit. `}
+            {me.code_uses > 1
+              ? `You earn ₹${inr(me.commission)} for each completed visit booked with your code, up to ${me.code_uses} per patient. `
+              : `You earn ₹${inr(me.commission)} for each patient's first visit that is completed. `}{s.waiting > 0 && `${s.waiting} booked, waiting for the visit. `}
             We pay by UPI or bank once you have ₹{inr(me.min_payout)} to be paid. Paid so far: ₹{inr(s.paid)}.
           </p>
           {me.recent.length > 0 && (
