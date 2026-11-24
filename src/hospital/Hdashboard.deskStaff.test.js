@@ -129,7 +129,7 @@ test('after a pick the toast shows the person\'s day, or just who handled it whe
   await screen.findByRole('button', { name: /manage staff/i });
   await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
   await userEvent.click(within(await picker()).getByRole('button', { name: /Sita/ }));
-  expect(await screen.findByText('Sita +₹7 · ₹35 today')).toBeInTheDocument();
+  expect(await screen.findByLabelText('+₹7 for Sita. 5 patients today · ₹35')).toBeInTheDocument();
 });
 
 // ROADMAP 71c ----------------------------------------------------------------
@@ -137,7 +137,7 @@ const pickSita = async () => {
   await screen.findByRole('button', { name: /manage staff/i });
   await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
   await userEvent.click(within(await picker()).getByRole('button', { name: /Sita/ }));
-  return screen.findByText('Sita +₹7 · ₹7 today');
+  return screen.findByLabelText('+₹7 for Sita. 1 patient today · ₹7');
 };
 const DONE = { data: { staff_today: { name: 'Sita', count: 1, amount: 7 } } };
 
@@ -154,7 +154,7 @@ test('the popup names the payee the queue response carries, and the message live
   const box = await picker();
   expect(within(box).getByRole('button', { name: /Ravi K \(main desk\)/ })).toBeInTheDocument();
   await userEvent.click(within(box).getByRole('button', { name: /Sita/ }));
-  await screen.findByText('Sita +₹7 · ₹7 today');
+  await screen.findByLabelText('+₹7 for Sita. 1 patient today · ₹7');
   expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument();
 });
 
@@ -169,7 +169,7 @@ test('Change reopens the picker on that person; a tap PATCHes handled-by and rep
   API.patch.mockResolvedValueOnce({ data: { staff_today: { name: 'Asha', count: 1, amount: 7 } } });
   await userEvent.click(within(box).getByRole('button', { name: /Asha/ }));
   await waitFor(() => expect(API.patch).toHaveBeenLastCalledWith('/bookings/handled-by/5/', { staff_id: 9 }));
-  expect(await screen.findByText('Asha +₹7 · ₹7 today')).toBeInTheDocument();
+  expect(await screen.findByLabelText('+₹7 for Asha. 1 patient today · ₹7')).toBeInTheDocument();
 });
 
 test('a 409 on Change says it is too late, and the Change button goes', async () => {
