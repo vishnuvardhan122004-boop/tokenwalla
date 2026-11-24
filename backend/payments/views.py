@@ -1757,6 +1757,9 @@ class PassView(APIView):
             'bookings': PASS_BOOKINGS,
             'days':     PASS_DAYS,
             'pass':     serialize_pass(held),
+            # Not the pass: checkout already makes this one call, so it also
+            # learns whether to show the promo box (INFLUENCER_CODES_ENABLED).
+            'promo_codes_enabled': bool(settings.INFLUENCER_CODES_ENABLED),
         })
 
 

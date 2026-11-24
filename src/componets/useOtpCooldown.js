@@ -15,8 +15,12 @@ import { useEffect, useState } from 'react';
    minute, and the person tapping had no way to know why.
 
    So the countdown is the fix: it turns an invisible 429 into a visible
-   wait. Keep the default at 60 to match the server — a shorter one just
-   puts the 429 back.
+   wait.
+
+   The wait now grows per number — 10s, 15s, 30s, then 60s (2026-11-23,
+   OTP_COOLDOWN_LADDER) — and the server says it as `retry_after` on both the
+   send and the 429. Pass that in. The 60 default is for a server that does
+   not say: never shorter than the real wait, so the 429 can't come back.
 ─────────────────────────────────────────────────────────────────────────── */
 export default function useOtpCooldown(seconds = 60) {
   const [left, setLeft] = useState(0);
@@ -27,5 +31,5 @@ export default function useOtpCooldown(seconds = 60) {
     return () => clearTimeout(t);
   }, [left]);
 
-  return [left, () => setLeft(seconds)];
+  return [left, (wait) => setLeft(Number(wait) > 0 ? Math.ceil(Number(wait)) : seconds)];
 }

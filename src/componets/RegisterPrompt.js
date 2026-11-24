@@ -51,14 +51,14 @@ export default function RegisterPrompt({ mobile, onClose, onRegistered }) {
   const requestOtp = async () => {
     setBusy(true); setError('');
     try {
-      await API.post('/auth/otp/request/', { mobile });
-      startCooldown();
+      const { data: sent } = await API.post('/auth/otp/request/', { mobile });
+      startCooldown(sent?.retry_after);
       return true;
     } catch (err) {
       setError(err?.response?.data?.message || 'OTP failed. Try again.');
       // A 429 is the server's own 60s cooldown talking. Count it down too, or
       // the button stays live and the next tap sends for real.
-      if (err?.response?.status === 429) startCooldown();
+      if (err?.response?.status === 429) startCooldown(err.response.data?.retry_after);
       return false;
     } finally { setBusy(false); }
   };

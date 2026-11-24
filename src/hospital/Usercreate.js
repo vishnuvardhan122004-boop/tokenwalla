@@ -94,12 +94,12 @@ const Husercreate = () => {
     }
     setOtpLoading(true);
     try {
-      await API.post('/auth/otp/request/', { mobile: hospital.mobile });
+      const { data: sent } = await API.post('/auth/otp/request/', { mobile: hospital.mobile });
       setOtpSent(true);
-      startCooldown();
+      startCooldown(sent?.retry_after);
     } catch (err) {
       setError('Could not send OTP. Please try again.');
-      if (err?.response?.status === 429) startCooldown();
+      if (err?.response?.status === 429) startCooldown(err.response.data?.retry_after);
     } finally {
       setOtpLoading(false);
     }

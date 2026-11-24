@@ -27,15 +27,15 @@ export default function ForgotPassword({ type = 'patient' }) {
     if (!mobile || mobile.length !== 10) { setError('Enter a valid 10-digit mobile number'); return; }
     setLoading(true); setError('');
     try {
-      await API.post('/auth/otp/request/', { mobile, via: 'sms' });
+      const { data: sent } = await API.post('/auth/otp/request/', { mobile, via: 'sms' });
       setSuccess(`A text message is being sent to ${mobile} with your OTP.`);
       setStep(2);
-      startCooldown();
+      startCooldown(sent?.retry_after);
     } catch (err) {
       setError(err?.response?.data?.message || 'Failed to send OTP. Try again.');
       // A 429 is the server's own 60s cooldown. Start the countdown anyway,
       // or the button stays live and the next tap sends a real SMS.
-      if (err?.response?.status === 429) startCooldown();
+      if (err?.response?.status === 429) startCooldown(err.response.data?.retry_after);
     } finally { setLoading(false); }
   };
 

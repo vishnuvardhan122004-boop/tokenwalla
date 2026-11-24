@@ -998,6 +998,19 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-23: the checkout promo box hides while promo codes are off, `feat/hide-promo-when-off`.** Asked by Vishnu after a check
+> found the code works (50 backend + 18 web tests) but `INFLUENCER_CODES_ENABLED` was never set on Railway, so every code typed on the
+> live site is refused. `/payment/pass/` (already called by checkout) adds `promo_codes_enabled` (additive); the website shows the box
+> only when it is true. **App:** tokenwalla.app#137 does the same (`utils/payment.promoOffered`); JS only, next production build.
+
+> 🟡 **2026-11-23: OTP Resend waits 10s, 15s, 30s, then 60s (was a flat 60s), `feat/otp-cooldown-ladder`.** Asked by Vishnu while
+> testing. Per number; a correct code or an hour with no OTP starts it over; the 10-a-day SMS cap is unchanged. The server now says the
+> wait as `retry_after` (additive, on the send and the 429) and every website OTP button counts it down. **App:** tokenwalla.app#136
+> reads `retry_after` on all 10 OTP screens (60s if the server doesn't say); JS only, rides the next production build.
+> **Also reported, not fixed: Google sign-in asked a returning patient for the mobile + OTP again** (live website and installed app,
+> after a first sign-in that finished). The code signs a linked Google account straight in and only a password reset (hospital) or
+> an account delete removes a link, so the cause is in the data: Vishnu to check `/admin/users/googleidentity/` for his Google email.
+
 > 🟢 **2026-11-22 (wrap): the Railway cutoff is behind us; refunds are the open question.**
 > 1. **Razorpay refund block, status unknown (Vishnu).** Refunds failed with "Access is forbidden" on 2026-11-21 at 14:12 IST (booking 47).
 >    Booking 47 was COMPLETED on 2026-11-22, so it no longer needs a refund. Vishnu received a refund for `TW-143124-F7B4B3` on the morning of
