@@ -1221,6 +1221,9 @@ class HospitalIncentiveView(APIView):
             'unpaid_amount': money((unpaid['total'] or zero) + w_all),
             'paid_total':    money(paid['total']),
             'payee_set':     bool((hospital.incentive_upi or '').strip()),
+            # STAFF_NAMED_ONLY (ROADMAP 85b): rewards go to named staff, never the
+            # hospital UPI, so the screens ask for staff, not for that UPI.
+            'named_only':    bool(settings.STAFF_NAMED_ONLY),
             'payee_name':    hospital.incentive_name,
             'frequency':        hospital.incentive_frequency,
             'frequency_days':   cycle_days(hospital),

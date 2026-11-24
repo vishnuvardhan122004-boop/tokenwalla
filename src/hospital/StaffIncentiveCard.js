@@ -19,16 +19,26 @@ const StaffIncentiveCard = ({ hospitalId, onOpen }) => {
   }, [hospitalId]);
 
   if (!t || !t.enabled) return null;
+  const hasStaff = (t.people || []).length > 1;   // the main payee row plus anyone added
 
   return (
     <div className="alert alert-light border d-flex flex-wrap align-items-center gap-2 py-2 mb-3 small">
       <i className="bi bi-gift" />
-      {t.payee_set ? (
+      {/* STAFF_NAMED_ONLY (ROADMAP 85b): rewards go to each named person's own
+          UPI and never to the hospital's, so its UPI is not what's missing. */}
+      {t.payee_set || (t.named_only && hasStaff) ? (
         <span>
           Staff incentive: {inr(t.month_amount)} this month ({t.month_count} booking{t.month_count === 1 ? "" : "s"})
           {" · "}{inr(t.unpaid_amount)} waiting to be paid
           {" "}<button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
             See details
+          </button>
+        </span>
+      ) : t.named_only ? (
+        <span>
+          Staff incentive: add your staff so each patient&apos;s reward goes to the person who helped.{" "}
+          <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
+            Add staff in Payments
           </button>
         </span>
       ) : (
