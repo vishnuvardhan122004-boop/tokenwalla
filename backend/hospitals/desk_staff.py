@@ -315,8 +315,8 @@ class HospitalStaffEarningsView(APIView):
         from django.conf import settings
         from django.db.models import Count, Sum
         from payments.fees import STAFF_INCENTIVE
-        from payments.incentive_utils import (earned_incentives, today_count, unpaid_incentives,
-                                              waiting_rewards)
+        from payments.incentive_utils import (earned_incentives, merge_daily, today_count,
+                                              unpaid_incentives, waiting_rewards)
         from payments.models import StaffIncentive
 
         hospital, err = _owned_hospital(request, pk)
@@ -386,8 +386,8 @@ class HospitalStaffEarningsView(APIView):
             'month_amount':  money(month['total']),
             'unpaid_amount': money((unpaid['total'] or Decimal('0')) + w_unpaid),
             'paid_total':    money(paid_rows.aggregate(total=Sum('amount'))['total']),
-            'daily': [{'date': str(d['booking__date']), 'count': d['n'], 'amount': money(d['total'])}
-                      for d in daily],
+            'daily': [{'date': str(d), 'count': n, 'amount': money(t)} for d, n, t in merge_daily(
+                daily, mine_waiting.filter(date__gt=today - timedelta(days=30)))],
             'payments': [{'paid_at': p['paid_at'], 'utr': p['utr'], 'count': p['n'],
                           'amount': money(p['total'])} for p in payments],
         })

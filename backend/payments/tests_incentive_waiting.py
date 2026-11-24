@@ -186,3 +186,61 @@ class LeaderboardHeldAndRankTests(WaitingBase, TestCase):
         self.completed(None)                                  # pays the main desk instead
         card = self.apollo()
         self.assertEqual((card['unnamed_count'], card['unnamed_name_by']), (0, None))
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class DailyListsAndAdminActionTests(WaitingBase, TestCase):
+    """The day-by-day lists add up at once, and admin can move a just-completed
+    reward or name a held one (ROADMAP 85d, gaps 1 and 2 of the second pass)."""
+
+    DETAIL = '/api/payment/incentives/detail/'
+
+    def detail(self, staff):
+        self.api.force_authenticate(self.admin)
+        return self.api.get(self.DETAIL, {'hospital_id': self.hospital.id,
+                                          'staff_id': staff.id if staff else 'main'}).json()
+
+    def test_the_hospital_cards_day_list_includes_today_at_once(self):
+        self.incentive(self.book(date=self.today), '7.00', staff=self.night)   # ledgered today
+        self.completed(self.night)                                          # waiting today
+        self.completed(self.night, date=self.today - timedelta(days=1))
+        days = self.as_owner().get(f'/api/hospitals/{self.hospital.id}/incentive/').json()['daily']
+        self.assertEqual(days[:2], [
+            {'date': str(self.today), 'count': 2, 'amount': '14.00'},
+            {'date': str(self.today - timedelta(days=1)), 'count': 1, 'amount': '7.00'}])
+
+    def test_my_earnings_day_list_includes_today_at_once(self):
+        self.completed(self.night)
+        self.completed(self.latha_or_other())                   # someone else's
+        self.assertEqual(self.mine()['daily'], [{'date': str(self.today), 'count': 1, 'amount': '7.00'}])
+
+    def test_admin_detail_lists_a_waiting_reward_outside_the_payouts_total(self):
+        self.incentive(self.book(date=self.today - timedelta(days=1)), '7.00', staff=self.night)
+        b = self.completed(self.night)
+        d = self.detail(self.night)
+        self.assertEqual([(r['booking_id'], r['state']) for r in d['rows']][0], (b.id, 'WAITING'))
+        self.assertEqual(d['rows'][0]['amount'], '7.00')
+        self.assertEqual(d['unpaid_amount'], '7.00')            # still matches Payouts: the ledger row only
+
+    def test_admin_moves_a_waiting_reward_before_the_nightly_run(self):
+        latha = self.latha_or_other()
+        b = self.completed(self.night)
+        self.api.force_authenticate(self.admin)
+        r = self.api.post('/api/payment/incentives/reassign/',
+                          {'booking_id': b.id, 'staff_id': latha.id}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual([x['booking_id'] for x in self.detail(latha)['rows']], [b.id])
+        self.assertEqual(self.detail(self.night)['rows'], [])
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).staff_id, latha.id)
+
+    @override_settings(STAFF_NAMED_ONLY=True)
+    def test_admin_names_a_held_reward_from_another_day(self):
+        b = self.completed(None, date=self.today - timedelta(days=3))
+        self.api.force_authenticate(self.admin)
+        held = self.api.get(f'/api/hospitals/{self.hospital.id}/staff/unnamed/').json()['bookings']
+        self.assertEqual([x['id'] for x in held], [b.id])
+        r = self.api.patch(f'/api/bookings/handled-by/{b.id}/', {'staff_id': self.night.id}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        run_payouts()
+        self.assertEqual(StaffIncentive.objects.get(booking=b).staff_id, self.night.id)

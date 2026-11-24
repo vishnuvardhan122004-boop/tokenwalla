@@ -1135,7 +1135,8 @@ class HospitalIncentiveView(APIView):
         from django.db.models import Count, Min, Sum
         from payments.fees import STAFF_INCENTIVE
         from payments.incentive_utils import (
-            cycle_days, earned_incentives, next_payout, payout_day, unpaid_incentives, waiting_rewards)
+            cycle_days, earned_incentives, merge_daily, next_payout, payout_day, unpaid_incentives,
+            waiting_rewards)
         from payments.models import StaffIncentive
 
         try:
@@ -1224,8 +1225,8 @@ class HospitalIncentiveView(APIView):
             'frequency':        hospital.incentive_frequency,
             'frequency_days':   cycle_days(hospital),
             'next_payout_date': str(next_date) if next_date else None,
-            'daily': [{'date': str(d['booking__date']), 'count': d['n'], 'amount': money(d['total'])}
-                      for d in daily],
+            'daily': [{'date': str(d), 'count': n, 'amount': money(t)} for d, n, t in merge_daily(
+                daily, waiting.filter(date__gt=timezone.localdate() - timedelta(days=30)))],
             'payments': [{'paid_at': p['paid_at'], 'utr': p['utr'], 'count': p['n'],
                           'amount': money(p['total'])} for p in payments],
         })

@@ -9,7 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import DecimalField, Min, Q, Value
+from django.db.models import Count, DecimalField, Min, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -79,6 +79,21 @@ def waiting_rewards(hospital_id=None):
     if hospital_id is not None:
         qs = qs.filter(hospital_id=hospital_id)
     return qs
+
+
+def merge_daily(ledger, waiting):
+    """A day-by-day list that adds waiting_rewards() to the ledger's days.
+
+    `ledger`: rows of {booking__date, n, total}; `waiting`: a waiting_rewards()
+    queryset. Returns [(date, count, amount)], newest first, so a card's day
+    list adds up to its month total the moment a token is completed.
+    """
+    days = {d['booking__date']: [d['n'], d['total'] or Decimal('0')] for d in ledger}
+    for w in waiting.order_by().values('date').annotate(n=Count('id'), total=Sum('rate')):
+        day = days.setdefault(w['date'], [0, Decimal('0')])
+        day[0] += w['n']
+        day[1] += w['total'] or Decimal('0')
+    return sorted(((d, n, t) for d, (n, t) in days.items()), reverse=True)
 
 
 def current_rate() -> Decimal:

@@ -106,3 +106,19 @@ test('no warning when nothing needs a name', async () => {
   await screen.findByText('Latha');
   expect(screen.queryByTestId('hs-unnamed')).toBeNull();
 });
+
+test('Bookings opens that person\'s list, and Name them opens the held rewards', async () => {
+  const board = { hospitals: [{ hospital_id: 3, hospital_name: 'Apollo', city: '', bookings: 0, earned: '0.00',
+    waiting_count: 1, waiting_amount: '7.00', unnamed_count: 1, unnamed_amount: '7.00', unnamed_name_by: '2026-12-20',
+    staff: [person({ staff_id: 8, name: 'Latha', upi: 'l@okhdfc', waiting_count: 1, waiting_amount: '7.00' }),
+            person({ staff_id: 9, name: 'Sita' })] }] };
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/incentives/leaderboard')
+    ? board : url.endsWith('/unnamed/') ? { bookings: [], window_days: 30 } : { rows: [], people: [] } }));
+  render(<HospitalStaff />);
+  const latha = (await screen.findByText('Latha')).closest('.hs-row');
+  expect(within(screen.getByText('Sita').closest('.hs-row')).queryByRole('button', { name: 'Bookings' })).toBeNull();
+  await userEvent.click(within(latha).getByRole('button', { name: 'Bookings' }));
+  expect(API.get).toHaveBeenCalledWith('/payment/incentives/detail/', { params: { hospital_id: 3, staff_id: 8 } });
+  await userEvent.click(screen.getByRole('button', { name: 'Name it' }));
+  expect(API.get).toHaveBeenCalledWith('/hospitals/3/staff/unnamed/');
+});

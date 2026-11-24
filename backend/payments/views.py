@@ -2447,7 +2447,7 @@ class IncentiveDetailView(APIView):
         from datetime import timedelta
         from decimal import Decimal
         from hospitals.models import Hospital
-        from payments.incentive_utils import earned_incentives
+        from payments.incentive_utils import earned_incentives, waiting_rewards
         from payments.models import StaffIncentive
 
         try:
@@ -2479,6 +2479,19 @@ class IncentiveDetailView(APIView):
                 'amount': str(r.amount.quantize(Decimal('0.01'))), 'state': state,
                 'paid_at': r.paid_at, 'utr': r.utr,
             })
+        # Completed, not yet in the nightly ledger (ROADMAP 85d): listed so a
+        # wrong pick can be moved today. WAITING is left out of unpaid_amount,
+        # which must still match the Payouts row it is checked against.
+        for b in (waiting_rewards(hospital.pk).filter(completed_by_staff=staff, date__gte=since)
+                  .select_related('doctor', 'scan', 'user')):
+            out.append({
+                'booking_id': b.id, 'token': b.token, 'date': str(b.date), 'slot': b.slot,
+                'provider': b.provider_name,
+                'patient_first_name': (b.patient_display_name or '').split(' ')[0],
+                'amount': str(b.rate.quantize(Decimal('0.01'))), 'state': 'WAITING',
+                'paid_at': None, 'utr': '',
+            })
+        out.sort(key=lambda o: (o['date'], o['booking_id']), reverse=True)
         unpaid = sum((Decimal(o['amount']) for o in out if o['state'] == 'UNPAID'), Decimal('0'))
         return Response({
             'hospital_id': hospital.id, 'hospital_name': hospital.name,
