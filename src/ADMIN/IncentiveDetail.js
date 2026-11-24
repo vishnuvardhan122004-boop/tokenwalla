@@ -11,6 +11,8 @@ const STATE = {
   PAID:     { label: 'Paid',     cls: 'ok' },
   ZERO:     { label: '₹0 (incentive was off)', cls: '' },
   REFUNDED: { label: 'Refunded: not owed', cls: '' },
+  // Completed since the nightly run: not owed on Payouts until tonight, but can be moved now.
+  WAITING:  { label: 'Completed, added tonight', cls: 'none' },
 };
 
 const csvCell = (v) => {
@@ -101,7 +103,7 @@ const IncentiveDetail = ({ hospitalId, staffId, amountDue, onChanged }) => {
                   {r.utr && <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>UTR {r.utr}</div>}
                 </td>
                 <td>
-                  {r.state === 'UNPAID' && others.length > 0 ? (
+                  {(r.state === 'UNPAID' || r.state === 'WAITING') && others.length > 0 ? (
                     <select aria-label={`Move booking ${r.token}`} className="form-select form-select-sm"
                             value="" disabled={moving === r.booking_id} onChange={(e) => move(r, e.target.value)}>
                       <option value="">—</option>

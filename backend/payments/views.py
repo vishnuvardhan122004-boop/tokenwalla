@@ -2447,7 +2447,7 @@ class IncentiveDetailView(APIView):
         from datetime import timedelta
         from decimal import Decimal
         from hospitals.models import Hospital
-        from payments.incentive_utils import earned_incentives
+        from payments.incentive_utils import earned_incentives, waiting_rewards
         from payments.models import StaffIncentive
 
         try:
@@ -2479,6 +2479,19 @@ class IncentiveDetailView(APIView):
                 'amount': str(r.amount.quantize(Decimal('0.01'))), 'state': state,
                 'paid_at': r.paid_at, 'utr': r.utr,
             })
+        # Completed, not yet in the nightly ledger (ROADMAP 85d): listed so a
+        # wrong pick can be moved today. WAITING is left out of unpaid_amount,
+        # which must still match the Payouts row it is checked against.
+        for b in (waiting_rewards(hospital.pk).filter(completed_by_staff=staff, date__gte=since)
+                  .select_related('doctor', 'scan', 'user')):
+            out.append({
+                'booking_id': b.id, 'token': b.token, 'date': str(b.date), 'slot': b.slot,
+                'provider': b.provider_name,
+                'patient_first_name': (b.patient_display_name or '').split(' ')[0],
+                'amount': str(b.rate.quantize(Decimal('0.01'))), 'state': 'WAITING',
+                'paid_at': None, 'utr': '',
+            })
+        out.sort(key=lambda o: (o['date'], o['booking_id']), reverse=True)
         unpaid = sum((Decimal(o['amount']) for o in out if o['state'] == 'UNPAID'), Decimal('0'))
         return Response({
             'hospital_id': hospital.id, 'hospital_name': hospital.name,
@@ -2513,7 +2526,7 @@ class IncentiveLeaderboardView(APIView):
     def get(self, request):
         from datetime import timedelta
         from decimal import Decimal
-        from django.db.models import Count, Q, Sum
+        from django.db.models import Count, Min, Q, Sum
         from hospitals.models import Hospital, HospitalStaff
         from payments.models import StaffIncentive
 
@@ -2535,13 +2548,25 @@ class IncentiveLeaderboardView(APIView):
 
         # Completed since the last nightly run (ROADMAP 85d): shown at once, kept
         # apart from earned/paid/unpaid so those still match Payouts.
-        from payments.incentive_utils import waiting_rewards
+        from payments.incentive_utils import (STAFF_NAME_WINDOW_DAYS, missed_run, saved_rate,
+                                              unnamed_held, waiting_rewards)
         waiting = waiting_rewards()
+        # A reward a nightly run should already have recorded means a run was
+        # missed (Railway unpaid 21-24 Nov did exactly this): say so on the page
+        # instead of promising "tonight". Daily Ops says it too.
+        missed_n, oldest_waiting = missed_run(today)
+        run_missed = bool(missed_n)
         if since:
             waiting = waiting.filter(date__gte=since)
         waits = {(w['hospital_id'], w['completed_by_staff_id']): w for w in (
             waiting.order_by().values('hospital_id', 'completed_by_staff_id')
             .annotate(n=Count('id'), total=Sum('rate')))}
+
+        # Held for a name (STAFF_NAMED_ONLY): nobody's yet, dropped at ₹0 after
+        # STAFF_NAME_WINDOW_DAYS, so shown whatever the period. Empty while off.
+        held = {u['hospital_id']: u for u in (
+            unnamed_held().order_by().values('hospital_id')
+            .annotate(n=Count('id'), total=Sum(saved_rate()), oldest=Min('date')))}
 
         def money(v):
             return str((v or zero).quantize(Decimal('0.01')))
@@ -2573,15 +2598,30 @@ class IncentiveLeaderboardView(APIView):
             if not (h.incentive_name or h.incentive_upi or people[0]['bookings']
                     or people[0]['waiting_count']):
                 people = people[1:]
-            people.sort(key=lambda p: (-Decimal(p['earned']), -p['bookings'], p['name'].lower()))
+            # Ranked by ledger + just completed, so a reward counts the moment
+            # the token is completed; earned/paid/unpaid stay the ledger's.
+            people.sort(key=lambda p: (-(Decimal(p['earned']) + Decimal(p['waiting_amount'])),
+                                       -(p['bookings'] + p['waiting_count']), p['name'].lower()))
+            u = held.get(h.id, {})
             out.append({
                 'hospital_id': h.id, 'hospital_name': h.name, 'city': h.city,
                 'earned': money(sum((Decimal(p['earned']) for p in people), zero)),
                 'bookings': sum(p['bookings'] for p in people),
+                'waiting_count': sum(p['waiting_count'] for p in people),
+                'waiting_amount': money(sum((Decimal(p['waiting_amount']) for p in people), zero)),
+                'unnamed_count': u.get('n', 0),
+                'unnamed_amount': money(u.get('total')),
+                # The last day the oldest one can still be named.
+                'unnamed_name_by': (str(u['oldest'] + timedelta(days=STAFF_NAME_WINDOW_DAYS))
+                                    if u else None),
                 'staff': people,
             })
-        out.sort(key=lambda c: (-Decimal(c['earned']), -c['bookings'], c['hospital_name'].lower()))
-        return Response({'period': period, 'since': str(since) if since else None, 'hospitals': out})
+        out.sort(key=lambda c: (-(Decimal(c['earned']) + Decimal(c['waiting_amount'])),
+                                -(c['bookings'] + c['waiting_count']), c['hospital_name'].lower()))
+        return Response({'period': period, 'since': str(since) if since else None,
+                         'run_missed': run_missed,
+                         'oldest_waiting': str(oldest_waiting) if run_missed else None,
+                         'hospitals': out})
 
 
 class ReassignIncentiveView(APIView):

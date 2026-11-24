@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import API from '../services/api';
 import StaffManager from '../hospital/StaffManager';
+import UnnamedRewards from '../hospital/UnnamedRewards';
+import IncentiveDetail from './IncentiveDetail';
 
 // Every hospital's front-desk staff, ranked by the incentive they earned.
 // Read from /payment/incentives/leaderboard/; adding, editing and removing
@@ -8,17 +10,21 @@ import StaffManager from '../hospital/StaffManager';
 // Paying stays in Doctor Payouts.
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
+const day = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const rupees = (v) => `₹${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const HospitalStaff = () => {
   const [period, setPeriod] = useState('month');
   const [cards, setCards] = useState(null);
+  const [missed, setMissed] = useState(null);   // oldest unrecorded day, when a nightly run was missed
   const [error, setError] = useState('');
   const [open, setOpen] = useState(null);   // hospital_id whose Manage panel is open
+  const [naming, setNaming] = useState(null);   // hospital_id whose held rewards are open
+  const [detail, setDetail] = useState(null);   // `${hospital_id}:${staff_id}` whose bookings are open
 
   const load = useCallback(() => {
     API.get('/payment/incentives/leaderboard/', { params: { period } })
-      .then(({ data }) => { setCards(data.hospitals || []); setError(''); })
+      .then(({ data }) => { setCards(data.hospitals || []); setMissed(data.run_missed ? data.oldest_waiting : null); setError(''); })
       .catch(() => setError('Could not load hospital staff. Try again.'));
   }, [period]);
   useEffect(load, [load]);
@@ -47,6 +53,8 @@ const HospitalStaff = () => {
         .hs-earned { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; color:var(--blue-600); }
         .hs-split { font-size:12px; color:var(--gray-500); white-space:nowrap; }
         .hs-new { color:var(--color-success-text); font-weight:600; white-space:normal; }
+        .hs-held { margin-top:6px; padding:6px 10px; border-radius:10px; font-size:13px; font-weight:600; background:var(--color-warning-bg); color:var(--color-warning-text); }
+        .hs-link { padding:0; border:none; background:none; color:var(--blue-700); font-size:12px; font-weight:700; text-decoration:underline; cursor:pointer; }
         .hs-empty { padding:16px; font-size:14px; color:var(--gray-400); }
         .hs-manage { padding:12px 16px; background:var(--gray-50); border-top:1px solid var(--blue-50); }
         @media (max-width:520px) { .hs-row { flex-wrap:wrap; } .hs-money { text-align:left; width:100%; padding-left:40px; } }
@@ -64,6 +72,12 @@ const HospitalStaff = () => {
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}
+      {missed && (
+        <div className="hs-held" role="alert" data-testid="hs-run-missed" style={{ marginBottom: 16 }}>
+          Rewards from {day(missed)} are still not recorded, so the nightly run may have stopped.
+          {' '}Check payouts.cron on Railway. Nobody can be paid for them until it runs.
+        </div>
+      )}
       {!cards && !error && <div className="hs-empty">Loading…</div>}
 
       {cards && cards.map((h) => (
@@ -73,7 +87,18 @@ const HospitalStaff = () => {
               <div className="hs-name">{h.hospital_name}</div>
               <div className="hs-meta">
                 {h.city ? `${h.city} · ` : ''}{h.bookings} booking{h.bookings === 1 ? '' : 's'} · {rupees(h.earned)} earned
+                {h.waiting_count > 0 && <span className="hs-new"> · +{rupees(h.waiting_amount)} just completed</span>}
               </div>
+              {h.unnamed_count > 0 && (
+                <div className="hs-held" data-testid="hs-unnamed">
+                  {rupees(h.unnamed_amount)} from {h.unnamed_count} visit{h.unnamed_count === 1 ? '' : 's'} needs a staff name.
+                  {' '}{h.staff.some((p) => !p.main_desk && !p.removed) ? 'Name' : 'No staff added yet: add staff and name'} {h.unnamed_count === 1 ? 'it' : 'them'} by {day(h.unnamed_name_by)} or {h.unnamed_count === 1 ? "it's" : "they're"} dropped.
+                  {' '}<button type="button" className="hs-link" aria-expanded={naming === h.hospital_id}
+                               onClick={() => setNaming(naming === h.hospital_id ? null : h.hospital_id)}>
+                    {naming === h.hospital_id ? 'Close' : `Name ${h.unnamed_count === 1 ? 'it' : 'them'}`}
+                  </button>
+                </div>
+              )}
             </div>
             <button type="button" className="hs-btn" aria-expanded={open === h.hospital_id}
                     onClick={() => setOpen(open === h.hospital_id ? null : h.hospital_id)}>
@@ -81,10 +106,21 @@ const HospitalStaff = () => {
             </button>
           </div>
 
+          {naming === h.hospital_id && (
+            <div className="hs-manage">
+              <UnnamedRewards hospitalId={h.hospital_id} namedOnly onNamed={load}
+                              staff={h.staff.filter((p) => !p.main_desk && !p.removed && p.active)
+                                .map((p) => ({ id: p.staff_id, name: p.name, active: true }))}
+                              onManage={() => { setNaming(null); setOpen(h.hospital_id); }} />
+            </div>
+          )}
+
           {h.staff.length === 0 && <div className="hs-empty">No staff yet.</div>}
-          {h.staff.map((p, i) => (
-            <div className="hs-row" key={p.staff_id ?? 'main'}>
-              <div className={`hs-rank${i === 0 && Number(p.earned) > 0 ? ' top' : ''}`}>{i + 1}</div>
+          {h.staff.map((p, i) => {
+            const key = `${h.hospital_id}:${p.staff_id ?? 'main'}`;
+            return (<div key={p.staff_id ?? 'main'}>
+            <div className="hs-row">
+              <div className={`hs-rank${i === 0 && Number(p.earned) + Number(p.waiting_amount || 0) > 0 ? ' top' : ''}`}>{i + 1}</div>
               <div className="hs-who">
                 <span className="hs-person">{p.name}</span>
                 {p.main_desk && <span className="hs-tag">Main desk</span>}
@@ -99,12 +135,24 @@ const HospitalStaff = () => {
                 {p.waiting_count > 0 && (
                   <div className="hs-split hs-new" data-testid="hs-waiting">
                     +{rupees(p.waiting_amount)} just completed ({p.waiting_count}) · {p.upi
-                      ? 'added to Owed after 8:30 pm' : 'add a UPI to move it to Owed'}
+                      ? 'added to Owed tonight' : 'add a UPI to move it to Owed'}
                   </div>
+                )}
+                {(p.bookings > 0 || p.waiting_count > 0) && (
+                  <button type="button" className="hs-link" aria-expanded={detail === key}
+                          onClick={() => setDetail(detail === key ? null : key)}>
+                    {detail === key ? 'Hide bookings' : 'Bookings'}
+                  </button>
                 )}
               </div>
             </div>
-          ))}
+            {detail === key && (
+              <div className="hs-manage">
+                <IncentiveDetail hospitalId={h.hospital_id} staffId={p.staff_id} onChanged={load} />
+              </div>
+            )}
+            </div>);
+          })}
 
           {open === h.hospital_id && (
             <div className="hs-manage">

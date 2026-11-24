@@ -315,8 +315,8 @@ class HospitalStaffEarningsView(APIView):
         from django.conf import settings
         from django.db.models import Count, Sum
         from payments.fees import STAFF_INCENTIVE
-        from payments.incentive_utils import (earned_incentives, today_count, unpaid_incentives,
-                                              waiting_rewards)
+        from payments.incentive_utils import (earned_incentives, merge_daily, today_amount,
+                                              unpaid_incentives, waiting_rewards)
         from payments.models import StaffIncentive
 
         hospital, err = _owned_hospital(request, pk)
@@ -331,13 +331,18 @@ class HospitalStaffEarningsView(APIView):
             return str((v or Decimal('0')).quantize(Decimal('0.01')))
 
         today = timezone.localdate()
-        live = today_count(hospital.pk, today, staff.pk)
+        # Today, live: started and finished, each at its saved rate.
+        live, live_amt = today_amount(hospital.pk, today, staff.pk)
         first = today.replace(day=1)
         next_first = (first + timedelta(days=32)).replace(day=1)
         mine = earned_incentives().filter(hospital=hospital, staff=staff)
         month = mine.filter(booking__date__gte=first, booking__date__lt=next_first) \
                     .aggregate(n=Count('id'), total=Sum('amount'))
         unpaid = unpaid_incentives().filter(hospital=hospital, staff=staff).aggregate(total=Sum('amount'))
+        # Completed but not in the nightly ledger yet (ROADMAP 85d): already
+        # theirs, so "Waiting to be paid" counts it at once. Display only.
+        mine_waiting = waiting_rewards(hospital.pk).filter(completed_by_staff=staff)
+        w_unpaid = mine_waiting.aggregate(total=Sum('rate'))['total'] or Decimal('0')
         paid_rows = StaffIncentive.objects.filter(hospital=hospital, staff=staff, paid_at__isnull=False)
         daily = (mine.filter(booking__date__gt=today - timedelta(days=30))
                  .order_by().values('booking__date')
@@ -347,8 +352,7 @@ class HospitalStaffEarningsView(APIView):
         # Period chips (Today / 7 days / This month / All): the ledger plus any
         # of today's live bookings it has not caught up with yet, so a chip never
         # reads lower than Today. Additive: the fields above are unchanged.
-        extra = max(live - mine.filter(booking__date=today).count(), 0)
-        extra_amt = STAFF_INCENTIVE * extra if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')
+        extra, extra_amt = today_amount(hospital.pk, today, staff.pk, unledgered=True)
 
         # Earlier days the nightly ledger has not written yet (a missed run):
         # completed and credited to this person, so they count at once.
@@ -363,7 +367,7 @@ class HospitalStaffEarningsView(APIView):
 
         week_from = today - timedelta(days=6)
         periods = {
-            'today': {'count': live, 'amount': money(STAFF_INCENTIVE * live if settings.STAFF_INCENTIVE_ENABLED else Decimal('0'))},
+            'today': {'count': live, 'amount': money(live_amt)},
             'week':  period(mine.filter(booking__date__gte=week_from), week_from),
             'month': period(mine.filter(booking__date__gte=first, booking__date__lt=next_first), first),
             'all':   period(mine),
@@ -377,13 +381,13 @@ class HospitalStaffEarningsView(APIView):
             # Live, unlike everything below (the nightly ledger): today's
             # started and finished bookings, so a pick shows up at once.
             'today_count':   live,
-            'today_amount':  money(STAFF_INCENTIVE * live if settings.STAFF_INCENTIVE_ENABLED else Decimal('0')),
+            'today_amount':  money(live_amt),
             'month_count':   month['n'],
             'month_amount':  money(month['total']),
-            'unpaid_amount': money(unpaid['total']),
+            'unpaid_amount': money((unpaid['total'] or Decimal('0')) + w_unpaid),
             'paid_total':    money(paid_rows.aggregate(total=Sum('amount'))['total']),
-            'daily': [{'date': str(d['booking__date']), 'count': d['n'], 'amount': money(d['total'])}
-                      for d in daily],
+            'daily': [{'date': str(d), 'count': n, 'amount': money(t)} for d, n, t in merge_daily(
+                daily, mine_waiting.filter(date__gt=today - timedelta(days=30)))],
             'payments': [{'paid_at': p['paid_at'], 'utr': p['utr'], 'count': p['n'],
                           'amount': money(p['total'])} for p in payments],
         })

@@ -162,6 +162,23 @@ def _attention(day, balances):
             ),
         })
 
+    # 1b. The staff-reward step of the same run (ROADMAP 85d). Separate from 1:
+    #     it can fail on its own, and most bookings owe a doctor nothing, so 1
+    #     can stay quiet while staff rewards pile up unrecorded.
+    from payments.incentive_utils import missed_run
+    missed, oldest = missed_run(day)
+    if missed:
+        items.append({
+            'code': 'staff_rewards_not_recorded',
+            'severity': 'high',
+            'count': missed,
+            'message': (
+                f'{missed} staff reward(s) from {oldest:%d %b} or earlier are still not '
+                f'recorded, so nobody can be paid for them. run_daily_payouts may not be '
+                f'running — check the payouts.cron service on Railway.'
+            ),
+        })
+
     # 2. Doctors who have been waiting on a manual wire too long.
     ageing_cutoff = now - timedelta(days=PAYOUT_AGEING_DAYS)
     ageing = (

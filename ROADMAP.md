@@ -9545,8 +9545,25 @@ and the admin page showed nothing for named staff after Complete. Cause: both sc
 Railway was unpaid 21–24 Nov). Now `incentive_utils.waiting_rewards()` (completed, earning, credited, not yet ledgered) is
 **display only**: the admin Hospital Staff page shows "+₹X just completed (n) · added to Owed after 8:30 pm" per person
 (`waiting_count` / `waiting_amount`, additive), and My earnings' week / month / all chips count earlier un-ledgered days. Earned,
-paid and owed still come from the ledger alone, so they match Payouts; no payout path, migration or API shape changed. Not done:
-the hospital's Payments tab per-person list (ledger only, as before).
+paid and owed still come from the ledger alone, so they match Payouts; no payout path, migration or API shape changed. Merged
+as #343. Follow-up (`feat/incentive-live-2`): the hospital's own card (web Payments tab, the app's card, same endpoint
+`/hospitals/<pk>/incentive/`) adds them to This month and Waiting to be paid, per person too, and My earnings' Waiting to be
+paid does the same. Also on it: admin Hospital Staff shows each hospital's rewards held for a name (`STAFF_NAMED_ONLY`) with
+the last day the oldest can be named, whatever the period ("add staff and name…" when the hospital has nobody), and people and
+hospitals rank by ledger + just completed, with the just-completed total in the header. Then (Vishnu, same day): the
+day-by-day lists on the hospital card and My earnings include today at once (`merge_daily`); admin's incentive detail lists
+waiting rewards as "Completed, added tonight" with Move to (reassign already accepted an unrecorded booking), opened from a
+Bookings button per person on Hospital Staff; and the needs-a-name warning has "Name them", reusing the hospital's own
+`UnnamedRewards` list (handled-by already allowed admin), so admin can name a held reward. Last: My earnings' Today chip, its
+period chips and the desk toast price each visit at its saved rate (`saved_rate()`: stamped at completion, today's rate for one
+only scanned), not count × the flag now; scanned visits still count, as 85c decided ("earn for every token they scan and
+accept"), and drop out if cancelled. The page says "added to Owed tonight" (no fixed time), and admin Hospital Staff warns
+"Rewards from <day> are still not recorded… check payouts.cron" when one from before yesterday is still unrecorded
+(`run_missed`). Daily Ops (the screen checked every morning) raises the same thing as a high attention item,
+`staff_rewards_not_recorded`, from the shared `missed_run()`: its doctor-ledger check (`ledger_not_running`) can stay quiet
+because most bookings owe a doctor nothing. **Left as they are (small, Vishnu's call 2026-11-24):** staff "This month" counts
+scanned-not-completed tokens while the hospital card counts completed only; the Monday WhatsApp summary is skipped if
+Monday's run is missed; Hospital Staff's Bookings button follows the period picked.
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
