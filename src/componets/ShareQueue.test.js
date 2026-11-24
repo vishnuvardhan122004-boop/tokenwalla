@@ -30,6 +30,17 @@ test('a later date says when', async () => {
   expect(decodeURIComponent(window.open.mock.calls[0][0])).toContain('I have a token with Dr. Anita Rao on 2099-01-05, 10:00 AM');
 });
 
+test('a token booked for family names that person, today and later', async () => {
+  render(<ShareQueue booking={{ ...B, booked_for_name: 'Amma' }} />);
+  await userEvent.click(screen.getByRole('button', { name: /Share my queue/ }));
+  expect(decodeURIComponent(window.open.mock.calls[0][0])).toContain(
+    'Token for Amma at City Care with Dr. Anita Rao. Follow the queue live: https://www.tokenwalla.com/q/K1');
+  window.open.mockClear();
+  render(<ShareQueue booking={{ ...B, booked_for_name: 'Amma', date: '2099-01-05' }} />);
+  await userEvent.click(screen.getAllByRole('button', { name: /Share my queue/ })[1]);
+  expect(decodeURIComponent(window.open.mock.calls[0][0])).toContain('Amma has a token with Dr. Anita Rao on 2099-01-05, 10:00 AM');
+});
+
 test('the link carries a non-English language', () => {
   expect(liveLink('K1', 'te')).toBe('https://www.tokenwalla.com/q/K1?lang=te');
   expect(liveLink('K1', 'en')).toBe('https://www.tokenwalla.com/q/K1');

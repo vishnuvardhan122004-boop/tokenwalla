@@ -393,7 +393,9 @@
     "copy": "ಲಿಂಕ್ ನಕಲಿಸಿ",
     "copied": "ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ",
     "today": "ನಾನು {{hospital}} ನಲ್ಲಿ {{provider}} ಬಳಿ ಇದ್ದೇನೆ. ಸಾಲಿನಲ್ಲಿ ನನ್ನ ಸ್ಥಾನ ಇಲ್ಲಿ ನೋಡಿ: {{link}}",
-    "later": "{{date}}, {{slot}} ರಂದು {{provider}} ಜೊತೆ ನನ್ನ ಟೋಕನ್ ಇದೆ: {{link}}"
+    "later": "{{date}}, {{slot}} ರಂದು {{provider}} ಜೊತೆ ನನ್ನ ಟೋಕನ್ ಇದೆ: {{link}}",
+    "forToday": "{{hospital}} ನಲ್ಲಿ {{provider}} ಬಳಿ {{name}} ಅವರ ಟೋಕನ್. ಸಾಲನ್ನು ಇಲ್ಲಿ ಲೈವ್ ನೋಡಿ: {{link}}",
+    "forLater": "{{date}}, {{slot}} ರಂದು {{provider}} ಜೊತೆ {{name}} ಅವರ ಟೋಕನ್ ಇದೆ: {{link}}"
   },
   "live": {
     "title": "ಲೈವ್ ಸಾಲು",

@@ -31,6 +31,7 @@ from notifications.push import (
     push_booking_no_show,
     push_booking_on_hold,
     push_cancellation_to_hospital,
+    push_new_booking_to_hospital,
 )
 from notifications.whatsapp import (
     send_booking_cancelled,
@@ -1308,6 +1309,8 @@ class SelfCheckinView(APIView):
             body.update(access=str(r.access_token), refresh=str(r), user=UserSerializer(user).data)
         if consent:
             _whatsapp_async(send_booking_confirmation, booking, 'walk-in')
+        # Reception may have the queue closed: tell the hospital's devices.
+        _whatsapp_async(push_new_booking_to_hospital, booking, 'self check-in push')
         return Response(body, status=201)
 
 
