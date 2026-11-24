@@ -25,7 +25,7 @@ from tokenwalla.permissions import IsAdmin
 from users.serializers import RegisterSerializer
 
 from .models import Influencer, InfluencerCommission
-from .utils import make_code, promo_problem
+from .utils import code_uses, make_code, promo_problem
 
 # Payouts are made by hand once an influencer has earned at least this much.
 MIN_PAYOUT = Decimal('100.00')
@@ -39,16 +39,22 @@ class CheckCodeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        influencer, problem = promo_problem(
-            request.data.get('code'), request.user,
-            str(request.data.get('bookedForMobile', '') or '').strip()[:15])
+        for_mobile = str(request.data.get('bookedForMobile', '') or '').strip()[:15]
+        influencer, problem = promo_problem(request.data.get('code'), request.user, for_mobile)
         if problem:
             return Response(problem, status=400)
         # The saving is the same for every doctor (it comes off the platform fee
         # alone), so the page shows it without doing any tax math of its own.
         saving = compute_fee_breakdown(0, influencer=True)['influencer_saving']
+        message = f'Code applied. You save ₹{saving.normalize():f}.'
+        uses, left = settings.INFLUENCER_CODE_USES, None
+        if uses > 1:
+            # After this booking. Installed apps show `message` as it comes.
+            left = uses - code_uses(influencer, request.user, for_mobile) - 1
+            message += (' This is your last booking with this code.' if left == 0 else
+                        f' You can use it on {left} more booking{"s" if left > 1 else ""} after this one.')
         return Response({'valid': True, 'code': influencer.code, 'saving': str(saving),
-                         'message': f'Code applied. You save ₹{saving.normalize():f}.'})
+                         'uses_left': left, 'message': message})
 
 
 def _clean_details(d):

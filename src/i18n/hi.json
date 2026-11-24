@@ -393,7 +393,9 @@
     "copy": "लिंक कॉपी करें",
     "copied": "लिंक कॉपी हो गया",
     "today": "मैं {{hospital}} में {{provider}} के पास हूँ। कतार में मेरी जगह यहाँ देखें: {{link}}",
-    "later": "{{date}}, {{slot}} को {{provider}} के साथ मेरा टोकन है: {{link}}"
+    "later": "{{date}}, {{slot}} को {{provider}} के साथ मेरा टोकन है: {{link}}",
+    "forToday": "{{hospital}} में {{provider}} के पास {{name}} का टोकन। कतार यहाँ लाइव देखें: {{link}}",
+    "forLater": "{{date}}, {{slot}} को {{provider}} के साथ {{name}} का टोकन है: {{link}}"
   },
   "live": {
     "title": "लाइव कतार",

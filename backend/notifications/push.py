@@ -293,7 +293,10 @@ def push_new_booking_to_hospital(booking):
         patient = booking.user.first_name or booking.user.username
         title = '🔔 New Appointment Booked'
         body = f'{patient} booked {booking.provider_name} at {booking.slot}. Token {booking.token}.'
-        if booking.is_priority:
+        if getattr(booking, 'booked_via', '') == 'self':
+            title = '🔔 Self check-in'
+            body = f'{patient} took a token at reception for {booking.provider_name} at {booking.slot}. Token {booking.token}.'
+        elif booking.is_priority:
             # Staff must call this one first, and may owe nothing or the
             # consultation fee at the desk: say both so nobody has to open it.
             from payments.models import Payment

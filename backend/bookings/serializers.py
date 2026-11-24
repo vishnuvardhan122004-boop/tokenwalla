@@ -186,16 +186,15 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def get_live_key(self, obj):
         """Share my queue: a signed key to the public live page, for the payer's
-        own active visit only. Never on a shop booking, a book-for-someone-else
-        row (the payer must not broadcast another adult's visit), a shared
-        viewer's row or any hospital response. Signing date+slot means a
-        reschedule kills old links."""
+        own active visit, including one booked for family (Vishnu 2026-11-24:
+        the person at the clinic is who needs it; the page shows no names).
+        Never on a shop booking, a shared viewer's row or any hospital
+        response. Signing date+slot means a reschedule kills old links."""
         request = self.context.get('request')
         if not (self.context.get('my_bookings') and request
                 and request.user.id == obj.user_id
                 and obj.status in ('CONFIRMED', 'IN_PROGRESS', 'ON_HOLD')
-                and obj.queue_access and not obj.booked_by_shop_id
-                and not obj.booked_for_name and not obj.booked_for_mobile):
+                and obj.queue_access and not obj.booked_by_shop_id):
             return None
         return live_key_for(obj)
 

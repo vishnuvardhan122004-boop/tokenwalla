@@ -393,7 +393,9 @@
     "copy": "Copy link",
     "copied": "Link copied",
     "today": "I'm at {{hospital}} with {{provider}}. Follow my place in the queue: {{link}}",
-    "later": "I have a token with {{provider}} on {{date}}, {{slot}}: {{link}}"
+    "later": "I have a token with {{provider}} on {{date}}, {{slot}}: {{link}}",
+    "forToday": "Token for {{name}} at {{hospital}} with {{provider}}. Follow the queue live: {{link}}",
+    "forLater": "{{name}} has a token with {{provider}} on {{date}}, {{slot}}: {{link}}"
   },
   "live": {
     "title": "Live queue",

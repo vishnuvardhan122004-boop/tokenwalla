@@ -119,13 +119,23 @@ class QueueLiveTests(TestCase):
         self.client.force_authenticate(None)
         self.assertEqual(self.live(key).data['state'], 'waiting')
 
-    def test_no_key_for_someone_elses_visit_a_shop_booking_or_a_finished_one(self):
-        other = self.book(user=self.me, booked_for_name='Amma', booked_for_mobile='9876500022')
+    def test_no_key_for_a_shop_booking_or_a_finished_one(self):
         shop = self.book(user=self.me, booked_by_shop=User.objects.create(
             username='shop', mobile='9876500023', role='shop'))
         done = self.book(user=self.me, status=Booking.COMPLETED)
         keys = self.my_rows(self.me)
-        self.assertEqual((keys[other.id], keys[shop.id], keys[done.id]), (None, None, None))
+        self.assertEqual((keys[shop.id], keys[done.id]), (None, None))
+
+    def test_a_visit_booked_for_family_gets_a_key_and_the_page_shows_no_name(self):
+        # Ravi books for Amma; Amma, at the clinic, is who needs the link.
+        b = self.book(user=self.me, booked_for_name='Amma', booked_for_mobile='9876500022')
+        key = self.my_rows(self.me)[b.id]
+        self.assertIsNotNone(key)
+        self.client.force_authenticate(None)
+        r = self.live(key)
+        self.assertEqual(r.data['state'], 'waiting')
+        self.assertNotIn('Amma', str(r.data))
+        self.assertNotIn('9876500022', str(r.data))
 
     def test_the_person_it_was_booked_for_sees_it_without_a_key(self):
         amma = User.objects.create(username='amma', mobile='9876500022', role='patient')

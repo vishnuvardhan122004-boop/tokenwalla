@@ -28,9 +28,18 @@ from bookings.models import Booking
 from doctors.models import Doctor, DoctorLeave
 from hospitals.models import Hospital
 from payments.models import DoctorLedger, Payment
+from notifications.push import push_new_booking_to_hospital
+from notifications.whatsapp import send_booking_confirmation
 from users.auth_views import issue_otp_token
 
 User = get_user_model()
+
+
+def sent(wa):
+    """The senders handed to the patched background runner, in order."""
+    return [c.args[0] for c in wa.call_args_list]
+
+
 POST = '/api/bookings/self-checkin/'
 TODAY = timezone.localdate()
 # 10:00 AM today, in the server's time zone: the clock every test runs at.
@@ -128,7 +137,8 @@ class SelfCheckinTests(TestCase):
         self.assertFalse(Payment.objects.filter(booking=b).exists())
         self.assertTrue(r.data['access'] and r.data['refresh'])
         self.assertEqual(r.data['booking']['token'], b.token)
-        wa.assert_called_once()
+        # The patient's WhatsApp (they ticked consent) and the hospital's push.
+        self.assertEqual(sent(wa), [send_booking_confirmation, push_new_booking_to_hospital])
 
     def test_no_otp_no_token(self, wa):
         r = self.post(otp_token='')
@@ -153,7 +163,8 @@ class SelfCheckinTests(TestCase):
         self.assertEqual(r.status_code, 201, r.data)
         self.assertNotIn('access', r.data)
         self.assertEqual(Booking.objects.get().user, me)
-        wa.assert_not_called()          # no consent ticked
+        # No consent ticked: no WhatsApp, but reception still gets the push.
+        self.assertEqual(sent(wa), [push_new_booking_to_hospital])
 
     def test_one_token_per_patient_per_doctor_per_day(self, wa):
         first = self.post()
@@ -167,6 +178,7 @@ class SelfCheckinTests(TestCase):
         self.hospital.save()
         r = self.post()
         self.assertEqual((r.status_code, r.data['code']), (409, 'paused'))
+        wa.assert_not_called()          # a refused check-in pushes nobody
 
     def test_a_full_or_finished_slot_refuses(self, wa):
         for slot in ('08:00 AM', '04:00 PM'):   # over; not one of the doctor's
@@ -187,6 +199,18 @@ class SelfCheckinTests(TestCase):
         Booking.objects.update(status=Booking.COMPLETED)
         call_command('run_daily_payouts')
         self.assertFalse(DoctorLedger.objects.filter(amount__gt=0).exists())
+
+
+    def test_the_hospital_push_says_self_check_in(self, wa):
+        self.assertEqual(self.post().status_code, 201)
+        b = Booking.objects.get()
+        with mock.patch('notifications.push.push_to_hospital') as push:
+            push_new_booking_to_hospital(b)
+        hospital_id, = push.call_args.args
+        self.assertEqual(hospital_id, self.hospital.id)
+        self.assertEqual(push.call_args.kwargs['title'], '🔔 Self check-in')
+        self.assertIn('took a token at reception', push.call_args.kwargs['body'])
+        self.assertIn(b.token, push.call_args.kwargs['body'])
 
 
 class SelfCheckinSwitchTests(TestCase):

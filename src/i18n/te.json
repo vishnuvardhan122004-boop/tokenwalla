@@ -393,7 +393,9 @@
     "copy": "లింక్ కాపీ చేయండి",
     "copied": "లింక్ కాపీ అయింది",
     "today": "నేను {{hospital}} లో {{provider}} దగ్గర ఉన్నాను. క్యూలో నా స్థానం ఇక్కడ చూడండి: {{link}}",
-    "later": "{{date}}, {{slot}} కి {{provider}} తో నా టోకెన్ ఉంది: {{link}}"
+    "later": "{{date}}, {{slot}} కి {{provider}} తో నా టోకెన్ ఉంది: {{link}}",
+    "forToday": "{{hospital}} లో {{provider}} దగ్గర {{name}} టోకెన్. క్యూ ఇక్కడ లైవ్‌గా చూడండి: {{link}}",
+    "forLater": "{{date}}, {{slot}} కి {{provider}} తో {{name}} టోకెన్ ఉంది: {{link}}"
   },
   "live": {
     "title": "లైవ్ క్యూ",

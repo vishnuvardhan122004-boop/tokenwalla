@@ -362,8 +362,36 @@ class CheckCodeEndpointTests(World, TestCase):
         r = self.check(code=' star5 ')
         self.assertEqual((r.status_code, r.json()['valid'], r.json()['code']),
                          (200, True, 'STAR5'))
-        self.assertEqual((r.json()['saving'], r.json()['message']),
-                         ('5.00', 'Code applied. You save ₹5.'))
+        self.assertEqual((r.json()['saving'], r.json()['message'], r.json()['uses_left']),
+                         ('5.00', 'Code applied. You save ₹5. You can use it on 4 more bookings '
+                          'after this one.', 4))
+
+    def test_it_says_how_many_uses_are_left(self):
+        # Sita's 3rd booking with the code, then her 5th.
+        def used(n):
+            for i in range(n):
+                b = Booking.objects.create(user=self.patient, doctor=self.doctor, hospital=self.hospital,
+                                           date=timezone.localdate(), slot='10:00 AM',
+                                           status=Booking.COMPLETED, token=f'TW-U{used.n}')
+                used.n += 1
+                Payment.objects.create(booking=b, order_id=f'u{b.id}', amount=2100,
+                                       status=Payment.PAID, influencer=self.inf)
+        used.n = 0
+        used(2)
+        self.assertTrue(self.check(code='STAR5').json()['message'].endswith(
+            'You can use it on 2 more bookings after this one.'))
+        used(1)
+        self.assertTrue(self.check(code='STAR5').json()['message'].endswith(
+            'You can use it on 1 more booking after this one.'))
+        used(1)
+        r = self.check(code='STAR5').json()
+        self.assertEqual((r['uses_left'], r['message']),
+                         (0, 'Code applied. You save ₹5. This is your last booking with this code.'))
+
+    @override_settings(INFLUENCER_CODE_USES=1)
+    def test_the_first_booking_rule_says_nothing_about_uses(self):
+        r = self.check(code='STAR5').json()
+        self.assertEqual((r['uses_left'], r['message']), (None, 'Code applied. You save ₹5.'))
 
     def test_bad_codes_get_a_plain_message(self):
         r = self.check(code='NOPE')

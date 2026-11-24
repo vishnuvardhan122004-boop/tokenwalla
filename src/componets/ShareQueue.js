@@ -11,8 +11,8 @@ export const liveLink = (key, lang) => `${BASE_URL}/q/${key}${lang && lang !== '
 
 /**
  * Share my queue (ROADMAP 84): WhatsApp + Copy link for a booking's `live_key`.
- * The server gives a key only for the payer's own active visit, so no key means
- * no buttons. Two messages: today ("follow my place") and a later date.
+ * The server gives a key only for the payer's own active visit (for themselves
+ * or for family), so no key means no buttons. Two messages: today ("follow my place") and a later date.
  */
 export default function ShareQueue({ booking }) {
   const { t, i18n } = useTranslation();
@@ -26,9 +26,11 @@ export default function ShareQueue({ booking }) {
 
   const link = liveLink(booking.live_key, i18n.language);
   const provider = providerLabel(booking.doctor_name || booking.provider_name, booking.provider_kind);
+  // Booked for family: the sender isn't the patient, so name who the token is for.
+  const name = booking.booked_for_name;
   const text = booking.date === todayYmd()
-    ? t('share.today', { hospital: booking.hospital_name, provider, link })
-    : t('share.later', { provider, date: booking.date, slot: booking.slot, link });
+    ? t(name ? 'share.forToday' : 'share.today', { name, hospital: booking.hospital_name, provider, link })
+    : t(name ? 'share.forLater' : 'share.later', { name, provider, date: booking.date, slot: booking.slot, link });
 
   const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   const copy = async () => {
