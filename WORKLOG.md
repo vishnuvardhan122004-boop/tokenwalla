@@ -3,6 +3,25 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-24 (late) — Staff rewards show the moment a token is completed (ROADMAP 85d)
+
+- **Asked:** Vishnu: after a token is completed with a staff name picked, staff saw no earnings and admin showed nothing for them.
+  Cause: every screen read only `StaffIncentive`, written by `run_daily_payouts` at 20:30 IST (and not at all while Railway was unpaid).
+- **#343 (`7f12338`):** `waiting_rewards()`; admin Hospital Staff shows "+₹X just completed"; My earnings' period chips count them.
+  A no-UPI payee reads "add a UPI to move it to Owed" (Codex).
+- **#345 (`6aa7318`):** the hospital card (web Payments tab + the app's card) and My earnings' Waiting to be paid, day lists and next
+  payout date; admin sees rewards held for a name (with the last day) and can name them, and can Move to a just-completed one;
+  ranking counts them; Today and the desk toast use the saved rate; "tonight", not "8:30 pm"; a missed-run warning on Hospital
+  Staff and Daily Ops (`staff_rewards_not_recorded`, shared `missed_run()`).
+- **#348 (`28a3f2c`):** My earnings says "Updates as soon as a patient is done…" and re-reads every 30 s while open. These two commits
+  were pushed after #345 was squashed, so they missed it; found by grepping the live chunks.
+- **App #143 (`e879fec`):** the same wording on three screens, text only, rides vc65.
+- **Display only:** payouts, mark-paid and the nightly run untouched; no migration; additive fields only. Not yet seen on real data.
+- **Proof:** backend **1552** (3 skipped, `-v 2` with zero `graph.facebook.com`), web **733**, app **857**; every change red-checked against
+  `HEAD~1`; checked at desktop and 375 px against a stub API. **Live:** `/health/` → `28a3f2cd`; new text in chunk `82.8585afb9`.
+- **Guard false positive (twice):** the production guard read a GitHub review-reply flag in the same shell line as an ordinary
+  push as a force-push. No force-push happened; the steps ran as separate commands.
+
 ## 2026-11-24 — Wrap (evening): three gaps closed, Google closed, all live
 
 - **Merged and live:** web #346 (`9d63911`, API deployed within a minute): a token booked for family gets Share my queue (message names who it's for; the page shows no names), the promo check says how many bookings are left (`uses_left`, additive; installed apps show it), each self check-in pushes the hospital. App #142 (`bb44934`): the family wording, for vc65. #346 needed `main` (#345) merged in: only the CLAUDE.md count line clashed.
@@ -407,7 +426,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-24 wrap):** website `main` **`9d63911`** (#346; this wrap's docs PR lands on top), live on `/health/`. App `main` **`bb44934`** (#142). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-24 late wrap):** website `main` **`28a3f2c`** (#348; this wrap's docs PR lands on top), live on `/health/`. App `main` **`e879fec`** (#143). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-24 wrap, before this):** website `main` **`9d63911`** (#346; this wrap's docs PR lands on top), live on `/health/`. App `main` **`bb44934`** (#142). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-22 wrap, before this):** website `main` **`570ec0d`** (#333; this wrap's docs PR lands on top), live on Railway. App `main` **`6a73931`** (#135). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-21 wrap, before this):** website `main` **`0b8780a`** (#321; this wrap's docs PR lands on top), live on `/health/`. App `main` **`0d17fec`** (#134). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-20 wrap, before this):** website `main` **`a6286ee`** (#314; #316 `af42765`, #315 `7e774bd` before it; this wrap's docs PR lands on top), live on `/health/`. App `main` **`f7ae768`** (#132). **Open:** web #311 (unused code), app #131 (RELEASING tally). Run `gh pr list` in both repos before assuming anything.
@@ -419,7 +439,7 @@ are still open.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-11-24 (wrap) — self check-in, Share my queue (own and family), promo ×5 with uses left, a push per self check-in, web reward card: all live at `9d63911`; app #136–#142 wait for vc65. Before that: 2026-11-21 (wrap) — web + app cross-check: refund wording fixed on both, the app's early "Head to the clinic" fixed, fake admin support numbers removed, dead code removed (web #321 live, app #134 merged in no build). Before that: 2026-11-20 (wrap) — money-path walk (cancel toast fixed, #314), Share my queue specced and parked (ROADMAP 84), *Add walk-in* back behind `WALK_IN_ENABLED` and switched ON (#315, #316); all live at `a6286ee`. Before that: 2026-11-16 (evening) — app vc60 / 1.11.0 built as November's 3rd release (carries the shop link, app #113, and #110–#114), pending Vishnu's Play upload; see the top entry. Before that: 2026-11-16 (end of day) — medical stores live (web #274). Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-11-24 (late wrap) — staff rewards show the moment a token is completed (85d): web #343, #345, #348 live at `28a3f2c`, app #143 merged for vc65. Before that: 2026-11-24 (wrap) — self check-in, Share my queue (own and family), promo ×5 with uses left, a push per self check-in, web reward card: all live at `9d63911`; app #136–#142 wait for vc65. Before that: 2026-11-21 (wrap) — web + app cross-check: refund wording fixed on both, the app's early "Head to the clinic" fixed, fake admin support numbers removed, dead code removed (web #321 live, app #134 merged in no build). Before that: 2026-11-20 (wrap) — money-path walk (cancel toast fixed, #314), Share my queue specced and parked (ROADMAP 84), *Add walk-in* back behind `WALK_IN_ENABLED` and switched ON (#315, #316); all live at `a6286ee`. Before that: 2026-11-16 (evening) — app vc60 / 1.11.0 built as November's 3rd release (carries the shop link, app #113, and #110–#114), pending Vishnu's Play upload; see the top entry. Before that: 2026-11-16 (end of day) — medical stores live (web #274). Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 

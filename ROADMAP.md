@@ -999,10 +999,13 @@ the things that can lose money or break a live booking come first.
 ## Now
 
 > 🔵 **Order for the next session (2026-11-24 wrap).** (1) **App vc65**: everything merged in the app today (#136 OTP wait, #137 promo box,
-> #138 reward card, #140 no main desk, #141 self check-in tag/switch + Share + pass Cancel line, #142 family Share wording) reaches phones only
+> #138 reward card, #140 no main desk, #141 self check-in tag/switch + Share + pass Cancel line, #142 family Share wording, #143 earnings
+> "update at once" wording) reaches phones only
 > through it, and installed apps still offer "main desk" while `STAFF_NAMED_ONLY` is on. November's 5th upload: Vishnu approved it in session
 > 2026-11-24 but has not yet said "build". Ask once, then follow `RELEASING.md`. (2) Vishnu's checks: Razorpay refund "Created on" for
 > `TW-143124-F7B4B3`; tell hospitals with no staff the ₹7 stopped; a native read of today's hi/te/kn lines; `SELF_CHECKIN` when he wants it.
+> (3) **Staff rewards (85d) on real data**, after the 20:30 IST run: admin Daily Ops clear of `staff_rewards_not_recorded`, admin
+> Hospital Staff matching each hospital's own Payments tab. Nobody has seen 85d with real bookings yet; read-only, two screens.
 
 > 🟢 **2026-11-24: three gaps closed after a real-user check, LIVE (web #346 `9d63911`, app #142 `bb44934`; Vishnu's calls).** (1) Share my queue now works
 > on a token booked for family: the message names who it's for ("Token for Amma at …"), the public page still shows no names. (2) The
@@ -8526,6 +8529,11 @@ Resolved and deliberately removed, so they don't get re-added:
 
 ## Done
 
+- **2026-11-24** — **Staff rewards show the moment a token is completed (85d), LIVE.** Web #343 (`7f12338`), #345 (`6aa7318`), #348
+  (`28a3f2c`): admin Hospital Staff (just-completed, held-for-a-name with the last day, ranking, Bookings → Move to, Name them,
+  missed-run warning), the hospital card and My earnings (month, Waiting to be paid, day list, next payout date, saved-rate Today,
+  30 s refresh), Daily Ops `staff_rewards_not_recorded`. Display only: payouts, mark-paid and the nightly run untouched. App #143
+  (wording) merged for vc65. Backend 1552, web 733, app 857.
 - **2026-11-24** — **Self check-in (59), Share my queue (84), web reward card (85a), "which slots earn" closed (85c), promo codes ×5 (81), all LIVE.**
   Web #341 (`b1172aa`), #342 (`886a112`: promo ×5, missed by #341's merge, and Google's shop wording), #346 (`9d63911`: family Share, promo
   uses left, a push per self check-in); app #141 and #142 merged for vc65. New Railway flags: `SELF_CHECKIN` (off/optional/on, default off),
@@ -9523,7 +9531,7 @@ Mapped by three code readers, then attacked by three reviewers (privacy, correct
 **Measure:** first, do patients press Share at all (ask 5 bookers; later a count). Then opens per booking. Bookings from it need
 `src` carried into the order tags (item 80's `booked_via` is the model).
 
-### 85. Hospital staff: the reward card, no "main desk", and slots that earn 🟢 — card LIVE in the app's next build and on the web (`feat/nov24-batch`); main desk removed behind `STAFF_NAMED_ONLY` (ON since 2026-11-24); slots CLOSED
+### 85. Hospital staff: the reward card, no "main desk", and slots that earn 🟢 — card LIVE in the app's next build and on the web (`feat/nov24-batch`); main desk removed behind `STAFF_NAMED_ONLY` (ON since 2026-11-24); slots CLOSED; rewards show at once (85d) LIVE
 
 **2026-11-24:** (a) the website got the same card (`src/hospital/RewardCard.js`) on the queue and the scanner. (b) built (web #338, app
 #140) and switched ON. (c) **closed, nothing to build:** Vishnu's answer is "staff earn for every token they scan and accept", and asked
@@ -9555,7 +9563,7 @@ The ₹7 is TokenWalla's money (`fees.STAFF_INCENTIVE`, out of the platform fee)
 - **/idea:** demand: weak (keeps desk staff motivated, doesn't bring hospitals). Money: changes who is paid, `run_daily_payouts`
   and the payout pages; red-check the ledger. Web + app + backend.
 
-**(d) Rewards show the moment a token is completed, BUILT 2026-11-24 (`feat/incentive-live`).** Vishnu: staff saw no earnings
+**(d) Rewards show the moment a token is completed, LIVE 2026-11-24 (web #343, #345, #348 → `28a3f2c`; app #143 merged, rides vc65).** Vishnu: staff saw no earnings
 and the admin page showed nothing for named staff after Complete. Cause: both screens read only `StaffIncentive` rows, which
 `run_daily_payouts` writes at 20:30 IST, so a reward stayed invisible until then (and for days if a run is missed, e.g. while
 Railway was unpaid 21–24 Nov). Now `incentive_utils.waiting_rewards()` (completed, earning, credited, not yet ledgered) is
@@ -9582,8 +9590,12 @@ scanned-not-completed tokens while the hospital card counts completed only; the 
 Monday's run is missed; Hospital Staff's Bookings button follows the period picked. **Wording:** My earnings said "Waiting and
 Paid update overnight"; the website now says "Updates as soon as a patient is done. Paid goes up when TokenWalla sends the
 money." (its own PR: #345's squash merge missed this last commit). The app's three screens get the same in app #143 (text
-only, merged 2026-11-24), shipping in the first December build. Until then, installed apps say "overnight" over corrected
-numbers.
+only, merged 2026-11-24), riding the next app build (vc65). Until then, installed apps say "overnight" over corrected
+numbers. #348 also re-reads My earnings every 30 s while it's open (Codex review), so another desk's patient shows without
+reopening. **Left (small, optional):** the app's My earnings loads once when opened; give it the same 30 s refresh in a later
+app build if a multi-desk hospital asks. **To check on real data** (nobody has yet): after a 20:30 IST run, admin Daily Ops
+has no `staff_rewards_not_recorded`, admin Hospital Staff matches each hospital's own Payments tab, and a staff member's Today
+matches the desk's "+₹7 · N today".
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
