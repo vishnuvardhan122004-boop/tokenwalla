@@ -998,6 +998,12 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-24: everything pending built on `feat/nov24-batch` (Vishnu: "complete all features now").** Self check-in (item 59, OFF per
+> hospital until switched on), Share my queue (item 84), the web reward card (85a), "which slots earn" closed (85c: paid tokens, every slot),
+> empty hospitals hidden from the public list (the second Sri Venkateshwara, and Dr Mansoor Orthopedic with no doctors), "1 city", the dead
+> Create Admin tab gone, cron docs current. Backend 1507, web 719. **App half** (tag, switch, Share button, pass Cancel line) on its own
+> branch; Vishnu asked for a production build today after testing, November's 5th release, on his explicit go-ahead.
+
 > 🟡 **2026-11-23: ROADMAP 85b built behind `STAFF_NAMED_ONLY` (default OFF), `feat/staff-named-only` + app `feat/staff-named-only`.**
 > **ON since 2026-11-24 05:09 UTC (API, by Vishnu).** `payouts.cron` has it too (`${{tokenwalla.STAFF_NAMED_ONLY}}`, 05:12 UTC), so the nightly run holds unnamed visits.
 > Vishnu's calls: a reward with no named staff is HELD until someone is named, 30 days, then dropped at ₹0; behind a Railway switch.
@@ -6530,7 +6536,17 @@ QR the desk can show on screen; printing stays a web job. A Share button on the 
 page on the web first (the app has one); (c) a native reader for the hi/te/kn strings; (d) **Vishnu puts one poster on one Hindupur clinic's
 wall**, which is what the item exists for.
 
-### 59. Self check-in QR at reception 🟡 — SPEC ONLY, nothing built; waits on Vishnu's four answers; item 58's poster page, which it reuses, is LIVE
+### 59. Self check-in QR at reception 🟡 — BUILT 2026-11-24 (`feat/nov24-batch`), OFF for every hospital until it switches it on in Profile
+
+**Built 2026-11-24, on Vishnu's "build it all now" (no pilot named).** As specced and answered: default OFF per hospital (Profile switch,
+also the pause), no geofence, a new number joins by name + OTP with no password. `GET /api/bookings/self-checkin/<hospital>/` (public)
+lists today's doctors who are in (available, working today, not on leave) and their slots with a seat that started under an hour ago;
+`POST /api/bookings/self-checkin/` takes a signed-in patient or the OTP **nonce** (never the legacy flag), makes the desk walk-in's ₹0
+booking with `booked_via='self'` (no new Booking column: the field existed, 4 chars), one per patient per doctor per day (409 `already`
+opens the token they hold). Poster: `/poster/checkin/<id>` ("Scan to get your token"), warns staff on screen while it's off. Queue: a
+"Self check-in" tag in Waiting. Migration `hospitals.0022` (additive, `db_default` False). **App:** the hospital app shows the tag and the
+switch in the next build; patients use the browser page the QR opens. **Not built:** scans and tests, paid check-in, geofence.
+
 
 **Why.** The front-desk *Add walk-in* button (item 50) was removed 2026-10-26 because it **confused staff** (Vishnu, 2026-10-29). The pitch
 behind it, a token in seconds with no queue at the counter, still stands. This moves the work to the patient, so **staff do nothing at all.**
@@ -9395,7 +9411,14 @@ Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a
 
 **Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Question for Vishnu, ANSWERED 2026-11-20: yes, wait until near the slot** (suggested: last ~30 minutes; before that a plain "Your slot is at <time>"). **Web LIVE** (#320 → `bde7bb5`; built 2026-11-20 on `feat/clinic-text-near-slot`; `src/services/nearSlot.js`, 30-minute window, My Bookings and the token page; an unreadable slot keeps the old text; backend 1452, web 667; red-checked: the two "hours before" tests fail on the old source). **Not seen in a browser.** **App half merged 2026-11-21** (app #134 → `0d17fec`, `nearSlot()` in `utils/booking.ts`, the web's tests copied; display only, no API change): in no build yet, ships in the first December build.
 
-### 84. Share my queue: a WhatsApp link family can watch without logging in ⏸️ — SPEC 2026-11-20, **PARKED** (not built)
+### 84. Share my queue: a WhatsApp link family can watch without logging in 🟡 — BUILT 2026-11-24 (`feat/nov24-batch`), unparked by Vishnu
+
+**Built 2026-11-24 as specced below** ("build it all now"; Vishnu picked "number only once the desk is live"). My Bookings rows carry
+`live_key` (signed booking + date + slot; the payer's own active visit only, never shop, book-for-someone-else, shared-viewer or hospital
+rows). `GET /api/bookings/live/<key>/` is public, own throttle `queue_live` 60/min, `no-store`, hand-built fields only. `/q/<key>` page
+(noindex: `<SEO noIndex>` and `X-Robots-Tag` in `vercel.json`), polls 15 s. Share on WhatsApp + Copy link on My Bookings and the token
+page, en/hi/te/kn. **App:** Share button in the next build.
+
 
 > **Parked by Vishnu, 2026-11-20:** no hospital desk runs its whole queue through TokenWalla yet ("No, paper tokens"), so the live
 > position would be wrong. Unpark when one pilot desk does; the spec below is ready for that session.
@@ -9465,7 +9488,12 @@ Mapped by three code readers, then attacked by three reviewers (privacy, correct
 **Measure:** first, do patients press Share at all (ask 5 bookers; later a count). Then opens per booking. Bookings from it need
 `src` carried into the order tags (item 80's `booked_via` is the model).
 
-### 85. Hospital staff: the reward card, no "main desk", and slots that earn 🟡 — card in review; main-desk removal SPEC 2026-11-23 (not built); slots PARKED
+### 85. Hospital staff: the reward card, no "main desk", and slots that earn 🟢 — card LIVE in the app's next build and on the web (`feat/nov24-batch`); main desk removed behind `STAFF_NAMED_ONLY` (ON since 2026-11-24); slots CLOSED
+
+**2026-11-24:** (a) the website got the same card (`src/hospital/RewardCard.js`) on the queue and the scanner. (b) built (web #338, app
+#140) and switched ON. (c) **closed, nothing to build:** Vishnu's answer is "staff earn for every token they scan and accept", and asked
+which tokens, kept today's rule: **paid tokens only, in every slot** (free walk-ins, pass visits and self check-ins earn ₹0).
+
 
 Asked by Vishnu 2026-11-23 while testing the hospital app. Three parts, decided in session:
 
