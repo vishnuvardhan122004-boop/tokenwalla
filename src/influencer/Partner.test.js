@@ -38,6 +38,20 @@ test('an approved influencer sees the code, the numbers and the payout rule', as
   expect(screen.getByText('2026-11-18 · Completed')).toBeInTheDocument();
 });
 
+test('the earning rule says up to N visits per patient (INFLUENCER_CODE_USES)', async () => {
+  login();
+  API.get.mockResolvedValue({ data: { ...ME, code_uses: 5 } });
+  render(<Partner />);
+  expect(await screen.findByText(/for each completed visit booked with your code, up to 5 per patient/)).toBeInTheDocument();
+});
+
+test('an older server, or the number set to 1, keeps the first-visit wording', async () => {
+  login();
+  API.get.mockResolvedValue({ data: ME });
+  render(<Partner />);
+  expect(await screen.findByText(/for each patient's first visit/)).toBeInTheDocument();
+});
+
 test('a pending influencer sees no code yet', async () => {
   login();
   API.get.mockResolvedValue({ data: { ...ME, status: 'pending' } });

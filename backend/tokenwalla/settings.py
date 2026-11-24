@@ -268,6 +268,11 @@ SHOP_DISCOUNT_ENABLED = config('SHOP_DISCOUNT_ENABLED', default=False, cast=bool
 # the influencer earns ₹5 once that visit is COMPLETED. Default False: it moves
 # real money, so it is switched on deliberately (Vishnu's call, on Railway).
 INFLUENCER_CODES_ENABLED = config('INFLUENCER_CODES_ENABLED', default=False, cast=bool)
+# How many bookings ONE patient may make with ONE influencer's code (Vishnu
+# 2026-11-24: 5, any time, other approved codes 5 each). The influencer earns
+# INFLUENCER_COMMISSION for each of those visits that is completed. 1 = the
+# old rule: a patient's first booking only, one commission per patient.
+INFLUENCER_CODE_USES = max(1, config('INFLUENCER_CODE_USES', default=5, cast=int))
 
 # ── Staff incentive (ROADMAP 60) ─────────────────────────────────────────────
 # Off means no new incentive is earned: bookings completed while it is off are
