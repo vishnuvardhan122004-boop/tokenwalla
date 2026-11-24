@@ -9554,7 +9554,10 @@ accept"), and drop out if cancelled. The page says "added to Owed tonight" (no f
 `staff_rewards_not_recorded`, from the shared `missed_run()`: its doctor-ledger check (`ledger_not_running`) can stay quiet
 because most bookings owe a doctor nothing. **Left as they are (small, Vishnu's call 2026-11-24):** staff "This month" counts
 scanned-not-completed tokens while the hospital card counts completed only; the Monday WhatsApp summary is skipped if
-Monday's run is missed; Hospital Staff's Bookings button follows the period picked.
+Monday's run is missed; Hospital Staff's Bookings button follows the period picked. **Wording:** My earnings said "Waiting and
+Paid update overnight"; the website now says "Updates as soon as a patient is done. Paid goes up when TokenWalla sends the
+money." (on #345). The app's three screens get the same in app #143 (text only): merge it after #345 is live, and it ships in
+the first December build. Until then, installed apps say "overnight" over corrected numbers.
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
