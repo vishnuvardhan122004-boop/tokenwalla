@@ -79,6 +79,17 @@ def waiting_rewards(hospital_id=None):
     return qs
 
 
+def missed_run(today=None):
+    """(count, oldest date) of rewards a nightly run should already have
+    recorded: still waiting and dated before yesterday (yesterday's late
+    completions are tonight's). (0, None) when every run has kept up. Shared
+    by admin Hospital Staff and Daily Ops so they agree."""
+    today = today or timezone.localdate()
+    agg = (waiting_rewards().filter(date__lt=today - timedelta(days=1))
+           .aggregate(n=Count('id'), m=Min('date')))
+    return agg['n'], agg['m']
+
+
 def merge_daily(ledger, waiting):
     """A day-by-day list that adds waiting_rewards() to the ledger's days.
 

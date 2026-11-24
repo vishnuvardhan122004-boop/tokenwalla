@@ -287,3 +287,36 @@ class SavedRateAndMissedRunTests(WaitingBase, TestCase):
         self.completed(self.night, date=self.today - timedelta(days=1))   # after yesterday's run
         d = self.board()
         self.assertEqual((d['run_missed'], d['oldest_waiting']), (False, None))
+
+
+@override_settings(STAFF_INCENTIVE_ENABLED=True)
+class DailyOpsMissedRunTests(WaitingBase, TestCase):
+    """Daily Ops, the screen checked every morning, flags staff rewards a
+    nightly run should already have recorded, even when the doctor-ledger
+    check stays quiet (most bookings owe a doctor nothing)."""
+
+    def codes(self):
+        from payments.daily_ops import build_daily_summary
+        return {i['code']: i for i in build_daily_summary()['attention']}
+
+    def settled_for_doctor(self, b):
+        Booking.objects.filter(pk=b.pk).update(doctor_payout_status=Booking.PAYOUT_PAID)
+
+    def test_a_reward_a_run_should_have_recorded_is_flagged(self):
+        old = self.today - timedelta(days=3)
+        self.settled_for_doctor(self.completed(self.night, date=old))
+        codes = self.codes()
+        self.assertNotIn('ledger_not_running', codes)           # the doctor check can't see it
+        item = codes['staff_rewards_not_recorded']
+        self.assertEqual((item['severity'], item['count']), ('high', 1))
+        self.assertIn(old.strftime('%d %b'), item['message'])
+
+    def test_todays_and_last_nights_rewards_are_not_flagged(self):
+        self.settled_for_doctor(self.completed(self.night))
+        self.settled_for_doctor(self.completed(self.night, date=self.today - timedelta(days=1)))
+        self.assertNotIn('staff_rewards_not_recorded', self.codes())
+
+    def test_once_the_run_records_it_the_flag_clears(self):
+        self.settled_for_doctor(self.completed(self.night, date=self.today - timedelta(days=3)))
+        run_payouts()
+        self.assertNotIn('staff_rewards_not_recorded', self.codes())

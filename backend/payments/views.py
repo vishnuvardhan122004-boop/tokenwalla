@@ -2548,14 +2548,14 @@ class IncentiveLeaderboardView(APIView):
 
         # Completed since the last nightly run (ROADMAP 85d): shown at once, kept
         # apart from earned/paid/unpaid so those still match Payouts.
-        from payments.incentive_utils import (STAFF_NAME_WINDOW_DAYS, saved_rate,
+        from payments.incentive_utils import (STAFF_NAME_WINDOW_DAYS, missed_run, saved_rate,
                                               unnamed_held, waiting_rewards)
         waiting = waiting_rewards()
-        # A reward from before yesterday that is still unrecorded means a
-        # nightly run was missed (Railway unpaid 21-24 Nov did exactly this):
-        # say so on the page instead of promising "tonight".
-        oldest_waiting = waiting.aggregate(m=Min('date'))['m']
-        run_missed = bool(oldest_waiting and oldest_waiting < today - timedelta(days=1))
+        # A reward a nightly run should already have recorded means a run was
+        # missed (Railway unpaid 21-24 Nov did exactly this): say so on the page
+        # instead of promising "tonight". Daily Ops says it too.
+        missed_n, oldest_waiting = missed_run(today)
+        run_missed = bool(missed_n)
         if since:
             waiting = waiting.filter(date__gte=since)
         waits = {(w['hospital_id'], w['completed_by_staff_id']): w for w in (
