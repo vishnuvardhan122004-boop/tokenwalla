@@ -209,7 +209,10 @@ export default function Payment() {
     : passSelected ? doctorFeeOnline + Number(passData.price)
     : total;
   // A code is for a plain booking: not a scan, not with a pass bought or spent.
-  const promoOffered = !isScan && !redeemIsFree && !redeemNeedsPay && !passSelected;
+  // Shown only while the server says promo codes are on (INFLUENCER_CODES_ENABLED,
+  // read off /payment/pass/). Off, every code is refused, so the box only misleads.
+  const promoOffered = !!passData?.promo_codes_enabled
+    && !isScan && !redeemIsFree && !redeemNeedsPay && !passSelected;
   const promoOn      = promoOffered && promoApplied ? promoApplied : null;
   const promoSaving  = promoOn ? Number(promoOn.saving) : 0;
   const payable = base === null ? null

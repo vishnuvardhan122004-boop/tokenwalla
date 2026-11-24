@@ -29,11 +29,11 @@ const DOCTOR = {
   },
 };
 
-const show = () => {
+const show = (pass = { enabled: false, promo_codes_enabled: true }) => {
   mockState = { doctorId: 7, doctorName: 'Rao', hospital: 'Apollo',
                 date: '2026-12-01', slot: '09:00 AM' };
   API.get.mockImplementation((url) => Promise.resolve({
-    data: url.startsWith('/payment/pass') ? { enabled: false } : DOCTOR,
+    data: url.startsWith('/payment/pass') ? pass : DOCTOR,
   }));
   return render(<MemoryRouter><Payment /></MemoryRouter>);
 };
@@ -98,4 +98,18 @@ test('changing who the token is for voids an applied code', async () => {
   await userEvent.type(await screen.findByLabelText(/patient's mobile number/i), '9876543210');
   expect(screen.queryByText('Code applied. You save ₹5.')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Pay ₹25.37/ })).toBeInTheDocument();
+});
+
+/* With INFLUENCER_CODES_ENABLED off the server refuses every code, so the box
+   would only invite a patient to type one and be told no. */
+test('no promo box while the server says promo codes are off', async () => {
+  show({ enabled: false, promo_codes_enabled: false });
+  expect(await screen.findByRole('button', { name: /Pay ₹25.37/ })).toBeInTheDocument();
+  expect(screen.queryByLabelText(/have a promo code/i)).not.toBeInTheDocument();
+});
+
+test('no promo box from a server that does not say (older backend)', async () => {
+  show({ enabled: false });
+  expect(await screen.findByRole('button', { name: /Pay ₹25.37/ })).toBeInTheDocument();
+  expect(screen.queryByLabelText(/have a promo code/i)).not.toBeInTheDocument();
 });
