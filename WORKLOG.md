@@ -10,6 +10,13 @@ Newest entry on top. Update the **Status** columns as things land.
 - **Refund block:** booking 47 was completed on the 22nd, so no refund is owed on it. Whether Razorpay lifted the block is unproven: no refund ran through our server between 14:12 IST on the 21st and 07:30 IST on the 22nd. Sentry's 5xx email will catch the next failure.
 - **Counts unchanged:** backend 1457 (3 skipped), web 679 (both suites run on 2026-11-21 before #329's commit).
 
+## 2026-11-24 — `STAFF_NAMED_ONLY` turned ON (API); promo codes kept on
+
+- **Production config, 2026-11-24 ~05:09 UTC, by Vishnu:** `STAFF_NAMED_ONLY` = `True`, a new variable on the API service `tokenwalla` (it did not exist before, so it read as off). Set in the Railway dashboard by Vishnu; the session read back the name (not the value) through the Railway connector, and the API redeploy `d7a404de` finished at 05:10 UTC.
+- **What ON means:** no "main desk" in the desk picker. A completed visit that earns ₹7 with nobody named is held until someone is named, up to 30 days, then dropped at ₹0. Hospitals with no staff added stop getting that ₹7 to their own UPI. Installed apps older than app #140 still offer "main desk": that pick is held and can be named on the website's "rewards need a name" card.
+- **Gap, Vishnu to fix:** `payouts.cron` has no `STAFF_NAMED_ONLY`, and `run_daily_payouts` (the nightly 15:00 UTC run) is what holds or pays. Without it the cron reads off and pays unnamed visits to the hospital as before. Add `STAFF_NAMED_ONLY` = `${{tokenwalla.STAFF_NAMED_ONLY}}` on `payouts.cron`. The reminders cron doesn't read it.
+- **`INFLUENCER_CODES_ENABLED` stays on** (Vishnu, 2026-11-24). Live `/api/payment/pass/` says `promo_codes_enabled: true`, so checkout shows the promo box.
+
 ## 2026-11-24 — Merged 23–24 Nov: OTP wait, promo box, no main desk; Railway stopped deploying
 
 - **Merged (website):** #335 OTP Resend 10s/15s/30s/60s (`c95ac9c`), #336 promo box hidden while codes are off (`a3ffcb0`), #334 22 Nov wrap (`399f24a`), #338 no main desk behind `STAFF_NAMED_ONLY`, default OFF (`e86829c`), #337 ROADMAP 85 (`29fb4d1`). #336 and #338 hit ROADMAP/CLAUDE.md conflicts only; fixed by merging `main` in, suites re-run (backend 1476, 3 skipped; web 690).

@@ -999,6 +999,7 @@ the things that can lose money or break a live booking come first.
 ## Now
 
 > 🟡 **2026-11-23: ROADMAP 85b built behind `STAFF_NAMED_ONLY` (default OFF), `feat/staff-named-only` + app `feat/staff-named-only`.**
+> **ON since 2026-11-24 05:09 UTC (API, by Vishnu).** `payouts.cron` still needs `STAFF_NAMED_ONLY=${{tokenwalla.STAFF_NAMED_ONLY}}`, or the nightly run pays unnamed visits to the hospital.
 > Vishnu's calls: a reward with no named staff is HELD until someone is named, 30 days, then dropped at ₹0; behind a Railway switch.
 > Off = exactly today. On = no "main desk" in the picker, a "N rewards need a name" card on the queue (web + app), "Front-desk staff"
 > is "Staff". **Before Vishnu turns it on:** tell the hospitals that have no staff added (their ₹7 to their own UPI stops), and the
