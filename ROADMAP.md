@@ -998,8 +998,8 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🟡 **2026-11-24: everything pending built on `feat/nov24-batch` (Vishnu: "complete all features now").** Self check-in (item 59, OFF per
-> hospital until switched on), Share my queue (item 84), the web reward card (85a), "which slots earn" closed (85c: paid tokens, every slot),
+> 🟡 **2026-11-24: everything pending built on `feat/nov24-batch` (Vishnu: "complete all features now").** Self check-in (item 59, behind
+> the Railway switch `SELF_CHECKIN`, default off), Share my queue (item 84), the web reward card (85a), "which slots earn" closed (85c: paid tokens, every slot),
 > empty hospitals hidden from the public list (the second Sri Venkateshwara, and Dr Mansoor Orthopedic with no doctors), "1 city", the dead
 > Create Admin tab gone, cron docs current. Backend 1507, web 719. **App half** (tag, switch, Share button, pass Cancel line) on its own
 > branch; Vishnu asked for a production build today after testing, November's 5th release, on his explicit go-ahead.
@@ -6536,7 +6536,11 @@ QR the desk can show on screen; printing stays a web job. A Share button on the 
 page on the web first (the app has one); (c) a native reader for the hi/te/kn strings; (d) **Vishnu puts one poster on one Hindupur clinic's
 wall**, which is what the item exists for.
 
-### 59. Self check-in QR at reception 🟡 — BUILT 2026-11-24 (`feat/nov24-batch`), OFF for every hospital until it switches it on in Profile
+### 59. Self check-in QR at reception 🟡 — BUILT 2026-11-24 (`feat/nov24-batch`), behind the Railway switch `SELF_CHECKIN` (default off)
+
+**Railway switch (Vishnu, 2026-11-24):** `SELF_CHECKIN` = `off` (default: nobody, no Profile card) / `optional` (each hospital's
+Profile switch) / `on` (every hospital, no switch). `Hospital.self_checkin_open` decides it in one place; the hospital object carries
+`self_checkin_mode` and `self_checkin_open`. In the CLAUDE.md flag table.
 
 **Built 2026-11-24, on Vishnu's "build it all now" (no pilot named).** As specced and answered: default OFF per hospital (Profile switch,
 also the pause), no geofence, a new number joins by name + OTP with no password. `GET /api/bookings/self-checkin/<hospital>/` (public)
