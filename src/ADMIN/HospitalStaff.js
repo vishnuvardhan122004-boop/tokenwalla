@@ -80,7 +80,7 @@ const HospitalStaff = () => {
               {h.unnamed_count > 0 && (
                 <div className="hs-held" data-testid="hs-unnamed">
                   {rupees(h.unnamed_amount)} from {h.unnamed_count} visit{h.unnamed_count === 1 ? '' : 's'} needs a staff name.
-                  {' '}Name {h.unnamed_count === 1 ? 'it' : 'them'} by {day(h.unnamed_name_by)} or {h.unnamed_count === 1 ? "it's" : "they're"} dropped.
+                  {' '}{h.staff.some((p) => !p.main_desk && !p.removed) ? 'Name' : 'No staff added yet: add staff and name'} {h.unnamed_count === 1 ? 'it' : 'them'} by {day(h.unnamed_name_by)} or {h.unnamed_count === 1 ? "it's" : "they're"} dropped.
                 </div>
               )}
             </div>

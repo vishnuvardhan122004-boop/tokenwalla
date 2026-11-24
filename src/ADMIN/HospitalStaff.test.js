@@ -88,7 +88,17 @@ test('the header adds just-completed rewards and warns about ones needing a name
   const card = (await screen.findByText('Apollo')).closest('.hs-card');
   expect(within(card).getByText('· +₹14.00 just completed', { exact: false })).toBeInTheDocument();
   expect(within(card).getByTestId('hs-unnamed'))
-    .toHaveTextContent('₹14.00 from 2 visits needs a staff name. Name them by 20 Dec or they\'re dropped.');
+    .toHaveTextContent('₹14.00 from 2 visits needs a staff name. No staff added yet: add staff and name them by 20 Dec or they\'re dropped.');
+});
+
+test('with staff on the card, the warning just says to name them', async () => {
+  const board = { hospitals: [{ hospital_id: 3, hospital_name: 'Apollo', city: '', bookings: 0, earned: '0.00',
+    waiting_count: 0, waiting_amount: '0.00', unnamed_count: 1, unnamed_amount: '7.00', unnamed_name_by: '2026-12-20',
+    staff: [person({ staff_id: 8, name: 'Latha' })] }] };
+  API.get.mockImplementation((url) => Promise.resolve({ data: url.startsWith('/payment/') ? board : [] }));
+  render(<HospitalStaff />);
+  expect(await screen.findByTestId('hs-unnamed'))
+    .toHaveTextContent('₹7.00 from 1 visit needs a staff name. Name it by 20 Dec or it\'s dropped.');
 });
 
 test('no warning when nothing needs a name', async () => {
