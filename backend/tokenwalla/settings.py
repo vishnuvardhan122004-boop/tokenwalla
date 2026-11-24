@@ -276,6 +276,14 @@ INFLUENCER_CODES_ENABLED = config('INFLUENCER_CODES_ENABLED', default=False, cas
 # so it is switched on deliberately.
 STAFF_INCENTIVE_ENABLED = config('STAFF_INCENTIVE_ENABLED', default=False, cast=bool)
 
+# ── Staff incentive: named people only (ROADMAP 85b) ──────────────────────────
+# On = the desk picker has no "main desk": a reward with no named staff member is
+# HELD (no ledger row) until the hospital names who handled it, for up to
+# STAFF_NAME_WINDOW_DAYS; after that it is dropped at ₹0. Off = as before: an
+# unnamed booking pays the hospital's own incentive UPI. Default off because on
+# stops the ₹7 to every hospital that has added no staff.
+STAFF_NAMED_ONLY = config('STAFF_NAMED_ONLY', default=False, cast=bool)
+
 # ── Front-desk walk-in button (ROADMAP 50) ────────────────────────────────────
 # On = the website's hospital queue shows "Add walk-in" again (removed
 # 2026-10-26). Off = hidden. It only hides the button: POST /api/bookings/walk-in/

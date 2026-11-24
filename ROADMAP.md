@@ -998,6 +998,12 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-23: ROADMAP 85b built behind `STAFF_NAMED_ONLY` (default OFF), `feat/staff-named-only` + app `feat/staff-named-only`.**
+> Vishnu's calls: a reward with no named staff is HELD until someone is named, 30 days, then dropped at ₹0; behind a Railway switch.
+> Off = exactly today. On = no "main desk" in the picker, a "N rewards need a name" card on the queue (web + app), "Front-desk staff"
+> is "Staff". **Before Vishnu turns it on:** tell the hospitals that have no staff added (their ₹7 to their own UPI stops), and the
+> app half must be in a store build or old installs still offer "main desk" (that pick is held, and named on the website's card).
+
 > 🟡 **2026-11-23: the checkout promo box hides while promo codes are off, `feat/hide-promo-when-off`.** Asked by Vishnu after a check
 > found the code works (50 backend + 18 web tests) but `INFLUENCER_CODES_ENABLED` was never set on Railway, so every code typed on the
 > live site is refused. `/payment/pass/` (already called by checkout) adds `promo_codes_enabled` (additive); the website shows the box

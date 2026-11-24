@@ -52,7 +52,7 @@ const DeskStaffBar = ({ hospitalId, token, onToken, onManage }) => {
 
   const manage = onManage && (
     <button type="button" className="btn btn-link btn-sm p-0" onClick={onManage}>
-      {staff.length ? "Manage staff" : "+ Add desk staff"}
+      {staff.length ? "Manage staff" : "+ Add staff"}
     </button>
   );
   if (staff.length === 0) return manage ? <div className="mb-2 small" data-testid="desk-bar-empty">{manage}</div> : null;

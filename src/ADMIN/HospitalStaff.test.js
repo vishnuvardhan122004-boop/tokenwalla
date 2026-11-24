@@ -35,7 +35,7 @@ test('shows each hospital with its staff ranked, money split and tags', async ()
   expect(within(latha).getByText('1')).toBeInTheDocument();
   expect(screen.getByText('Main desk')).toBeInTheDocument();
   expect(screen.getByText('Removed')).toBeInTheDocument();
-  expect(screen.getByText('No desk staff yet.')).toBeInTheDocument();
+  expect(screen.getByText('No staff yet.')).toBeInTheDocument();
   expect(API.get).toHaveBeenCalledWith('/payment/incentives/leaderboard/', { params: { period: 'month' } });
 });
 

@@ -88,7 +88,7 @@ const StaffManager = ({ hospitalId, onChanged }) => {
 
   return (
     <div className="hp-staff mb-4" id="staff-manager" data-testid="staff-manager">
-      <h6 className="fw-bold mb-1">👥 Other front-desk staff</h6>
+      <h6 className="fw-bold mb-1">👥 Staff</h6>
       <p className="text-muted small mb-2">
         Add a night shift or another person. When a patient's QR is scanned or a visit is completed,
         the desk picks who handled it, and the ₹7 goes to that person. "Main desk" is the payee above.

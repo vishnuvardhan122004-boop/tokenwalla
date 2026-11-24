@@ -52,7 +52,7 @@ const HospitalStaff = () => {
       `}</style>
 
       <div className="po-header" style={{ marginBottom: 16 }}>
-        <div className="po-sub">Front-desk staff at each hospital, top earner first. Pay them from Doctor Payouts.</div>
+        <div className="po-sub">Staff at each hospital, top earner first. Pay them from Doctor Payouts.</div>
       </div>
 
       <div className="hs-chips" role="group" aria-label="Period">
@@ -80,7 +80,7 @@ const HospitalStaff = () => {
             </button>
           </div>
 
-          {h.staff.length === 0 && <div className="hs-empty">No desk staff yet.</div>}
+          {h.staff.length === 0 && <div className="hs-empty">No staff yet.</div>}
           {h.staff.map((p, i) => (
             <div className="hs-row" key={p.staff_id ?? 'main'}>
               <div className={`hs-rank${i === 0 && Number(p.earned) > 0 ? ' top' : ''}`}>{i + 1}</div>

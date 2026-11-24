@@ -33,7 +33,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import DecimalField, Q, Value
+from django.db.models import Case, DecimalField, Q, Value, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -42,7 +42,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from bookings.models import Booking
 from doctors.models import Doctor
 from hospitals.models import Hospital, HospitalStaff
-from payments.incentive_utils import EARNS_Q, current_rate, earned_incentives
+from payments.incentive_utils import EARNS_Q, current_rate, earned_incentives, name_cutoff
 from payments.models import DoctorLedger, Payment, StaffIncentive
 from payments.payout_utils import ledger_owner
 # Housekeeping passengers at the end of run(); see the notes there.
@@ -164,12 +164,19 @@ class Command(BaseCommand):
         # the visits finished while it was on, on mid-day pays nothing for the
         # ones finished while it was off. NULL (completed before the stamp
         # existed) falls back to the flag now, as before.
+        money = DecimalField(max_digits=6, decimal_places=2)
+        rate = Coalesce('incentive_rate', Value(current_rate()), output_field=money)
+        named_only = settings.STAFF_NAMED_ONLY
+        if named_only:
+            # ROADMAP 85b: nobody named inside the window = held (excluded
+            # below); nobody named after it = dropped, its ₹0 row marks it handled.
+            rate = Case(When(completed_by_staff__isnull=True, date__lt=name_cutoff(),
+                             then=Value(Decimal('0.00'))), default=rate, output_field=money)
         eligible = (
             Booking.objects
             .filter(EARNS_Q, status=Booking.COMPLETED, staff_incentive__isnull=True)
             .exclude(payment__refunds__isnull=False)
-            .annotate(rate=Coalesce('incentive_rate', Value(current_rate()),
-                                    output_field=DecimalField(max_digits=6, decimal_places=2)))
+            .annotate(rate=rate)
             # No UPI for whoever earned it = held, not lost (ROADMAP 69): a
             # booking completed by a PIN-signed-in person needs THEIR UPI, one
             # with nobody picked needs the hospital's main payee UPI. Only money
@@ -178,6 +185,8 @@ class Command(BaseCommand):
                 Q(completed_by_staff__isnull=True, hospital__incentive_upi='')
                 | Q(completed_by_staff__isnull=False, completed_by_staff__upi='')))
         )
+        if named_only:
+            eligible = eligible.exclude(rate__gt=0, completed_by_staff__isnull=True)
         written = 0
         for booking in eligible:
             try:

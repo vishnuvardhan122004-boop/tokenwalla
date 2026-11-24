@@ -24,7 +24,7 @@ from payments.refunds import (
     process_cancellation_refund, RefundNotAllowed,
 )
 from payments.pass_utils import on_booking_cancelled
-from payments.incentive_utils import booking_earns_incentive, current_rate, staff_today
+from payments.incentive_utils import booking_earns_incentive, current_rate, name_cutoff, staff_today
 from notifications.push import (
     push_booking_cancelled,
     push_booking_in_progress,
@@ -261,6 +261,8 @@ class HospitalQueueView(APIView):
         owner = waiting[0].hospital if waiting else Hospital.objects.filter(pk=hospital_id).first()
         return Response({
             'main_desk_name': (owner.incentive_name if owner else '') or '',
+            # STAFF_NAMED_ONLY (ROADMAP 85b): the desk picker drops "main desk".
+            'staff_named_only': bool(settings.STAFF_NAMED_ONLY),
             # Whether the website shows "Add walk-in" (WALK_IN_ENABLED, Railway).
             'walk_in_enabled': bool(settings.WALK_IN_ENABLED),
             # Call order, not booking order: slot time, priority first — the
@@ -758,7 +760,12 @@ class HandledByView(APIView):
             booking = get_object_or_404(Booking.objects.select_for_update(), pk=pk)
             if _get_user_hospital_id(request.user) != booking.hospital_id and request.user.role != 'admin':
                 return Response({'message': 'Access denied.'}, status=403)
-            if booking.date != timezone.localdate():
+            # A held reward (STAFF_NAMED_ONLY, ROADMAP 85b) can be NAMED on a
+            # later day, inside the window. Anything else stays today-only.
+            naming_held = (settings.STAFF_NAMED_ONLY and booking.completed_by_staff_id is None
+                           and booking.status == 'COMPLETED' and booking.date >= name_cutoff()
+                           and request.data.get('staff_id') not in (None, ''))
+            if booking.date != timezone.localdate() and not naming_held:
                 return Response({'message': 'Only today\'s bookings can be changed.'}, status=400)
             if booking.status not in ('IN_PROGRESS', 'COMPLETED'):
                 return Response({'message': f'Cannot change a booking with status "{booking.status}".'}, status=400)
@@ -928,6 +935,7 @@ class ScanQRView(APIView):
             'already_done': already_done,
             'booking':      self._serialize_booking(booking),
             'main_desk_name': booking.hospital.incentive_name or '',
+            'staff_named_only': bool(settings.STAFF_NAMED_ONLY),
         })
  
     # ── POST ──────────────────────────────────────────────────────────────────

@@ -183,3 +183,22 @@ test('a 409 on Change says it is too late, and the Change button goes', async ()
   expect(await screen.findByText(/Ask admin to move it/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
 });
+
+/* STAFF_NAMED_ONLY (ROADMAP 85b): the queue says the main desk is gone, so the
+   Done picker offers named staff only. */
+test('with the main desk switched off, Done offers only named staff', async () => {
+  setup(STAFF);
+  const base = API.get.getMockImplementation();
+  API.get.mockImplementation((url) => (url.startsWith('/bookings/queue/')
+    ? Promise.resolve({ data: { waiting: [], onHold: [], inProgress: [inProgress], completed: [], staff_named_only: true } })
+    : url.endsWith('/staff/unnamed/') ? Promise.resolve({ data: { window_days: 30, bookings: [] } })
+    : base(url)));
+  API.patch.mockResolvedValue({ data: {} });
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  await screen.findByRole('button', { name: /manage staff/i });
+  await userEvent.click(await screen.findByRole('button', { name: /mark complete/i }));
+  const box = await picker();
+  expect(within(box).queryByRole('button', { name: /Main desk/ })).toBeNull();
+  await userEvent.click(within(box).getByRole('button', { name: /Sita/ }));
+  await waitFor(() => expect(API.patch).toHaveBeenCalledWith('/bookings/complete/5/', { staff_id: 8 }));
+});
