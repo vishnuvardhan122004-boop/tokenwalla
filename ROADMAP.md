@@ -7,7 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-24 (wrap). Everything built today is LIVE (web `main` `9d63911`): self check-in (switch `SELF_CHECKIN`, still `off`), Share my queue (own and family tokens), web reward card, empty hospitals hidden, promo codes ×5 with uses left, a push per self check-in, Google's shop wording. Google "asked again" is closed. App `main` `bb44934` carries #136–#142, all waiting for **vc65** (not built; it would be November's 5th upload, approved by Vishnu). Nothing open in either repo. **Top risk unchanged: Razorpay's refund block** (see Now). Before that: 2026-11-22 (wrap). **Item 14b DONE ten days early:** the three Railway config files are deleted (#329) and the API, reminders cron and payouts cron run from dashboard settings, each proven in its log. Found and closed on the way: an old dashboard pre-deploy that reset user `9999999999`'s password (replaced; the user doesn't exist), and `STAFF_INCENTIVE_ENABLED` missing on both crons (added as a reference to the API's value; nobody owed). **App 1.13.0 (vc64) is live on Play**, with `APP_LATEST_VERSION=1.13.0`. Web `main` `570ec0d`, app `main` `6a73931`; nothing open in either repo. **Top risk now: whether Razorpay's refund block is lifted is unknown** (see Now).
+- **Last updated:** 2026-11-25 (wrap of the 24 Nov night session). **CI is blocked in both repos by GitHub billing**: since ~10:40 UTC 24 Nov every job "fails" in 2–3 s with "The job was not started because recent account payments have failed…" (Vishnu's fix, GitHub Billing & plans; Railway holds API deploys until CI runs). Open, all passing locally: web #349 (another session's 85d wrap), #350 (named-only incentive banner), this wrap; app #144 (each doctor's own booking cutoff, invisible Today count) and #145 (banner, app half). Before that: 2026-11-24 (wrap). Everything built today is LIVE (web `main` `9d63911`): self check-in (switch `SELF_CHECKIN`, still `off`), Share my queue (own and family tokens), web reward card, empty hospitals hidden, promo codes ×5 with uses left, a push per self check-in, Google's shop wording. Google "asked again" is closed. App `main` `bb44934` carries #136–#142, all waiting for **vc65** (not built; it would be November's 5th upload, approved by Vishnu). Nothing open in either repo. **Top risk unchanged: Razorpay's refund block** (see Now). Before that: 2026-11-22 (wrap). **Item 14b DONE ten days early:** the three Railway config files are deleted (#329) and the API, reminders cron and payouts cron run from dashboard settings, each proven in its log. Found and closed on the way: an old dashboard pre-deploy that reset user `9999999999`'s password (replaced; the user doesn't exist), and `STAFF_INCENTIVE_ENABLED` missing on both crons (added as a reference to the API's value; nobody owed). **App 1.13.0 (vc64) is live on Play**, with `APP_LATEST_VERSION=1.13.0`. Web `main` `570ec0d`, app `main` `6a73931`; nothing open in either repo. **Top risk now: whether Razorpay's refund block is lifted is unknown** (see Now).
 - **Before that:** 2026-11-21 (wrap). **Web + app cross-check: 4 bugs fixed (refund wording on both, the app's early "Head to the clinic", fake admin support numbers), dead code removed. Web LIVE (`/health/` → `0b8780a3`), app #134 merged in no build.** Nothing open in either repo. **Top risk is Vishnu's: item 14b, Railway's 2026-12-01 deadline (10 days).** Before that: 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
 - **Before that:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged and `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access not changed yet; one log line still to see.**
 - **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
@@ -998,7 +998,13 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🔵 **Order for the next session (2026-11-24 wrap).** (1) **App vc65**: everything merged in the app today (#136 OTP wait, #137 promo box,
+> 🔵 **Order for the next session (2026-11-25 wrap).** (0) **CI is blocked by GitHub billing** (both repos, since ~10:40 UTC 24 Nov; jobs
+> "fail" in 2–3 s with no steps; `gh run view <id>` shows the billing note). Vishnu fixes it in GitHub → Settings → Billing & plans; then
+> `gh run rerun` the failed runs on web #349 and #350 and app #144 and #145, and read them green. (1) **Merge order** (Vishnu): web #349, then
+> #350 (`named_only` on `/hospitals/<pk>/incentive/`, additive), then this wrap; app #144 and #145 (app #145 needs #350 live to show
+> anything new, and is harmless before). (2) **vc65** now also carries app #144 and #145.
+>
+> Earlier order (2026-11-24 wrap), still standing: (1) **App vc65**: everything merged in the app today (#136 OTP wait, #137 promo box,
 > #138 reward card, #140 no main desk, #141 self check-in tag/switch + Share + pass Cancel line, #142 family Share wording, #143 earnings
 > "update at once" wording) reaches phones only
 > through it, and installed apps still offer "main desk" while `STAFF_NAMED_ONLY` is on. November's 5th upload: Vishnu approved it in session
@@ -1006,6 +1012,15 @@ the things that can lose money or break a live booking come first.
 > `TW-143124-F7B4B3`; tell hospitals with no staff the ₹7 stopped; a native read of today's hi/te/kn lines; `SELF_CHECKIN` when he wants it.
 > (3) **Staff rewards (85d) on real data**, after the 20:30 IST run: admin Daily Ops clear of `staff_rewards_not_recorded`, admin
 > Hospital Staff matching each hospital's own Payments tab. Nobody has seen 85d with real bookings yet; read-only, two screens.
+
+> 🟡 **2026-11-24 (night): app screen check, 3 fixes OPEN (web #350, app #144, #145), CI blocked by billing.** Checked every patient
+> and hospital screen built 20–24 Nov on Expo web (local API, all flags on, WhatsApp/SMS blanked). Working: My Bookings, Share my queue
+> (own and family), pass line on Cancel, checkout (offer price, pass, promo refused / ₹21 / "4 more bookings", no promo with a pass),
+> hospital queue, Payments, Analytics, self check-in switch, signed-in devices. **Fixed:** (1) app #144: the app used a fixed 2h cutoff
+> for every doctor, but 6 of 26 live doctors use 1h (the app blocked slots 1–2h out that the website sells) and 2 use 24h (labelled "Full");
+> now `isSlotClosed()` follows the server's `too_soon`, and closed slots say "Closed" like the website. (2) app #144: the selected
+> Today / Tomorrow / All pill's count was white on a pale badge since July. (3) web #350 + app #145: with `STAFF_NAMED_ONLY` on, the
+> incentive card and Payments still said "Add a UPI so we can pay it"; now figures when staff are added, "add your staff" when nobody is.
 
 > 🟢 **2026-11-24: three gaps closed after a real-user check, LIVE (web #346 `9d63911`, app #142 `bb44934`; Vishnu's calls).** (1) Share my queue now works
 > on a token booked for family: the message names who it's for ("Token for Amma at …"), the public page still shows no names. (2) The

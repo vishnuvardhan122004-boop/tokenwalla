@@ -3,6 +3,21 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-24 (night) — App screen check: 3 fixes open; CI blocked by GitHub billing
+
+- **Checked** on Expo web against a local API (all flags on, WhatsApp/SMS blanked, seeded tokens removed after): patient home,
+  My Bookings, Share my queue (family message names the person), checkout (promo refused / ₹21 / uses left, pass hides promo),
+  hospital queue, Payments, Analytics, Profile (self check-in switch on and off), signed-in devices. All working apart from the three below.
+- **App #144 (open):** doctor page and Reschedule follow each doctor's own cutoff via the server's `too_soon` (`utils/booking.ts:
+  isSlotClosed`); live had 6 doctors at 1h and 2 at 24h. Closed slots say "Closed" (4 languages). Plus the selected day pill's count,
+  invisible white-on-pale since July. 4 new tests fail on `HEAD~1`; jest 865.
+- **Web #350 + app #145 (open):** with `STAFF_NAMED_ONLY` on, stop asking for the hospital UPI; card shows figures with staff, "add your
+  staff" with nobody. `/hospitals/<pk>/incentive/` gains `named_only` (additive). App Payments also says each person is paid at their own
+  UPI once staff are added (the website already did). Red-checked; backend **1553** (3 skipped), web **736**, app **861**.
+- **CI blocked:** every job in both repos since ~10:40 UTC 24 Nov is refused by GitHub for billing ("recent account payments have
+  failed"). Not a test failure. Vishnu's fix; then re-run.
+- **Production:** nothing changed. Read-only: the public doctor list (cutoff counts).
+
 ## 2026-11-24 (late) — Staff rewards show the moment a token is completed (ROADMAP 85d)
 
 - **Asked:** Vishnu: after a token is completed with a staff name picked, staff saw no earnings and admin showed nothing for them.
@@ -426,7 +441,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-24 late wrap):** website `main` **`28a3f2c`** (#348; this wrap's docs PR lands on top), live on `/health/`. App `main` **`e879fec`** (#143). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-25 wrap):** website `main` **`28a3f2c`** (#348), live. App `main` **`e879fec`** (#143). **Open: web #349, #350 and this wrap; app #144, #145. CI blocked by GitHub billing in both repos.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-24 late wrap, before this):** website `main` **`28a3f2c`** (#348; this wrap's docs PR lands on top), live on `/health/`. App `main` **`e879fec`** (#143). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-24 wrap, before this):** website `main` **`9d63911`** (#346; this wrap's docs PR lands on top), live on `/health/`. App `main` **`bb44934`** (#142). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-22 wrap, before this):** website `main` **`570ec0d`** (#333; this wrap's docs PR lands on top), live on Railway. App `main` **`6a73931`** (#135). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-21 wrap, before this):** website `main` **`0b8780a`** (#321; this wrap's docs PR lands on top), live on `/health/`. App `main` **`0d17fec`** (#134). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
