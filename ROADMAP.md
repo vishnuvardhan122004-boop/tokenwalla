@@ -998,7 +998,25 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🔵 **Order for the next session (2026-11-25 day wrap).** (0) **Both repos are PUBLIC** (`tokenwalla`, `tokenwalla.app`), made so by
+> 🟡 **2026-11-25 (audit before promotions): nothing broken found; vc65 (1.14.0) BUILT, waits for Vishnu's Play upload** (from app `main` `b567ff1`, EAS `945f4525`, `~/Desktop/app/releases/tokenwalla-1.14.0-vc65.aab`; November's 5th, his go-ahead; tally app #147). Checked every PR since
+> 17 Nov in both repos: backend **1564** (3 skipped, on #352's branch, zero `graph.facebook.com`), web **740**, app **870**, `tsc` and
+> `expo lint .` clean; every field and endpoint vc65 reads is on the live API (`614d5b61`, all 401 not 404); tokenwalla.com read-only
+> (home, Hindupur, a doctor page, a bad `/q/` link, `/partner`). **Fixed:** app #146 (`b567ff1`): no microphone permission (expo-camera's
+> own library manifest declares `RECORD_AUDIO`, so its plugin option can't drop it; `android.blockedPermissions` strips it; the app never
+> records sound), version 1.14.0. Web `fix/doctor-available-label`: the doctor page said "Available Today" above a day of Closed slots
+> (24h-cutoff doctors); now "Available", like the app. **Vishnu's (a session can't do these):**
+> 1. **Razorpay refunds:** still unconfirmed since the 21 Nov "Access is forbidden" block. Top risk before promotions bring cancellations.
+> 2. **`payouts.cron`: add `WHATSAPP_TEMPLATE_STAFF_WEEKLY=${{tokenwalla.WHATSAPP_TEMPLATE_STAFF_WEEKLY}}`.** It is set only on the API,
+>    but the Monday summary runs inside `run_daily_payouts`, so it has never sent (Railway variable names read 2026-11-25, values redacted).
+>    Optional: `INFLUENCER_CODE_USES` as a reference too (5 on the API, the cron's default is 5, so nothing differs today).
+> 3. **`SENTRY_DSN` on both crons** (`${{tokenwalla.SENTRY_DSN}}`): a crashed payouts run emails nobody; only Daily Ops shows it.
+> 4. **Revoke the Fast2SMS key** (committed in `src/.env` on 2026-03-21, readable while the repos are public; never revoked), then switch
+>    both repos back to private once #352's CI and its `main` run are green.
+> 5. **Upload vc65 to Play**; once live, `APP_LATEST_VERSION=1.14.0`.
+> 6. Standing: Postgres backups (70.1), Play App access (75), tell hospitals with no staff the ₹7 stopped, native hi/te/kn read,
+>    submit the refund WhatsApp template (§23).
+
+> 🔵 **Order for the next session (2026-11-25 day wrap; superseded: #352 merged as `7782971`, vc65 built, see the block above).** (0) **Both repos are PUBLIC** (`tokenwalla`, `tokenwalla.app`), made so by
 > Vishnu on 25 Nov to get CI past the unpaid GitHub bill. Once #352's CI and its `main` run after merge are green, Vishnu switches both back
 > to **private**, then fixes Billing & plans (until then, private = no CI = Railway holds every deploy). (1) **Merge web #352** (influencers
 > change their own code; additive migration `0002`). (2) **vc65** (5th November upload, needs Vishnu's "build"; or wait for 1 Dec): carries

@@ -3,6 +3,21 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-25 (later) — Audit of the week before promotions; vc65 (1.14.0) built
+
+- **Asked:** Vishnu: check every feature built this week, UI and how it works, before the final app build for promotions.
+- **Checked:** backend 1564 (3 skipped, `-v 2` with zero `graph.facebook.com`, on #352's branch), web 740, app 870 (`tsc`, `expo lint .`,
+  `expo export`, expo-doctor 18/18); every field and endpoint vc65 reads exists on the live API; tokenwalla.com read-only. Nothing broken.
+- **Fixed:** app #146 (`b567ff1`, merged on Vishnu's "fix those gaps and then build"): no microphone permission, version 1.14.0. Web
+  `fix/doctor-available-label`: "Available", not "Available Today" over a day of Closed slots. Both red-checked against `HEAD~1`.
+- **Found, Vishnu's:** the Monday staff WhatsApp has never sent (`WHATSAPP_TEMPLATE_STAFF_WEEKLY` is on the API only, the send runs in
+  `payouts.cron`); neither cron has `SENTRY_DSN`; the Fast2SMS key in public history is still unrevoked; refunds still unconfirmed.
+- **vc65 (1.14.0) built** from app `main` `b567ff1` (EAS `945f4525`), November's 5th, on Vishnu's "Build now (Nov's 5th)". `.aab` 74,815,610 bytes,
+  SHA-256 `ab03977b…81d0d9`, same signing cert as vc55–vc64; `RECORD_AUDIO` absent from the merged manifest (present in vc64). Tally app #147.
+  **Vishnu:** upload to Play, then `APP_LATEST_VERSION=1.14.0`.
+- **Production:** nothing changed by the session. Read-only: Railway variable NAMES of the three services (connector, values redacted),
+  public API GETs, live site pages.
+
 ## 2026-11-25 — Influencers can change their own promo code; CI unblocked by a public window
 
 - **CI:** GitHub billing still unpaid. Vishnu made the web repo public so Actions ran: #350 and #349 went green. **#350 merged

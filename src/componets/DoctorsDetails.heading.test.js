@@ -41,6 +41,16 @@ test("the doctor's name is the page's one main heading", async () => {
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Anita Rao');
 });
 
+// Found live 2026-11-25: a doctor with a 24h cutoff said "Available Today"
+// above a day of Closed slots. The pill is the doctor's on/off switch, not today.
+test('an available doctor is "Available", never promising today', async () => {
+  serve({ '09:00 AM': day({ too_soon: true }), '10:00 AM': day({ too_soon: true }) });
+  await screen.findByRole('heading', { level: 1 });
+  // eslint-disable-next-line testing-library/no-node-access -- the pill has no role; "Available" is also the slot legend
+  expect(document.querySelector('.dd-avail-pill')).toHaveTextContent(/^Available$/);
+  expect(screen.queryByText('Available Today')).toBeNull();
+});
+
 test('a slot past the booking cutoff says Closed, not Too soon', async () => {
   serve({ '09:00 AM': day({ full: true, too_soon: true }), '10:00 AM': day() });
   expect(await screen.findByText('Closed')).toBeTruthy();
