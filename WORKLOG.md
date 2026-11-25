@@ -10,7 +10,8 @@ Newest entry on top. Update the **Status** columns as things land.
 - **App #147 (vc65 tally row) merged by Vishnu (`6148701`). vc65 (1.14.0) uploaded to Play by Vishnu** (reported in session); `/api/app-version/`
   still says `1.13.0` until he sets `APP_LATEST_VERSION` after Play shows it live. App #148 marks the tally row uploaded (open, docs only).
 - **Release notes given** for Play (English, 414 of 500 characters; self check-in left out because it is off).
-- **Both repos still PUBLIC** at wrap; safe to make private now (all merged, CI green).
+- **Both repos PRIVATE again** (Vishnu, ~07:35 UTC, after #354 and app #148 merged; read back: GitHub API `private=true`, signed-out visitor
+  404). GitHub billing is still unpaid, so no Actions run; run the full suites locally before every merge.
 - **Production:** nothing changed by the session.
 
 ## 2026-11-25 (later) — Audit of the week before promotions; vc65 (1.14.0) built
@@ -481,7 +482,7 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-25 audit wrap):** website `main` **`293a4fe`** (#353, after #352 `7782971`), live on `/health/`. App `main` **`6148701`** (#147, after #146 `b567ff1` = vc65). **Nothing open in either repo.** Both repos PUBLIC at wrap. Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-25 audit wrap):** website `main` **`ee11189`** (#354, after #353 `293a4fe`), live on `/health/`. App `main` **`cbd253a`** (#148, after #146 `b567ff1` = vc65). **Nothing open in either repo.** Both repos PRIVATE. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 day wrap, before this):** website `main` **`614d5b6`** (#351, with #350), live on `/health/`. App `main` has #144 and #145 merged. **Open: web `feat/influencer-edit-code`.** Both repos were PUBLIC at wrap (billing workaround). Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 early wrap, before this):** website `main` **`28a3f2c`** (#348), live. App `main` **`e879fec`** (#143). **Open: web #349, #350 and this wrap; app #144, #145. CI blocked by GitHub billing in both repos.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-24 late wrap, before this):** website `main` **`28a3f2c`** (#348; this wrap's docs PR lands on top), live on `/health/`. App `main` **`e879fec`** (#143). **Nothing else open in either repo.** Run `gh pr list` in both repos before assuming anything.
