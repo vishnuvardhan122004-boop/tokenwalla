@@ -24,8 +24,8 @@ from users.auth_views import check_otp_proof, clear_otp_proof
 from tokenwalla.permissions import IsAdmin
 from users.serializers import RegisterSerializer
 
-from .models import Influencer, InfluencerCommission
-from .utils import code_uses, make_code, promo_problem
+from .models import Influencer, InfluencerCommission, InfluencerOldCode
+from .utils import code_uses, make_code, new_code_problem, promo_problem
 
 # Payouts are made by hand once an influencer has earned at least this much.
 MIN_PAYOUT = Decimal('100.00')
@@ -171,6 +171,7 @@ class MeView(APIView):
                   .select_related('influencer_commission').order_by('-id')[:10])
         return Response({
             'registered': True, 'status': inf.status, 'code': inf.code,
+            'old_codes': _old_codes(inf),
             'instagram_id': inf.instagram_id, 'upi_id': inf.upi_id,
             'bank_details': inf.bank_details,
             'codes_live': bool(settings.INFLUENCER_CODES_ENABLED),
@@ -195,6 +196,40 @@ class MeView(APIView):
         return self.get(request)
 
 
+def _old_codes(inf):
+    return list(inf.old_codes.order_by('-created').values_list('code', flat=True))
+
+
+class ChangeCodeView(APIView):
+    """POST /api/influencers/me/code/ {code} — a pending or approved influencer
+    picks their own code, live at once. The old one keeps working for them and
+    is never given to anyone else (InfluencerOldCode). Bookings, uses and
+    commissions follow the influencer, not the code text, so nothing resets."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        with transaction.atomic():
+            inf = Influencer.objects.select_for_update().filter(user=request.user).first()
+            if inf is None:
+                return Response({'message': 'You have not applied yet.'}, status=404)
+            if inf.status == Influencer.REJECTED:
+                return Response({'message': 'Your application was not approved, so the code '
+                                            'cannot be changed.'}, status=403)
+            code, problem = new_code_problem(inf, request.data.get('code'))
+            if problem:
+                return Response({'message': problem}, status=400)
+            try:
+                with transaction.atomic():
+                    inf.old_codes.filter(code=code).delete()  # taking their own old one back
+                    InfluencerOldCode.objects.create(influencer=inf, code=inf.code)
+                    inf.code = code
+                    inf.save(update_fields=['code'])
+            except IntegrityError:  # someone took it a moment ago
+                return Response({'message': 'This code is taken. Please choose another.'},
+                                status=400)
+        return MeView().get(request)
+
+
 # ── Admin (slice 3) ──────────────────────────────────────────────────────────
 
 class AdminListView(APIView):
@@ -205,7 +240,8 @@ class AdminListView(APIView):
     def get(self, request):
         counts = {r['status']: r['n'] for r in
                   Influencer.objects.values('status').annotate(n=Count('id'))}
-        qs = Influencer.objects.select_related('user').order_by('-created')
+        qs = (Influencer.objects.select_related('user').prefetch_related('old_codes')
+              .order_by('-created'))
         status = request.query_params.get('status')
         if status:
             qs = qs.filter(status=status)
@@ -217,6 +253,7 @@ class AdminListView(APIView):
                 'instagram_id': i.instagram_id,
                 'instagram_url': f'https://www.instagram.com/{i.instagram_id}/',
                 'upi_id': i.upi_id, 'bank_details': i.bank_details, 'code': i.code,
+                'old_codes': [o.code for o in i.old_codes.all()],
                 'status': i.status, 'created': i.created, 'stats': influencer_stats(i),
             } for i in qs[:200]],
         })

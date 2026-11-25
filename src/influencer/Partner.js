@@ -168,6 +168,45 @@ function Join({ onDone, loggedIn }) {
   );
 }
 
+// Pick your own code, live at once. The server holds every rule (4–12 letters
+// and numbers, not taken, no blocked words); old codes keep working.
+function ChangeCode({ me, reload }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    if (!code.trim() || busy) return;
+    setBusy(true); setMsg('');
+    try {
+      await API.post('/influencers/me/code/', { code });
+      setOpen(false); setCode(''); reload();
+    } catch (err) { setMsg(errText(err)); }
+    setBusy(false);
+  };
+  const old = me.old_codes || [];
+  return (
+    <div className="mt-2">
+      {old.length > 0 && <div className="small text-muted">Your old {old.length > 1 ? 'codes still work' : 'code still works'}: {old.join(', ')}</div>}
+      {open ? (
+        <form onSubmit={save} className="mt-2 text-start">
+          <label htmlFor="pt-code" className="form-label mb-1 small">New code (4 to 12 letters and numbers)</label>
+          <div className="d-flex gap-2">
+            <input id="pt-code" className="form-control" value={code} autoCapitalize="characters"
+              onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. SITA2026" />
+            <button className="btn btn-primary" disabled={busy || !code.trim()}>{busy ? 'Saving…' : 'Save'}</button>
+          </div>
+          <button type="button" className="btn btn-link btn-sm px-0" onClick={() => { setOpen(false); setMsg(''); }}>Cancel</button>
+          {msg && <div className="small text-danger" role="alert">{msg}</div>}
+        </form>
+      ) : (
+        <button type="button" className="btn btn-link btn-sm" onClick={() => setOpen(true)}>Change code</button>
+      )}
+    </div>
+  );
+}
+
 function Dashboard({ me, reload, logout }) {
   const [f, setF] = useState({ upi_id: me.upi_id, bank_details: me.bank_details });
   const [msg, setMsg] = useState('');
@@ -183,7 +222,7 @@ function Dashboard({ me, reload, logout }) {
     try { await navigator.clipboard.writeText(me.code); setCopied(true); } catch { /* the code is on screen */ }
   };
   const banner = {
-    pending: ['warning', 'We are checking your Instagram. You will get your code once you are approved.'],
+    pending: ['warning', 'We are checking your Instagram. Your code starts working once you are approved.'],
     rejected: ['danger', 'Sorry, we could not approve this account.'],
   }[me.status];
 
@@ -195,6 +234,13 @@ function Dashboard({ me, reload, logout }) {
       </div>
       <p className="text-muted mb-3">@{me.instagram_id}</p>
       {banner && <div className={`alert alert-${banner[0]} py-2`} role="status">{banner[1]}</div>}
+      {me.status === 'pending' && (
+        <div className="border rounded p-3 text-center mb-3">
+          <div className="text-muted small">Your promo code (works once you are approved)</div>
+          <div className="fs-4 fw-bold" style={{ letterSpacing: 2 }}>{me.code}</div>
+          <ChangeCode me={me} reload={reload} />
+        </div>
+      )}
       {me.status === 'active' && (
         <>
           <div className="border rounded p-3 text-center mb-3">
@@ -202,6 +248,7 @@ function Dashboard({ me, reload, logout }) {
             <div className="fs-2 fw-bold" style={{ letterSpacing: 2 }}>{me.code}</div>
             <button type="button" className="btn btn-outline-primary btn-sm mt-1" onClick={copy}>{copied ? 'Copied' : 'Copy code'}</button>
             {!me.codes_live && <div className="small text-muted mt-2">Codes start working very soon.</div>}
+            <ChangeCode me={me} reload={reload} />
           </div>
           <div className="row g-2 mb-3 text-center">
             {[['Bookings with your code', s.bookings], ['Visits done', s.completed],

@@ -4,22 +4,35 @@ backend/influencers/utils.py
 The two rules a promo code is judged by, in one place so create-order and the
 code-check endpoint can never disagree (ROADMAP 81).
 """
+import re
+import secrets
+
 from django.conf import settings
 from django.db.models import Q
 
 from bookings.models import Booking
 
-from .models import Influencer
+from .models import Influencer, InfluencerOldCode
+
+CODE_RE = re.compile(r'^[A-Z0-9]{4,12}$')
+# Words a code may not contain: it could pass for TokenWalla itself, a doctor
+# or hospital, or promise something we don't give.
+BLOCKED_WORDS = ('TOKENWALLA', 'TOKENWALA', 'ADMIN', 'FREE', 'DOCTOR', 'HOSPITAL',
+                 'SUPPORT', 'OFFICIAL', 'RAZORPAY')
+
+
+def code_taken(code):
+    """True when `code` is anyone's code now or was anyone's before."""
+    return (Influencer.objects.filter(code=code).exists()
+            or InfluencerOldCode.objects.filter(code=code).exists())
 
 
 def make_code(instagram_id):
     """A promo code from an Instagram ID: letters and digits, upper case, at
     most 12 long, with a random number added when it is already taken."""
-    import re
-    import secrets
     base = re.sub(r'[^A-Z0-9]', '', str(instagram_id or '').upper())[:12] or 'TW'
     code = base
-    while Influencer.objects.filter(code=code).exists():
+    while code_taken(code):
         code = f'{base[:9]}{secrets.randbelow(900) + 100}'
     return code
 
@@ -29,7 +42,29 @@ def find_active(code):
     code = ''.join(str(code or '').split()).upper()
     if not code:
         return None
-    return Influencer.objects.filter(code=code, status=Influencer.ACTIVE).first()
+    inf = Influencer.objects.filter(code=code, status=Influencer.ACTIVE).first()
+    if inf is None:  # a code they changed away from still works for them
+        old = InfluencerOldCode.objects.filter(
+            code=code, influencer__status=Influencer.ACTIVE).select_related('influencer').first()
+        inf = old.influencer if old else None
+    return inf
+
+
+def new_code_problem(influencer, code):
+    """(clean code, None) when `influencer` may switch to `code`, otherwise
+    (None, plain-English message). Their own old code may be taken back."""
+    code = ''.join(str(code or '').split()).upper()
+    if not CODE_RE.match(code):
+        return None, 'Use 4 to 12 letters and numbers, no spaces or symbols.'
+    if code == influencer.code:
+        return None, 'That is already your code.'
+    if any(w in code for w in BLOCKED_WORDS):
+        return None, 'This code is not allowed. Please choose another.'
+    if Influencer.objects.filter(code=code).exists() or (
+            InfluencerOldCode.objects.filter(code=code)
+            .exclude(influencer=influencer).exists()):
+        return None, 'This code is taken. Please choose another.'
+    return code, None
 
 
 def is_first_booking(user, for_mobile=''):
