@@ -1034,7 +1034,7 @@ export default function DoctorDetails() {
                 <span className="dd-pill"><i className="bi bi-hourglass-split me-1" />{t('doctorDetails.yearsExp', { count: doctor.experience })}</span>
                 <span className={`dd-avail-pill ${doctor.available ? 'yes' : 'no'}`}>
                   <span className="dd-avail-dot" />
-                  {t(doctor.available ? 'doctorDetails.availableToday' : 'doctors.unavailable')}
+                  {t(doctor.available ? 'doctors.available' : 'doctors.unavailable')}
                 </span>
               </div>
               <div className="dd-hospital-name"><i className="bi bi-hospital me-1" />{doctor.hospital_name}</div>
