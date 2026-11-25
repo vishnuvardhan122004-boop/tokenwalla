@@ -83,3 +83,15 @@ test('a changed amount shows the server\'s words', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Mark paid' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('The amount owed is now ₹105.00.');
 });
+
+test('a changed code shows what it was changed from', async () => {
+  API.get.mockImplementation((url) => Promise.resolve({
+    data: url === '/influencers/payouts/'
+      ? { min_payout: '100.00', results: [] }
+      : { counts: { pending: 0, active: 1, rejected: 0 },
+          results: [{ ...INF, status: 'active', code: 'SITA2026', old_codes: ['STAR5', 'STAR6'] }] },
+  }));
+  render(<Influencers />);
+  expect(await screen.findByText('Changed from STAR5, STAR6 (still works)')).toBeInTheDocument();
+  expect(screen.getByText('SITA2026')).toBeInTheDocument();
+});

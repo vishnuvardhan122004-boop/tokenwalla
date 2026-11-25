@@ -52,12 +52,50 @@ test('an older server, or the number set to 1, keeps the first-visit wording', a
   expect(await screen.findByText(/for each patient's first visit/)).toBeInTheDocument();
 });
 
-test('a pending influencer sees no code yet', async () => {
+test('a pending influencer sees the code, says it works once approved, and no numbers', async () => {
   login();
   API.get.mockResolvedValue({ data: { ...ME, status: 'pending' } });
   render(<Partner />);
   expect(await screen.findByText(/We are checking your Instagram/)).toBeInTheDocument();
-  expect(screen.queryByText('STAR5')).not.toBeInTheDocument();
+  expect(screen.getByText('STAR5')).toBeInTheDocument();
+  expect(screen.getByText(/works once you are approved/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Change code' })).toBeInTheDocument();
+  expect(screen.queryByText('₹20.00')).not.toBeInTheDocument();
+});
+
+test('an influencer changes the code and the page reloads with it', async () => {
+  login();
+  API.get.mockResolvedValueOnce({ data: ME })
+    .mockResolvedValueOnce({ data: { ...ME, code: 'SITA2026', old_codes: ['STAR5'] } });
+  API.post.mockResolvedValue({ data: {} });
+  render(<Partner />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Change code' }));
+  await userEvent.type(screen.getByLabelText(/New code/), 'sita2026');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(API.post).toHaveBeenCalledWith('/influencers/me/code/', { code: 'SITA2026' });
+  expect(await screen.findByText('SITA2026')).toBeInTheDocument();
+  expect(screen.getByText('Your old code still works: STAR5')).toBeInTheDocument();
+});
+
+test("a refused code shows the server's words and keeps the old code", async () => {
+  login();
+  API.get.mockResolvedValue({ data: ME });
+  API.post.mockRejectedValue({ response: { data: { message: 'This code is taken. Please choose another.' } } });
+  render(<Partner />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Change code' }));
+  await userEvent.type(screen.getByLabelText(/New code/), 'RAVI10');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('This code is taken. Please choose another.');
+  expect(screen.getByText('STAR5')).toBeInTheDocument();
+  expect(API.get).toHaveBeenCalledTimes(1);
+});
+
+test('a rejected influencer cannot change the code', async () => {
+  login();
+  API.get.mockResolvedValue({ data: { ...ME, status: 'rejected' } });
+  render(<Partner />);
+  expect(await screen.findByText(/could not approve/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Change code' })).not.toBeInTheDocument();
 });
 
 test('payout details can be changed from the dashboard', async () => {

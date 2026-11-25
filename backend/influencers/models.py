@@ -29,6 +29,18 @@ class Influencer(models.Model):
         return f'{self.code} ({self.status})'
 
 
+class InfluencerOldCode(models.Model):
+    """A code an influencer used before changing it. It keeps working for the
+    same influencer (their old posts don't break), and nobody else can ever
+    take it, so a second influencer can't collect on the first one's audience."""
+    influencer = models.ForeignKey(Influencer, on_delete=models.CASCADE, related_name='old_codes')
+    code       = models.CharField(max_length=20, unique=True)
+    created    = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.code} → {self.influencer_id}'
+
+
 class InfluencerCommission(models.Model):
     """What TokenWalla owes an influencer for ONE completed booking.
 

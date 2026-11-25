@@ -98,6 +98,9 @@ export default function Influencers() {
                   </div>
                   <span className="badge bg-secondary">{x.code}</span>
                 </div>
+                {x.old_codes?.length > 0 && (
+                  <div className="small text-muted">Changed from {x.old_codes.join(', ')} (still works)</div>
+                )}
                 <div className="mt-1"><a href={x.instagram_url} target="_blank" rel="noreferrer">@{x.instagram_id}</a></div>
                 <div className="small mt-1" style={{ wordBreak: 'break-word' }}>Pay to: {payTo(x)}</div>
                 <div className="d-flex flex-wrap gap-3 small mt-2">
