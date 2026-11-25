@@ -55,6 +55,10 @@ const StaffIncentiveDashboard = ({ hospitalId, refreshKey = 0 }) => {
         <p className="text-muted small mb-3">
           {(t.people || []).length > 1
             ? <>Each booking is paid to the person who completed it, at their own UPI.</>
+            : t.named_only
+            ? <><strong className="text-danger">Add your staff below.</strong>{" "}
+                Each patient&apos;s reward goes to the person named for it, at their own UPI. A reward
+                nobody is named for within 30 days is not paid.</>
             : t.payee_set
             ? <>Paid to <strong>{t.payee_name || "your staff payee"}</strong>.</>
             : <><strong className="text-danger">Add a UPI below so we can pay it.</strong>{" "}

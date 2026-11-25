@@ -88,3 +88,11 @@ test('renders nothing when the totals cannot be read', async () => {
   await Promise.resolve();
   expect(screen.queryByText(/Staff incentive/i)).not.toBeInTheDocument();
 });
+
+// STAFF_NAMED_ONLY (ROADMAP 85b): rewards go to named staff, never the
+// hospital's own UPI, so a hospital with nobody added is asked for staff.
+test('named-only with no staff asks for staff, not for a UPI', async () => {
+  setup({ ...DATA, payee_set: false, named_only: true, people: [{ staff_id: null, name: 'Main desk' }] });
+  expect(await screen.findByText('Add your staff below.')).toBeInTheDocument();
+  expect(screen.queryByText(/Add a UPI below/)).not.toBeInTheDocument();
+});

@@ -340,6 +340,14 @@ class HospitalIncentiveViewTests(World, TestCase):
         self.assertEqual(body['paid_total'], '0.00')
         self.assertEqual(body['payee_set'], False)
 
+    def test_named_only_is_reported(self):
+        # The card and Payments page stop asking for the hospital UPI while it's on.
+        self.api.force_authenticate(self.owner)
+        with override_settings(STAFF_NAMED_ONLY=False):
+            self.assertIs(self.api.get(self.url()).json()['named_only'], False)
+        with override_settings(STAFF_NAMED_ONLY=True):
+            self.assertIs(self.api.get(self.url()).json()['named_only'], True)
+
     @override_settings(STAFF_INCENTIVE_ENABLED=False)
     def test_the_flag_state_is_reported(self):
         self.api.force_authenticate(self.owner)
