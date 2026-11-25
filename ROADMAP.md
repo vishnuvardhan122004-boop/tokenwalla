@@ -998,6 +998,14 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-25: influencers can change their own promo code (item 81, `feat/influencer-edit-code`).** Vishnu's calls: any time,
+> live at once, pending and approved influencers (not rejected), no admin approval. Rules: 4–12 letters and numbers, not anyone's code
+> now or before, no TOKENWALLA / ADMIN / FREE / DOCTOR / HOSPITAL / SUPPORT / OFFICIAL / RAZORPAY. **The old code keeps working** for the same
+> influencer (old posts don't break) and is never given to anyone else (`InfluencerOldCode`, additive migration `0002`). Uses, commissions
+> and order tags follow the influencer's id, not the code text, so a change resets nothing. `POST /api/influencers/me/code/`; `me/` and the
+> admin list gain `old_codes` (additive). A pending influencer now sees their code ("works once you are approved"). **App:** no change (it
+> only types codes at checkout, and the server returns the current code).
+
 > 🔵 **Order for the next session (2026-11-25 wrap).** (0) **CI is blocked by GitHub billing** (both repos, since ~10:40 UTC 24 Nov; jobs
 > "fail" in 2–3 s with no steps; `gh run view <id>` shows the billing note). Vishnu fixes it in GitHub → Settings → Billing & plans; then
 > `gh run rerun` the failed runs on web #349 and #350 and app #144 and #145, and read them green. (1) **Merge order** (Vishnu): web #349, then
