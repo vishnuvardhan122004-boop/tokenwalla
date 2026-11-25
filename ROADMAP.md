@@ -998,6 +998,24 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-11-25 (audit before promotions): nothing broken found; vc65 (1.14.0) BUILT, waits for Vishnu's Play upload** (from app `main` `b567ff1`, EAS `945f4525`, `~/Desktop/app/releases/tokenwalla-1.14.0-vc65.aab`; November's 5th, his go-ahead; tally app #147). Checked every PR since
+> 17 Nov in both repos: backend **1564** (3 skipped, on #352's branch, zero `graph.facebook.com`), web **740**, app **870**, `tsc` and
+> `expo lint .` clean; every field and endpoint vc65 reads is on the live API (`614d5b61`, all 401 not 404); tokenwalla.com read-only
+> (home, Hindupur, a doctor page, a bad `/q/` link, `/partner`). **Fixed:** app #146 (`b567ff1`): no microphone permission (expo-camera's
+> own library manifest declares `RECORD_AUDIO`, so its plugin option can't drop it; `android.blockedPermissions` strips it; the app never
+> records sound), version 1.14.0. Web `fix/doctor-available-label`: the doctor page said "Available Today" above a day of Closed slots
+> (24h-cutoff doctors); now "Available", like the app. **Vishnu's (a session can't do these):**
+> 1. **Razorpay refunds:** still unconfirmed since the 21 Nov "Access is forbidden" block. Top risk before promotions bring cancellations.
+> 2. **`payouts.cron`: add `WHATSAPP_TEMPLATE_STAFF_WEEKLY=${{tokenwalla.WHATSAPP_TEMPLATE_STAFF_WEEKLY}}`.** It is set only on the API,
+>    but the Monday summary runs inside `run_daily_payouts`, so it has never sent (Railway variable names read 2026-11-25, values redacted).
+>    Optional: `INFLUENCER_CODE_USES` as a reference too (5 on the API, the cron's default is 5, so nothing differs today).
+> 3. **`SENTRY_DSN` on both crons** (`${{tokenwalla.SENTRY_DSN}}`): a crashed payouts run emails nobody; only Daily Ops shows it.
+> 4. **Revoke the Fast2SMS key** (committed in `src/.env` on 2026-03-21, readable while the repos are public; never revoked), then switch
+>    both repos back to private once #352's CI and its `main` run are green.
+> 5. **Upload vc65 to Play**; once live, `APP_LATEST_VERSION=1.14.0`.
+> 6. Standing: Postgres backups (70.1), Play App access (75), tell hospitals with no staff the ₹7 stopped, native hi/te/kn read,
+>    submit the refund WhatsApp template (§23).
+
 > 🔵 **Order for the next session (2026-11-25 wrap).** (0) **CI is blocked by GitHub billing** (both repos, since ~10:40 UTC 24 Nov; jobs
 > "fail" in 2–3 s with no steps; `gh run view <id>` shows the billing note). Vishnu fixes it in GitHub → Settings → Billing & plans; then
 > `gh run rerun` the failed runs on web #349 and #350 and app #144 and #145, and read them green. (1) **Merge order** (Vishnu): web #349, then
