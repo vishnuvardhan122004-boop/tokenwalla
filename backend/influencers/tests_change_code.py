@@ -125,8 +125,8 @@ class ChangeCodeTests(World, TestCase):
         self.assertEqual(r.status_code, 404)
 
     def test_a_new_influencer_is_never_given_someone_elses_old_code(self):
-        self.change('SITA2026')
-        self.assertNotEqual(make_code('star5'), 'STAR5')
+        InfluencerOldCode.objects.create(influencer=self.inf, code='OLDSTAR')
+        self.assertNotEqual(make_code('oldstar'), 'OLDSTAR')
 
     def test_me_lists_the_old_codes(self):
         self.change('SITA1')
