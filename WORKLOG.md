@@ -11,6 +11,7 @@ Newest entry on top. Update the **Status** columns as things land.
 - **#358 (`db8de00`) docs** of the above. **#359 (`9e8c654`) LIVE:** verify's old-price fallback and the `priority_service` switch removed (0 of 26 doctors sell priority); backend 1570, red-checked.
 - **Seen, not ours:** #357 (admin panel, another session in this same folder) live at `3b9a0d3`. GitHub billing fixed; both repos PUBLIC; Railway deployed `9e8c654` before `main`'s CI finished.
 - **Production:** one change, `WALK_IN_ENABLED` above. Nothing else.
+- **Repos stay PUBLIC (Vishnu, after the wrap):** #355 ("both repos private again") closed unmerged.
 
 ## 2026-11-26 (evening) — Priority old-price fallback removed (ROADMAP 86 follow-up)
 
@@ -543,7 +544,7 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-26 wrap):** website `main` **`9e8c654`** (#359, after #358 `db8de00`, #357 `3b9a0d3`, #356 `deac158`), live on `/health/` (`9e8c6541`). App `main` **`92dd394`** (#149). **Open: web #355 only (stale: says repos private; both are public).**
+- **Latest commit at last update (2026-11-26 wrap):** website `main` **`9e8c654`** (#359, after #358 `db8de00`, #357 `3b9a0d3`, #356 `deac158`), live on `/health/` (`9e8c6541`). App `main` **`92dd394`** (#149). **Nothing open: #360 merged (`6c0ac28`); #355 closed, both repos stay PUBLIC (Vishnu).**
 - **Latest commit (2026-11-25 audit wrap, before this):** website `main` **`293a4fe`** (#353, after #352 `7782971`), live on `/health/`. App `main` **`6148701`** (#147, after #146 `b567ff1` = vc65). **Nothing open in either repo.** Both repos PUBLIC at wrap. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 day wrap, before this):** website `main` **`614d5b6`** (#351, with #350), live on `/health/`. App `main` has #144 and #145 merged. **Open: web `feat/influencer-edit-code`.** Both repos were PUBLIC at wrap (billing workaround). Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 early wrap, before this):** website `main` **`28a3f2c`** (#348), live. App `main` **`e879fec`** (#143). **Open: web #349, #350 and this wrap; app #144, #145. CI blocked by GitHub billing in both repos.** Run `gh pr list` in both repos before assuming anything.
