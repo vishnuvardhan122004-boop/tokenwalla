@@ -3,6 +3,18 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 (later) — User Management: signups by day, who booked, promo use (ROADMAP 87b, `feat/admin-user-signups`)
+
+- **Asked:** Vishnu: in User Management, how many registered today / yesterday and so on, how many of them booked, how many used
+  a promo code and their count; find more gaps, ask, fix. **His answers:** quick buttons; booked = any booking; promo as a count;
+  fix all four gaps (Shop filter, admins blockable, silent 500 cut, Overview's capped counts).
+- **Built:** `/api/auth/users/` takes `joined` and `role` and returns `summary` (additive) plus `date_joined` / `promo_count` per row;
+  BlockUserView refuses an admin. Page: period buttons, four cards, Joined and Promo columns, Shop, the 500 note. Overview's user
+  cards read the server's totals.
+- **Where:** in its own worktree, stacked on #357 (both change Overview); the shared checkout had other sessions' branches checked out.
+- **Tests:** backend 1583 (3 skipped), web 762. Seen locally against a canned API at desktop and phone width, no sideways scroll.
+- **Production:** nothing changed by the session.
+
 ## 2026-11-26 — Admin panel gaps (ROADMAP 87, `feat/admin-gaps`)
 
 - **Asked:** Vishnu: mobile number on admin Reports, a missing admin button, find and fix admin panel gaps; asked questions first.
