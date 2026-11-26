@@ -9,7 +9,8 @@ beforeEach(() => {
   localStorage.setItem('user', JSON.stringify({ role: 'admin', name: 'Boss' }));
   API.get.mockImplementation(url => Promise.resolve({ data:
     url.startsWith('/payment/reports/') ? { total: 3, collected: '250.40', bookings: [] }
-    : url.startsWith('/auth/users/') ? { results: [] }
+    : url.startsWith('/auth/users/') ? { count: 900, results: [{}],
+        summary: { registered: 900, by_role: { patient: 850, hospital: 40, shop: 10 } } }
     : {} }));
 });
 afterEach(() => localStorage.clear());
@@ -41,4 +42,13 @@ test("Overview's money card is the paid-after-refunds total", async () => {
   expect(await screen.findByText('₹250')).toBeInTheDocument();   // whole rupees fit the card
   expect(screen.getByText('Paid online, after refunds')).toBeInTheDocument();
   screen.getAllByRole('link', { name: /Overview/, hidden: true }).forEach(l => expect(l).toHaveClass('active'));
+});
+
+test("Overview's user counts are the server's totals, not the rows it loaded", async () => {
+  open('/Adashboard');
+  const card = async label => (await screen.findByText(label)).closest('.ov-card');
+  expect(await card('Total Users')).toHaveTextContent('900');
+  expect(await card('Patients')).toHaveTextContent('850');
+  expect(await card('Hospitals')).toHaveTextContent('40');
+  expect(API.get).toHaveBeenCalledWith('/auth/users/?page_size=1');
 });

@@ -1,10 +1,24 @@
 import { useEffect, useState } from 'react';
 import API from '../services/api';
 
+// ?joined= values the server knows (Indian dates). 'all' sends nothing.
+const PERIODS = [
+  ['all', 'All time'], ['today', 'Today'], ['yesterday', 'Yesterday'],
+  ['7d', 'Last 7 days'], ['month', 'This month'],
+];
+
+const joinedText = iso =>
+  iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
 const UserManagement = () => {
   const [users,      setUsers]      = useState([]);
   const [search,     setSearch]     = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [period,     setPeriod]     = useState('all');
+  // From the server, over every matching account (not just the 500 loaded).
+  // An older server sends none, and then the period buttons stay hidden.
+  const [summary,    setSummary]    = useState(null);
+  const [total,      setTotal]      = useState(0);
   const [loading,    setLoading]    = useState(false);
   const [error,      setError]      = useState('');
   const [toast,      setToast]      = useState(null);
@@ -16,20 +30,20 @@ const UserManagement = () => {
 
   useEffect(() => {
     setLoading(true);
-    API.get('/auth/users/?page_size=500')
+    const params = new URLSearchParams({ page_size: '500' });
+    if (period !== 'all')     params.set('joined', period);
+    if (roleFilter !== 'all') params.set('role', roleFilter);
+    API.get(`/auth/users/?${params}`)
       .then(({ data }) => {
         // Handle both paginated { count, results: [] } and plain []
-        if (Array.isArray(data)) {
-          setUsers(data);
-        } else if (data?.results) {
-          setUsers(data.results);
-        } else {
-          setUsers([]);
-        }
+        const list = Array.isArray(data) ? data : (data?.results || []);
+        setUsers(list);
+        setTotal(data?.count ?? list.length);
+        setSummary(data?.summary || null);
       })
       .catch(() => setError('Failed to load users.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [period, roleFilter]);
 
   const filtered = users.filter(u => {
     const q          = search.toLowerCase();
@@ -89,6 +103,7 @@ const UserManagement = () => {
     admin:    { bg: 'var(--color-error-bg)',    text: 'var(--color-error-text)',    border: 'var(--color-error-border)'    },
     hospital: { bg: 'var(--blue-50)',           text: 'var(--blue-700)',            border: 'var(--blue-200)'              },
     patient:  { bg: 'var(--color-success-bg)',  text: 'var(--color-success-text)',  border: 'var(--color-success-border)'  },
+    shop:     { bg: 'var(--color-warning-bg)',  text: 'var(--color-warning-text)',  border: 'var(--color-warning-border)'  },
   };
 
   return (
@@ -106,6 +121,12 @@ const UserManagement = () => {
         .um-filter-btn.active { background: var(--blue-600); color: #fff; border-color: var(--blue-600); }
         .um-filter-btn:hover:not(.active) { border-color: var(--blue-300); color: var(--blue-700); background: var(--blue-50); }
         .um-count { font-size: 13px; color: var(--gray-400); margin-left: auto; }
+        .um-periods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .um-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+        .um-stat { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 16px 18px; }
+        .um-stat-val { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--gray-900); line-height: 1.1; }
+        .um-stat-label { font-size: 13px; color: var(--gray-500); margin-top: 4px; }
+        @media (max-width: 900px) { .um-stats { grid-template-columns: 1fr 1fr; } }
         .um-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; overflow: hidden; }
         .um-table { width: 100%; border-collapse: collapse; }
         .um-table th { padding: 11px 20px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); background: var(--gray-50); border-bottom: 1px solid var(--blue-50); }
@@ -154,6 +175,40 @@ const UserManagement = () => {
         </div>
       )}
 
+      {summary && (
+        <>
+          <div className="um-periods">
+            {PERIODS.map(([key, label]) => (
+              <button key={key} className={`um-filter-btn ${period === key ? 'active' : ''}`}
+                      onClick={() => setPeriod(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="um-stats">
+            <div className="um-stat">
+              <div className="um-stat-val">{summary.registered}</div>
+              <div className="um-stat-label">Signed up</div>
+            </div>
+            <div className="um-stat">
+              <div className="um-stat-val">{summary.booked}</div>
+              <div className="um-stat-label">
+                Booked at least once
+                {summary.registered > 0 && ` (${Math.round(summary.booked / summary.registered * 100)}%)`}
+              </div>
+            </div>
+            <div className="um-stat">
+              <div className="um-stat-val">{summary.promo_users}</div>
+              <div className="um-stat-label">Used a promo code</div>
+            </div>
+            <div className="um-stat">
+              <div className="um-stat-val">{summary.promo_bookings}</div>
+              <div className="um-stat-label">Bookings with a promo code</div>
+            </div>
+          </div>
+        </>
+      )}
+
       <div className="um-filters">
         <div className="um-search-wrap">
           <span className="um-search-icon"><i className="bi bi-search me-1" /></span>
@@ -165,7 +220,7 @@ const UserManagement = () => {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        {['all', 'patient', 'hospital', 'admin'].map(role => (
+        {['all', 'patient', 'hospital', 'shop', 'admin'].map(role => (
           <button
             key={role}
             className={`um-filter-btn ${roleFilter === role ? 'active' : ''}`}
@@ -176,6 +231,7 @@ const UserManagement = () => {
         ))}
         <span className="um-count">
           {filtered.length} result{filtered.length !== 1 ? 's' : ''}
+          {total > users.length && ` · showing the newest ${users.length} of ${total}`}
         </span>
       </div>
 
@@ -193,15 +249,17 @@ const UserManagement = () => {
                   <th>#</th>
                   <th>Name</th>
                   <th>Mobile</th>
+                  <th>Joined</th>
                   <th>Role</th>
                   <th>Bookings</th>
+                  <th>Promo</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={7} className="um-empty">No users found</td></tr>
+                  <tr><td colSpan={9} className="um-empty">No users found</td></tr>
                 )}
                 {filtered.map((user, i) => {
                   const roleStyle   = ROLE_COLORS[user.role] || ROLE_COLORS.patient;
@@ -219,6 +277,9 @@ const UserManagement = () => {
                       <td data-label="Mobile" style={{ fontFamily: 'DM Mono, monospace', fontSize: 13, color: 'var(--gray-600)' }}>
                         {user.mobile}
                       </td>
+                      <td data-label="Joined" style={{ color: 'var(--gray-500)', whiteSpace: 'nowrap' }}>
+                        {joinedText(user.date_joined)}
+                      </td>
                       <td data-label="Role">
                         <span className="um-badge" style={{ background: roleStyle.bg, color: roleStyle.text, borderColor: roleStyle.border }}>
                           {user.role}
@@ -226,6 +287,9 @@ const UserManagement = () => {
                       </td>
                       <td data-label="Bookings" style={{ fontWeight: 600 }}>
                         {user.booking_count ?? 0}
+                      </td>
+                      <td data-label="Promo">
+                        {user.promo_count ?? 0}
                       </td>
                       <td data-label="Status">
                         <span className="um-badge" style={{
@@ -237,7 +301,10 @@ const UserManagement = () => {
                         </span>
                       </td>
                       <td className="um-actions" style={{ whiteSpace: 'nowrap' }}>
-                        {isDeleted ? (
+                        {/* An admin can't be blocked (the server refuses: it would
+                            lock the admin panel out); one blocked before can still
+                            be activated. */}
+                        {isDeleted || (user.role === 'admin' && !isBlocked) ? (
                           <span style={{ color: 'var(--gray-400)', fontSize: 13 }}>—</span>
                         ) : (
                           <>

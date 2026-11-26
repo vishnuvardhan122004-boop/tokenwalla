@@ -4,6 +4,7 @@ import secrets
 import time
 import re
 import logging
+from datetime import timedelta
 from urllib.parse import quote
 
 from django.contrib.auth import get_user_model
@@ -834,13 +835,51 @@ class AllUsersView(APIView):
         paginator.page_size = max(1, min(size, 500))
 
         from django.db.models import Count
-        qs   = User.objects.annotate(booking_count=Count('bookings')).order_by('-date_joined')
+        from bookings.models import Booking
+
+        # ?joined=today|yesterday|7d|month (Indian date; anything else = all
+        # time) and ?role=… narrow the list AND the summary, so the admin can
+        # see who signed up when. Both additive: no param = the old list.
+        users = User.objects.all()
+        today = timezone.localdate()
+        since = {'today': today, 'yesterday': today - timedelta(days=1),
+                 '7d': today - timedelta(days=6), 'month': today.replace(day=1)}
+        joined = request.query_params.get('joined')
+        if joined == 'yesterday':
+            users = users.filter(date_joined__date=since['yesterday'])
+        elif joined in since:
+            users = users.filter(date_joined__date__gte=since[joined])
+        role = request.query_params.get('role')
+        by_role = dict(users.values_list('role').annotate(n=Count('id')))
+        if role:
+            users = users.filter(role=role)
+
+        # A promo booking is one paid with an influencer's code (Payment.influencer,
+        # ROADMAP 81), any status, like booking_count.
+        promo = Q(bookings__payment__influencer__isnull=False)
+        qs = users.annotate(
+            booking_count=Count('bookings', distinct=True),
+            promo_count=Count('bookings', filter=promo, distinct=True),
+        ).order_by('-date_joined')
         page = paginator.paginate_queryset(qs, request)
         data = UserSerializer(page, many=True).data
-        # Additive field: how many bookings each account has made (all statuses).
+        # Additive fields: bookings made (all statuses), how many used a promo
+        # code, and when the account was made.
         for row, u in zip(data, page):
             row['booking_count'] = u.booking_count
-        return paginator.get_paginated_response(data)
+            row['promo_count']   = u.promo_count
+            row['date_joined']   = u.date_joined.isoformat()
+        response = paginator.get_paginated_response(data)
+        # Counted over every matching account, not just this page.
+        response.data['summary'] = {
+            'registered':     users.count(),
+            'booked':         users.filter(bookings__isnull=False).distinct().count(),
+            'promo_users':    users.filter(promo).distinct().count(),
+            'promo_bookings': Booking.objects.filter(
+                user__in=users, payment__influencer__isnull=False).count(),
+            'by_role':        by_role,
+        }
+        return response
 
 
 class BlockUserView(APIView):
@@ -860,6 +899,10 @@ class BlockUserView(APIView):
         if user.status == 'deleted':
             return Response({'message': 'This account was deleted and cannot be changed.'},
                             status=400)
+        # Blocking signs the account out everywhere: on an admin (yourself
+        # included) that locks the admin panel out.
+        if user.role == 'admin' and new_status == 'blocked':
+            return Response({'message': "An admin account can't be blocked."}, status=400)
 
         user.status = new_status
         user.save(update_fields=['status'])
