@@ -3,6 +3,23 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 (later) — #356 LIVE after a Railway variable typo was fixed (`WALK_IN_ENABLED=false`)
+
+- **#356 merged by Vishnu (`deac158`, 13:44:41 UTC).** Website (Vercel) live at once: the hospital form's "rounded to the rupee"
+  line is in the live lazy chunk `82.4044edd9`. `main`'s CI green at 13:47:09.
+- **The API did not deploy:** Railway's `tokenwalla` build FAILED at `collectstatic` with `ValueError: Invalid truth value: flase`.
+  `WALK_IN_ENABLED` had been set to `flase` by hand on 2026-11-25 between 08:25 and 08:38 UTC (not recorded here then); the 08:38
+  deploy of `ee11189` had already failed the same way, so every API deploy since was failing while the 08:25 one kept serving (with
+  `WALK_IN_ENABLED=True` from 20 Nov). The two cron services built fine.
+- **Production config, 2026-11-26 13:49 UTC (19:19 IST): `WALK_IN_ENABLED=false`** on the Railway `tokenwalla` service, set by the
+  session through the Railway connector on Vishnu's words in the session ("WALK_IN_ENABLED=false"). Old value `flase` (read from
+  Railway's failure diagnosis; the connector shows names only). Direction: **OFF**, the safe one: the website's hospital queue hides
+  *Add walk-in*; `POST /api/bookings/walk-in/` still answers installed apps; a walk-in is ₹0, so no money either way.
+- **Live:** Railway rebuilt `deac158`; `/health/` → `deac158c` at 13:50:13 UTC. No live doctor has priority on (0 of 26 in the public
+  doctor list), so nobody has paid the new price yet and no old-price priority order could be in flight.
+- **Repos:** both `tokenwalla` and `tokenwalla.app` are PUBLIC (checked 13:5x), whatever #355 says. App #149's CI still refused
+  over billing after three re-runs while the web runs went through.
+
 ## 2026-11-26 — Priority seat: TokenWalla's 5%, paid by the patient, rounded to the rupee (ROADMAP 86)
 
 - **Asked:** Vishnu: TokenWalla should keep about 5% of the priority fee. **His calls:** the patient pays it on top (the hospital still
