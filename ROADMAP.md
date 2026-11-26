@@ -1000,9 +1000,11 @@ the things that can lose money or break a live booking come first.
 
 > 🔵 **Order for the next session (2026-11-26 wrap).** Web `main` `9e8c654` is live (`/health/` → `9e8c6541`); app `main` `92dd394`.
 > Nothing open in either repo. **Both repos stay PUBLIC** (Vishnu, 2026-11-26); #355 ("private again") closed unmerged.
-> (1) **Railway does not wait for CI** (26 Nov: `/health/` showed `9e8c654` while `main`'s run was still
-> going; same on 25 Nov). Vishnu: check the `tokenwalla` service's "Wait for CI" setting (a session can't change service config). Until
-> then, a merge is live before CI finishes: run both full suites locally before handing over any PR. (2) **Vishnu's Railway steps**
+> (1) **Railway's "Wait for CI" is OFF** on the `tokenwalla` service: its config reads `checkSuites: false` (read-only connector check,
+> 26 Nov), which is why `/health/` showed `9e8c654` while `main`'s run was still going (and on 25 Nov). CLAUDE.md says Railway holds a
+> deploy on a red run: not true today. **Vishnu:** Railway → `tokenwalla` service → Settings → Source → turn on "Wait for CI" (a session
+> can't change service config); check the two crons too. Until then, a merge is live before CI finishes: run both full suites locally
+> before handing over any PR. (2) **Vishnu's Railway steps**
 > below (staff weekly template + `SENTRY_DSN` on the crons), then a read-only check: Monday 30 Nov's payouts log shows the weekly
 > summary sent. (3) Refunds and Fast2SMS, below. Done since 25 Nov: `APP_LATEST_VERSION=1.14.0` (live `/api/app-version/`).
 > **Walk-ins are OFF** since 26 Nov 13:49 UTC (`WALK_IN_ENABLED=false`); they had stayed ON since 20 Nov only because the 25 Nov typo
