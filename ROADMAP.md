@@ -9684,3 +9684,24 @@ still gets all of its fee, so "we only charge the patient" holds), and the seat'
   offer priority.
 - **Follow-up:** remove verify's old-price fallback once no pre-deploy priority order can be in flight (a day after merge).
 
+### 87. Admin panel gaps: mobile on Reports, a way back to Overview, honest money and Settings 🟡 — BUILT 2026-11-26 (`feat/admin-gaps`)
+
+Asked by Vishnu 2026-11-26: "in reports add user mobile number", "a button missing" on the admin dashboard, and "find the gaps in
+the admin panel and fix them". Agreed in the session (his answers to the questions):
+
+- **Reports: Mobile column.** The patient's number; when someone else paid (book-for-someone-else), "Paid by <payer's number>"
+  under it. Search finds a booking by either number. Nothing new from the server: `patient_mobile` and `user_mobile` were already
+  in every booking row.
+- **The missing button: Overview.** The sidebar and the phone strip had no link back to the Overview page (stats, Daily check,
+  Paid-no-token), so leaving it meant typing the URL. Now first in both, lit only on the Overview itself.
+- **Money card counted refunds.** "Revenue" added up `Booking.amount` over the 500 rows the page had, cancelled and refunded ones
+  included. `/api/payment/reports/` now also returns `collected` (additive): booking payments taken online (`Payment` PAID,
+  `final_amount`) minus every `Refund`, over the whole table. Shown as "Paid online, after refunds" (whole rupees on Overview, so
+  it fits the card). Paid reschedules (`ReschedulePayment`) are not in it. An older server without the field shows "—".
+- **Reports:** an On Hold filter, and "showing the latest 500 of N" when the list is cut off.
+- **Settings was fake.** "Save Changes" said saved and saved nothing, "Update Password" did nothing, "Clear Cache" / "Export Data"
+  said "coming soon", and the version "v1.0.0" was made up. All removed; name and mobile are read-only (the mobile showed blank
+  before, a `defaultValue` read before the user loaded).
+
+**Left out:** Overview's "Total Users" / Patients / Hospitals count at most 500 users (`page_size=500`); fine at today's numbers.
+A real admin password change. No app change (the app has no admin screens).

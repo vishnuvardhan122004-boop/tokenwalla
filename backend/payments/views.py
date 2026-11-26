@@ -1903,6 +1903,20 @@ class AdminReportsView(APIView):
             for row in by_city
         ]
 
+        # What patients paid online for bookings, minus what went back to them,
+        # over the whole table. The page used to add up Booking.amount on the
+        # 500 rows it had, refunded and cancelled ones included. A Refund row
+        # exists only once the gateway accepted it (a failure rolls it back).
+        # Paid reschedules are not in it (ReschedulePayment).
+        from django.db.models import F, Sum
+        from payments.daily_ops import _money
+        from payments.models import Payment, Refund
+        paid = (Payment.objects.filter(status=Payment.PAID)
+                .aggregate(s=Sum('final_amount'))['s'])
+        refunded = (Refund.objects
+                    .aggregate(s=Sum(F('doctor_loss') + F('platform_loss')))['s'])
+        collected = _money((paid or 0) - (refunded or 0))
+
         recent   = all_b[:500]
         # The map matters most here: 500 rows with no map meant up to 500
         # extra queries from get_queue_position's slow path. build_queue_map
@@ -1917,6 +1931,7 @@ class AdminReportsView(APIView):
             'total':       total,
             'completed':   completed,
             'waiting':     waiting,
+            'collected':   collected,
             'by_location': by_location,
             'bookings':    bookings,
         })

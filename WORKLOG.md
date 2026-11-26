@@ -3,6 +3,18 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 — Admin panel gaps (ROADMAP 87, `feat/admin-gaps`)
+
+- **Asked:** Vishnu: mobile number on admin Reports, a missing admin button, find and fix admin panel gaps; asked questions first.
+- **His answers:** patient's mobile plus the payer's when someone else paid; the missing button is a way back to Overview; fix all
+  four gaps found (fake Settings, no On Hold filter, money card counting refunds, Reports silently cut at 500).
+- **Built:** Reports Mobile column + search by number; Overview link first in the sidebar and phone strip; `/api/payment/reports/`
+  returns `collected` (additive: booking payments PAID minus refunds, whole table) for a "Paid online, after refunds" card on
+  Reports and Overview; On Hold filter; "showing the latest 500 of N"; Settings keeps only true, read-only details.
+- **Tests:** backend 1572 (3 skipped), web 754, after merging `main` with #356. Seen locally against a canned API (no database), desktop and phone width,
+  no sideways scroll on a phone. Reused: `daily_ops._money`, the server's existing `patient_mobile` / `user_mobile`.
+- **Production:** nothing changed by the session.
+
 ## 2026-11-26 (later) — #356 LIVE after a Railway variable typo was fixed (`WALK_IN_ENABLED=false`)
 
 - **#356 merged by Vishnu (`deac158`, 13:44:41 UTC).** Website (Vercel) live at once: the hospital form's "rounded to the rupee"
