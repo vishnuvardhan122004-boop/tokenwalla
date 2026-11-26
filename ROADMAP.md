@@ -999,9 +999,8 @@ the things that can lose money or break a live booking come first.
 ## Now
 
 > 🔵 **Order for the next session (2026-11-26 wrap).** Web `main` `9e8c654` is live (`/health/` → `9e8c6541`); app `main` `92dd394`.
-> Open: only web #355 (docs, "both repos private again"), which is now WRONG: both repos are PUBLIC (checked 26 Nov 14:08).
-> (0) **#355:** ask Vishnu private or public. Private → he flips both, then merge #355 (billing is fixed, so private CI runs). Public →
-> close #355 and fix this line. (1) **Railway does not wait for CI** (26 Nov: `/health/` showed `9e8c654` while `main`'s run was still
+> Nothing open in either repo. **Both repos stay PUBLIC** (Vishnu, 2026-11-26); #355 ("private again") closed unmerged.
+> (1) **Railway does not wait for CI** (26 Nov: `/health/` showed `9e8c654` while `main`'s run was still
 > going; same on 25 Nov). Vishnu: check the `tokenwalla` service's "Wait for CI" setting (a session can't change service config). Until
 > then, a merge is live before CI finishes: run both full suites locally before handing over any PR. (2) **Vishnu's Railway steps**
 > below (staff weekly template + `SENTRY_DSN` on the crons), then a read-only check: Monday 30 Nov's payouts log shows the weekly
