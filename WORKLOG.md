@@ -3,6 +3,21 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 — Priority seat: TokenWalla's 5%, paid by the patient, rounded to the rupee (ROADMAP 86)
+
+- **Asked:** Vishnu: TokenWalla should keep about 5% of the priority fee. **His calls:** the patient pays it on top (the hospital still
+  gets all of its fee), and the seat's add-on is rounded to a whole rupee.
+- **Built (`feat/priority-service-fee`):** `fees.py` `PRIORITY_SERVICE_RATE` 5%; add-on = fee × 1.05 × 1.18 rounded to ₹1, our part in
+  `platform_fee`, payout unchanged. ₹50 seat: patient ₹85 → ₹88 total (add-on ₹59 → ₹62). Verify falls back to the old price for a
+  priority order opened before the deploy. Web and app read the price from the server: no change there, no contract change.
+- **Gaps, Vishnu's answers:** nearest rupee; the 5% refunds like the platform fee; checkout keeps one number; the website's Edit Doctor
+  form now says "You get ₹50. The patient pays ₹62." (screenshotted locally at desktop and phone width against local SQLite).
+- **Gap check, Vishnu's answers:** pass visits skip the 5% (otherwise `platform_fee > 0` would make a pass visit with priority earn
+  the staff ₹7); the app's doctor form gets the patient price too (app PR); the receipt keeps the 5% inside Platform Fee.
+- **Checked:** backend 1570 (3 skipped, `-v 2`, zero `graph.facebook.com`), web 744. Red-checked against `HEAD~1`: 9 backend tests fail on
+  the old pricing, the old-price verify test fails without the fallback, the form test fails on the old form.
+- **Production:** nothing changed by the session.
+
 ## 2026-11-25 (wrap) — #353 live, vc65 uploaded
 
 - **#353 merged by Vishnu (`293a4fe`, 07:17 UTC), LIVE:** `/health/` → `293a4fe4`; `main`'s CI green; none of the website's 47 JS files

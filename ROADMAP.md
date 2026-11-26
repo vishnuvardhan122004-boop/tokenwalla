@@ -5858,6 +5858,9 @@ per doctor** (₹20–₹200, 0 = off) and **priority seats per slot** (default 
 A patient ticks "Priority booking" at checkout and is called first within
 their slot. Decisions taken in the session:
 
+- **TokenWalla adds 5% on top, paid by the patient (item 86, 2026-11-26).**
+  The hospital still keeps all of its fee; the seat's add-on is rounded to a
+  whole rupee (₹50 seat: ₹59 → ₹62).
 - **The hospital keeps the fee.** It's folded into the provider's online
   `Payment.doctor_fee`, so the ledger, refund tiers, late-cancel retention and
   mark-paid pay it out unchanged. A `SERVICE_ONLY` doctor with priority on
@@ -9654,3 +9657,30 @@ matches the desk's "+₹7 · N today".
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
+
+### 86. Priority seat: TokenWalla's 5%, paid by the patient, rounded to the rupee 🟡 — BUILT 2026-11-26 (`feat/priority-service-fee`)
+
+Vishnu, 2026-11-26: TokenWalla keeps about 5% of a priority fee. His calls in the session: the **patient** pays it on top (the hospital
+still gets all of its fee, so "we only charge the patient" holds), and the seat's whole add-on is **rounded to a whole rupee**.
+
+- `payments/fees.py`: add-on = fee × 1.05 × 1.18, rounded half-up to ₹1, split back like the pass price (GST is the remainder). Our part
+  joins `platform_fee`; `doctor_fee` (the payout) is unchanged. ₹20 → ₹25 (was ₹23.60), ₹50 → ₹62 (₹59), ₹100 → ₹124 (₹118),
+  ₹200 → ₹248 (₹236). Rounding to the nearest rupee means our part is 5% ± up to 42 paise.
+- **Web and app: no change.** Both show the server's `priority_fee_breakdown − fee_breakdown`, so they pick up the new price on deploy.
+  No new field, no contract change.
+- **In-flight orders:** verify tries the old fee + GST price when the new one does not match a priority order, so a checkout opened before
+  the deploy is still booked (no new order tag: a shop order already uses all 15 Razorpay notes). Drop that fallback after a day.
+- **Known edge, left alone:** buying a pass AND a priority seat in one checkout puts our 5% inside that booking's platform fee, so the
+  receipt's pass line includes it and a pass refund scales it by the unused share (under ₹5 either way).
+- **Gaps reviewed with Vishnu (2026-11-26), his answers:** round to the NEAREST rupee (not up); our 5% is refunded like the rest of the
+  platform fee (no new column); the patient's checkout keeps one "Priority +₹62 · incl. GST" number (no web or app change, no app
+  release); the hospital IS told, on the website's Edit Doctor form: "You get ₹50. The patient pays ₹62." for the saved fee, from the
+  server's breakdowns. The app's own doctor form (if a hospital edits there) still shows only the fee.
+- **Gap check (Vishnu asked, 2026-11-26), his answers:** (1) a pass visit at a FULL doctor with a priority seat would have put our 5% in
+  `platform_fee`, and `platform_fee > 0` is the staff ₹7 rule, so a pass visit would have started earning the reward: **pass visits skip
+  the 5%** (seat stays fee + GST, ₹59 for ₹50). (2) **The app's** hospital doctor form gets the same "You get ₹50. The patient pays ₹62."
+  line (app `feat/priority-patient-price`, ships in the next store release). (3) The receipt keeps the 5% inside Platform Fee.
+  Not reachable, left alone: a shop booking with a priority seat would show its saving 1 paisa off (₹4.99), but the shop screens never
+  offer priority.
+- **Follow-up:** remove verify's old-price fallback once no pre-deploy priority order can be in flight (a day after merge).
+

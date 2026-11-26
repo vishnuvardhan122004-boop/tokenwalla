@@ -1164,6 +1164,18 @@ class VerifyPaymentView(APIView):
             shop=(tags.get('shop') == '1'),
             influencer=use_influencer,
         )
+        # A priority order opened before TokenWalla's 5% (2026-11-26) was
+        # quoted fee + GST only: price it that way rather than refuse money
+        # already captured. Both are server prices, so this trusts nothing new.
+        # ponytail: drop once no pre-2026-11-26 order can still be in flight.
+        if breakdown['final_amount'] != amount_rupees and breakdown['priority_fee']:
+            legacy = compute_fee_breakdown(
+                tags.get('doctor_fee') or 0, tags.get('collection_mode') or 'FULL',
+                pass_action, tags.get('priority_fee') or 0,
+                shop=(tags.get('shop') == '1'), influencer=use_influencer,
+                priority_service=False)
+            if legacy['final_amount'] == amount_rupees:
+                breakdown = legacy
         # The amount actually captured must match the split we computed —
         # otherwise the doctor's fee changed mid-checkout or the amount was
         # tampered with. Reject rather than store an inconsistent Payment.

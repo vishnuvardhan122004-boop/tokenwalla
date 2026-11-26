@@ -1,6 +1,7 @@
 """
-Priority booking — a patient pays the doctor's priority fee (+18% GST) to be
-called first in their slot. The fee is the provider's and is paid out in full.
+Priority booking — a patient pays the doctor's priority fee, TokenWalla's 5% on
+it, and 18% GST on both, rounded to a whole rupee, to be called first in their
+slot. The fee is the provider's and is paid out in full; the 5% is ours.
 
 Covers where it can go wrong with money or with the queue:
 
@@ -27,7 +28,8 @@ from rest_framework.test import APIClient
 from bookings.models import Booking
 from doctors.models import Doctor
 from hospitals.models import Hospital
-from payments.fees import PASS_BUY, compute_fee_breakdown
+from payments.fees import (PASS_BUY, PASS_REDEEM, PRIORITY_FEE_MAX, PRIORITY_FEE_MIN,
+                           compute_fee_breakdown)
 from payments.models import DoctorLedger, Payment
 
 User = get_user_model()
@@ -64,19 +66,50 @@ class PriorityFeeMathTests(TestCase):
         self.assertEqual(b['priority_fee'], Decimal('50.00'))
         self.assertEqual(b['doctor_fee'], Decimal('50.00'))          # payout reads this
         self.assertEqual(b['offline_doctor_fee'], Decimal('200.00'))  # still at the clinic
-        self.assertEqual(b['taxable_value'], Decimal('72.03'))        # 20.53 + 1.50 + 50
-        self.assertEqual(b['gst_amount'], Decimal('12.97'))
-        self.assertEqual(b['final_amount'], Decimal('85.00'))
+        self.assertEqual(b['platform_fee'], Decimal('23.07'))         # 20.53 + our 2.54
+        self.assertEqual(b['taxable_value'], Decimal('74.57'))        # 23.07 + 1.50 + 50
+        self.assertEqual(b['gst_amount'], Decimal('13.43'))
+        self.assertEqual(b['final_amount'], Decimal('88.00'))         # 26 + 62
 
     def test_full_priority_rides_on_the_consultation_fee(self):
         b = compute_fee_breakdown(200, 'FULL', priority_fee=50)
         self.assertEqual(b['doctor_fee'], Decimal('250.00'))
-        self.assertEqual(b['final_amount'], Decimal('285.00'))
+        self.assertEqual(b['final_amount'], Decimal('288.00'))
 
     def test_with_a_pass_purchase_priority_adds_its_own_gst(self):
-        # ₹35 pass (GST-inclusive) + ₹50 priority + ₹9 GST on it.
+        # ₹40 pass (GST-inclusive) + the ₹62 a ₹50 seat adds.
         b = compute_fee_breakdown(200, 'SERVICE_ONLY', PASS_BUY, priority_fee=50)
-        self.assertEqual(b['final_amount'], Decimal('99.00'))
+        self.assertEqual(b['final_amount'], Decimal('102.00'))
+
+    def test_every_allowed_fee_adds_a_whole_rupee_and_the_hospital_keeps_all_of_it(self):
+        base = compute_fee_breakdown(200, 'SERVICE_ONLY')
+        for fee in range(PRIORITY_FEE_MIN, PRIORITY_FEE_MAX + 1):
+            b = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=fee)
+            added = b['final_amount'] - base['final_amount']
+            self.assertEqual(added, added.to_integral_value(), fee)
+            self.assertEqual(b['doctor_fee'], fee)                    # all of it, paid out
+            ours = b['platform_fee'] - base['platform_fee']
+            self.assertGreaterEqual(ours, Decimal(fee) * Decimal('0.05') - Decimal('0.43'), fee)
+            self.assertEqual(b['doctor_fee'] + b['platform_fee'] + b['gateway_fee']
+                             + b['gst_amount'], b['final_amount'], fee)
+
+    def test_the_old_price_is_fee_plus_gst_only(self):
+        b = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=50, priority_service=False)
+        self.assertEqual(b['platform_fee'], Decimal('20.53'))
+        self.assertEqual(b['final_amount'], Decimal('85.00'))
+
+    def test_a_pass_visit_skips_the_five_percent_so_it_never_earns_the_staff_reward(self):
+        # platform_fee must stay 0 on a pass visit: `platform_fee > 0` is the
+        # staff ₹7 rule (payments.incentive_utils.EARNS_Q).
+        b = compute_fee_breakdown(200, 'FULL', PASS_REDEEM, priority_fee=50)
+        self.assertEqual(b['platform_fee'], Decimal('0.00'))
+        self.assertEqual(b['doctor_fee'], Decimal('250.00'))
+        self.assertEqual(b['final_amount'], Decimal('259.00'))        # 200 + 50 + ₹9 GST
+
+    def test_a_shop_still_saves_exactly_five_rupees_on_a_priority_seat(self):
+        b = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=50, shop=True)
+        self.assertEqual(b['shop_saving'], Decimal('5.00'))
+        self.assertEqual(b['final_amount'], Decimal('83.00'))
 
     def test_no_priority_prices_exactly_as_before(self):
         self.assertEqual(compute_fee_breakdown(200, 'FULL')['final_amount'], Decimal('226.00'))
@@ -98,7 +131,7 @@ class PriorityCheckoutTests(PriorityWorld, TestCase):
     def test_order_prices_and_tags_the_priority_fee(self, mock_create):
         r = self._order(priority=True)
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(r.json()['breakdown']['final_amount'], '85.00')
+        self.assertEqual(r.json()['breakdown']['final_amount'], '88.00')
         self.assertEqual(r.json()['breakdown']['priority_fee'], '50.00')
         self.assertEqual(mock_create.call_args.kwargs['tags']['priority_fee'], '50')
 
@@ -122,13 +155,13 @@ class PriorityCheckoutTests(PriorityWorld, TestCase):
         self.assertEqual(r.status_code, 409)
         mock_create.assert_not_called()
 
-    def _verify(self, tags):
+    def _verify(self, tags, paid='88.00'):
         base = {'plan': 'booking', 'doctor_id': str(self.doctor.id), 'doctor_fee': '200',
                 'user_id': str(self.user.id), 'collection_mode': 'SERVICE_ONLY',
                 'pass': '', 'priority_fee': '50'}
         base.update(tags)
         with mock.patch('payments.views.confirm_order_paid',
-                        return_value=(True, 'rzp_pay_pri', Decimal('85.00'), base)):
+                        return_value=(True, 'rzp_pay_pri', Decimal(paid), base)):
             return self.client.post('/api/payment/verify/', {
                 'order_id': 'o',
                 'booking': {'doctorId': self.doctor.id, 'date': FUTURE_DATE, 'slot': '09:00 AM'},
@@ -141,10 +174,24 @@ class PriorityCheckoutTests(PriorityWorld, TestCase):
         self.assertTrue(booking.is_priority)
         self.assertEqual(booking.payment.priority_fee, Decimal('50.00'))
         self.assertEqual(booking.payment.doctor_fee, Decimal('50.00'))
-        self.assertEqual(booking.payment.final_amount, Decimal('85.00'))
+        self.assertEqual(booking.payment.platform_fee, Decimal('23.07'))
+        self.assertEqual(booking.payment.final_amount, Decimal('88.00'))
+
+    def test_verify_books_an_order_opened_at_the_old_price(self):
+        # Checkout opened before the 5% shipped quoted ₹85: book it at that split.
+        r = self._verify({}, paid='85.00')
+        self.assertEqual(r.status_code, 200, r.content)
+        payment = Booking.objects.get().payment
+        self.assertEqual(payment.platform_fee, Decimal('20.53'))
+        self.assertEqual(payment.doctor_fee, Decimal('50.00'))
+        self.assertEqual(payment.final_amount, Decimal('85.00'))
+
+    def test_verify_rejects_a_priority_sum_neither_price_explains(self):
+        self.assertEqual(self._verify({}, paid='86.00').status_code, 400)
+        self.assertFalse(Booking.objects.exists())
 
     def test_verify_rejects_a_paid_sum_the_tags_do_not_explain(self):
-        # Paid ₹85.00 but the order says no priority → the split is ₹26.00.
+        # Paid ₹88.00 but the order says no priority → the split is ₹26.00.
         r = self._verify({'priority_fee': '0'})
         self.assertEqual(r.status_code, 400)
         self.assertFalse(Booking.objects.exists())

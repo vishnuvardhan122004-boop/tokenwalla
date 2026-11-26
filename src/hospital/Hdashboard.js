@@ -2153,7 +2153,17 @@ const Hdashboard = () => {
                           <div className="form-text">
                             ₹20–₹200 extra for a patient to be called first in their slot.
                             Paid out to you in full; needs payout details in Payments. 0 = off.
+                            {' '}The patient pays this + TokenWalla's 5% + GST, rounded to the rupee.
                           </div>
+                          {/* The saved fee's real price, from the server (no tax math here). */}
+                          {editDoctor.priority_fee_breakdown && editDoctor.fee_breakdown
+                            && Number(formData.priority_fee) === Number(editDoctor.priority_fee) && (
+                            <div className="form-text fw-semibold" data-testid="priority-patient-price">
+                              You get ₹{editDoctor.priority_fee}. The patient pays ₹{Math.round(
+                                editDoctor.priority_fee_breakdown.final_amount
+                                - editDoctor.fee_breakdown.final_amount)}.
+                            </div>
+                          )}
                         </div>
                         <div className="col-md-4">
                           <label htmlFor="hd-priority-per-slot" className="form-label fw-semibold">Priority Seats Per Slot</label>
