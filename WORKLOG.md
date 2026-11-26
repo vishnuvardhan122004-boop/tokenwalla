@@ -12,7 +12,9 @@ Newest entry on top. Update the **Status** columns as things land.
   priority order opened before the deploy. Web and app read the price from the server: no change there, no contract change.
 - **Gaps, Vishnu's answers:** nearest rupee; the 5% refunds like the platform fee; checkout keeps one number; the website's Edit Doctor
   form now says "You get ₹50. The patient pays ₹62." (screenshotted locally at desktop and phone width against local SQLite).
-- **Checked:** backend 1569 (3 skipped, `-v 2`, zero `graph.facebook.com`), web 744. Red-checked against `HEAD~1`: 9 backend tests fail on
+- **Gap check, Vishnu's answers:** pass visits skip the 5% (otherwise `platform_fee > 0` would make a pass visit with priority earn
+  the staff ₹7); the app's doctor form gets the patient price too (app PR); the receipt keeps the 5% inside Platform Fee.
+- **Checked:** backend 1570 (3 skipped, `-v 2`, zero `graph.facebook.com`), web 744. Red-checked against `HEAD~1`: 9 backend tests fail on
   the old pricing, the old-price verify test fails without the fallback, the form test fails on the old form.
 - **Production:** nothing changed by the session.
 

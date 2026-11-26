@@ -9676,5 +9676,11 @@ still gets all of its fee, so "we only charge the patient" holds), and the seat'
   platform fee (no new column); the patient's checkout keeps one "Priority +₹62 · incl. GST" number (no web or app change, no app
   release); the hospital IS told, on the website's Edit Doctor form: "You get ₹50. The patient pays ₹62." for the saved fee, from the
   server's breakdowns. The app's own doctor form (if a hospital edits there) still shows only the fee.
+- **Gap check (Vishnu asked, 2026-11-26), his answers:** (1) a pass visit at a FULL doctor with a priority seat would have put our 5% in
+  `platform_fee`, and `platform_fee > 0` is the staff ₹7 rule, so a pass visit would have started earning the reward: **pass visits skip
+  the 5%** (seat stays fee + GST, ₹59 for ₹50). (2) **The app's** hospital doctor form gets the same "You get ₹50. The patient pays ₹62."
+  line (app `feat/priority-patient-price`, ships in the next store release). (3) The receipt keeps the 5% inside Platform Fee.
+  Not reachable, left alone: a shop booking with a priority seat would show its saving 1 paisa off (₹4.99), but the shop screens never
+  offer priority.
 - **Follow-up:** remove verify's old-price fallback once no pre-deploy priority order can be in flight (a day after merge).
 
