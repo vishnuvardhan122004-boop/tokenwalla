@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 (evening) — Priority old-price fallback removed (ROADMAP 86 follow-up)
+
+- **Asked:** Vishnu: remove the old-price fallback. Checked first: the live doctor list still has 0 of 26 doctors selling priority, so
+  no priority order at the old fee + GST price can be in flight or waiting in Paid no token.
+- **Built (`chore/drop-priority-old-price-fallback` off `main` `3b9a0d3`):** verify no longer re-prices a priority order the old way;
+  `compute_fee_breakdown`'s `priority_service` switch is gone (it only served the fallback); a pass visit still prices a seat as
+  fee + GST. Backend 1570 (−2, 3 skipped, zero `graph.facebook.com`), web 754. Red-checked: ₹85 refused fails on `HEAD~1`.
+- **Production:** nothing changed by the session.
+
 ## 2026-11-26 — Admin panel gaps (ROADMAP 87, `feat/admin-gaps`)
 
 - **Asked:** Vishnu: mobile number on admin Reports, a missing admin button, find and fix admin panel gaps; asked questions first.

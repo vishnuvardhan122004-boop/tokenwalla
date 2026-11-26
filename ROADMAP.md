@@ -9682,7 +9682,8 @@ still gets all of its fee, so "we only charge the patient" holds), and the seat'
   line (app `feat/priority-patient-price`, ships in the next store release). (3) The receipt keeps the 5% inside Platform Fee.
   Not reachable, left alone: a shop booking with a priority seat would show its saving 1 paisa off (₹4.99), but the shop screens never
   offer priority.
-- **Follow-up:** remove verify's old-price fallback once no pre-deploy priority order can be in flight (a day after merge).
+- ~~**Follow-up:** remove verify's old-price fallback~~ ✅ 2026-11-26 (`chore/drop-priority-old-price-fallback`): no live doctor
+  sold priority at the deploy (0 of 26), so no old-price order can exist; the `priority_service` switch went with it.
 
 ### 87. Admin panel gaps: mobile on Reports, a way back to Overview, honest money and Settings 🟡 — BUILT 2026-11-26 (`feat/admin-gaps`)
 
