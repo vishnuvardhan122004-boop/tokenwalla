@@ -13,7 +13,7 @@
  */
 export function providerLabel(name, kind) {
   const n = String(name ?? '').trim();
-  if (!n || kind === 'SCAN' || /^dr\.?\s/i.test(n)) return n;
+  if (!n || kind === 'SCAN' || /^dr(\.|\s)/i.test(n)) return n;
   return `Dr. ${n}`;
 }
 
