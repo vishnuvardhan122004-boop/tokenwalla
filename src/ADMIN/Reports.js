@@ -13,8 +13,13 @@ const STATUS_STYLES = {
 // Where the token was made (Booking.booked_via); blank on bookings from before it was recorded.
 const BOOKED_VIA = { app: 'App', web: 'Website', desk: 'Front desk' };
 
+// `collected` is the server's total over every booking: paid online, minus
+// refunds. An older server doesn't send it, so say nothing rather than guess.
+export const collectedText = (c, paise = 2) =>
+  c == null ? '—' : `₹${Number(c).toLocaleString('en-IN', { minimumFractionDigits: paise, maximumFractionDigits: paise })}`;
+
 const Reports = () => {
-  const [data,    setData]    = useState({ total: 0, completed: 0, waiting: 0, by_location: [], bookings: [] });
+  const [data,    setData]    = useState({ total: 0, completed: 0, waiting: 0, collected: null, by_location: [], bookings: [] });
   const [loading, setLoading] = useState(false);
   const [filter,  setFilter]  = useState('all');
   const [search,  setSearch]  = useState('');
@@ -29,6 +34,7 @@ const Reports = () => {
           total:       raw.total       || 0,
           completed:   raw.completed   || 0,
           waiting:     raw.waiting     || 0,
+          collected:   raw.collected   ?? null,
           by_location: Array.isArray(raw.by_location) ? raw.by_location : [],
           bookings:    Array.isArray(raw.bookings)    ? raw.bookings    : [],
         });
@@ -38,7 +44,6 @@ const Reports = () => {
   }, []);
 
   const bookingsArr = data.bookings;
-  const revenue     = bookingsArr.reduce((a, b) => a + (b.amount || 0), 0);
 
   const filtered = bookingsArr.filter(b => {
     const matchStatus = filter === 'all' || b.status === filter;
@@ -46,6 +51,8 @@ const Reports = () => {
     const matchSearch = !search ||
       (b.token        || '').toLowerCase().includes(q) ||
       (b.patient_name || '').toLowerCase().includes(q) ||
+      (b.patient_mobile || '').includes(q) ||
+      (b.user_mobile  || '').includes(q) ||
       (b.doctor_name  || '').toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
@@ -82,6 +89,7 @@ const Reports = () => {
         .rp-table tr:last-child td { border-bottom: none; }
         .rp-table tr:hover td { background: var(--blue-50); }
         .rp-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 600; border: 1px solid transparent; }
+        .rp-payer { display: block; font-size: 12px; color: var(--gray-500); }
         .rp-token { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--blue-700); font-weight: 500; }
         .rp-empty { text-align: center; padding: 60px 20px; color: var(--gray-400); font-size: 14px; }
         .rp-loc-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; padding: 20px 22px; margin-bottom: 24px; }
@@ -137,8 +145,8 @@ const Reports = () => {
         </div>
         <div className="rp-stat i">
           <div style={{ fontSize: '1.4rem', marginBottom: 8 }}><i className="bi bi-cash-coin me-1" /></div>
-          <div className="rp-revenue">₹{revenue.toLocaleString('en-IN')}</div>
-          <div className="rp-stat-label">Total Revenue</div>
+          <div className="rp-revenue">{collectedText(data.collected)}</div>
+          <div className="rp-stat-label">Paid online, after refunds</div>
         </div>
       </div>
 
@@ -162,12 +170,12 @@ const Reports = () => {
           <span className="rp-search-icon"><i className="bi bi-search me-1" /></span>
           <input
             className="rp-search"
-            placeholder="Search token, patient…"
+            placeholder="Name, mobile or token…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        {['all', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map(s => (
+        {['all', 'CONFIRMED', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map(s => (
           <button
             key={s}
             className={`rp-filter-btn ${filter === s ? 'active' : ''}`}
@@ -176,7 +184,10 @@ const Reports = () => {
             {s === 'all' ? 'All' : s.replace('_', ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}
           </button>
         ))}
-        <span className="rp-count">{filtered.length} bookings</span>
+        <span className="rp-count">
+          {filtered.length} bookings
+          {data.total > bookingsArr.length && ` · showing the latest ${bookingsArr.length} of ${data.total}`}
+        </span>
       </div>
 
       {loading ? (
@@ -192,6 +203,7 @@ const Reports = () => {
                 <tr>
                   <th>Token</th>
                   <th>Patient</th>
+                  <th>Mobile</th>
                   <th>Doctor</th>
                   <th>Hospital</th>
                   <th>Date</th>
@@ -203,7 +215,7 @@ const Reports = () => {
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={9} className="rp-empty">No bookings match your filter</td></tr>
+                  <tr><td colSpan={10} className="rp-empty">No bookings match your filter</td></tr>
                 )}
                 {filtered.map(b => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
@@ -211,6 +223,15 @@ const Reports = () => {
                     <tr key={b.id}>
                       <td className="rp-main"><span className="rp-token">{b.token}</span></td>
                       <td data-label="Patient" style={{ fontWeight: 500 }}>{b.patient_name || '—'}</td>
+                      <td data-label="Mobile">
+                        <span>
+                          {b.patient_mobile || '—'}
+                          {/* Booked for someone else: the payer's own number too. */}
+                          {b.user_mobile && b.user_mobile !== b.patient_mobile && (
+                            <span className="rp-payer">Paid by {b.user_mobile}</span>
+                          )}
+                        </span>
+                      </td>
                       <td data-label="Doctor">{b.doctor_name || '—'}</td>
                       <td data-label="Hospital" style={{ color: 'var(--gray-500)' }}>{b.hospital_name || '—'}</td>
                       <td data-label="Date" style={{ color: 'var(--gray-500)' }}>{b.date || '—'}</td>

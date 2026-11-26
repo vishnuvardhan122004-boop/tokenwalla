@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router';
 import API from '../services/api';
 import DailyOps from './DailyOps';
 import PaidNoToken from './PaidNoToken';
+import { collectedText } from './Reports';
 
 /* ── Overview panel ─────────────────────────────────────────────────────────── */
 const Overview = ({ pendingCount }) => {
@@ -54,7 +55,6 @@ const Overview = ({ pendingCount }) => {
   const inProgress   = bookingsArr.filter(b => b.status === 'IN_PROGRESS').length;
   const patientCount = users.filter(u => u.role === 'patient').length;
   const hospCount    = users.filter(u => u.role === 'hospital').length;
-  const revenue      = bookingsArr.reduce((a, b) => a + (b.amount || 0), 0);
 
   const statCards = [
     { icon: 'bi-people', label: 'Total Users',    val: users.length,         accent: '#185FA5' },
@@ -64,7 +64,7 @@ const Overview = ({ pendingCount }) => {
     { icon: 'bi-arrow-repeat', label: 'In Progress',    val: inProgress,           accent: '#0EA5E9' },
     { icon: 'bi-clipboard-pulse', label: 'Patients',       val: patientCount,         accent: '#7C3AED' },
     { icon: 'bi-buildings', label: 'Hospitals',      val: hospCount,            accent: '#0D9488' },
-    { icon: 'bi-cash-coin', label: 'Revenue',        val: `₹${revenue.toLocaleString('en-IN')}`, accent: '#185FA5' },
+    { icon: 'bi-cash-coin', label: 'Paid online, after refunds', val: collectedText(stats.collected, 0), accent: '#185FA5' },
   ];
 
   return (
@@ -158,7 +158,7 @@ const Overview = ({ pendingCount }) => {
           <div>
             <div className="ov-table-title"><i className="bi bi-clock me-1" />Recent Bookings</div>
             <div className="ov-table-sub">
-              Last {Math.min(bookingsArr.length, 10)} · Revenue ₹{revenue.toLocaleString('en-IN')}
+              Last {Math.min(bookingsArr.length, 10)}
             </div>
           </div>
         </div>
@@ -278,6 +278,8 @@ const Adashboard = () => {
   const pageLabel = PAGE_LABELS[location.pathname] || 'Overview';
 
   const NAV_ITEMS = [
+    // `end`: otherwise /Adashboard matches every admin page and stays lit.
+    { to: '/Adashboard',     icon: 'bi-speedometer2', label: 'Overview',     badge: null, end: true },
     { to: 'user-management', icon: 'bi-people', label: 'User Management',     badge: null         },
     { to: 'hospitals',       icon: 'bi-hospital', label: 'Hospitals / Doctors',  badge: pendingCount },
     { to: 'shops',           icon: 'bi-shop', label: 'Shops',                badge: shopsPending },
@@ -294,6 +296,7 @@ const Adashboard = () => {
     <NavLink
       key={item.to}
       to={item.to}
+      end={item.end}
       className={({ isActive }) => `adb-nav-link${isActive ? ' active' : ''}`}
     >
       <span className="adb-nav-icon"><i className={`bi ${item.icon}`} /></span>
