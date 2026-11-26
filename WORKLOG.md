@@ -3,6 +3,30 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 (night) — Search Console, doctor title typos (`fix/dr-prefix-no-space`, app `fix/dr-prefix-no-space`)
+
+- **Asked:** Vishnu: go to Search Console and scale up for better performance; then request the unindexed pages; then fix the
+  typos in the doctor titles. **His answers:** "Nuro" means Neurologist; fix the "Dr. Dr." rule in code; make every data
+  correction listed; the session edits in his Chrome.
+- **Search Console (90 days):** 134 clicks, 2.89k impressions, CTR 4.6%, avg position 7.8; impressions ~20/day in Sept,
+  200–300/day late Nov. Hospital-name searches rank 5–10 with ~0 clicks. Sitemap fine (65 URLs), no structured-data errors,
+  no Core Web Vitals data yet. Indexing **requested** for 8 pages not on Google (Bharath Kanth, Baskar Reddy, Bharathi Bai,
+  Sai Kumar Naik, Shankar Naik, Sri Nischala, Sandya Rani, `/doctors/hindupur/orthopedic-doctors`); 4 the Pages report
+  listed were already indexed (it lags).
+- **Production data (admin Hospitals & Doctors, each read back from `/api/doctors/`, fee and availability unchanged):**
+  #12 specialisation Nuro → Neurologist; #39 Dermatologist & Cosmehologist → Cosmetologist; #16 "Dr k Bharathi Bai BDS" →
+  "Dr K Bharathi Bai BDS", "Cosmetic &implant surgeon" → "Cosmetic & Implant Surgeon"; #20 "C ASHOK REDDY" → "C Ashok Reddy",
+  "General Physician," → "General Physician", city hindupur → Hindupur; #21 "A SWATHI" → "A Swathi", city → Hindupur;
+  #32 "Dr SHANKAR NAIK" → "Dr Shankar Naik"; #4 "Dr. Hari krishna" → "Dr. Hari Krishna"; #36 "Naga sindhu" → "Naga Sindhu";
+  #37 "sri Nischala" → "Sri Nischala"; #28 "D .R Bhargavi puridi" → "D.R. Bhargavi Puridi"; #24 "G.sri kranthi" →
+  "G. Sri Kranthi". No page address changed. **Not changed:** Aravinda's hospital record still says city "hindupur" (admin
+  has no hospital edit; the hospital's own Profile does). The pre-built titles Google reads refresh on the next website deploy.
+- **Code:** `providerLabel` (and the sitemap copy, and the home page's and app's initials) treat "Dr.Name" with no space as
+  already titled, so 4 doctors stop reading "Dr. Dr.Keerthi S"; their addresses lose the extra `dr-` (old links resolve by id).
+  App PR mirrors it for the next release.
+- **Tests:** web 764 (+2), backend unchanged; app 874. Red-checked against `HEAD~1` in both repos. Seen on a local build fed by
+  the live doctor list at desktop and phone width.
+
 ## 2026-11-26 (later) — User Management: signups by day, who booked, promo use (ROADMAP 87b, `feat/admin-user-signups`)
 
 - **Asked:** Vishnu: in User Management, how many registered today / yesterday and so on, how many of them booked, how many used
