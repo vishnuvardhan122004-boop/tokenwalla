@@ -93,11 +93,6 @@ class PriorityFeeMathTests(TestCase):
             self.assertEqual(b['doctor_fee'] + b['platform_fee'] + b['gateway_fee']
                              + b['gst_amount'], b['final_amount'], fee)
 
-    def test_the_old_price_is_fee_plus_gst_only(self):
-        b = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=50, priority_service=False)
-        self.assertEqual(b['platform_fee'], Decimal('20.53'))
-        self.assertEqual(b['final_amount'], Decimal('85.00'))
-
     def test_a_pass_visit_skips_the_five_percent_so_it_never_earns_the_staff_reward(self):
         # platform_fee must stay 0 on a pass visit: `platform_fee > 0` is the
         # staff ₹7 rule (payments.incentive_utils.EARNS_Q).
@@ -177,17 +172,10 @@ class PriorityCheckoutTests(PriorityWorld, TestCase):
         self.assertEqual(booking.payment.platform_fee, Decimal('23.07'))
         self.assertEqual(booking.payment.final_amount, Decimal('88.00'))
 
-    def test_verify_books_an_order_opened_at_the_old_price(self):
-        # Checkout opened before the 5% shipped quoted ₹85: book it at that split.
-        r = self._verify({}, paid='85.00')
-        self.assertEqual(r.status_code, 200, r.content)
-        payment = Booking.objects.get().payment
-        self.assertEqual(payment.platform_fee, Decimal('20.53'))
-        self.assertEqual(payment.doctor_fee, Decimal('50.00'))
-        self.assertEqual(payment.final_amount, Decimal('85.00'))
-
-    def test_verify_rejects_a_priority_sum_neither_price_explains(self):
-        self.assertEqual(self._verify({}, paid='86.00').status_code, 400)
+    def test_verify_no_longer_accepts_the_old_fee_plus_gst_price(self):
+        # The pre-5% price (₹85) had a fallback for orders in flight at the
+        # 2026-11-26 deploy; with it gone, it is a mismatch like any other.
+        self.assertEqual(self._verify({}, paid='85.00').status_code, 400)
         self.assertFalse(Booking.objects.exists())
 
     def test_verify_rejects_a_paid_sum_the_tags_do_not_explain(self):

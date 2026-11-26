@@ -11,8 +11,17 @@ Newest entry on top. Update the **Status** columns as things land.
 - **Built:** `/api/auth/users/` takes `joined` and `role` and returns `summary` (additive) plus `date_joined` / `promo_count` per row;
   BlockUserView refuses an admin. Page: period buttons, four cards, Joined and Promo columns, Shop, the 500 note. Overview's user
   cards read the server's totals.
-- **Where:** in its own worktree, stacked on #357 (both change Overview); the shared checkout had other sessions' branches checked out.
-- **Tests:** backend 1583 (3 skipped), web 762. Seen locally against a canned API at desktop and phone width, no sideways scroll.
+- **Where:** in its own worktree, first stacked on #357 (both change Overview), then `main` merged in once #357 landed; the shared checkout had other sessions' branches checked out.
+- **Tests:** backend 1581 (3 skipped), web 762, after merging `main` (#357 squashed, #359). Seen locally against a canned API at desktop and phone width, no sideways scroll.
+- **Production:** nothing changed by the session.
+
+## 2026-11-26 (evening) — Priority old-price fallback removed (ROADMAP 86 follow-up)
+
+- **Asked:** Vishnu: remove the old-price fallback. Checked first: the live doctor list still has 0 of 26 doctors selling priority, so
+  no priority order at the old fee + GST price can be in flight or waiting in Paid no token.
+- **Built (`chore/drop-priority-old-price-fallback` off `main` `3b9a0d3`):** verify no longer re-prices a priority order the old way;
+  `compute_fee_breakdown`'s `priority_service` switch is gone (it only served the fallback); a pass visit still prices a seat as
+  fee + GST. Backend 1570 (−2, 3 skipped, zero `graph.facebook.com`), web 754. Red-checked: ₹85 refused fails on `HEAD~1`.
 - **Production:** nothing changed by the session.
 
 ## 2026-11-26 — Admin panel gaps (ROADMAP 87, `feat/admin-gaps`)

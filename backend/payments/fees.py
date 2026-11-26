@@ -148,7 +148,7 @@ def pass_eligible(collection_mode) -> bool:
 
 def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
                           pass_action=None, priority_fee=0, shop=False,
-                          influencer=False, priority_service=True) -> dict:
+                          influencer=False) -> dict:
     """Split a doctor's consultation fee into the full patient bill.
 
         gst          = 18% × (platform_fee + gateway_fee)   # doctor_fee exempt
@@ -176,8 +176,7 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
     the one number payouts, refund tiers and the late-cancel ledger read — and
     also reported on its own for the receipt. It is GST-taxable, so it joins
     `taxable_value`. 0 leaves every figure exactly as it was. TokenWalla's 5%
-    on it (PRIORITY_SERVICE_RATE) joins `platform_fee`; `priority_service=False`
-    prices a seat the old way (fee + GST only), for an order opened before that.
+    on it (PRIORITY_SERVICE_RATE) joins `platform_fee`, except on a pass visit.
 
     Returns Decimals (2dp). `doctor_fee` may be an int/str/Decimal.
     Example: doctor_fee=200, FULL → total 226.00; SERVICE_ONLY → total 26.00;
@@ -220,7 +219,7 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         # A pass visit skips our 5% (Vishnu, 2026-11-26): the pass already waives
         # TokenWalla's service fee, and platform_fee must stay 0 there, because
         # `platform_fee > 0` is what keeps pass visits from earning the staff ₹7.
-        if priority_service and pass_action != PASS_REDEEM:
+        if pass_action != PASS_REDEEM:
             # Fee + 5% + GST, rounded to the rupee, then split back like the
             # pass price: GST is the remainder so the lines add up exactly.
             added = (priority_fee * (1 + PRIORITY_SERVICE_RATE) * (1 + GST_RATE)
@@ -237,8 +236,7 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
     shop_saving = _q(0)
     influencer_saving = _q(0)
     if shop_discount or influencer_discount:
-        full = compute_fee_breakdown(doctor_fee, collection_mode, pass_action, priority_fee,
-                                     priority_service=priority_service)
+        full = compute_fee_breakdown(doctor_fee, collection_mode, pass_action, priority_fee)
         shop_saving = _q(full['final_amount'] - final_amount) if shop_discount else _q(0)
         influencer_saving = (_q(full['final_amount'] - final_amount)
                              if influencer_discount else _q(0))
