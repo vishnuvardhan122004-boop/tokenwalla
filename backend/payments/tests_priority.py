@@ -28,7 +28,7 @@ from rest_framework.test import APIClient
 from bookings.models import Booking
 from doctors.models import Doctor
 from hospitals.models import Hospital
-from payments.fees import (PASS_BUY, PRIORITY_FEE_MAX, PRIORITY_FEE_MIN,
+from payments.fees import (PASS_BUY, PASS_REDEEM, PRIORITY_FEE_MAX, PRIORITY_FEE_MIN,
                            compute_fee_breakdown)
 from payments.models import DoctorLedger, Payment
 
@@ -97,6 +97,14 @@ class PriorityFeeMathTests(TestCase):
         b = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=50, priority_service=False)
         self.assertEqual(b['platform_fee'], Decimal('20.53'))
         self.assertEqual(b['final_amount'], Decimal('85.00'))
+
+    def test_a_pass_visit_skips_the_five_percent_so_it_never_earns_the_staff_reward(self):
+        # platform_fee must stay 0 on a pass visit: `platform_fee > 0` is the
+        # staff ₹7 rule (payments.incentive_utils.EARNS_Q).
+        b = compute_fee_breakdown(200, 'FULL', PASS_REDEEM, priority_fee=50)
+        self.assertEqual(b['platform_fee'], Decimal('0.00'))
+        self.assertEqual(b['doctor_fee'], Decimal('250.00'))
+        self.assertEqual(b['final_amount'], Decimal('259.00'))        # 200 + 50 + ₹9 GST
 
     def test_a_shop_still_saves_exactly_five_rupees_on_a_priority_seat(self):
         b = compute_fee_breakdown(200, 'SERVICE_ONLY', priority_fee=50, shop=True)

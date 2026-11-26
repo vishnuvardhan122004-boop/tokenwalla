@@ -60,6 +60,7 @@ PRIORITY_FEE_MAX = 200
 # PATIENT on top of the hospital's fee — the hospital still gets all of it. The
 # seat's whole add-on (fee + 5% + GST on both) is rounded to a whole rupee and the
 # paise go into our share, so ₹50 adds ₹62 (was ₹59). It joins platform_fee.
+# Not on a pass visit (PASS_REDEEM): there a seat is fee + GST only, as before.
 PRIORITY_SERVICE_RATE = Decimal('0.05')
 
 # ── Stationery-shop discount (ROADMAP 72) ─────────────────────────────────────
@@ -216,7 +217,10 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
     if priority_fee:
         # Its own add-on, never re-derived from the pass's GST-inclusive split,
         # so every pass branch above stays exactly what it was.
-        if priority_service:
+        # A pass visit skips our 5% (Vishnu, 2026-11-26): the pass already waives
+        # TokenWalla's service fee, and platform_fee must stay 0 there, because
+        # `platform_fee > 0` is what keeps pass visits from earning the staff ₹7.
+        if priority_service and pass_action != PASS_REDEEM:
             # Fee + 5% + GST, rounded to the rupee, then split back like the
             # pass price: GST is the remainder so the lines add up exactly.
             added = (priority_fee * (1 + PRIORITY_SERVICE_RATE) * (1 + GST_RATE)
