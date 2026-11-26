@@ -9658,7 +9658,7 @@ matches the desk's "+₹7 · N today".
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
 
-### 86. Priority seat: TokenWalla's 5%, paid by the patient, rounded to the rupee 🟡 — BUILT 2026-11-26 (`feat/priority-service-fee`)
+### 86. Priority seat: TokenWalla's 5%, paid by the patient, rounded to the rupee 🟢 — LIVE 2026-11-26 (#356 → `deac158`, `/health/` 13:50 UTC); app form #149 open
 
 Vishnu, 2026-11-26: TokenWalla keeps about 5% of a priority fee. His calls in the session: the **patient** pays it on top (the hospital
 still gets all of its fee, so "we only charge the patient" holds), and the seat's whole add-on is **rounded to a whole rupee**.
