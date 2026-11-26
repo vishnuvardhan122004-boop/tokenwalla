@@ -3,6 +3,59 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 (evening) — Priority old-price fallback removed (ROADMAP 86 follow-up)
+
+- **Asked:** Vishnu: remove the old-price fallback. Checked first: the live doctor list still has 0 of 26 doctors selling priority, so
+  no priority order at the old fee + GST price can be in flight or waiting in Paid no token.
+- **Built (`chore/drop-priority-old-price-fallback` off `main` `3b9a0d3`):** verify no longer re-prices a priority order the old way;
+  `compute_fee_breakdown`'s `priority_service` switch is gone (it only served the fallback); a pass visit still prices a seat as
+  fee + GST. Backend 1570 (−2, 3 skipped, zero `graph.facebook.com`), web 754. Red-checked: ₹85 refused fails on `HEAD~1`.
+- **Production:** nothing changed by the session.
+
+## 2026-11-26 — Admin panel gaps (ROADMAP 87, `feat/admin-gaps`)
+
+- **Asked:** Vishnu: mobile number on admin Reports, a missing admin button, find and fix admin panel gaps; asked questions first.
+- **His answers:** patient's mobile plus the payer's when someone else paid; the missing button is a way back to Overview; fix all
+  four gaps found (fake Settings, no On Hold filter, money card counting refunds, Reports silently cut at 500).
+- **Built:** Reports Mobile column + search by number; Overview link first in the sidebar and phone strip; `/api/payment/reports/`
+  returns `collected` (additive: booking payments PAID minus refunds, whole table) for a "Paid online, after refunds" card on
+  Reports and Overview; On Hold filter; "showing the latest 500 of N"; Settings keeps only true, read-only details.
+- **Tests:** backend 1572 (3 skipped), web 754, after merging `main` with #356. Seen locally against a canned API (no database), desktop and phone width,
+  no sideways scroll on a phone. Reused: `daily_ops._money`, the server's existing `patient_mobile` / `user_mobile`.
+- **Production:** nothing changed by the session.
+
+## 2026-11-26 (later) — #356 LIVE after a Railway variable typo was fixed (`WALK_IN_ENABLED=false`)
+
+- **#356 merged by Vishnu (`deac158`, 13:44:41 UTC).** Website (Vercel) live at once: the hospital form's "rounded to the rupee"
+  line is in the live lazy chunk `82.4044edd9`. `main`'s CI green at 13:47:09.
+- **The API did not deploy:** Railway's `tokenwalla` build FAILED at `collectstatic` with `ValueError: Invalid truth value: flase`.
+  `WALK_IN_ENABLED` had been set to `flase` by hand on 2026-11-25 between 08:25 and 08:38 UTC (not recorded here then); the 08:38
+  deploy of `ee11189` had already failed the same way, so every API deploy since was failing while the 08:25 one kept serving (with
+  `WALK_IN_ENABLED=True` from 20 Nov). The two cron services built fine.
+- **Production config, 2026-11-26 13:49 UTC (19:19 IST): `WALK_IN_ENABLED=false`** on the Railway `tokenwalla` service, set by the
+  session through the Railway connector on Vishnu's words in the session ("WALK_IN_ENABLED=false"). Old value `flase` (read from
+  Railway's failure diagnosis; the connector shows names only). Direction: **OFF**, the safe one: the website's hospital queue hides
+  *Add walk-in*; `POST /api/bookings/walk-in/` still answers installed apps; a walk-in is ₹0, so no money either way.
+- **Live:** Railway rebuilt `deac158`; `/health/` → `deac158c` at 13:50:13 UTC. No live doctor has priority on (0 of 26 in the public
+  doctor list), so nobody has paid the new price yet and no old-price priority order could be in flight.
+- **Repos:** both `tokenwalla` and `tokenwalla.app` are PUBLIC (checked 13:5x), whatever #355 says. App #149's CI still refused
+  over billing after three re-runs while the web runs went through.
+
+## 2026-11-26 — Priority seat: TokenWalla's 5%, paid by the patient, rounded to the rupee (ROADMAP 86)
+
+- **Asked:** Vishnu: TokenWalla should keep about 5% of the priority fee. **His calls:** the patient pays it on top (the hospital still
+  gets all of its fee), and the seat's add-on is rounded to a whole rupee.
+- **Built (`feat/priority-service-fee`):** `fees.py` `PRIORITY_SERVICE_RATE` 5%; add-on = fee × 1.05 × 1.18 rounded to ₹1, our part in
+  `platform_fee`, payout unchanged. ₹50 seat: patient ₹85 → ₹88 total (add-on ₹59 → ₹62). Verify falls back to the old price for a
+  priority order opened before the deploy. Web and app read the price from the server: no change there, no contract change.
+- **Gaps, Vishnu's answers:** nearest rupee; the 5% refunds like the platform fee; checkout keeps one number; the website's Edit Doctor
+  form now says "You get ₹50. The patient pays ₹62." (screenshotted locally at desktop and phone width against local SQLite).
+- **Gap check, Vishnu's answers:** pass visits skip the 5% (otherwise `platform_fee > 0` would make a pass visit with priority earn
+  the staff ₹7); the app's doctor form gets the patient price too (app PR); the receipt keeps the 5% inside Platform Fee.
+- **Checked:** backend 1570 (3 skipped, `-v 2`, zero `graph.facebook.com`), web 744. Red-checked against `HEAD~1`: 9 backend tests fail on
+  the old pricing, the old-price verify test fails without the fallback, the form test fails on the old form.
+- **Production:** nothing changed by the session.
+
 ## 2026-11-25 (wrap) — #353 live, vc65 uploaded
 
 - **#353 merged by Vishnu (`293a4fe`, 07:17 UTC), LIVE:** `/health/` → `293a4fe4`; `main`'s CI green; none of the website's 47 JS files

@@ -5858,6 +5858,9 @@ per doctor** (₹20–₹200, 0 = off) and **priority seats per slot** (default 
 A patient ticks "Priority booking" at checkout and is called first within
 their slot. Decisions taken in the session:
 
+- **TokenWalla adds 5% on top, paid by the patient (item 86, 2026-11-26).**
+  The hospital still keeps all of its fee; the seat's add-on is rounded to a
+  whole rupee (₹50 seat: ₹59 → ₹62).
 - **The hospital keeps the fee.** It's folded into the provider's online
   `Payment.doctor_fee`, so the ledger, refund tiers, late-cancel retention and
   mark-paid pay it out unchanged. A `SERVICE_ONLY` doctor with priority on
@@ -9654,3 +9657,52 @@ matches the desk's "+₹7 · N today".
 
 **(c) "Which slots earn", PARKED.** A hospital choosing the time slots where staff earn ₹7. It only lowers staff earnings and is
 unlikely to bring hospitals or bookings. Build when a hospital asks for it, and ask that hospital what problem it solves.
+
+### 86. Priority seat: TokenWalla's 5%, paid by the patient, rounded to the rupee 🟢 — LIVE 2026-11-26 (#356 → `deac158`, `/health/` 13:50 UTC); app form #149 open
+
+Vishnu, 2026-11-26: TokenWalla keeps about 5% of a priority fee. His calls in the session: the **patient** pays it on top (the hospital
+still gets all of its fee, so "we only charge the patient" holds), and the seat's whole add-on is **rounded to a whole rupee**.
+
+- `payments/fees.py`: add-on = fee × 1.05 × 1.18, rounded half-up to ₹1, split back like the pass price (GST is the remainder). Our part
+  joins `platform_fee`; `doctor_fee` (the payout) is unchanged. ₹20 → ₹25 (was ₹23.60), ₹50 → ₹62 (₹59), ₹100 → ₹124 (₹118),
+  ₹200 → ₹248 (₹236). Rounding to the nearest rupee means our part is 5% ± up to 42 paise.
+- **Web and app: no change.** Both show the server's `priority_fee_breakdown − fee_breakdown`, so they pick up the new price on deploy.
+  No new field, no contract change.
+- **In-flight orders:** verify tries the old fee + GST price when the new one does not match a priority order, so a checkout opened before
+  the deploy is still booked (no new order tag: a shop order already uses all 15 Razorpay notes). Drop that fallback after a day.
+- **Known edge, left alone:** buying a pass AND a priority seat in one checkout puts our 5% inside that booking's platform fee, so the
+  receipt's pass line includes it and a pass refund scales it by the unused share (under ₹5 either way).
+- **Gaps reviewed with Vishnu (2026-11-26), his answers:** round to the NEAREST rupee (not up); our 5% is refunded like the rest of the
+  platform fee (no new column); the patient's checkout keeps one "Priority +₹62 · incl. GST" number (no web or app change, no app
+  release); the hospital IS told, on the website's Edit Doctor form: "You get ₹50. The patient pays ₹62." for the saved fee, from the
+  server's breakdowns. The app's own doctor form (if a hospital edits there) still shows only the fee.
+- **Gap check (Vishnu asked, 2026-11-26), his answers:** (1) a pass visit at a FULL doctor with a priority seat would have put our 5% in
+  `platform_fee`, and `platform_fee > 0` is the staff ₹7 rule, so a pass visit would have started earning the reward: **pass visits skip
+  the 5%** (seat stays fee + GST, ₹59 for ₹50). (2) **The app's** hospital doctor form gets the same "You get ₹50. The patient pays ₹62."
+  line (app `feat/priority-patient-price`, ships in the next store release). (3) The receipt keeps the 5% inside Platform Fee.
+  Not reachable, left alone: a shop booking with a priority seat would show its saving 1 paisa off (₹4.99), but the shop screens never
+  offer priority.
+- ~~**Follow-up:** remove verify's old-price fallback~~ ✅ 2026-11-26 (`chore/drop-priority-old-price-fallback`): no live doctor
+  sold priority at the deploy (0 of 26), so no old-price order can exist; the `priority_service` switch went with it.
+
+### 87. Admin panel gaps: mobile on Reports, a way back to Overview, honest money and Settings 🟡 — BUILT 2026-11-26 (`feat/admin-gaps`)
+
+Asked by Vishnu 2026-11-26: "in reports add user mobile number", "a button missing" on the admin dashboard, and "find the gaps in
+the admin panel and fix them". Agreed in the session (his answers to the questions):
+
+- **Reports: Mobile column.** The patient's number; when someone else paid (book-for-someone-else), "Paid by <payer's number>"
+  under it. Search finds a booking by either number. Nothing new from the server: `patient_mobile` and `user_mobile` were already
+  in every booking row.
+- **The missing button: Overview.** The sidebar and the phone strip had no link back to the Overview page (stats, Daily check,
+  Paid-no-token), so leaving it meant typing the URL. Now first in both, lit only on the Overview itself.
+- **Money card counted refunds.** "Revenue" added up `Booking.amount` over the 500 rows the page had, cancelled and refunded ones
+  included. `/api/payment/reports/` now also returns `collected` (additive): booking payments taken online (`Payment` PAID,
+  `final_amount`) minus every `Refund`, over the whole table. Shown as "Paid online, after refunds" (whole rupees on Overview, so
+  it fits the card). Paid reschedules (`ReschedulePayment`) are not in it. An older server without the field shows "—".
+- **Reports:** an On Hold filter, and "showing the latest 500 of N" when the list is cut off.
+- **Settings was fake.** "Save Changes" said saved and saved nothing, "Update Password" did nothing, "Clear Cache" / "Export Data"
+  said "coming soon", and the version "v1.0.0" was made up. All removed; name and mobile are read-only (the mobile showed blank
+  before, a `defaultValue` read before the user loaded).
+
+**Left out:** Overview's "Total Users" / Patients / Hospitals count at most 500 users (`page_size=500`); fine at today's numbers.
+A real admin password change. No app change (the app has no admin screens).

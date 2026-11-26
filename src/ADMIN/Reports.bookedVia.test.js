@@ -7,6 +7,7 @@ jest.mock('../services/api', () => ({ __esModule: true, default: { get: jest.fn(
 const booking = (id, token, booked_via) => ({
   id, token, booked_via, status: 'CONFIRMED', patient_name: 'Ravi', doctor_name: 'Rao',
   hospital_name: 'Apollo', date: '2026-11-19', slot: '09:00 AM', amount: 30,
+  patient_mobile: '9000000001',
 });
 
 test('each token says whether it was booked from the app, the website or the front desk', async () => {

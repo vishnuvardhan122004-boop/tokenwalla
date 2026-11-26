@@ -56,6 +56,12 @@ PASS_REDEEM = 'REDEEM'   # a credit is paying the service fee (service fee → �
 # charged to the patient on top and filed by TokenWalla.
 PRIORITY_FEE_MIN = 20
 PRIORITY_FEE_MAX = 200
+# TokenWalla's own 5% on a priority seat (Vishnu, 2026-11-26), charged to the
+# PATIENT on top of the hospital's fee — the hospital still gets all of it. The
+# seat's whole add-on (fee + 5% + GST on both) is rounded to a whole rupee and the
+# paise go into our share, so ₹50 adds ₹62 (was ₹59). It joins platform_fee.
+# Not on a pass visit (PASS_REDEEM): there a seat is fee + GST only, as before.
+PRIORITY_SERVICE_RATE = Decimal('0.05')
 
 # ── Stationery-shop discount (ROADMAP 72) ─────────────────────────────────────
 # An approved shop that books a token for a walk-in customer pays ₹5.00 LESS in
@@ -169,12 +175,13 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
     is owed to the provider, so it is folded into the returned `doctor_fee` —
     the one number payouts, refund tiers and the late-cancel ledger read — and
     also reported on its own for the receipt. It is GST-taxable, so it joins
-    `taxable_value`. 0 leaves every figure exactly as it was.
+    `taxable_value`. 0 leaves every figure exactly as it was. TokenWalla's 5%
+    on it (PRIORITY_SERVICE_RATE) joins `platform_fee`, except on a pass visit.
 
     Returns Decimals (2dp). `doctor_fee` may be an int/str/Decimal.
     Example: doctor_fee=200, FULL → total 226.00; SERVICE_ONLY → total 26.00;
     SERVICE_ONLY + PASS_BUY → 40.00; SERVICE_ONLY + PASS_REDEEM → 0.00;
-    SERVICE_ONLY + priority 50 → 85.00.
+    SERVICE_ONLY + priority 50 → 88.00.
     """
     doctor_fee   = _q(doctor_fee)
     priority_fee = _q(priority_fee or 0)
@@ -207,10 +214,23 @@ def compute_fee_breakdown(doctor_fee, collection_mode=SERVICE_ONLY,
         taxable      = platform_fee + gateway_fee        # doctor_fee is exempt
         gst_amount   = _q(taxable * GST_RATE)
     if priority_fee:
-        # Its own 18% on top, never re-derived from the pass's GST-inclusive
-        # split, so every pass branch above stays exactly what it was.
-        taxable    = taxable + priority_fee
-        gst_amount = _q(gst_amount + _q(priority_fee * GST_RATE))
+        # Its own add-on, never re-derived from the pass's GST-inclusive split,
+        # so every pass branch above stays exactly what it was.
+        # A pass visit skips our 5% (Vishnu, 2026-11-26): the pass already waives
+        # TokenWalla's service fee, and platform_fee must stay 0 there, because
+        # `platform_fee > 0` is what keeps pass visits from earning the staff ₹7.
+        if pass_action != PASS_REDEEM:
+            # Fee + 5% + GST, rounded to the rupee, then split back like the
+            # pass price: GST is the remainder so the lines add up exactly.
+            added = (priority_fee * (1 + PRIORITY_SERVICE_RATE) * (1 + GST_RATE)
+                     ).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+            p_taxable = _q(added / (1 + GST_RATE))
+            p_gst     = _q(added - p_taxable)
+            platform_fee = platform_fee + (p_taxable - priority_fee)   # ours
+        else:
+            p_taxable, p_gst = priority_fee, _q(priority_fee * GST_RATE)
+        taxable    = taxable + p_taxable
+        gst_amount = _q(gst_amount + p_gst)
         online_doctor_fee = online_doctor_fee + priority_fee
     final_amount = _q(online_doctor_fee + platform_fee + gateway_fee + gst_amount)
     shop_saving = _q(0)

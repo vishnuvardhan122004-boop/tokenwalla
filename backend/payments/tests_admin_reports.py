@@ -88,3 +88,39 @@ class AdminReportsLocationTests(TestCase):
         r = self.client.get('/api/payment/reports/')
         cities = [row['city'] for row in r.data['by_location']]
         self.assertIn('Unknown', cities)
+
+
+class AdminReportsCollectedTests(TestCase):
+    """`collected`: booking payments taken online, minus refunds, over the
+    whole table. The page used to add up every booking's amount, refunded and
+    cancelled ones included."""
+    setUp = AdminReportsLocationTests.setUp
+
+    def pay(self, i, final, status='PAID'):
+        from decimal import Decimal
+        from payments.models import Payment
+        b = Booking.objects.create(
+            user=self.patient, doctor=self.doc_hyd, hospital=self.hyd,
+            date=timezone.localdate(), slot='09:00 AM', token=f'TW-COL-{i}',
+            status=Booking.CONFIRMED, amount=999)
+        return Payment.objects.create(
+            booking=b, order_id=f'order_col_{i}', payment_id=f'pay_col_{i}',
+            amount=int(Decimal(final)), final_amount=Decimal(final), status=status)
+
+    def test_collected_is_paid_minus_refunds(self):
+        from decimal import Decimal
+        from payments.models import Payment, Refund
+        self.pay(1, '100.50')
+        refunded = self.pay(2, '50.00')
+        Refund.objects.create(payment=refunded, refund_percentage=Decimal('1.00'),
+                              doctor_loss=Decimal('20.00'), platform_loss=Decimal('10.00'))
+        self.pay(3, '70.00', status=Payment.CREATED)   # never paid
+        self.pay(4, '80.00', status=Payment.FAILED)
+
+        r = self.client.get('/api/payment/reports/')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data['collected'], '120.50')
+
+    def test_collected_is_zero_with_no_payments(self):
+        r = self.client.get('/api/payment/reports/')
+        self.assertEqual(r.data['collected'], '0.00')
