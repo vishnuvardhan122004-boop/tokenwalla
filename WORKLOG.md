@@ -3,6 +3,18 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-26 (later) — User Management: signups by day, who booked, promo use (ROADMAP 87b, `feat/admin-user-signups`)
+
+- **Asked:** Vishnu: in User Management, how many registered today / yesterday and so on, how many of them booked, how many used
+  a promo code and their count; find more gaps, ask, fix. **His answers:** quick buttons; booked = any booking; promo as a count;
+  fix all four gaps (Shop filter, admins blockable, silent 500 cut, Overview's capped counts).
+- **Built:** `/api/auth/users/` takes `joined` and `role` and returns `summary` (additive) plus `date_joined` / `promo_count` per row;
+  BlockUserView refuses an admin. Page: period buttons, four cards, Joined and Promo columns, Shop, the 500 note. Overview's user
+  cards read the server's totals.
+- **Where:** in its own worktree, first stacked on #357 (both change Overview), then `main` merged in once #357 landed; the shared checkout had other sessions' branches checked out.
+- **Tests:** backend 1581 (3 skipped), web 762, after merging `main` (#357 squashed, #359). Seen locally against a canned API at desktop and phone width, no sideways scroll.
+- **Production:** nothing changed by the session.
+
 ## 2026-11-26 (wrap) — Priority 5% live, WALK_IN_ENABLED typo fixed, fallback removed
 
 - **#356 (`deac158`) LIVE:** priority seat = fee + TokenWalla's 5% + GST, rounded to the rupee; pass visits skip the 5%; hospital form shows "You get ₹50. The patient pays ₹62." Backend +6, web +3, red-checked.

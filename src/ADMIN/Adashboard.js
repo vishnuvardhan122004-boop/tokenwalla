@@ -9,21 +9,26 @@ import { collectedText } from './Reports';
 /* ── Overview panel ─────────────────────────────────────────────────────────── */
 const Overview = ({ pendingCount }) => {
   const [stats,   setStats]   = useState({ total: 0, completed: 0, waiting: 0, bookings: [] });
-  const [users,   setUsers]   = useState([]);
+  // The server's totals over every account; the old page counted the 500 it loaded.
+  const [people,  setPeople]  = useState({ total: 0, patient: '—', hospital: '—' });
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState('');
 
   useEffect(() => {
     Promise.all([
       API.get('/payment/reports/'),
-      API.get('/auth/users/?page_size=500'),
+      API.get('/auth/users/?page_size=1'),
     ])
       .then(([rReports, rUsers]) => {
         setStats(rReports.data);
-        const rawUsers = rUsers.data;
-        if (Array.isArray(rawUsers))        setUsers(rawUsers);
-        else if (rawUsers?.results)         setUsers(rawUsers.results);
-        else                                setUsers([]);
+        const { count, summary } = rUsers.data || {};
+        const byRole = summary?.by_role;
+        setPeople({
+          total:    summary?.registered ?? count ?? 0,
+          // An older server has no by_role: say nothing rather than count one row.
+          patient:  byRole ? (byRole.patient  || 0) : '—',
+          hospital: byRole ? (byRole.hospital || 0) : '—',
+        });
       })
       .catch(() => setError('Failed to load dashboard data.'))
       .finally(() => setLoading(false));
@@ -53,17 +58,15 @@ const Overview = ({ pendingCount }) => {
 
   const bookingsArr  = Array.isArray(stats.bookings) ? stats.bookings : [];
   const inProgress   = bookingsArr.filter(b => b.status === 'IN_PROGRESS').length;
-  const patientCount = users.filter(u => u.role === 'patient').length;
-  const hospCount    = users.filter(u => u.role === 'hospital').length;
 
   const statCards = [
-    { icon: 'bi-people', label: 'Total Users',    val: users.length,         accent: '#185FA5' },
+    { icon: 'bi-people', label: 'Total Users',    val: people.total,         accent: '#185FA5' },
     { icon: 'bi-hospital', label: 'Total Bookings', val: stats.total || 0,     accent: '#0EA5E9' },
     { icon: 'bi-check-circle', label: 'Completed',      val: stats.completed || 0,  accent: '#3B6D11' },
     { icon: 'bi-hourglass-split', label: 'Waiting',        val: stats.waiting || 0,   accent: '#854F0B' },
     { icon: 'bi-arrow-repeat', label: 'In Progress',    val: inProgress,           accent: '#0EA5E9' },
-    { icon: 'bi-clipboard-pulse', label: 'Patients',       val: patientCount,         accent: '#7C3AED' },
-    { icon: 'bi-buildings', label: 'Hospitals',      val: hospCount,            accent: '#0D9488' },
+    { icon: 'bi-clipboard-pulse', label: 'Patients',       val: people.patient,       accent: '#7C3AED' },
+    { icon: 'bi-buildings', label: 'Hospitals',      val: people.hospital,       accent: '#0D9488' },
     { icon: 'bi-cash-coin', label: 'Paid online, after refunds', val: collectedText(stats.collected, 0), accent: '#185FA5' },
   ];
 

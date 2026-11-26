@@ -9712,3 +9712,18 @@ the admin panel and fix them". Agreed in the session (his answers to the questio
 
 **Left out:** Overview's "Total Users" / Patients / Hospitals count at most 500 users (`page_size=500`); fine at today's numbers.
 A real admin password change. No app change (the app has no admin screens).
+
+#### 87b. User Management: who signed up when, who booked, who used a promo code 🟡 — BUILT 2026-11-26 (`feat/admin-user-signups`, stacked on 87)
+
+Asked by Vishnu 2026-11-26: see how many registered today, yesterday and so on, how many of them booked, and how many used
+a promo code with their count. His answers: quick buttons (Today, Yesterday, Last 7 days, This month, All time; Indian dates);
+"booked" = any booking, any status (like the Bookings column); promo as a count, no code names.
+
+- **`GET /api/auth/users/`** (admin only, additive): `?joined=today|yesterday|7d|month` and `?role=` narrow the list and a new
+  `summary` {registered, booked, promo_users, promo_bookings, by_role}, counted over every matching account, not the page.
+  Each row gains `date_joined` and `promo_count` (bookings paid with an influencer code, `Payment.influencer`, any status).
+- **Page:** period buttons, four cards (Signed up, Booked at least once with %, Used a promo code, Bookings with a promo code),
+  Joined and Promo columns, the role buttons now go to the server (so the cards follow them) and include **Shop**.
+- **Gaps fixed (his picks):** an admin account can't be blocked (server 400, no Block button; blocking signs out everywhere,
+  so blocking yourself locked the panel out; one blocked before can still be activated); "showing the newest 500 of N";
+  Overview's Total Users / Patients / Hospitals read the server's totals (`by_role`) instead of counting 500 loaded rows.
