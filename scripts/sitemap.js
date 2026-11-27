@@ -43,7 +43,7 @@ const citySlug = (city) =>
 const isTest = (name) => !!name && name.toUpperCase().includes('[TEST]');
 const providerLabel = (name) => {
   const n = String(name ?? '').trim();
-  return !n || /^dr\.?\s/i.test(n) ? n : `Dr. ${n}`;
+  return !n || /^dr(\.|\s)/i.test(n) ? n : `Dr. ${n}`;
 };
 
 // Copy of doctorPath() in src/services/doctorPath.js.

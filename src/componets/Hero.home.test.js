@@ -122,6 +122,15 @@ describe('doctors', () => {
     expect(links).toEqual(['/doctor/dr-ravi-kumar-2', '/doctor/dr-meena-iyer-3', '/doctor/dr-naidu-4', '/doctor/dr-asha-rao-1']);
     expect(screen.queryByText(/Hidden/)).not.toBeInTheDocument();
   });
+
+  test('a name typed "Dr.Keerthi S" gets no second Dr. and its own initials', async () => {
+    serve([doc({ id: 30, name: 'Dr.Keerthi S' })]);
+    show();
+    await screen.findByText('Dr.Keerthi S');
+    expect(screen.queryByText(/Dr\. Dr\./)).not.toBeInTheDocument();
+    expect(document.querySelector('a.hm-doc')).toHaveAttribute('href', '/doctor/dr-keerthi-s-30');
+    expect(document.querySelector('.hm-doc-initials')).toHaveTextContent('KS');
+  });
 });
 
 describe('what the page no longer claims', () => {

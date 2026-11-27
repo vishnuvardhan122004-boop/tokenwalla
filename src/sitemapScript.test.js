@@ -77,7 +77,7 @@ const jsonld = (html) => [...html.matchAll(/<script type="application\/ld\+json"
 const canonicals = (html) => [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
 
 test('providerLabel agrees with the script', () => {
-  ['Asha', 'Dr. Asha', 'dr asha', 'Dr.Asha', '', null, '  Ravi '].forEach((n) => expect(script.providerLabel(n)).toBe(providerLabel(n)));
+  ['Asha', 'Dr. Asha', 'dr asha', 'Dr.Asha', 'Drishti', '', null, '  Ravi '].forEach((n) => expect(script.providerLabel(n)).toBe(providerLabel(n)));
 });
 
 test('the shell itself claims no canonical, so unknown URLs are not passed off as the home page', () => {
