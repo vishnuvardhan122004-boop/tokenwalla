@@ -1038,9 +1038,10 @@ the things that can lose money or break a live booking come first.
 
 > 🟡 **2026-11-27: influencers get a WhatsApp when admin marks them paid (item 81, `feat/influencer-paid-whatsapp`).** Vishnu's calls:
 > the Paid message only (no approved / rejected / ready-to-be-paid messages); it shows the amount, visits, code, where it was sent (UPI, or
-> the bank account's last 4) and the UTR; it ignores the patient opt-in; it tries to send from day one. **Vishnu:** submit
-> `influencer_payout_paid` to Meta exactly as `WHATSAPP_TEMPLATES.md` §24; until it is Active each payout logs a `failed` row and
-> nothing else changes. Migration `notifications.0018` only adds the log's event choice (no SQL). **App:** no change (influencers use
+> the bank account's last 4) and the UTR; it ignores the patient opt-in; it tries to send from day one. **Template submitted
+> 27 Nov** (a session, on Vishnu's go-ahead) exactly as `WHATSAPP_TEMPLATES.md` §24: the Tokenwalla account's list shows
+> `influencer_payout_paid | Utility | English | In review`. Until it is Active each payout logs a `failed` row and nothing else
+> changes. Seen in the same list: `staff_incentive_paid`, `staff_incentive_weekly` and `doctor_arrived` are all **Active**. Migration `notifications.0018` only adds the log's event choice (no SQL). **App:** no change (influencers use
 > the web `/partner` page; the mark-paid response is unchanged).
 
 > 🟡 **2026-11-25: influencers can change their own promo code (item 81, web #352, open).** Vishnu's calls: any time,

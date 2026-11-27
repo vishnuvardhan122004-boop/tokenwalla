@@ -1083,7 +1083,7 @@ You do not need to pay again. Please open the TokenWalla app or website and choo
 
 ---
 
-## 24. `influencer_payout_paid`  📝 DRAFT — Vishnu submits to Meta (ROADMAP 81)
+## 24. `influencer_payout_paid`  🟡 Submitted 2026-11-27 (a session, on Vishnu's go-ahead), In review on the Tokenwalla account (ROADMAP 81)
 
 Sent to an influencer (`Influencer.user.mobile`) when admin taps **Mark paid** on
 the admin Influencers → Payouts tab. Sender:
