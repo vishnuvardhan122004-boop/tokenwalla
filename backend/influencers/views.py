@@ -5,6 +5,7 @@ Slice 1 is only the checkout side: asking "does this code work for me?" before
 paying. The price itself is always rebuilt by create-order and verify, never
 taken from here.
 """
+import logging
 import re
 from decimal import Decimal
 
@@ -26,6 +27,8 @@ from users.serializers import RegisterSerializer
 
 from .models import Influencer, InfluencerCommission, InfluencerOldCode
 from .utils import code_uses, make_code, new_code_problem, promo_problem
+
+logger = logging.getLogger(__name__)
 
 # Payouts are made by hand once an influencer has earned at least this much.
 MIN_PAYOUT = Decimal('100.00')
@@ -330,4 +333,12 @@ class AdminMarkPaidView(APIView):
             now = timezone.now()
             InfluencerCommission.objects.filter(pk__in=[r.pk for r in rows]).update(
                 paid_at=now, utr=utr)
+        # After the commit and inline (the sender's own timeout bounds it): a
+        # failed or slow WhatsApp must never fail or undo a payment already made.
+        try:
+            from notifications.whatsapp import send_influencer_paid
+            send_influencer_paid(rows[0].influencer, total, len(rows), utr)
+        except Exception as exc:
+            logger.warning('Influencer paid WhatsApp failed for %s: %s',
+                           request.data.get('influencer_id'), exc)
         return Response({'paid': str(total), 'visits': len(rows), 'utr': utr})

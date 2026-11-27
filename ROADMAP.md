@@ -1036,6 +1036,14 @@ the things that can lose money or break a live booking come first.
 > change their own code; additive migration `0002`). (2) **vc65** (5th November upload, needs Vishnu's "build"; or wait for 1 Dec): carries
 > app #136–#145. (3) Read-only 85d check after the 20:30 IST run; Vishnu's checks below.
 
+> 🟡 **2026-11-27: influencers get a WhatsApp when admin marks them paid (item 81, `feat/influencer-paid-whatsapp`).** Vishnu's calls:
+> the Paid message only (no approved / rejected / ready-to-be-paid messages); it shows the amount, visits, code, where it was sent (UPI, or
+> the bank account's last 4) and the UTR; it ignores the patient opt-in; it tries to send from day one. **Template submitted
+> 27 Nov** (a session, on Vishnu's go-ahead) exactly as `WHATSAPP_TEMPLATES.md` §24: the Tokenwalla account's list shows
+> `influencer_payout_paid | Utility | English | In review`. Until it is Active each payout logs a `failed` row and nothing else
+> changes. Seen in the same list: `staff_incentive_paid`, `staff_incentive_weekly` and `doctor_arrived` are all **Active**. Migration `notifications.0018` only adds the log's event choice (no SQL). **App:** no change (influencers use
+> the web `/partner` page; the mark-paid response is unchanged).
+
 > 🟡 **2026-11-25: influencers can change their own promo code (item 81, web #352, open).** Vishnu's calls: any time,
 > live at once, pending and approved influencers (not rejected), no admin approval. Rules: 4–12 letters and numbers, not anyone's code
 > now or before, no TOKENWALLA / ADMIN / FREE / DOCTOR / HOSPITAL / SUPPORT / OFFICIAL / RAZORPAY. **The old code keeps working** for the same

@@ -7,6 +7,7 @@ and check the returned dict for success/failure, logging via WhatsAppLog.
 """
 import math
 import logging
+import re
 from datetime import timedelta
 
 import requests
@@ -981,6 +982,53 @@ def send_payment_refunded(user, text):
     WhatsAppLog.objects.create(
         booking=None,
         event_type='payment_refunded',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )
+
+
+def _paid_to(influencer):
+    """Where the money went, for the influencer's paid message. UPI first, as
+    the admin Payouts row lists it; else the last 4 of the account number found
+    in the free-text bank details (9+ digits, so an IFSC's digits never match)."""
+    if influencer.upi_id.strip():
+        return f'UPI {influencer.upi_id.strip()}'
+    runs = re.findall(r'\d{9,18}', influencer.bank_details or '')
+    if runs:
+        return f'bank account ending {max(runs, key=len)[-4:]}'
+    return 'your bank account'
+
+
+def send_influencer_paid(influencer, amount, visits, utr):
+    """Tell an influencer their commission was paid (ROADMAP 81).
+
+    Called by influencers.views.AdminMarkPaidView after the rows are stamped.
+    It is their own money, so it goes whatever their patient opt-in says.
+    Template (notifications/WHATSAPP_TEMPLATES.md §24) params:
+      {{1}} name  {{2}} amount  {{3}} visits  {{4}} code  {{5}} paid to  {{6}} reference
+    """
+    from .models import WhatsAppLog
+
+    user = influencer.user
+    if not user.mobile:
+        return
+    result = send_template(
+        to_mobile=user.mobile,
+        template_name=settings.WHATSAPP_TEMPLATE_INFLUENCER_PAYOUT,
+        params=[
+            # Meta rejects blank params.
+            (user.first_name or '').strip() or 'there',
+            f'{amount:.2f}',
+            str(visits),
+            influencer.code,
+            _paid_to(influencer),
+            (utr or '').strip() or 'NA',
+        ],
+    )
+    WhatsAppLog.objects.create(
+        booking=None,
+        event_type='influencer_payout',
         status='sent' if result['success'] else 'failed',
         wa_message_id=result.get('message_id') or '',
         error=result.get('error') or '',

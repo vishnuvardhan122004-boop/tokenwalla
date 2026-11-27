@@ -557,6 +557,10 @@ WHATSAPP_TEMPLATE_STAFF_INCENTIVE = config('WHATSAPP_TEMPLATE_STAFF_INCENTIVE', 
 # nothing: the template is not approved by Meta until Vishnu submits it
 # (notifications/WHATSAPP_TEMPLATES.md §22) and sets this to its name.
 WHATSAPP_TEMPLATE_STAFF_WEEKLY = config('WHATSAPP_TEMPLATE_STAFF_WEEKLY', default='')
+# "You've been paid" to an influencer when admin marks their commission paid
+# (WHATSAPP_TEMPLATES.md §24). Sends from day one: until Meta approves it a send
+# logs a `failed` WhatsAppLog row and the payment itself is unaffected.
+WHATSAPP_TEMPLATE_INFLUENCER_PAYOUT = config('WHATSAPP_TEMPLATE_INFLUENCER_PAYOUT', default='influencer_payout_paid')
 # Tells a patient their payment was refunded when no screen will (webhook or
 # admin Book refunded it). BLANK = push only: the template is not approved by
 # Meta until Vishnu submits it (notifications/WHATSAPP_TEMPLATES.md §23).

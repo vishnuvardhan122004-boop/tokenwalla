@@ -1083,6 +1083,53 @@ You do not need to pay again. Please open the TokenWalla app or website and choo
 
 ---
 
+## 24. `influencer_payout_paid`  🟡 Submitted 2026-11-27 (a session, on Vishnu's go-ahead), In review on the Tokenwalla account (ROADMAP 81)
+
+Sent to an influencer (`Influencer.user.mobile`) when admin taps **Mark paid** on
+the admin Influencers → Payouts tab. Sender:
+`notifications.whatsapp.send_influencer_paid`, called by `AdminMarkPaidView`
+after the rows are stamped, wrapped, so a failed send never undoes the payment.
+It is their own money, so it goes whatever their patient `whatsapp_opt_in` says.
+**It tries to send from the day it merges** (Vishnu, 2026-11-27): until Meta
+approves the name, each payout logs a `failed` row
+(`event_type='influencer_payout'`). Env var `WHATSAPP_TEMPLATE_INFLUENCER_PAYOUT`
+(default `influencer_payout_paid`).
+
+| Field | Value |
+|-------|-------|
+| **Name** | `influencer_payout_paid` |
+| **Category** | **Utility** |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Buttons** | None |
+
+**Body** (paste exactly):
+
+```
+Hello {{1}}, TokenWalla has sent you Rs {{2}} for {{3}} completed visits booked with your code {{4}}. It was sent to {{5}}. Payment reference {{6}}.
+
+Thank you for helping patients find TokenWalla.
+```
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Influencer's first name (`there` if blank) | Ravi |
+| `{{2}}` | Amount paid | 100.00 |
+| `{{3}}` | Completed visits it covers (₹5 each) | 20 |
+| `{{4}}` | Their promo code (current one) | RAVI5 |
+| `{{5}}` | `UPI <id>` if a UPI ID is on file, else `bank account ending <last 4>`, else `your bank account` | UPI ravi@okaxis |
+| `{{6}}` | UTR / reference, or `NA` | 412345678901 |
+
+> Utility, not Marketing: it reports a payment that already happened. No
+> "share your code" or "earn more" wording: that gets it reclassified.
+
+> `{{5}}` says UPI whenever a UPI ID is on file, because the admin row lists
+> UPI first. If you paid an influencer who has both by bank, the message will
+> still say UPI.
+
+---
+
 ## Testing
 
 - Templates only send to numbers that have opted in (`user.whatsapp_opt_in`).

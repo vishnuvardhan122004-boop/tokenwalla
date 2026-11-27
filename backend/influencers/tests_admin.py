@@ -6,6 +6,7 @@ Run:  python manage.py test influencers.tests_admin
 """
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -38,6 +39,15 @@ class AdminWorld:
         self.inf = Influencer.objects.create(user=self.inf_user, instagram_id='insta_star',
                                              code='STAR5', upi_id='star@okaxis',
                                              status=Influencer.ACTIVE)
+        # Mark paid WhatsApps the influencer: never let a test reach Meta.
+        p = mock.patch('notifications.whatsapp.send_template',
+                       return_value={'success': True, 'message_id': 'wamid.1', 'error': None})
+        self.send = p.start()
+        self.addCleanup(p.stop)
+
+    def pay(self, **over):
+        body = {'influencer_id': self.inf.id, 'amount': '100.00', 'utr': 'UTR123', **over}
+        return self.client.post('/api/influencers/payouts/mark-paid/', body, format='json')
 
     def earn(self, n, paid=False):
         """n completed bookings, each ₹5 owed (or already paid)."""
@@ -101,9 +111,6 @@ class AdminListAndReviewTests(AdminWorld, TestCase):
 
 
 class PayoutTests(AdminWorld, TestCase):
-    def pay(self, **over):
-        body = {'influencer_id': self.inf.id, 'amount': '100.00', 'utr': 'UTR123', **over}
-        return self.client.post('/api/influencers/payouts/mark-paid/', body, format='json')
 
     def test_payouts_list_who_is_owed_and_who_can_be_paid(self):
         self.earn(20)                       # ₹100: payable
@@ -156,3 +163,46 @@ class PayoutTests(AdminWorld, TestCase):
         stats = self.client.get('/api/influencers/me/').json()['stats']
         self.assertEqual((stats['earned'], stats['paid'], stats['owed']),
                          ('100.00', '100.00', '0.00'))
+
+
+class PaidWhatsAppTests(AdminWorld, TestCase):
+    """The influencer is told on WhatsApp when admin marks them paid."""
+
+    def test_mark_paid_whatsapps_the_influencer_even_if_opted_out(self):
+        from django.conf import settings
+        from notifications.models import WhatsAppLog
+        User.objects.filter(pk=self.inf_user.pk).update(whatsapp_opt_in=False)
+        self.earn(20)
+        self.assertEqual(self.pay().status_code, 200)
+        self.send.assert_called_once()
+        kw = self.send.call_args.kwargs
+        self.assertEqual(kw['to_mobile'], '9333300001')
+        self.assertEqual(kw['template_name'], settings.WHATSAPP_TEMPLATE_INFLUENCER_PAYOUT)
+        self.assertEqual(kw['params'],
+                         ['Insta', '100.00', '20', 'STAR5', 'UPI star@okaxis', 'UTR123'])
+        log = WhatsAppLog.objects.get(event_type='influencer_payout')
+        self.assertEqual((log.status, log.wa_message_id), ('sent', 'wamid.1'))
+
+    def test_bank_only_names_the_account_ending_never_the_ifsc(self):
+        from notifications.whatsapp import _paid_to
+        self.inf.upi_id = ''
+        self.inf.bank_details = 'Ravi Kumar, A/c 123456789012, IFSC SBIN0001234'
+        self.assertEqual(_paid_to(self.inf), 'bank account ending 9012')
+        self.inf.bank_details = 'IFSC SBIN0001234, call me'
+        self.assertEqual(_paid_to(self.inf), 'your bank account')
+
+    def test_a_refused_payment_sends_nothing(self):
+        self.earn(21)
+        self.assertEqual(self.pay(amount='100.00').status_code, 409)
+        self.send.assert_not_called()
+
+    def test_a_failed_or_crashing_send_never_undoes_the_payment(self):
+        from notifications.models import WhatsAppLog
+        self.earn(20)
+        self.send.return_value = {'success': False, 'message_id': None, 'error': 'not approved'}
+        self.assertEqual(self.pay().status_code, 200)
+        self.assertEqual(WhatsAppLog.objects.get(event_type='influencer_payout').status, 'failed')
+        self.earn(20)
+        self.send.side_effect = RuntimeError('graph down')
+        self.assertEqual(self.pay(utr='UTR2').status_code, 200)
+        self.assertFalse(InfluencerCommission.objects.filter(paid_at__isnull=True).exists())
