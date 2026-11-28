@@ -8033,6 +8033,35 @@ Search Console, Pages, last update 16/11: 51 indexed, 34 not. Read in Chrome by 
   `/Husercreate`, `/login` are still in the sitemap.
 - **Vishnu, after merge:** Search Console → URL inspection on `/hospital/18` → Test live URL → Request indexing.
 
+### 74c. Search Console 2026-11-28: the 35 not-indexed pages, traced 🟢 — nothing on the site to fix; read-only, nothing changed in Search Console
+
+The Search Console block of item 90 (the 2026-11-28 console check). Pages report, last update 23/11: **85 indexed** (51 on
+16/11), 35 not. The sitemap (65 URLs) was fetched live: every URL answers 200 with a canonical equal to itself (the
+home page's comes from `SEO.js`, on purpose, see `public/index.html`). It lists no old `/doctor/<id>`, no doubled
+`dr-dr-` slug, no non-www or http URL. So the sitemap, canonicals and internal links need no change.
+- **Alternative page with proper canonical (16, validation Failed): by design.** 15 × `/alldoctor?q=<hospital or
+  specialty>` (from the home page's hospital and specialty tiles, `Hero.js`, and `CityIntent.js`) plus one home link with
+  `utm_*` and `from` tags (not from this repo or the app; an outside share). Each is canonical to its clean URL, which is
+  indexed. "Failed" means Validate fix was pressed on a group that can never pass. **Don't validate it again.**
+- **Page with redirect (5, Failed): by design.** `http://tokenwalla.com/`, `https://tokenwalla.com/`,
+  `http://www.tokenwalla.com/` (Vercel 308 → `https://www`); `/doctor/2` (a deleted doctor: the API says 404 and the
+  page moves to `/alldoctor`); `/doctor/dr-dr-deekshith-5` (the slug before #363, now moved to `dr-deekshith-5`). None in
+  the sitemap; Google drops them on its own.
+- **Blocked by robots.txt (2): intended.** `/my-bookings` (17 Nov) and `/Hdashboard` (3 Nov), both private. `/partner`
+  is not in the list (it is noindex once the page loads and kept out of robots.txt on purpose, CLAUDE.md); keep both as they are.
+- **Discovered – currently not indexed (10), Google's queue, never crawled:** `/doctor/dr-a-swathi-21`,
+  `dr-bharath-kanth-n-mds-31`, `dr-g-a-baskar-reddy-26`, `dr-harshavardhan-12`, `dr-k-bharathi-bai-bds-16`,
+  `dr-sai-kumar-naik-15`, `dr-shankar-naik-32`, `dr-sri-nischala-37`, `dr-y-sandya-rani-39`, and
+  `/doctors/hindupur/orthopedic-doctors`. All in the sitemap, 200, self-canonical, linked from the city page.
+- **Crawled – currently not indexed (2), Google's call:** `/doctor/dr-b-venkatha-pamana-23`, `/doctor/dr-harish-reddy-m-34`
+  (crawled 23 Nov). Down from 11 on 16/11, so the 74b text worked; the hospital pages it named are now indexed.
+- **Not done, on purpose:** pointing the home page's hospital tiles at `/hospital/<id>` instead of `/alldoctor?q=` would
+  stop feeding the canonical group, but it changes what a tap does (the test says "searching the doctor list on tap");
+  Vishnu's call, not an indexing fix. The `<lastmod>` on generated sitemap URLs is the build day, not a real change date
+  (Google ignores an inaccurate one; harmless).
+- **Vishnu, after the next web release:** URL inspection → Request indexing on a few of the 10 discovered pages (a
+  handful a day). Look again about 2026-12-12.
+
 ### 75. Unrequested OTPs to a family member: Google Play's test robots, not an attack 🟢 — LIVE 2026-11-17 (#284 → `258dbfa`); `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access NOT changed yet
 
 **Done by Vishnu, 2026-11-17 (in session):** `OTP_NO_SMS_NUMBERS` is set on Railway `tokenwalla` to **his
