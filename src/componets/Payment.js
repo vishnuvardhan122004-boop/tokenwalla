@@ -840,8 +840,6 @@ export default function Payment() {
                   ? 'This is the last visit on your pass'
                   : `${creditsLeft} visits left on your pass`}
                 {passExpiry && ` · valid to ${passExpiry}`}
-                {Number(breakdown?.offline_doctor_fee) > 0
-                  && ` · the ₹${inr(breakdown.offline_doctor_fee)} consultation fee is still paid at the clinic`}
               </div>
             </div>
           )}

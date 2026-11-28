@@ -83,10 +83,18 @@ export default function BookingQR({
             />
           </div>
 
-          {/* Only the QR: the token, doctor, hospital, date and slot are on the card around it. */}
+          {/* Only the QR: the doctor, hospital, date and slot are on the card around it. */}
           <p style={{ fontSize: 13, color: "var(--gray-500)", textAlign: "center", margin: 0 }}>
             Show this QR at reception
           </p>
+          {/* My Bookings prints the token as "#…", which the scanner's manual box can't find,
+              so this card keeps the full code reception can type if the scan fails.
+              The token page already prints it in full above the QR. */}
+          {variant === "button" && (
+            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 15, fontWeight: 500, color: "var(--blue-700)", letterSpacing: 1 }}>
+              {token}
+            </div>
+          )}
         </div>
       )}
     </div>

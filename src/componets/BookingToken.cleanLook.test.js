@@ -43,9 +43,26 @@ test('nothing owed at the hospital, no line', () => {
 
 test('no developer wording on the token page', () => {
   show({});
-  for (const text of [/Queue View Active/, /Basic Token/, /Auto-refreshes/]) {
+  for (const text of [/Queue View Active/, /Auto-refreshes/]) {
     expect(screen.queryByText(text)).not.toBeInTheDocument();
   }
+});
+
+test('no "Basic Token" row on a token without live queue access', () => {
+  show({ queue_access: false });
+  expect(screen.queryByText(/Basic Token/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/no live tracking/)).not.toBeInTheDocument();
+});
+
+// Review of slice 2: My Bookings shows the token as "#143052-…", which the
+// scanner's manual box can't find, so the opened QR card there keeps the full
+// code reception can type if the scan fails.
+test('the My Bookings QR card still gives the full token code to type', async () => {
+  render(<BookingQR token="TW-143052-A3F9B1" doctorName="Dr Rao" hospital="City Care"
+    date="2026-12-01" slot="09:00 AM" variant="button" />);
+  screen.getByRole('button', { name: /Show QR/ }).click();
+  expect(await screen.findByText('TW-143052-A3F9B1')).toBeInTheDocument();
+  expect(screen.queryByText('City Care')).not.toBeInTheDocument();
 });
 
 test('the QR card shows the QR and one line, not the booking details again', () => {
