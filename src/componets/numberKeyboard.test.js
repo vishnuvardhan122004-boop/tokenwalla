@@ -23,7 +23,7 @@ beforeEach(() => {
 
 const expectMobilePad = (box) => {
   expect(box).toHaveAttribute('inputmode', 'numeric');
-  expect(box).toHaveAttribute('autocomplete', 'tel-national');
+  expect(box).toHaveAttribute('autocomplete', 'tel');   // +91 is stripped by tenDigitMobile
 };
 const expectCodePad = (box) => {
   expect(box).toHaveAttribute('inputmode', 'numeric');

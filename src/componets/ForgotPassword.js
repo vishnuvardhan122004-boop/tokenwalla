@@ -260,7 +260,7 @@ export default function ForgotPassword({ type = 'patient' }) {
                 <label htmlFor="fp-mobile">Mobile Number</label>
                 <div className="fp-wrap">
                   <span className="fp-icon"><i className="bi bi-phone me-1" /></span>
-                  <input className="fp-input" type="text" inputMode="numeric" autoComplete="tel-national" id="fp-mobile" placeholder="10-digit mobile number"
+                  <input className="fp-input" type="text" inputMode="numeric" autoComplete="tel" id="fp-mobile" placeholder="10-digit mobile number"
                     value={mobile} onChange={e => setMobile(tenDigitMobile(e.target.value))} />
                 </div>
               </div>

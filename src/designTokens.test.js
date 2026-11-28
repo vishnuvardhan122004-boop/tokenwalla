@@ -26,7 +26,8 @@ test('every colour variable used without a fallback is defined somewhere', () =>
   // An undefined var() is invalid: a border falls back to the text colour
   // (near-black hover borders) or disappears. --blue-300 / --blue-500 did this.
   const files = sources();
-  const defined = new Set(files.flatMap(([, t]) => [...t.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1])));
+  // A definition starts a declaration, so a BEM class like .btn--danger:hover is not one.
+  const defined = new Set(files.flatMap(([, t]) => [...t.matchAll(/(?:^|[\s{;'"`])(--[\w-]+)\s*:/gm)].map((m) => m[1])));
   const missing = files.flatMap(([name, t]) => [...t.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)]
     .map((m) => m[1])
     .filter((v) => !v.startsWith('--bs-') && !defined.has(v))

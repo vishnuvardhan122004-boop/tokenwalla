@@ -70,5 +70,5 @@ test('on a phone the header is shorter and the Doctors / Scan Centres / Blood Te
   await screen.findByRole('button', { name: /Scan Centres/ });
   const phone = css().match(/@media \(max-width: 600px\) \{ \.doc-grid[^@]*/)[0];
   expect(phone).toContain('.ad-header .tw-section-label { display: none; }');
-  expect(phone).toContain('.mode-btn { flex: 1 0 auto; white-space: nowrap;');
+  expect(phone).toContain('.mode-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap;');
 });

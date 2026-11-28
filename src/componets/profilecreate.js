@@ -197,7 +197,7 @@ export default function Profilecreate() {
                   <span className="auth-input-icon"><i className="bi bi-phone me-1" /></span>
                   <input id="signup-mobile"
                     className={`auth-input ${errors.mobile ? 'has-error' : ''}`}
-                    type="text" inputMode="numeric" autoComplete="tel-national" name="mobile" placeholder="10-digit mobile"
+                    type="text" inputMode="numeric" autoComplete="tel" name="mobile" placeholder="10-digit mobile"
                     value={user.mobile} onChange={changeUser}
                     disabled={otpVerified}
                   />
