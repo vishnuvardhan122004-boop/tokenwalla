@@ -88,13 +88,13 @@ describe('cities', () => {
 });
 
 describe('hospitals', () => {
-  test('lists each hospital once with its doctor count, searching the doctor list on tap', async () => {
+  test("lists each hospital once with its doctor count, opening the hospital's own page on tap", async () => {
     serve(DOCTORS);
     show();
 
     const section = (await screen.findByText('Browse by Hospital')).closest('section');
     const sai = within(section).getByText('Sri Sai Hospital').closest('a');
-    expect(sai).toHaveAttribute('href', `/alldoctor?q=${encodeURIComponent('Sri Sai Hospital')}`);
+    expect(sai).toHaveAttribute('href', '/hospital/10');
     expect(sai).toHaveTextContent('2 doctors');
     expect(within(section).getByText('City Care Hospital')).toBeInTheDocument();
     expect(within(section).queryByText(/Demo Hospital/)).not.toBeInTheDocument();
