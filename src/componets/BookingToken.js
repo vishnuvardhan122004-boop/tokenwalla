@@ -155,16 +155,6 @@ export default function BookingToken() {
         .bt-info-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray-400); margin-bottom: 4px; }
         .bt-info-value { font-size: 14px; font-weight: 500; color: var(--gray-800); }
         .bt-info-item.full { grid-column: 1/-1; }
-        .bt-queue-row {
-          margin: 0 20px 20px;
-          padding: 14px 16px; border-radius: 12px;
-          display: flex; align-items: center; gap: 14px;
-        }
-        .bt-queue-row.has-access { background: var(--blue-50); border: 1px solid var(--blue-200); }
-        .bt-queue-row.no-access  { background: var(--gray-50);  border: 1px solid var(--gray-200); }
-        .bt-queue-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-        .bt-queue-title { font-size: 14px; font-weight: 600; color: var(--gray-800); margin-bottom: 2px; }
-        .bt-queue-desc  { font-size: 12px; color: var(--gray-500); }
         .bt-pos-card {
           background: var(--blue-50); border: 1px solid var(--blue-200);
           border-radius: 18px; padding: 22px;
@@ -247,6 +237,13 @@ export default function BookingToken() {
                 <div className="bt-info-label">Hospital</div>
                 <div className="bt-info-value"><i className="bi bi-hospital me-1" />{hospital || '—'}</div>
               </div>
+              {/* What is still owed: a SERVICE_ONLY doctor's fee is paid at the hospital. */}
+              {payAtClinic && (
+                <div className="bt-info-item full">
+                  <div className="bt-info-label">Pay at the hospital</div>
+                  <div className="bt-info-value">₹{Number(offlineDoctorFee).toFixed(2)} consultation fee</div>
+                </div>
+              )}
               {/* The provider's own words (a doctor's note, or a test's prep). */}
               {instructions && (
                 <div className="bt-info-item full">
@@ -290,15 +287,10 @@ export default function BookingToken() {
                   slot={slot}
                   variant="inline"
                 />
-                {payAtClinic && (
-                  <div className="bt-qr-note">
-                    ℹ️ You have paid only for the service to Tokenwalla. The doctor's consultation fee (₹{Number(offlineDoctorFee).toFixed(2)}) is to be paid separately at the hospital.
-                  </div>
-                )}
                 {/* Only set when an Appointment Pass was bought or spent. */}
                 {passRemaining !== null && passRemaining !== undefined && (
                   <div className="bt-qr-note">
-                    🎟️ {passRemaining > 0
+                    <i className="bi bi-ticket-perforated me-1" />{passRemaining > 0
                       ? `Appointment Pass: ${passRemaining} free ${passRemaining === 1 ? 'visit' : 'visits'} left — book it from any doctor's page.`
                       : 'That was the last visit on your Appointment Pass.'}
                   </div>
@@ -306,17 +298,6 @@ export default function BookingToken() {
               </div>
             </div>
 
-            <div className={`bt-queue-row ${queue_access ? 'has-access' : 'no-access'}`}>
-              <div className="bt-queue-icon" style={{ background: queue_access ? 'var(--blue-100)' : 'var(--gray-100)' }}>
-                <i className={`bi ${queue_access ? "bi-geo-alt" : "bi-ticket-perforated"}`} />
-              </div>
-              <div>
-                <div className="bt-queue-title">{queue_access ? 'Queue View Active' : 'Basic Token'}</div>
-                <div className="bt-queue-desc">
-                  {queue_access ? 'You can track your live position in the queue' : 'Basic token only — no live tracking'}
-                </div>
-              </div>
-            </div>
           </div>
 
           {queue_access && (
@@ -328,7 +309,6 @@ export default function BookingToken() {
               <div>
                 <div className="bt-pos-label">Your queue position</div>
                 <div className="bt-pos-text">{queueMsg()}</div>
-                <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 3 }}>Auto-refreshes every 15s (pauses when tab is hidden)</div>
               </div>
             </div>
           )}

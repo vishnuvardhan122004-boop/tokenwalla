@@ -760,7 +760,6 @@ export default function MyBookings() {
                             {booking.status === 'IN_PROGRESS' ? 'Your turn — please go in now!' : queueMsg(qPos, booking)}
                           </div>
                         </div>
-                        <div className="mb-queue-note" style={{ fontSize: 11, color: 'var(--gray-400)' }}>Auto-refreshes every 15s</div>
                       </div>
                     )}
 

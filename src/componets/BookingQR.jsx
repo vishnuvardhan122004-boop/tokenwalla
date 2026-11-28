@@ -48,7 +48,7 @@ export default function BookingQR({
             fontFamily:     "inherit",
           }}
         >
-          ⬛ {show ? "Hide QR" : "Show QR"}
+          <i className="bi bi-qr-code" /> {show ? "Hide QR" : "Show QR"}
         </button>
       )}
 
@@ -83,40 +83,9 @@ export default function BookingQR({
             />
           </div>
 
-          {/* Token code */}
-          <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 11, color: "#9CA3AF", fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 4 }}>
-              Token
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: "var(--blue-600, #185FA5)", letterSpacing: 3, fontFamily: "monospace" }}>
-              {token}
-            </div>
-          </div>
-
-          {/* Booking details */}
-          <div style={{
-            width:        "100%",
-            borderTop:    "1px solid #F3F4F6",
-            paddingTop:   12,
-            display:      "flex",
-            flexDirection:"column",
-            gap:          6,
-          }}>
-            {[
-              { label: "Doctor",   value: doctorName           },
-              { label: "Hospital", value: hospital             },
-              { label: "Date",     value: date                 },
-              { label: "Slot",     value: slot                 },
-            ].map(({ label, value }) => (
-              <div key={label} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                <span style={{ color: "#6B7280" }}>{label}</span>
-                <span style={{ fontWeight: 600, color: "#111827", textAlign: "right", maxWidth: "60%" }}>{value || "—"}</span>
-              </div>
-            ))}
-          </div>
-
-          <p style={{ fontSize: 11, color: "#9CA3AF", textAlign: "center", margin: 0 }}>
-            Show this QR at hospital reception
+          {/* Only the QR: the token, doctor, hospital, date and slot are on the card around it. */}
+          <p style={{ fontSize: 13, color: "var(--gray-500)", textAlign: "center", margin: 0 }}>
+            Show this QR at reception
           </p>
         </div>
       )}
