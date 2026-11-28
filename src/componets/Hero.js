@@ -10,6 +10,7 @@ import CityIntent from './CityIntent';
 import { providerLabel } from '../services/providerLabel';
 import { doctorPath } from '../services/doctorPath';
 import { rankDoctor } from '../services/doctorRank';
+import { hasPhoto, initials } from '../services/doctorPhoto';
 
 const STEP_ICONS = ['bi-search', 'bi-calendar-check', 'bi-credit-card', 'bi-hospital'];
 
@@ -167,11 +168,6 @@ function summarise(doctors) {
   };
 }
 
-// Most hospitals have not uploaded a photo; their card gets the doctor's
-// initials rather than a tall empty box.
-const hasPhoto = (d) => !!d.image && !d.image.includes('placehold');
-const initials = (name) => String(name || '').replace(/^dr(\.\s*|\s+)/i, '').split(/\s+/)
-  .filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 const MAX_CITIES = 5;
 const MAX_HOSPITALS = 8;
