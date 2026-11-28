@@ -8033,7 +8033,7 @@ Search Console, Pages, last update 16/11: 51 indexed, 34 not. Read in Chrome by 
   `/Husercreate`, `/login` are still in the sitemap.
 - **Vishnu, after merge:** Search Console → URL inspection on `/hospital/18` → Test live URL → Request indexing.
 
-### 74c. Search Console 2026-11-28: the 35 not-indexed pages, traced 🟢 — nothing on the site to fix; read-only, nothing changed in Search Console
+### 74c. Search Console 2026-11-28: the 35 not-indexed pages, traced 🟡 — all by design; home hospital tiles now open `/hospital/<id>` (Vishnu's pick), BUILT on `docs/search-console-2026-11-28`, PR open; nothing changed in Search Console
 
 The Search Console block of item 90 (the 2026-11-28 console check). Pages report, last update 23/11: **85 indexed** (51 on
 16/11), 35 not. The sitemap (65 URLs) was fetched live: every URL answers 200 with a canonical equal to itself (the
@@ -8055,10 +8055,12 @@ home page's comes from `SEO.js`, on purpose, see `public/index.html`). It lists 
   `/doctors/hindupur/orthopedic-doctors`. All in the sitemap, 200, self-canonical, linked from the city page.
 - **Crawled – currently not indexed (2), Google's call:** `/doctor/dr-b-venkatha-pamana-23`, `/doctor/dr-harish-reddy-m-34`
   (crawled 23 Nov). Down from 11 on 16/11, so the 74b text worked; the hospital pages it named are now indexed.
-- **Not done, on purpose:** pointing the home page's hospital tiles at `/hospital/<id>` instead of `/alldoctor?q=` would
-  stop feeding the canonical group, but it changes what a tap does (the test says "searching the doctor list on tap");
-  Vishnu's call, not an indexing fix. The `<lastmod>` on generated sitemap URLs is the build day, not a real change date
-  (Google ignores an inaccurate one; harmless).
+- **Changed (Vishnu chose 2026-11-28):** the home page's hospital tiles (`Hero.js`) open the hospital's own page,
+  `/hospital/<id>` (indexable, in the sitemap), instead of searching `/alldoctor?q=<name>`. That was where most of the
+  canonical group came from; the URLs already reported age out on their own. Checked locally at desktop and phone width.
+  The specialty tiles and `CityIntent.js` still search `/alldoctor?q=`: there is no city-free specialty page to send them to.
+- **Not done:** the `<lastmod>` on generated sitemap URLs is the build day, not a real change date (Google ignores an
+  inaccurate one; harmless).
 - **Vishnu, after the next web release:** URL inspection → Request indexing on a few of the 10 discovered pages (a
   handful a day). Look again about 2026-12-12.
 
