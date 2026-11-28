@@ -8322,7 +8322,7 @@ default, safe before the code. **No app change:** the app already sends that Use
 
 ## Next
 
-### 88. Unused code in both repos (ponytail audit, 2026-11-27) 🟡 — app half BUILT (app #151, CI green, open); web half not started
+### 88. Unused code in both repos (ponytail audit, 2026-11-27) 🟡 — app half MERGED (app #151, 2026-11-28, ships in December's 1st release); web half not started
 
 Not a demand item: it gains no hospital or booking. Do the web half when a session has slack, never ahead of field work.
 
@@ -9857,3 +9857,36 @@ a promo code with their count. His answers: quick buttons (Today, Yesterday, Las
 - **Gaps fixed (his picks):** an admin account can't be blocked (server 400, no Block button; blocking signs out everywhere,
   so blocking yourself locked the panel out; one blocked before can still be activated); "showing the newest 500 of N";
   Overview's Total Users / Patients / Hospitals read the server's totals (`by_role`) instead of counting 500 loaded rows.
+
+### 90. Search Console + Play Console check, 2026-11-28 🟡 — Search Console traced (74c, live); app on Expo SDK 55 (app #152 merged), device test and December release left
+
+Asked by Vishnu 2026-11-28: look at both consoles and say what needs updating in the new versions.
+
+**Search Console** (`tokenwalla.com`): 85 indexed, 35 not. Sitemap `https://www.tokenwalla.com/sitemap.xml` read 27 Nov, Success, 65 pages.
+Not-indexed reasons: alternative page with proper canonical 16 (validation Failed), page with redirect 5 (Failed), discovered not
+indexed 10, blocked by robots.txt 2, crawled not indexed 2 (those three not started).
+- To do: list the URLs in the canonical and redirect groups (likely old `/doctor/<id>` links and the non-www host, harmless);
+  take any of them out of the sitemap if it lists them; confirm the 2 robots.txt URLs are meant to be blocked (e.g. `/partner`);
+  re-request indexing on the 10 "discovered" pages after the next web release (same step as 2026-11-26).
+- **Done same day: see 74c.** All 35 traced to by-design causes or Google's crawl queue; the one change, home hospital tiles
+  opening `/hospital/<id>`, is live (#367, `538cf42`). Re-requesting indexing on the "discovered" pages is still Vishnu's.
+
+**Play Console** (`com.vishnu2004.Tokenwalla`): release 65 (1.14.0) at 100%, 152 installs, rating 5.0, no pending App content
+declarations, no unpublished changes. Two recommended actions on that release:
+1. **Deprecated edge-to-edge APIs (Android 15):** `Window.get/setStatusBarColor`, `Window.get/setNavigationBarColor`,
+   `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`. The callers Google names are libraries, not our code: React Native's
+   `StatusBarModule` and `WindowUtilKt.enableEdgeToEdge`, the Material date picker, `expo.modules.imagepicker.ExpoCropImageUtils`
+   (and `B4.e.runGuarded`, obfuscated). App is on Expo SDK 54 (~54.0.37), RN 0.81.5, expo-image-picker ~17.0.11, no
+   `react-native-edge-to-edge`. Likely cleared by the next Expo SDK bump (not confirmed); do it in that release, not on its own.
+   Checked 2026-11-28 on app `origin/main` `92dd394`: our only call is `<StatusBar style="dark" />` (`expo-status-bar`,
+   `app/_layout.tsx`), style only, no colour, so the warning is all library code. Latest Expo is **SDK 58** (58.1.0, RN 0.88);
+   we are four SDKs behind (54 → 55 → 56 → 57 → 58). November already has **5** production releases (vc55, vc59, vc60,
+   vc64, vc65), so the bump ships as **December's 1st**. **SDK 55 merged, app #152** (2026-11-28: RN 0.83.10, React 19.2,
+   jest 873/873, tsc, lint, Android export, expo-doctor 20/20; no app code changed), with #150 (Dr. prefix) and #151 (cleanup,
+   conflict with #152 resolved) after it; app `main` `76194d8`. A `preview` APK of that commit was built for Vishnu's phone
+   (EAS `131735b3`). Stopped at 55 on purpose; 56–58 later. Not checked yet: the phone run, and whether Play's warning clears
+   after the upload.
+2. **R8 optimisation:** flagged again. Parked on purpose (see the R8 / expo-image note; image check before turning it on).
+
+**Vishnu:** declare **trader status in Play Console by 1 Feb 2027**. Before the next app release, count this month's production
+releases in the app repo's `RELEASING.md` (cap: two a month).
