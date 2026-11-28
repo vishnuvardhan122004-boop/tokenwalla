@@ -111,8 +111,7 @@ function Join({ onDone, loggedIn }) {
     <form onSubmit={submit}>
       <h1 className="h4 fw-bold">Earn with TokenWalla</h1>
       <p className="text-muted">
-        Share your code. When a patient books their first doctor token with it, they save ₹5 and you earn ₹5
-        once their visit is done.
+        Share your code. When a patient books with your code, they save ₹5, and you earn ₹5 once the visit is done.
       </p>
       {!loggedIn && (
         <div className="btn-group w-100 mb-3" role="group" aria-label="Account">

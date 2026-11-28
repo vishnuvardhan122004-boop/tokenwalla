@@ -164,3 +164,9 @@ test('a failed login shows the server\'s words', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials');
 });
+
+test('the sign-up pitch makes no first-booking-only promise (a code works on up to INFLUENCER_CODE_USES bookings)', () => {
+  render(<Partner />);
+  expect(screen.getByText(/When a patient books with your code, they save ₹5, and you earn ₹5 once the visit is done\./)).toBeInTheDocument();
+  expect(screen.queryByText(/first doctor token/)).not.toBeInTheDocument();
+});
