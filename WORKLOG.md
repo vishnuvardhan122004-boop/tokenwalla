@@ -3,6 +3,27 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-28 — a cleaner website, slices 1 and 2 (ROADMAP 89; #366, #369)
+
+- **Asked:** Vishnu: "is there anything to update or check, can we update a complete UI with a cleaner look". Then "Yes, slice 1",
+  then "start slice 2".
+- **Audit (read-only, 4 readers, one per surface):** 154 hex colours, 16 radii, 52 gradients, 59 per-page style blocks, two token
+  systems. /idea: a full repaint gains no booking; the patient phone path does. Five slices written into ROADMAP 89.
+- **Slice 1, #366 → `f4d6fbe`, LIVE:** `--blue-300/500` defined (16 uses were invalid); DM Sans 600/700 loaded; phone menu About icon;
+  number pad on login / sign-up / forgot-password mobile and OTP; Find Doctors initials instead of empty photo boxes, shorter phone
+  header, real fee (₹0 was shown as ₹15); My Bookings green Confirmed and a wrapping toast; `/partner` no first-booking promise.
+- **Slice 2, #369 → `46085b9`, LIVE (merged 14:05 UTC, in the live bundle at 14:07):** doctor page without slot legend, fill bars or stats row, nothing under 11px (nine
+  i18n keys removed in all four languages); checkout fee parts as sub-rows, clinic fee under the total, a real Apply button; token
+  page "Pay at the hospital" main line, QR card without repeats (My Bookings keeps the full `TW-` code), no developer text.
+- **Tests:** web 764 → 777 → 789; backend 1585 (3 skipped, zero `graph.facebook.com`), both run before every commit; every new
+  test red-checked against the commit before. Seen locally at 375px and desktop, as a local test patient (password set and restored,
+  no OTP, nothing paid or cancelled).
+- **Reviews caught 3 regressions before merge, all fixed:** centres lost their no-photo placeholder; "Blood Tests" was cut at 360px;
+  My Bookings lost the typeable token.
+- **Also:** #365 closed (its two wrap commits had landed inside #366, which was stacked on it). Worked in
+  `.claude/worktrees/ui-slice2`, because the main checkout held another session's uncommitted ROADMAP edit.
+- **Not done:** slices 3–5 (ROADMAP 89).
+
 ## 2026-11-27 (later) — ponytail audit of both repos; app cleanup #151 (ROADMAP 88)
 
 - **Asked:** Vishnu: a security review of the wrap branch (docs only, nothing found), then "check any code can replace" in both repos,
@@ -617,7 +638,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-27 later wrap):** website `main` **`33824b7`** (#364), live on `/health/` (`33824b71`). App `main` **`92dd394`**. **Open: app #150** (Dr. prefix, app half), **app #151** (unused-code cleanup, CI green) and this wrap's docs PR **#365**. Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-28 wrap):** website `main` **`46085b9`** (#369, after #368 `d257529`, #367 `538cf42`, #366 `f4d6fbe`). Slices 1 and 2 both seen in the live bundle (14:07 UTC). App `main` **`76194d8`** (#151, with #150 and #152 merged 28 Nov, in no build). **Nothing open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-27 later wrap, before this):** website `main` **`33824b7`** (#364), live on `/health/` (`33824b71`). App `main` **`92dd394`**. **Open: app #150** (Dr. prefix, app half), **app #151** (unused-code cleanup, CI green) and this wrap's docs PR **#365**. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-26 wrap, before this):** website `main` **`9e8c654`** (#359, after #358 `db8de00`, #357 `3b9a0d3`, #356 `deac158`), live on `/health/` (`9e8c6541`). App `main` **`92dd394`** (#149). **Nothing open: #360 merged (`6c0ac28`); #355 closed, both repos stay PUBLIC (Vishnu).**
 - **Latest commit (2026-11-25 audit wrap, before this):** website `main` **`293a4fe`** (#353, after #352 `7782971`), live on `/health/`. App `main` **`6148701`** (#147, after #146 `b567ff1` = vc65). **Nothing open in either repo.** Both repos PUBLIC at wrap. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 day wrap, before this):** website `main` **`614d5b6`** (#351, with #350), live on `/health/`. App `main` has #144 and #145 merged. **Open: web `feat/influencer-edit-code`.** Both repos were PUBLIC at wrap (billing workaround). Run `gh pr list` in both repos before assuming anything.
