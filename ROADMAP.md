@@ -8325,7 +8325,7 @@ remove the worktree.
 Checked and kept: the web's older-server fallbacks (Railway went days without deploying in November), the ₹5 reschedule plan
 (item 68 owns it), the client fee mirror, axios, jsqr, setuptools (razorpay imports `pkg_resources`).
 
-### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 BUILT on `feat/ui-clean-slice1` (PR open, stacked on #365); slices 2–5 not started
+### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 BUILT on `feat/ui-clean-slice2`; slices 3–5 not started
 
 Vishnu, 2026-11-28: "update the complete UI with more clean looks". **/idea:** a full repaint gains no hospital or booking (on
 desktop the home page, Find Doctors and the city page already look clean); the patient's phone path does, so it goes in slices,
@@ -8353,12 +8353,20 @@ branch caught two regressions before the PR, both fixed: centres with no photo l
 `scripts/sitemap.js` hides a ₹0 fee; `tenDigitMobile` keeps a pasted trunk 0 ("098765 43210" becomes "0987654321"; the server
 refuses it, so nobody is texted), and fixing it means changing the app's mirrored copy too.
 
+**Slice 2, doctor page + checkout + token page (BUILT 2026-11-28, `feat/ui-clean-slice2`, display only, no fee logic):**
+- Doctor page: no slot legend, no fill bar in each slot ("N left" and the amber filling-up style stay), no stats row repeating
+  the profile (its nine labels removed from all four languages), and no text under 11px (date chip was 7–8px on phones).
+- Checkout: Platform fee, gateway fee and GST are indented parts of "Offer price"; the consultation fee paid at the clinic sits
+  under "Total Payable Now"; the promo Apply / Remove buttons look like buttons (they were styled as inputs).
+- Token page: "Pay at the hospital: ₹X consultation fee" is a main line; the QR card shows only the QR (its contents unchanged);
+  "Queue View Active" / "Basic Token" / "Auto-refreshes every 15s" are gone, on My Bookings too.
+- Seen on the local site at 375px and desktop (doctor page, checkout as a local test patient up to the Pay button, the token page
+  with sample details, My Bookings' QR card). A review caught one regression before the PR, fixed: My Bookings prints the token
+  as "#…", which the scanner's manual box can't find, so its QR card keeps the full `TW-…` code. Also from the review: a free pass
+  visit no longer says the clinic fee twice. Left for slice 4: the banner, the map button, the "Secured by Razorpay" card, the
+  pass equation line and My Bookings' black-square "Show / Download Token" icon.
+
 **Next slices, in order (none started):**
-2. Doctor page, checkout, token page. Slot picker: drop the legend and four-colour fill bars, no text under 11px (the date chip
-   is 7–8px on phones), drop the stats row that repeats the profile. Checkout: Platform / Gateway / GST as sub-rows of the offer
-   price; the promo Apply button looks like an empty input. Token page: "Pay ₹X at the hospital" as a main line, not an 11px ℹ️
-   note under the QR; BookingQR repeats token, doctor, hospital, date and slot; "Queue View Active" / "Auto-refreshes every 15s"
-   is developer text. Display only: no fee logic.
 3. Hospital queue and scanner: solid yellow / cyan / grey / green section headers to tinted ones; Today / Tomorrow / All in one
    blue; the per-card Scan button; RewardCard pops off-centre (its keyframe `transform` replaces the inline `translateX(-50%)`);
    the "Who handled…" popup (a portal, so it misses the 44px tap rules); StaffManager's `.hp-staff` is undefined and its
