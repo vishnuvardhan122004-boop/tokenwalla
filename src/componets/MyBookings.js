@@ -595,7 +595,6 @@ export default function MyBookings() {
           .mb-card-top { flex-direction: column; }
           .mb-token-col { width: auto; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 10px 14px; }
           .mb-token-label { margin-bottom: 0; }
-          .mb-queue-note { flex-basis: 100%; }
         }
       `}</style>
 
@@ -760,7 +759,6 @@ export default function MyBookings() {
                             {booking.status === 'IN_PROGRESS' ? 'Your turn — please go in now!' : queueMsg(qPos, booking)}
                           </div>
                         </div>
-                        <div className="mb-queue-note" style={{ fontSize: 11, color: 'var(--gray-400)' }}>Auto-refreshes every 15s</div>
                       </div>
                     )}
 

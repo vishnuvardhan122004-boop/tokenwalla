@@ -193,6 +193,8 @@ export default function Payment() {
   // excluded either way. Used for both the purchase price and the "save ₹"
   // math, which must never count a doctor's consultation fee as a saving.
   const serviceFeeTotal = total !== null ? Number(total) - doctorFeeOnline : null;
+  // Platform fee, gateway fee and GST show as indented parts of "Offer price" when that row is there.
+  const feeParts = breakdown && !Number(breakdown.shop_discount) && serviceFeeTotal !== null ? ' pay-row-sub' : '';
 
   // What the patient is actually charged now. A free redemption is ₹0; a paid
   // (FULL-doctor) redemption is just the consultation fee; a pass purchase
@@ -509,12 +511,23 @@ export default function Payment() {
 
         .pay-rows { padding: 8px 22px; }
         .pay-row {
-          display: flex; justify-content: space-between; align-items: center;
+          display: flex; justify-content: space-between; align-items: center; gap: 12px;
           padding: 12px 0; border-bottom: 1px solid var(--gray-100); font-size: 14px;
         }
         .pay-row:last-child { border-bottom: none; }
         .pay-row-label { color: var(--gray-600); }
-        .pay-row-value { font-weight: 500; color: var(--gray-900); }
+        .pay-row-value { font-weight: 500; color: var(--gray-900); white-space: nowrap; }
+        /* Platform fee, gateway fee and GST are the parts of the offer price above them. */
+        .pay-row-head { border-bottom: none; padding-bottom: 4px; }
+        .pay-row-sub { padding: 3px 0 3px 14px; border-bottom: none; font-size: 12.5px; }
+        .pay-row-sub .pay-row-label, .pay-row-sub .pay-row-value { color: var(--gray-500); font-weight: 400; }
+        .pay-row-sub-end { padding-bottom: 12px; border-bottom: 1px solid var(--gray-100); }
+        .pay-clinic-row {
+          display: flex; justify-content: space-between; align-items: center; gap: 12px;
+          padding: 12px 22px; font-size: 13.5px; color: var(--gray-600);
+          border-top: 1px dashed var(--gray-200);
+        }
+        .pay-clinic-amount { font-weight: 600; color: var(--gray-800); white-space: nowrap; }
 
         .pay-plan-badge {
           display: inline-flex; align-items: center; gap: 6px;
@@ -541,7 +554,13 @@ export default function Payment() {
         .pay-promo-card { padding: 16px 20px; animation: payUp 0.5s 0.08s ease both; }
         .pay-promo-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
         .pay-promo-row .pay-other-input { flex: 1; min-width: 0; width: auto; }
-        .pay-promo-row .pay-promo-btn { flex: 0 0 auto; cursor: pointer; font-weight: 600; }
+        .pay-promo-btn {
+          flex: 0 0 auto; cursor: pointer; padding: 11px 16px; border-radius: var(--radius-md);
+          background: var(--blue-50); border: 1px solid var(--blue-200); color: var(--blue-700);
+          font-family: var(--font-body); font-size: 14px; font-weight: 600;
+        }
+        .pay-promo-btn:hover:not(:disabled) { background: var(--blue-100); }
+        .pay-promo-btn:disabled { opacity: .55; cursor: default; }
         .pay-promo-ok { flex: 1; font-size: 14px; color: var(--blue-700, #1d4ed8); }
 
         /* ── Appointment Pass ─────────────────────────────────────────────── */
@@ -719,16 +738,9 @@ export default function Payment() {
             ) : (
               <div className="pay-rows">
                 {/* SERVICE_ONLY doctors collect the consultation fee at the
-                    clinic, so it is NOT part of the online total. */}
-                {Number(breakdown.offline_doctor_fee) > 0 ? (
-                  <div className="pay-row">
-                    <span className="pay-row-label">
-                      {isScan ? 'Test Fee' : 'Doctor Consultation Fee'}
-                      <span className="pay-for-tag">pay at clinic</span>
-                    </span>
-                    <span className="pay-row-value">₹{inr(breakdown.offline_doctor_fee)}</span>
-                  </div>
-                ) : (
+                    clinic, so it is NOT part of the online total: it is shown
+                    under the total (.pay-clinic-row), not among these rows. */}
+                {Number(breakdown.offline_doctor_fee) > 0 ? null : (
                   <div className="pay-row">
                     <span className="pay-row-label">{isScan ? 'Test Fee' : 'Doctor Consultation Fee'}</span>
                     <span className="pay-row-value">₹{inr(breakdown.doctor_fee)}</span>
@@ -761,20 +773,20 @@ export default function Payment() {
                 ) : (
                   <>
                     {!Number(breakdown.shop_discount) && serviceFeeTotal !== null && (
-                      <div className="pay-row">
+                      <div className="pay-row pay-row-head">
                         <span className="pay-row-label">Offer price <span className="pay-for-tag">service fee</span></span>
                         <span className="pay-row-value"><s className="pay-was">₹{SERVICE_FEE_WAS}</s> ₹{inr(serviceFeeTotal)}</span>
                       </div>
                     )}
-                    <div className="pay-row">
+                    <div className={`pay-row${feeParts}`}>
                       <span className="pay-row-label">Platform Fee</span>
                       <span className="pay-row-value">₹{inr(breakdown.platform_fee)}</span>
                     </div>
-                    <div className="pay-row">
+                    <div className={`pay-row${feeParts}`}>
                       <span className="pay-row-label">Payment Gateway Fee</span>
                       <span className="pay-row-value">₹{inr(breakdown.gateway_fee)}</span>
                     </div>
-                    <div className="pay-row">
+                    <div className={`pay-row${feeParts}${feeParts && ' pay-row-sub-end'}`}>
                       <span className="pay-row-label">GST (18%)</span>
                       <span className="pay-row-value">₹{inr(breakdown.gst_amount)}</span>
                     </div>
@@ -803,6 +815,12 @@ export default function Payment() {
                 {payable === null ? '—' : `₹${inr(payable)}`}
               </span>
             </div>
+            {Number(breakdown?.offline_doctor_fee) > 0 && (
+              <div className="pay-clinic-row">
+                <span>Pay at the clinic <span className="pay-for-tag">{isScan ? 'test fee' : 'consultation fee'}</span></span>
+                <span className="pay-clinic-amount">₹{inr(breakdown.offline_doctor_fee)}</span>
+              </div>
+            )}
           </div>
 
           {/* The Appointment Pass — either spend one or buy one, never both. */}
@@ -822,8 +840,6 @@ export default function Payment() {
                   ? 'This is the last visit on your pass'
                   : `${creditsLeft} visits left on your pass`}
                 {passExpiry && ` · valid to ${passExpiry}`}
-                {Number(breakdown?.offline_doctor_fee) > 0
-                  && ` · the ₹${inr(breakdown.offline_doctor_fee)} consultation fee is still paid at the clinic`}
               </div>
             </div>
           )}
@@ -947,7 +963,7 @@ export default function Payment() {
               {promoOn ? (
                 <div className="pay-promo-row">
                   <span className="pay-promo-ok">{promoMsg || 'Code applied.'}</span>
-                  <button type="button" className="pay-other-input pay-promo-btn" onClick={removePromo}>
+                  <button type="button" className="pay-promo-btn" onClick={removePromo}>
                     Remove
                   </button>
                 </div>
@@ -963,7 +979,7 @@ export default function Payment() {
                     autoCapitalize="characters"
                     onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                   />
-                  <button type="button" className="pay-other-input pay-promo-btn"
+                  <button type="button" className="pay-promo-btn"
                           onClick={applyPromo} disabled={promoBusy || !promoInput.trim()}>
                     {promoBusy ? 'Checking…' : 'Apply'}
                   </button>

@@ -455,7 +455,7 @@ export default function DoctorDetails() {
         }
         .dd-profile-info { flex: 1; min-width: 0; }
         .dd-spec-badge {
-          font-size: 10px; font-weight: 600; letter-spacing: 1.8px;
+          font-size: 11px; font-weight: 600; letter-spacing: 1.5px;
           text-transform: uppercase; color: var(--blue-600);
           margin-bottom: 4px; display: block;
         }
@@ -486,24 +486,6 @@ export default function DoctorDetails() {
           background: currentColor; animation: ddPulse 2s infinite; flex-shrink: 0;
         }
         .dd-hospital-name { font-size: 12px; color: var(--gray-600); margin-top: 2px; }
-
-        /* ── STATS ── */
-        .dd-stats-row {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 10px;
-          margin-top: 14px;
-        }
-        .dd-stat-box {
-          background: #fff; border: 1px solid var(--blue-100);
-          border-radius: 12px; padding: 14px 10px;
-          text-align: center;
-        }
-        .dd-stat-val {
-          font-family: var(--font-display);
-          font-size: 1.3rem; font-weight: 800; color: var(--blue-600); margin-bottom: 2px;
-        }
-        .dd-stat-lbl { font-size: 11px; color: var(--gray-600); }
 
         /* ── MAIN LAYOUT ── */
         /* minmax(0, …), not a bare 1fr: 1fr can't shrink below its widest
@@ -555,8 +537,8 @@ export default function DoctorDetails() {
         .dd-date-chip:hover { background: var(--blue-50); border-color: var(--blue-400); }
         .dd-date-chip.selected { background: var(--blue-50); border-color: var(--blue-600); }
         .dd-date-day {
-          font-size: 9px; font-weight: 600; text-transform: uppercase;
-          letter-spacing: 0.8px; color: var(--gray-400);
+          font-size: 11px; font-weight: 600; text-transform: uppercase;
+          letter-spacing: 0.4px; color: var(--gray-400);
         }
         .dd-date-chip.selected .dd-date-day { color: var(--blue-600); }
         .dd-date-num {
@@ -564,17 +546,16 @@ export default function DoctorDetails() {
           font-size: 1.1rem; font-weight: 800; color: var(--gray-800); line-height: 1;
         }
         .dd-date-chip.selected .dd-date-num { color: var(--blue-600); }
-        .dd-date-month { font-size: 8px; color: var(--gray-400); text-transform: uppercase; }
+        .dd-date-month { font-size: 11px; color: var(--gray-400); text-transform: uppercase; }
 
         /* ── SLOTS ── */
         .dd-slot-section { margin-bottom: 14px; }
         .dd-slot-section:last-child { margin-bottom: 0; }
         .dd-slot-period {
-          font-size: 10px; font-weight: 600; letter-spacing: 1.2px;
+          font-size: 11px; font-weight: 600; letter-spacing: 1px;
           text-transform: uppercase; color: var(--gray-400); margin-bottom: 8px;
           display: flex; align-items: center; gap: 7px;
         }
-        .dd-slot-period::after { content:''; flex:1; height:1px; background:var(--blue-50); }
         .dd-slots-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
@@ -643,28 +624,9 @@ export default function DoctorDetails() {
           transform: none;
         }
 
-        /* availability bar inside slot */
-        .dd-slot-bar {
-          width: 100%;
-          height: 3px;
-          border-radius: 2px;
-          background: var(--gray-200);
-          overflow: hidden;
-          margin-top: 2px;
-        }
-        .dd-slot-bar-fill {
-          height: 100%;
-          border-radius: 2px;
-          transition: width 0.3s;
-        }
-        .partial .dd-slot-bar-fill  { background: #F0A030; }
-        .full    .dd-slot-bar-fill  { background: #E2384B; }
-        .selected .dd-slot-bar-fill { background: var(--blue-600); }
-        .available .dd-slot-bar-fill { background: #4CAF7D; }
-
         /* sub-label inside slot (e.g. "3 left", "Full") */
         .dd-slot-sub {
-          font-size: 9px;
+          font-size: 11px;
           font-weight: 600;
           letter-spacing: 0.3px;
           line-height: 1;
@@ -676,7 +638,7 @@ export default function DoctorDetails() {
         /* "Full" / "Closed" tag, under the time so neither covers the other */
         .dd-slot-full-tag {
           order: 2;
-          font-size: 8px;
+          font-size: 11px;
           font-weight: 700;
           letter-spacing: 0.5px;
           text-transform: uppercase;
@@ -685,28 +647,13 @@ export default function DoctorDetails() {
           border: 1px solid var(--color-error-border);
           border-radius: 3px;
           padding: 0px 3px;
-          line-height: 14px;
+          line-height: 16px;
         }
 
         /* loading shimmer overlay on slots area */
         .dd-slots-loading {
           opacity: 0.5;
           pointer-events: none;
-        }
-
-        /* ── LEGEND ── */
-        .dd-legend {
-          display: flex; gap: 14px; flex-wrap: wrap;
-          margin-bottom: 14px; padding: 10px 14px;
-          background: var(--gray-50); border: 1px solid var(--blue-50);
-          border-radius: 10px;
-        }
-        .dd-legend-item {
-          display: flex; align-items: center; gap: 5px;
-          font-size: 11px; color: var(--gray-600);
-        }
-        .dd-legend-dot {
-          width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
         }
 
         .dd-no-slots { text-align: center; padding: 24px; color: var(--gray-400); font-size: 13px; }
@@ -794,7 +741,7 @@ export default function DoctorDetails() {
         .dd-plan-popular {
           position: absolute; top: -8px; right: 10px;
           background: var(--blue-600); color: #fff;
-          font-size: 9px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+          font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
           padding: 2px 8px; border-radius: 100px;
         }
 
@@ -878,15 +825,10 @@ export default function DoctorDetails() {
             width: 88px; height: 88px; border-radius: 14px; font-size: 1.8rem;
           }
           .dd-doctor-name { font-size: 1.05rem; margin-bottom: 6px; }
-          .dd-spec-badge  { font-size: 9px; margin-bottom: 3px; }
-          .dd-pill        { font-size: 10px; padding: 3px 9px; }
-          .dd-avail-pill  { font-size: 10px; padding: 3px 9px; }
+          .dd-spec-badge  { font-size: 11px; margin-bottom: 3px; }
+          .dd-pill        { font-size: 11px; padding: 3px 9px; }
+          .dd-avail-pill  { font-size: 11px; padding: 3px 9px; }
           .dd-hospital-name { font-size: 11px; }
-
-          .dd-stats-row { gap: 8px; margin-top: 10px; }
-          .dd-stat-box  { padding: 11px 6px; border-radius: 10px; }
-          .dd-stat-val  { font-size: 1.1rem; }
-          .dd-stat-lbl  { font-size: 10px; }
 
           .dd-layout { gap: 0; margin-top: 12px; }
 
@@ -897,8 +839,6 @@ export default function DoctorDetails() {
           .dd-date-row { gap: 6px; }
           .dd-date-chip { padding: 8px 9px; min-width: 46px; border-radius: 9px; }
           .dd-date-num  { font-size: 1rem; }
-          .dd-date-day  { font-size: 8px; }
-          .dd-date-month { font-size: 7px; }
 
           .dd-slots-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
           .dd-slot { padding: 8px 3px 6px; font-size: 11px; }
@@ -912,13 +852,10 @@ export default function DoctorDetails() {
           .dd-summary-value  { font-size: 12px; }
           .dd-plan           { padding: 10px 11px; border-radius: 10px; }
           .dd-plan-name      { font-size: 12px; }
-          .dd-plan-desc      { font-size: 10px; }
+          .dd-plan-desc      { font-size: 11px; }
           .dd-plan-price     { font-size: 15px; }
           .dd-total-amount   { font-size: 1.25rem; }
           .dd-book-btn       { padding: 12px; font-size: 14px; }
-
-          .dd-legend { gap: 10px; padding: 8px 10px; }
-          .dd-legend-item { font-size: 10px; }
 
           .dd-root { padding-bottom: 96px; }
           .dd-mbar {
@@ -938,9 +875,6 @@ export default function DoctorDetails() {
 
         /* ── VERY SMALL (≤ 360px) ── */
         @media (max-width: 360px) {
-          .dd-stats-row { grid-template-columns: repeat(3, 1fr); }
-          .dd-stat-val  { font-size: 0.95rem; }
-          .dd-stat-lbl  { font-size: 9px; }
           .dd-slots-grid { grid-template-columns: repeat(3, 1fr); }
           .dd-doctor-name { font-size: 0.95rem; }
         }
@@ -1055,24 +989,6 @@ export default function DoctorDetails() {
             </div>
           </div>
 
-          {/* ── STATS ── */}
-          <div className="dd-stats-row">
-            {[
-              { val: `${doctor.experience}+`, lbl: t('doctorDetails.statYearsExp') },
-              walkIn
-                ? { val: t('doctorDetails.statWalkIn'), lbl: t('doctorDetails.statVisitType') }
-                : { val: slots.length, lbl: t('doctorDetails.statDailySlots') },
-              walkIn
-                ? { val: (doctor.days || []).length || '—', lbl: t('doctorDetails.statDaysOpen') }
-                : { val: doctor.max_per_slot || 10, lbl: t('doctorDetails.statPerSlot') },
-            ].map(({ val, lbl }) => (
-              <div key={lbl} className="dd-stat-box">
-                <div className="dd-stat-val">{val}</div>
-                <div className="dd-stat-lbl">{lbl}</div>
-              </div>
-            ))}
-          </div>
-
           {/* ── HOSPITAL ANNOUNCEMENT ──
               `announcement_active` is computed server-side (expiry date), so an
               old notice stops showing without anyone remembering to delete it.
@@ -1134,24 +1050,6 @@ export default function DoctorDetails() {
                   )}
                 </div>
 
-                {/* Legend */}
-                {slots.length > 0 && (
-                  <div className="dd-legend">
-                    <div className="dd-legend-item">
-                      <div className="dd-legend-dot" style={{ background: '#E6F1FB', border: '1px solid #185FA5' }} />
-                      {t('doctorDetails.legendAvailable')}
-                    </div>
-                    <div className="dd-legend-item">
-                      <div className="dd-legend-dot" style={{ background: '#FFF8ED', border: '1px solid #F0A030' }} />
-                      {t('doctorDetails.legendFillingUp')}
-                    </div>
-                    <div className="dd-legend-item">
-                      <div className="dd-legend-dot" style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', textDecoration: 'line-through' }} />
-                      {t('doctorDetails.legendFullyBooked')}
-                    </div>
-                  </div>
-                )}
-
                 {walkIn ? (
                   <div className="dd-walkin">
                     <div className="dd-walkin-lead">
@@ -1192,8 +1090,6 @@ export default function DoctorDetails() {
                           {am.map(s => {
                             const state = slotState(s);
                             const sub   = slotSubtext(s);
-                            const info  = slotAvail[s];
-                            const pct   = info ? Math.min(100, (info.booked / info.max) * 100) : 0;
                             return (
                               <button
                                 key={s}
@@ -1207,11 +1103,6 @@ export default function DoctorDetails() {
                                 <span>{slotLabel(s)}</span>
                                 {sub && state !== 'full' && state !== 'too-soon' && (
                                   <span className="dd-slot-sub">{sub}</span>
-                                )}
-                                {(state === 'partial' || state === 'selected' || (state === 'available' && pct > 0)) && (
-                                  <div className="dd-slot-bar">
-                                    <div className="dd-slot-bar-fill" style={{ width: `${pct}%` }} />
-                                  </div>
                                 )}
                               </button>
                             );
@@ -1226,8 +1117,6 @@ export default function DoctorDetails() {
                           {pm.map(s => {
                             const state = slotState(s);
                             const sub   = slotSubtext(s);
-                            const info  = slotAvail[s];
-                            const pct   = info ? Math.min(100, (info.booked / info.max) * 100) : 0;
                             return (
                               <button
                                 key={s}
@@ -1241,11 +1130,6 @@ export default function DoctorDetails() {
                                 <span>{slotLabel(s)}</span>
                                 {sub && state !== 'full' && state !== 'too-soon' && (
                                   <span className="dd-slot-sub">{sub}</span>
-                                )}
-                                {(state === 'partial' || state === 'selected' || (state === 'available' && pct > 0)) && (
-                                  <div className="dd-slot-bar">
-                                    <div className="dd-slot-bar-fill" style={{ width: `${pct}%` }} />
-                                  </div>
                                 )}
                               </button>
                             );
