@@ -8325,7 +8325,7 @@ remove the worktree.
 Checked and kept: the web's older-server fallbacks (Railway went days without deploying in November), the ₹5 reschedule plan
 (item 68 owns it), the client fee mirror, axios, jsqr, setuptools (razorpay imports `pkg_resources`).
 
-### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 BUILDING on `feat/ui-clean-slice1`
+### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 BUILT on `feat/ui-clean-slice1` (PR open, stacked on #365); slices 2–5 not started
 
 Vishnu, 2026-11-28: "update the complete UI with more clean looks". **/idea:** a full repaint gains no hospital or booking (on
 desktop the home page, Find Doctors and the city page already look clean); the patient's phone path does, so it goes in slices,
@@ -8345,6 +8345,13 @@ borders, 68 of them on the public pages).
 - My Bookings: the cancel toast didn't wrap and ran off a phone screen, refund amount included; "Confirmed" was a blinking amber
   badge (the On Hold colour), now green.
 - `/partner` still told influencers a code works on the first booking only (the rule is `INFLUENCER_CODE_USES`, 5).
+
+Checked on the local site at 375px and desktop (Find Doctors, My Bookings as a local patient, `/partner`, the phone menu); the
+Doctors / Scan Centres / Blood Tests switch measured with nothing cut at 360px and 320px in English and Kannada. A review of the
+branch caught two regressions before the PR, both fixed: centres with no photo lost their placeholder style, and the switch cut
+"Blood Tests" at 360px. **Left as is:** a ₹0 fee now shows ₹0 on Find Doctors, as the doctor's own page already does, though
+`scripts/sitemap.js` hides a ₹0 fee; `tenDigitMobile` keeps a pasted trunk 0 ("098765 43210" becomes "0987654321"; the server
+refuses it, so nobody is texted), and fixing it means changing the app's mirrored copy too.
 
 **Next slices, in order (none started):**
 2. Doctor page, checkout, token page. Slot picker: drop the legend and four-colour fill bars, no text under 11px (the date chip
