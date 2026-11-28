@@ -8325,6 +8325,44 @@ remove the worktree.
 Checked and kept: the web's older-server fallbacks (Railway went days without deploying in November), the ₹5 reschedule plan
 (item 68 owns it), the client fee mirror, axios, jsqr, setuptools (razorpay imports `pkg_resources`).
 
+### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 BUILDING on `feat/ui-clean-slice1`
+
+Vishnu, 2026-11-28: "update the complete UI with more clean looks". **/idea:** a full repaint gains no hospital or booking (on
+desktop the home page, Find Doctors and the city page already look clean); the patient's phone path does, so it goes in slices,
+patient first. Website only; no API change. The app's screens are a separate job in `tokenwalla.app`.
+
+**The audit** (read-only, one reader per surface): 154 different hex colours in components, 16 corner radii, 52 gradients,
+59 per-page `<style>` blocks, and two token systems that disagree (`theme.css`'s grey hairline vs `index.css`'s blue `#B5D4F4`
+borders, 68 of them on the public pages).
+
+**Slice 1, the patient's phone path (this branch):**
+- `--blue-300` / `--blue-500` were used 16 times and never defined: hover borders went near-black, some borders were invalid.
+- DM Sans was loaded only up to weight 500, so about 100 bold labels were fake bold.
+- The phone menu's About icon was an empty box (`'ℹ'` as a bootstrap-icons class).
+- Login, sign-up and forgot-password mobile and OTP fields opened the letter keyboard (no `inputMode`). No `maxLength` (it clips pastes).
+- Find Doctors: a doctor with no photo got a 200px empty box (230px on phones); now the home page's initials in a short band.
+  The phone header is tighter, so the first doctor shows sooner. A fee of 0 showed an invented ₹15.
+- My Bookings: the cancel toast didn't wrap and ran off a phone screen, refund amount included; "Confirmed" was a blinking amber
+  badge (the On Hold colour), now green.
+- `/partner` still told influencers a code works on the first booking only (the rule is `INFLUENCER_CODE_USES`, 5).
+
+**Next slices, in order (none started):**
+2. Doctor page, checkout, token page. Slot picker: drop the legend and four-colour fill bars, no text under 11px (the date chip
+   is 7–8px on phones), drop the stats row that repeats the profile. Checkout: Platform / Gateway / GST as sub-rows of the offer
+   price; the promo Apply button looks like an empty input. Token page: "Pay ₹X at the hospital" as a main line, not an 11px ℹ️
+   note under the QR; BookingQR repeats token, doctor, hospital, date and slot; "Queue View Active" / "Auto-refreshes every 15s"
+   is developer text. Display only: no fee logic.
+3. Hospital queue and scanner: solid yellow / cyan / grey / green section headers to tinted ones; Today / Tomorrow / All in one
+   blue; the per-card Scan button; RewardCard pops off-centre (its keyframe `transform` replaces the inline `translateX(-50%)`);
+   the "Who handled…" popup (a portal, so it misses the 44px tap rules); StaffManager's `.hp-staff` is undefined and its
+   table has no phone wrapper; the scanner's 12–14 emoji rows.
+4. One sweep: blue `#B5D4F4` borders to the `--tw-line` hairline, one radius (14/10), two shadows, no graph-paper headers, one
+   primary button; About and Contact emoji to bootstrap-icons; Terms and Refund on Privacy's design.
+5. Admin and partners: Hospital Staff and IncentiveDetail use classes defined only inside Payouts.js (they render unstyled);
+   Support's contacts table is always empty (`data.filter` on the paginated `/auth/users/`, `Support.js:12`); one admin
+   stylesheet; the pending count shows 6 times on Hospitals; the Hospitals doctors and Shops tables have no phone layout;
+   `/partner` has no logo.
+
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
 item 41 lists which.
 

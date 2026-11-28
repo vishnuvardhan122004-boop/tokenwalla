@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700;800&display=swap');
 
 /* ── Design tokens ───────────────────────────────────────────────────────
  *
@@ -29,7 +29,11 @@
   --blue-50:  #E6F1FB;
   --blue-100: #B5D4F4;
   --blue-200: #85B7EB;
+  /* 300 and 500 were used (hover borders, links) but never defined, so those
+     borders fell back to the text colour. Each is the midpoint of its neighbours. */
+  --blue-300: #5EA0E4;
   --blue-400: #378ADD;
+  --blue-500: #2874C1;
   --blue-600: var(--tw-blue-600, #185FA5);
   --blue-700: var(--tw-blue-700, #174E8C);
   --blue-800: #0C447C;
