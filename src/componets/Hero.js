@@ -346,7 +346,8 @@ export default function Hero() {
               </div>
               <div className="hm-hosp-grid">
                 {hospitals.slice(0, MAX_HOSPITALS).map(h => (
-                  <Link key={h.id} to={`/alldoctor?q=${encodeURIComponent(h.name)}`} className="hm-hosp">
+                  // The hospital's own page (indexable), not a search Google folds into /alldoctor.
+                  <Link key={h.id} to={`/hospital/${h.id}`} className="hm-hosp">
                     <span className="hm-hosp-icon"><i className="bi bi-hospital" /></span>
                     <span className="hm-hosp-body">
                       <span className="hm-hosp-name">{h.name}</span>

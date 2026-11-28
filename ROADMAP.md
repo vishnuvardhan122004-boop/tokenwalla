@@ -8033,6 +8033,37 @@ Search Console, Pages, last update 16/11: 51 indexed, 34 not. Read in Chrome by 
   `/Husercreate`, `/login` are still in the sitemap.
 - **Vishnu, after merge:** Search Console → URL inspection on `/hospital/18` → Test live URL → Request indexing.
 
+### 74c. Search Console 2026-11-28: the 35 not-indexed pages, traced 🟡 — all by design; home hospital tiles now open `/hospital/<id>` (Vishnu's pick), BUILT on `docs/search-console-2026-11-28`, PR open; nothing changed in Search Console
+
+The Search Console block of item 90 (the 2026-11-28 console check). Pages report, last update 23/11: **85 indexed** (51 on
+16/11), 35 not. The sitemap (65 URLs) was fetched live: every URL answers 200 with a canonical equal to itself (the
+home page's comes from `SEO.js`, on purpose, see `public/index.html`). It lists no old `/doctor/<id>`, no doubled
+`dr-dr-` slug, no non-www or http URL. So the sitemap, canonicals and internal links need no change.
+- **Alternative page with proper canonical (16, validation Failed): by design.** 15 × `/alldoctor?q=<hospital or
+  specialty>` (from the home page's hospital and specialty tiles, `Hero.js`, and `CityIntent.js`) plus one home link with
+  `utm_*` and `from` tags (not from this repo or the app; an outside share). Each is canonical to its clean URL, which is
+  indexed. "Failed" means Validate fix was pressed on a group that can never pass. **Don't validate it again.**
+- **Page with redirect (5, Failed): by design.** `http://tokenwalla.com/`, `https://tokenwalla.com/`,
+  `http://www.tokenwalla.com/` (Vercel 308 → `https://www`); `/doctor/2` (a deleted doctor: the API says 404 and the
+  page moves to `/alldoctor`); `/doctor/dr-dr-deekshith-5` (the slug before #363, now moved to `dr-deekshith-5`). None in
+  the sitemap; Google drops them on its own.
+- **Blocked by robots.txt (2): intended.** `/my-bookings` (17 Nov) and `/Hdashboard` (3 Nov), both private. `/partner`
+  is not in the list (it is noindex once the page loads and kept out of robots.txt on purpose, CLAUDE.md); keep both as they are.
+- **Discovered – currently not indexed (10), Google's queue, never crawled:** `/doctor/dr-a-swathi-21`,
+  `dr-bharath-kanth-n-mds-31`, `dr-g-a-baskar-reddy-26`, `dr-harshavardhan-12`, `dr-k-bharathi-bai-bds-16`,
+  `dr-sai-kumar-naik-15`, `dr-shankar-naik-32`, `dr-sri-nischala-37`, `dr-y-sandya-rani-39`, and
+  `/doctors/hindupur/orthopedic-doctors`. All in the sitemap, 200, self-canonical, linked from the city page.
+- **Crawled – currently not indexed (2), Google's call:** `/doctor/dr-b-venkatha-pamana-23`, `/doctor/dr-harish-reddy-m-34`
+  (crawled 23 Nov). Down from 11 on 16/11, so the 74b text worked; the hospital pages it named are now indexed.
+- **Changed (Vishnu chose 2026-11-28):** the home page's hospital tiles (`Hero.js`) open the hospital's own page,
+  `/hospital/<id>` (indexable, in the sitemap), instead of searching `/alldoctor?q=<name>`. That was where most of the
+  canonical group came from; the URLs already reported age out on their own. Checked locally at desktop and phone width.
+  The specialty tiles and `CityIntent.js` still search `/alldoctor?q=`: there is no city-free specialty page to send them to.
+- **Not done:** the `<lastmod>` on generated sitemap URLs is the build day, not a real change date (Google ignores an
+  inaccurate one; harmless).
+- **Vishnu, after the next web release:** URL inspection → Request indexing on a few of the 10 discovered pages (a
+  handful a day). Look again about 2026-12-12.
+
 ### 75. Unrequested OTPs to a family member: Google Play's test robots, not an attack 🟢 — LIVE 2026-11-17 (#284 → `258dbfa`); `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access NOT changed yet
 
 **Done by Vishnu, 2026-11-17 (in session):** `OTP_NO_SMS_NUMBERS` is set on Railway `tokenwalla` to **his
@@ -8291,7 +8322,7 @@ default, safe before the code. **No app change:** the app already sends that Use
 
 ## Next
 
-### 88. Unused code in both repos (ponytail audit, 2026-11-27) 🟡 — app half BUILT (app #151, CI green, open); web half not started
+### 88. Unused code in both repos (ponytail audit, 2026-11-27) 🟡 — app half MERGED (app #151, 2026-11-28, ships in December's 1st release); web half not started
 
 Not a demand item: it gains no hospital or booking. Do the web half when a session has slack, never ahead of field work.
 
@@ -9834,3 +9865,36 @@ a promo code with their count. His answers: quick buttons (Today, Yesterday, Las
 - **Gaps fixed (his picks):** an admin account can't be blocked (server 400, no Block button; blocking signs out everywhere,
   so blocking yourself locked the panel out; one blocked before can still be activated); "showing the newest 500 of N";
   Overview's Total Users / Patients / Hospitals read the server's totals (`by_role`) instead of counting 500 loaded rows.
+
+### 90. Search Console + Play Console check, 2026-11-28 🟡 — Search Console traced (74c, live); app on Expo SDK 55 (app #152 merged), device test and December release left
+
+Asked by Vishnu 2026-11-28: look at both consoles and say what needs updating in the new versions.
+
+**Search Console** (`tokenwalla.com`): 85 indexed, 35 not. Sitemap `https://www.tokenwalla.com/sitemap.xml` read 27 Nov, Success, 65 pages.
+Not-indexed reasons: alternative page with proper canonical 16 (validation Failed), page with redirect 5 (Failed), discovered not
+indexed 10, blocked by robots.txt 2, crawled not indexed 2 (those three not started).
+- To do: list the URLs in the canonical and redirect groups (likely old `/doctor/<id>` links and the non-www host, harmless);
+  take any of them out of the sitemap if it lists them; confirm the 2 robots.txt URLs are meant to be blocked (e.g. `/partner`);
+  re-request indexing on the 10 "discovered" pages after the next web release (same step as 2026-11-26).
+- **Done same day: see 74c.** All 35 traced to by-design causes or Google's crawl queue; the one change, home hospital tiles
+  opening `/hospital/<id>`, is live (#367, `538cf42`). Re-requesting indexing on the "discovered" pages is still Vishnu's.
+
+**Play Console** (`com.vishnu2004.Tokenwalla`): release 65 (1.14.0) at 100%, 152 installs, rating 5.0, no pending App content
+declarations, no unpublished changes. Two recommended actions on that release:
+1. **Deprecated edge-to-edge APIs (Android 15):** `Window.get/setStatusBarColor`, `Window.get/setNavigationBarColor`,
+   `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`. The callers Google names are libraries, not our code: React Native's
+   `StatusBarModule` and `WindowUtilKt.enableEdgeToEdge`, the Material date picker, `expo.modules.imagepicker.ExpoCropImageUtils`
+   (and `B4.e.runGuarded`, obfuscated). App is on Expo SDK 54 (~54.0.37), RN 0.81.5, expo-image-picker ~17.0.11, no
+   `react-native-edge-to-edge`. Likely cleared by the next Expo SDK bump (not confirmed); do it in that release, not on its own.
+   Checked 2026-11-28 on app `origin/main` `92dd394`: our only call is `<StatusBar style="dark" />` (`expo-status-bar`,
+   `app/_layout.tsx`), style only, no colour, so the warning is all library code. Latest Expo is **SDK 58** (58.1.0, RN 0.88);
+   we are four SDKs behind (54 → 55 → 56 → 57 → 58). November already has **5** production releases (vc55, vc59, vc60,
+   vc64, vc65), so the bump ships as **December's 1st**. **SDK 55 merged, app #152** (2026-11-28: RN 0.83.10, React 19.2,
+   jest 873/873, tsc, lint, Android export, expo-doctor 20/20; no app code changed), with #150 (Dr. prefix) and #151 (cleanup,
+   conflict with #152 resolved) after it; app `main` `76194d8`. A `preview` APK of that commit was built for Vishnu's phone
+   (EAS `131735b3`). Stopped at 55 on purpose; 56–58 later. Not checked yet: the phone run, and whether Play's warning clears
+   after the upload.
+2. **R8 optimisation:** flagged again. Parked on purpose (see the R8 / expo-image note; image check before turning it on).
+
+**Vishnu:** declare **trader status in Play Console by 1 Feb 2027**. Before the next app release, count this month's production
+releases in the app repo's `RELEASING.md` (cap: two a month).
