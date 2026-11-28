@@ -1005,7 +1005,12 @@ the things that can lose money or break a live booking come first.
 > new hospital). (2) **Monday 30 Nov, read-only:** the payouts cron log should show the weekly staff summary sent, if Vishnu added
 > `WHATSAPP_TEMPLATE_STAFF_WEEKLY` to `payouts.cron` (27 Nov item 1; not confirmed). (3) **App:** December's first production release
 > must start with an EAS **`preview`** build that opens on a phone (SDK 55, and #151 removed two native modules); count December's
-> releases in `RELEASING.md` first. (4) Still Vishnu's, unchanged: Railway Wait for CI, `SENTRY_DSN` on the crons, Razorpay refunds,
+> releases in `RELEASING.md` first. **Update, later 28 Nov:** that preview build is DONE and was run on Vishnu's phone over USB (home,
+> doctors, bookings, profile, location prompt, ticket share sheet: all fine, no crash; not tried: camera/QR, photo and file pick,
+> push). The release PR **app #153 is merged** (`4b3f9de`: 1.14.0 → 1.15.0, `RELEASING.md` SDK 55 note); remote versionCode is 65,
+> so the build is **vc66 / 1.15.0, December's 1st, NOT before 2026-12-01** (November already has 5). Then: build from the app
+> `main` checkout (steps in the `app-release-aab-steps` memory), verify the file, tally PR, Vishnu uploads and sets
+> `APP_LATEST_VERSION=1.15.0`. (4) Still Vishnu's, unchanged: Railway Wait for CI, `SENTRY_DSN` on the crons, Razorpay refunds,
 > revoke the Fast2SMS key, `influencer_payout_paid` at Meta, Play trader status by 1 Feb 2027.
 
 > 🔵 **Order for the next session (2026-11-27 wrap; superseded by the 28 Nov block above, its open items carried over).** Web `main` `33824b7` (#364) is LIVE (`/health/` → `33824b71`, deployed while
@@ -9902,8 +9907,11 @@ declarations, no unpublished changes. Two recommended actions on that release:
    vc64, vc65), so the bump ships as **December's 1st**. **SDK 55 merged, app #152** (2026-11-28: RN 0.83.10, React 19.2,
    jest 873/873, tsc, lint, Android export, expo-doctor 20/20; no app code changed), with #150 (Dr. prefix) and #151 (cleanup,
    conflict with #152 resolved) after it; app `main` `76194d8`. A `preview` APK of that commit was built for Vishnu's phone
-   (EAS `131735b3`). Stopped at 55 on purpose; 56–58 later. Not checked yet: the phone run, and whether Play's warning clears
-   after the upload.
+   (EAS `131735b3`). Stopped at 55 on purpose; 56–58 later. **Phone run done 2026-11-28 over USB** (OPPO CPH2213, Android 13):
+   no crash, no JS error; status bar and bottom bar clear of content, photos load (R8/expo-image fine), Detect My Location works,
+   Download Ticket opens the share sheet with the QR PNG, My Documents loads. Not tried: camera/QR scan, photo and file pick
+   (staff screens), push delivery. **Release PR app #153 merged** (`4b3f9de`, 1.15.0); build vc66 on or after 2026-12-01.
+   Still not known: whether Play's warning clears after the upload.
 2. **R8 optimisation:** flagged again. Parked on purpose (see the R8 / expo-image note; image check before turning it on).
 
 **Vishnu:** declare **trader status in Play Console by 1 Feb 2027**. Before the next app release, count this month's production
