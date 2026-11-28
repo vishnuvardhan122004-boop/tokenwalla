@@ -197,7 +197,7 @@ export default function Profilecreate() {
                   <span className="auth-input-icon"><i className="bi bi-phone me-1" /></span>
                   <input id="signup-mobile"
                     className={`auth-input ${errors.mobile ? 'has-error' : ''}`}
-                    type="text" name="mobile" placeholder="10-digit mobile"
+                    type="text" inputMode="numeric" autoComplete="tel" name="mobile" placeholder="10-digit mobile"
                     value={user.mobile} onChange={changeUser}
                     disabled={otpVerified}
                   />
@@ -217,7 +217,7 @@ export default function Profilecreate() {
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><i className="bi bi-123 me-1" /></span>
                   <input
-                    className="auth-input" type="text" placeholder="6-digit OTP"
+                    className="auth-input" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit OTP"
                     value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   />
                 </div>

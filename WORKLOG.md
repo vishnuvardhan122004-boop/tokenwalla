@@ -3,6 +3,43 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-27 (later) — ponytail audit of both repos; app cleanup #151 (ROADMAP 88)
+
+- **Asked:** Vishnu: a security review of the wrap branch (docs only, nothing found), then "check any code can replace" in both repos,
+  then fix the app repo, then merge the two forgot-password screens.
+- **Web:** audited only. ~300 lines and 3 packages could go (create-admin endpoint, `create_admin.py`, Cashfree's `customer` argument,
+  copied date and rupee helpers, `web-vitals`, `typescript`, `python-dateutil`, …). Written as ROADMAP 88's list; nothing changed.
+- **App #151** (`chore/unused-code-cleanup`, 4 commits, −1,170 lines, CI green, open): `Hforgotpassword.tsx` renders the patient screen
+  with `hospital` (−1,085); 4 date-formatter copies use `toLocalISODate`; `filterScanCenters` / `CENTER_KINDS` / `reset-project`
+  gone; `expo-haptics`, `expo-symbols`, `@types/react-native-razorpay`, `@react-navigation/elements` removed (lock written with npm
+  10.9.2, `npm ci --dry-run` on 10.8.2 and 10.9.2). reanimated / worklets / gesture-handler kept: expo-router's optional peers stay
+  installed anyway. No API contract change.
+- **Tests:** app 872 (97 suites; −3 cooldown cases for the file that no longer sends an OTP, +2 `utils/forgotPassword.test.ts`);
+  red-check against `HEAD~1`: 3 fail, 28/28 after. `tsc`, `expo lint .` 0 errors, `expo export` android + ios. Seen on Expo web
+  against a dead API port (no OTP sent), phone and desktop: both routes render with their own wording, patient Back → `/login`.
+- **Not done:** merge (Vishnu); a `preview` EAS build before the next production release (two native modules removed); the web half.
+
+## 2026-11-27 — influencer "you've been paid" WhatsApp (#364, `feat/influencer-paid-whatsapp`)
+
+- **Asked:** Vishnu: influencers get no WhatsApp when they are paid; ask questions, then build it; then submit the template to Meta.
+  **His answers:** the Paid message only (no approved / rejected / ready-to-be-paid); show amount, visits, code, where it was sent
+  and the UTR; ignore the patient opt-in (it's their own money); send from day one (a `failed` log row until Meta approves).
+- **Code:** `notifications.whatsapp.send_influencer_paid` (a copy of the staff-incentive sender), called inline after the Mark-paid
+  transaction in `influencers.views.AdminMarkPaidView`, wrapped so a failed send never undoes a payment. "Where it was sent" is
+  `UPI <id>` when one is on file (the admin row lists UPI first), else the last 4 of a 9–18 digit account number in the free-text bank
+  details (an IFSC never matches), else "your bank account". `WHATSAPP_TEMPLATE_INFLUENCER_PAYOUT` (default `influencer_payout_paid`).
+  Migration `notifications.0018`: only the log's new event choice, no SQL. No API contract change; app untouched.
+- **Tests:** backend 1585 (3 skipped; +4 `influencers/tests_admin.py` `PaidWhatsAppTests`), zero `graph.facebook.com` in `-v 2`; web
+  764 (no JS). The existing Mark-paid tests now patch `send_template`. Red-check against `HEAD~1`: 3 of the 4 fail (the 4th, a refused
+  payment sends nothing, was already true).
+- **Merged by Vishnu** as `33824b7` (04:53 UTC); the branch tip matched `main` (nothing lost to the squash). **LIVE:** `/health/` →
+  `33824b71`, deployed while `main`'s CI was still running (Wait for CI still off).
+- **Meta:** `influencer_payout_paid` submitted by the session in his Chrome, on the **Tokenwalla** account, exactly as
+  `WHATSAPP_TEMPLATES.md` §24, every field read back before submitting; the list row reads `influencer_payout_paid | Utility |
+  English | In review`. The same list shows `staff_incentive_paid`, `staff_incentive_weekly` and `doctor_arrived` **Active**
+  (headers §18, §21, §22 updated in this wrap). `payment_refunded` (§23) is still not submitted.
+- **Not done:** nobody has been paid yet, so no real send; the weekly staff summary still needs the `payouts.cron` variable (Vishnu).
+
 ## 2026-11-26 (night) — Search Console, doctor title typos (`fix/dr-prefix-no-space`, app `fix/dr-prefix-no-space`)
 
 - **Asked:** Vishnu: go to Search Console and scale up for better performance; then request the unindexed pages; then fix the
@@ -580,7 +617,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-26 wrap):** website `main` **`9e8c654`** (#359, after #358 `db8de00`, #357 `3b9a0d3`, #356 `deac158`), live on `/health/` (`9e8c6541`). App `main` **`92dd394`** (#149). **Nothing open: #360 merged (`6c0ac28`); #355 closed, both repos stay PUBLIC (Vishnu).**
+- **Latest commit at last update (2026-11-27 later wrap):** website `main` **`33824b7`** (#364), live on `/health/` (`33824b71`). App `main` **`92dd394`**. **Open: app #150** (Dr. prefix, app half), **app #151** (unused-code cleanup, CI green) and this wrap's docs PR **#365**. Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-26 wrap, before this):** website `main` **`9e8c654`** (#359, after #358 `db8de00`, #357 `3b9a0d3`, #356 `deac158`), live on `/health/` (`9e8c6541`). App `main` **`92dd394`** (#149). **Nothing open: #360 merged (`6c0ac28`); #355 closed, both repos stay PUBLIC (Vishnu).**
 - **Latest commit (2026-11-25 audit wrap, before this):** website `main` **`293a4fe`** (#353, after #352 `7782971`), live on `/health/`. App `main` **`6148701`** (#147, after #146 `b567ff1` = vc65). **Nothing open in either repo.** Both repos PUBLIC at wrap. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 day wrap, before this):** website `main` **`614d5b6`** (#351, with #350), live on `/health/`. App `main` has #144 and #145 merged. **Open: web `feat/influencer-edit-code`.** Both repos were PUBLIC at wrap (billing workaround). Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 early wrap, before this):** website `main` **`28a3f2c`** (#348), live. App `main` **`e879fec`** (#143). **Open: web #349, #350 and this wrap; app #144, #145. CI blocked by GitHub billing in both repos.** Run `gh pr list` in both repos before assuming anything.

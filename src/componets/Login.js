@@ -184,6 +184,8 @@ export default function Login() {
                 <input id="login-mobile"
                   className="auth-input"
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="tel"
                   name="mobile"
                   placeholder="10-digit mobile number"
                   value={details.mobile}

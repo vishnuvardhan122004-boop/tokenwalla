@@ -13,7 +13,7 @@ import { formatDelay } from '../services/formatDelay';
 import { nearSlot } from '../services/nearSlot';
 
 const STATUS_MAP = {
-  CONFIRMED:   { label: 'Confirmed',       cls: 'badge-amber',  pulse: true  },
+  CONFIRMED:   { label: 'Confirmed',       cls: 'badge-green',  pulse: false },
   ON_HOLD:     { label: 'On Hold',         cls: 'badge-amber',  pulse: false },
   IN_PROGRESS: { label: 'In Consultation', cls: 'badge-blue',   pulse: true  },
   COMPLETED:   { label: 'Completed',       cls: 'badge-green',  pulse: false },
@@ -579,7 +579,7 @@ export default function MyBookings() {
         .mb-modal-confirm { flex: 2; padding: 12px; border-radius: 11px; border: none; background: var(--blue-600); color: #fff; font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; }
         .mb-modal-confirm:hover:not(:disabled) { background: var(--blue-800); }
         .mb-modal-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
-        .mb-toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; z-index: 9999; white-space: nowrap; box-shadow: var(--shadow-lg); }
+        .mb-toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; z-index: 9999; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.45; box-shadow: var(--shadow-lg); }
         .mb-toast.success { background: var(--color-success-text); color: #fff; }
         .mb-toast.error   { background: var(--color-error-text);   color: #fff; }
         @keyframes twPulse { 0%,100%{opacity:1} 50%{opacity:0.4} }

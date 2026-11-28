@@ -7,7 +7,7 @@ import { SUPPORTED_LANGS } from '../i18n';
 const NAV_LINKS = [
   { to: '/',          key: 'nav.home',         icon: 'bi-house' },
   { to: '/alldoctor', key: 'nav.findDoctors', icon: 'bi-clipboard-pulse' },
-  { to: '/about',     key: 'nav.about',        icon: 'ℹ' },
+  { to: '/about',     key: 'nav.about',        icon: 'bi-info-circle' },
   { to: '/contact',   key: 'nav.contact',      icon: 'bi-inbox' },
 ];
 

@@ -120,3 +120,13 @@ test('the blood tab says "tests" and its rows open the blood centre', async () =
   expect(screen.getByRole('region', { name: 'Tests matching your search' })).toBeInTheDocument();
   expect(rows()[0]).toHaveAttribute('href', '/scan-center/8?scan=4');
 });
+
+// ROADMAP 89 review: slice 1 deleted this rule with the doctor card's old box,
+// and every centre with no photo lost its centred icon.
+test('a centre with no photo keeps its centred placeholder icon', async () => {
+  await show();
+  const box = (await screen.findByText('Vijaya Diagnostics')).closest('.doc-card').querySelector('.card-img-placeholder');
+  expect(box).not.toBeNull();
+  const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n').replace(/\s+/g, ' ');
+  expect(css).toMatch(/\.card-img-placeholder \{[^}]*justify-content: center/);
+});

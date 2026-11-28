@@ -909,7 +909,7 @@ only §19 is approved, priority bookings get §19 until §20 is live.
 
 ---
 
-## 21. `doctor_arrived`  📝 DRAFT — not submitted, no sender wired (ROADMAP 52)
+## 21. `doctor_arrived`  ✅ Active at Meta (seen in WhatsApp Manager 2026-11-27); still no sender wired (ROADMAP 52)
 
 Paired with §16. `POST /api/doctors/<id>/arrived/` clears a running-late flag
 and today it announces that by **push only**. Submit this to give WhatsApp
@@ -967,7 +967,7 @@ Your token is {{3}}. Thank you for your patience.
 
 ---
 
-## 18. `staff_incentive_paid`  🟡 Submitted by Vishnu 2026-11-07 (approval not yet seen; ROADMAP 60)
+## 18. `staff_incentive_paid`  ✅ Active (seen in WhatsApp Manager 2026-11-27; ROADMAP 60)
 
 Sent to a hospital's **staff-incentive payee** (`Hospital.incentive_phone`) when
 admin staff mark that hospital's incentive paid. Sender:
@@ -1015,7 +1015,7 @@ Record the status in ROADMAP item 9 once seen in WhatsApp Manager.
 
 ---
 
-## 22. `staff_incentive_weekly`  📝 DRAFT — Vishnu submits to Meta (ROADMAP 71b)
+## 22. `staff_incentive_weekly`  ✅ Active (seen in WhatsApp Manager 2026-11-27); the payouts cron still needs the variable (ROADMAP 71b)
 
 Sent every **Monday** by `run_daily_payouts` to each front-desk person (and the
 hospital's main payee) who earned an incentive last Mon-Sun. Sender:

@@ -260,7 +260,7 @@ export default function ForgotPassword({ type = 'patient' }) {
                 <label htmlFor="fp-mobile">Mobile Number</label>
                 <div className="fp-wrap">
                   <span className="fp-icon"><i className="bi bi-phone me-1" /></span>
-                  <input className="fp-input" type="text" id="fp-mobile" placeholder="10-digit mobile number"
+                  <input className="fp-input" type="text" inputMode="numeric" autoComplete="tel" id="fp-mobile" placeholder="10-digit mobile number"
                     value={mobile} onChange={e => setMobile(tenDigitMobile(e.target.value))} />
                 </div>
               </div>
@@ -288,7 +288,7 @@ export default function ForgotPassword({ type = 'patient' }) {
                   <span className="fp-icon"><i className="bi bi-123 me-1" /></span>
                   {/* No maxLength: it clips a paste before onChange — see services/phone.js.
                       Digits only, and deliberately no country-code strip; this is a code. */}
-                  <input className="fp-input" type="text" id="fp-otp" placeholder="Enter 6-digit OTP"
+                  <input className="fp-input" type="text" inputMode="numeric" autoComplete="one-time-code" id="fp-otp" placeholder="Enter 6-digit OTP"
                     value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} />
                 </div>
               </div>

@@ -10,6 +10,7 @@ import { providerLabel } from '../services/providerLabel';
 import { doctorPath } from '../services/doctorPath';
 import { matchesTest } from '../services/matchTest';
 import { rankDoctor } from '../services/doctorRank';
+import { hasPhoto, initials } from '../services/doctorPhoto';
 
 // Maps a hero specialty chip (and any typed word) to the substrings that may
 // appear in the free-text `specialization` field hospitals enter, so e.g. the
@@ -405,6 +406,16 @@ export default function AllDoctor() {
         .card-img-wrap.face { height: 200px; }
         .card-img-wrap.face .card-img { object-position: center 20%; }
         .card-img-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 4rem; }
+        /* No photo: a short band with initials and the hospital beside them (the home page's look), not a tall empty box. */
+        .card-img-wrap.no-photo { height: 96px; display: flex; align-items: flex-end; gap: 12px; padding: 0 16px 19px; }
+        .card-initials {
+          width: 58px; height: 58px; flex-shrink: 0; border-radius: 50%; background: #fff;
+          border: 2px solid var(--blue-100); color: var(--blue-600);
+          display: flex; align-items: center; justify-content: center;
+          font-family: var(--font-display); font-size: 1.2rem; font-weight: 800;
+        }
+        /* One line, so a long hospital name never runs up under the Available pill. */
+        .card-img-wrap.no-photo .hospital-tag { position: static; flex: 1 1 auto; min-width: 0; padding: 0 0 4px; background: none; color: var(--gray-600); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .card-avail {
           position: absolute; top: 12px; right: 12px;
           display: flex; align-items: center; gap: 5px;
@@ -484,7 +495,15 @@ export default function AllDoctor() {
         .centre-empty-title { margin-top: 12px; font-size: 17px; font-weight: 700; color: var(--gray-800, #1E293B); }
         .centre-empty-sub { margin-top: 4px; font-size: 13.5px; }
 
-        @media (max-width: 600px) { .doc-grid { grid-template-columns: 1fr; } .card-img-wrap.face { height: 230px; } .ad-filters { position: static; } .filter-row { flex-wrap: wrap; } .spec-pill { min-height: 40px; } }
+        @media (max-width: 600px) { .doc-grid { grid-template-columns: 1fr; } .card-img-wrap.face { height: 230px; } .ad-filters { position: static; } .filter-row { flex-wrap: wrap; } .spec-pill { min-height: 40px; }
+          /* Get the first doctor onto a phone's first screen: less header air, no eyebrow
+             repeating the title, and the Doctors / Scan Centres / Blood Tests switch on one line. */
+          .ad-header { padding-top: 20px; } .ad-header .tw-section-label { display: none; } .ad-header-inner { padding-bottom: 16px; }
+          .spec-pills { padding-top: 12px; }
+          .mode-switch { display: flex; max-width: 100%; }
+          .mode-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 7px 6px; } .mode-btn i { display: none; }
+          .search-wrap { flex: 1 1 100%; max-width: none; } .filter-select { flex: 1 1 140px; min-width: 0; }
+          .ad-body { padding-top: 20px; } }
       `}</style>
 
       <div className="ad-root">
@@ -716,7 +735,7 @@ export default function AllDoctor() {
                     style={{ animationDelay: `${idx * 0.05}s` }}
                   >
                     <div className="card-img-wrap">
-                      {c.image && !c.image.includes('placehold')
+                      {hasPhoto(c)
                         ? <img className="card-img" src={c.image} alt={c.name} />
                         : <div className="card-img-placeholder"><i className={`bi ${centreCopy.icon}`} /></div>
                       }
@@ -787,12 +806,12 @@ export default function AllDoctor() {
                     key={doc.id}
                     style={{ animationDelay: `${idx * 0.05}s` }}
                   >
-                    <div className="card-img-wrap face">
-                      {doc.image && !doc.image.includes('placehold')
+                    <div className={`card-img-wrap ${hasPhoto(doc) ? 'face' : 'no-photo'}`}>
+                      {hasPhoto(doc)
                         ? <img className="card-img" src={doc.image} alt={providerLabel(doc.name)} style={{ cursor: 'zoom-in' }}
                                // The card is a <Link>: stop it navigating, open the photo instead.
                                onClick={e => { e.preventDefault(); e.stopPropagation(); setPhoto({ url: doc.image, alt: providerLabel(doc.name) }); }} />
-                        : <div className="card-img-placeholder"><i className="bi bi-clipboard-pulse me-1" /></div>
+                        : <div className="card-initials" aria-hidden="true">{initials(doc.name)}</div>
                       }
                       <div className={`card-avail ${doc.available ? 'yes' : 'no'}`}>
                         <span className="avail-dot" />
@@ -825,7 +844,7 @@ export default function AllDoctor() {
                       </div>
                       <div className="card-footer">
                         <div className="card-fee">
-                          <span className="card-fee-amount">₹{doc.fee || 15}</span>
+                          <span className="card-fee-amount">₹{doc.fee ?? 0}</span>
                           <span className="card-fee-sub">{t('doctors.perVisit')}</span>
                         </div>
                         <span className="book-btn">{t('doctors.bookNow')}</span>
