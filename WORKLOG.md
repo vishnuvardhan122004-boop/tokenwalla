@@ -3,6 +3,18 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-28 (later) — app on Expo SDK 55, phone-tested, release 1.15.0 prepared (ROADMAP 90; app #152, #153)
+
+- **Asked:** Vishnu: what the two consoles want updated; then "SDK 55 only", a preview APK, merge advice, "prep release".
+- **App #152** SDK 54 → 55 (RN 0.83.10, React 19.2; package files only, native folders are generated); merged with #150 (Dr. prefix) and
+  #151 (cleanup, conflict with #152 fixed). `main` `76194d8`. jest 873, tsc, lint, android export, expo-doctor 20/20.
+- **Phone run over USB** (debugging on, `adb`): the `main` preview APK (EAS `131735b3`) ran with no crash; layout, photos, location,
+  ticket share sheet and My Documents fine. Not tried: camera/QR, photo/file pick, push.
+- **App #153** (merged, `4b3f9de`): version 1.15.0. Count: November 5 (vc55, 59, 60, 64, 65), December 0, so **no build before 1 Dec**;
+  remote versionCode 65, next is vc66. Nothing built, no versionCode spent.
+- **Web:** #367 (home tiles open `/hospital/<id>`) and #368 (ROADMAP 90) merged; Search Console's 35 pages traced (74c).
+- **Not done:** the vc66 build (1 Dec or later); Vishnu's re-request indexing on 10 pages; trader status by 1 Feb 2027.
+
 ## 2026-11-28 — a cleaner website, slices 1 and 2 (ROADMAP 89; #366, #369)
 
 - **Asked:** Vishnu: "is there anything to update or check, can we update a complete UI with a cleaner look". Then "Yes, slice 1",
@@ -638,7 +650,7 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-28 wrap):** website `main` **`46085b9`** (#369, after #368 `d257529`, #367 `538cf42`, #366 `f4d6fbe`). Slices 1 and 2 both seen in the live bundle (14:07 UTC). App `main` **`76194d8`** (#151, with #150 and #152 merged 28 Nov, in no build). **Nothing open in either repo.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-28 wrap):** website `main` **`46085b9`** (#369, after #368 `d257529`, #367 `538cf42`, #366 `f4d6fbe`). Slices 1 and 2 both seen in the live bundle (14:07 UTC). App `main` **`4b3f9de`** (#153 release 1.15.0, on #151 `76194d8`, with #150 and #152 merged 28 Nov; none in a build yet, vc66 is for 1 Dec or later). **Open: this docs PR.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-27 later wrap, before this):** website `main` **`33824b7`** (#364), live on `/health/` (`33824b71`). App `main` **`92dd394`**. **Open: app #150** (Dr. prefix, app half), **app #151** (unused-code cleanup, CI green) and this wrap's docs PR **#365**. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-26 wrap, before this):** website `main` **`9e8c654`** (#359, after #358 `db8de00`, #357 `3b9a0d3`, #356 `deac158`), live on `/health/` (`9e8c6541`). App `main` **`92dd394`** (#149). **Nothing open: #360 merged (`6c0ac28`); #355 closed, both repos stay PUBLIC (Vishnu).**
 - **Latest commit (2026-11-25 audit wrap, before this):** website `main` **`293a4fe`** (#353, after #352 `7782971`), live on `/health/`. App `main` **`6148701`** (#147, after #146 `b567ff1` = vc65). **Nothing open in either repo.** Both repos PUBLIC at wrap. Run `gh pr list` in both repos before assuming anything.
