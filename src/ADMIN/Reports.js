@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import API from '../services/api';
-import StaffRescheduleModal from '../componets/StaffRescheduleModal';
+import StaffRescheduleModal, { localToday } from '../componets/StaffRescheduleModal';
 
 const STATUS_STYLES = {
   COMPLETED:   { bg: 'var(--color-success-bg)',  text: 'var(--color-success-text)',  border: 'var(--color-success-border)',  label: 'Completed'   },
@@ -240,7 +240,12 @@ const Reports = () => {
                       <td data-label="Doctor">{b.doctor_name || '—'}</td>
                       <td data-label="Hospital" style={{ color: 'var(--gray-500)' }}>{b.hospital_name || '—'}</td>
                       <td data-label="Date" style={{ color: 'var(--gray-500)' }}>{b.date || '—'}</td>
-                      <td data-label="Slot" style={{ color: 'var(--gray-500)' }}>{b.slot || '—'}</td>
+                      <td data-label="Slot" style={{ color: 'var(--gray-500)' }}>
+                        <span>
+                          {b.slot || '—'}
+                          {b.moved_by && <span className="rp-payer">Moved by {b.moved_by === 'admin' ? 'admin' : 'hospital'}</span>}
+                        </span>
+                      </td>
                       <td data-label="₹" style={{ fontWeight: 600 }}>₹{b.amount || 0}</td>
                       <td data-label="From" style={{ color: 'var(--gray-500)' }}>{BOOKED_VIA[b.booked_via] || '—'}</td>
                       <td data-label="Status">
@@ -249,7 +254,7 @@ const Reports = () => {
                         </span>
                       </td>
                       <td>
-                        {b.status === 'CONFIRMED' && b.doctor && (
+                        {b.status === 'CONFIRMED' && (b.doctor || b.scan) && b.date >= localToday() && (
                           <button className="btn btn-outline-secondary btn-sm" onClick={() => setMoving(b)}>Reschedule</button>
                         )}
                       </td>

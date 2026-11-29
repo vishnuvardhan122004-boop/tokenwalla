@@ -238,6 +238,29 @@ def push_booking_confirmed(booking):
         logger.warning('[push] confirmed push failed for booking %s: %s', booking.id, exc)
 
 
+def push_booking_moved(booking):
+    """Patient alert when the hospital or admin moved their token (staff reschedule)."""
+    try:
+        push_to_user(
+            booking.user,
+            title='📅 Appointment moved',
+            body=(
+                f'{booking.hospital.name} moved your token {booking.token} with '
+                f'{booking.provider_name} to {booking.date}, {booking.slot}.'
+            ),
+            data={
+                'screen': 'my-bookings',
+                'type': 'booking_moved',
+                'appId': f'moved-{booking.id}',
+                'audience': 'patient',
+                'token': booking.token,
+            },
+            role='patient',
+        )
+    except Exception as exc:
+        logger.warning('[push] moved push failed for booking %s: %s', booking.id, exc)
+
+
 def push_appointment_reminder(booking):
     """Patient reminder before the slot — the in-app half of the WhatsApp one.
 

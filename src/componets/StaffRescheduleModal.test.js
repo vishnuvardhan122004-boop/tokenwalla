@@ -31,3 +31,11 @@ test('shows the server refusal and stays open', async () => {
   await screen.findByText('Slot is full.');
   expect(onDone).not.toHaveBeenCalled();
 });
+
+test('a scan booking loads the scan slots, and shows the open days', async () => {
+  API.get.mockResolvedValue({ data: { slots: ['08:00 AM'], days: ['Mon', 'Tue'] } });
+  render(<StaffRescheduleModal booking={{ ...booking, doctor: null, scan: 9 }} onClose={() => {}} onDone={() => {}} />);
+  await screen.findByText('08:00 AM');
+  expect(API.get).toHaveBeenCalledWith('/scans/9/');
+  expect(screen.getByText('Open: Mon, Tue')).toBeInTheDocument();
+});

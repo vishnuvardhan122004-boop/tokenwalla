@@ -110,6 +110,10 @@ class Booking(models.Model):
     # Where the token was made: 'app', 'web' or 'desk' (front-desk walk-in), for
     # the admin Reports list. Blank on bookings from before it was recorded.
     booked_via = models.CharField(max_length=4, blank=True, default='', db_default='')
+    # Who last moved this booking from the front desk or admin (staff reschedule):
+    # 'hospital' or 'admin', blank = never moved by staff.
+    moved_by = models.CharField(max_length=8, blank=True, default='', db_default='')
+    moved_at = models.DateTimeField(null=True, blank=True)
     # Set True when the hospital marks the doctor unavailable — grants the
     # patient a ONE-TIME reschedule with the ₹5 fee waived. Consumed (reset to
     # False) once they reschedule.

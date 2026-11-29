@@ -1,7 +1,7 @@
 import logging
 import threading
 
-from datetime import timedelta
+from datetime import date as date_cls, timedelta
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -28,6 +28,7 @@ from payments.pass_utils import on_booking_cancelled
 from payments.incentive_utils import booking_earns_incentive, current_rate, name_cutoff, staff_today
 from notifications.push import (
     push_booking_cancelled,
+    push_booking_moved,
     push_booking_in_progress,
     push_booking_no_show,
     push_booking_on_hold,
@@ -654,6 +655,12 @@ class RescheduleBookingView(APIView):
     def get_booking(self, request, pk):
         return get_object_or_404(Booking, pk=pk, user=request.user)
 
+    def date_problem(self, booking, new_date):
+        return None
+
+    def after_move(self, request, booking):
+        pass
+
     def not_eligible(self, booking):
         if not booking.free_reschedule:
             return Response(
@@ -697,6 +704,9 @@ class RescheduleBookingView(APIView):
             check_slot_timing(booking.provider, new_date, new_slot)
         except SlotUnavailable as exc:
             return Response({'message': exc.message}, status=400)
+        refusal = self.date_problem(booking, new_date)
+        if refusal:
+            return refusal
 
         # Don't let a reschedule overflow a slot's capacity. Mirror the same
         # definition slot_availability uses (waiting + in_progress vs
@@ -747,6 +757,7 @@ class RescheduleBookingView(APIView):
             if self.consume_free_flag:
                 booking.free_reschedule = False  # one-time waiver, consumed
             booking.save(update_fields=['date', 'slot', 'free_reschedule'])
+            self.after_move(request, booking)
         logger.info('Booking %s free-rescheduled by user %s', pk, request.user.id)
 
         return Response({
@@ -773,6 +784,30 @@ class StaffRescheduleView(RescheduleBookingView):
 
     def not_eligible(self, booking):
         return None
+
+    def date_problem(self, booking, new_date):
+        # The provider's working days ('Mon'..'Sun'); an empty list sets no rule.
+        days = booking.provider.days or []
+        try:
+            weekday = date_cls.fromisoformat(new_date).strftime('%a')
+        except ValueError:
+            return Response({'message': 'Please pick a valid date.'}, status=400)
+        if days and weekday not in days:
+            return Response({'message': 'Closed on that day. Please pick another date.'}, status=400)
+        return None
+
+    def after_move(self, request, booking):
+        booking.moved_by = 'admin' if request.user.role == 'admin' else 'hospital'
+        booking.moved_at = timezone.now()
+        booking.save(update_fields=['moved_by', 'moved_at'])
+        transaction.on_commit(lambda: _whatsapp_async(_notify_moved, booking, 'staff-reschedule'))
+
+
+def _notify_moved(booking):
+    """Tell the patient their token moved: push, and the confirmation WhatsApp
+    (an approved template) carrying the new date and slot."""
+    push_booking_moved(booking)
+    send_booking_confirmation(booking)
 
 
 # ── QR Scan — FIXED ──────────────────────────────────────────────────────────
