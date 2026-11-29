@@ -6,6 +6,7 @@ from datetime import timedelta
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Count, Q
@@ -648,9 +649,20 @@ class RescheduleBookingView(APIView):
     this endpoint can't be used to dodge that fee. The flag is consumed on use.
     """
     permission_classes = [IsAuthenticated]
+    consume_free_flag = True
+
+    def get_booking(self, request, pk):
+        return get_object_or_404(Booking, pk=pk, user=request.user)
+
+    def not_eligible(self, booking):
+        if not booking.free_reschedule:
+            return Response(
+                {'message': 'This booking is not eligible for a free reschedule.'},
+                status=403
+            )
 
     def patch(self, request, pk):
-        booking = get_object_or_404(Booking, pk=pk, user=request.user)
+        booking = self.get_booking(request, pk)
 
         if booking.status != 'CONFIRMED':
             return Response(
@@ -658,11 +670,9 @@ class RescheduleBookingView(APIView):
                 status=400
             )
 
-        if not booking.free_reschedule:
-            return Response(
-                {'message': 'This booking is not eligible for a free reschedule.'},
-                status=403
-            )
+        refusal = self.not_eligible(booking)
+        if refusal:
+            return refusal
 
         # str(...) first: a non-string date or slot raised a 500 (ROADMAP 64c).
         new_date = str(request.data.get('date') or '').strip()
@@ -734,7 +744,8 @@ class RescheduleBookingView(APIView):
 
             booking.date = new_date
             booking.slot = new_slot
-            booking.free_reschedule = False  # one-time waiver, consumed
+            if self.consume_free_flag:
+                booking.free_reschedule = False  # one-time waiver, consumed
             booking.save(update_fields=['date', 'slot', 'free_reschedule'])
         logger.info('Booking %s free-rescheduled by user %s', pk, request.user.id)
 
@@ -742,6 +753,26 @@ class RescheduleBookingView(APIView):
             'message': 'Appointment rescheduled successfully.',
             'booking': BookingSerializer(booking, context={'request': request}).data,
         })
+
+
+class StaffRescheduleView(RescheduleBookingView):
+    """PATCH /api/bookings/staff-reschedule/<id>/  {date, slot}
+
+    The front desk or admin moves a waiting patient to another day or slot.
+    Free: no fee, and the patient's own free-reschedule waiver is left alone.
+    Same date, slot, capacity and priority rules as the patient's reschedule.
+    """
+    permission_classes = [IsAuthenticated, IsHospitalStaff]
+    consume_free_flag = False
+
+    def get_booking(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        if request.user.role != 'admin' and _get_user_hospital_id(request.user) != booking.hospital_id:
+            raise PermissionDenied('Access denied.')
+        return booking
+
+    def not_eligible(self, booking):
+        return None
 
 
 # ── QR Scan — FIXED ──────────────────────────────────────────────────────────

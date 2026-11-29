@@ -22,6 +22,7 @@ import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary, postInBatches } from 
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { tenDigitMobile } from '../services/phone';
+import StaffRescheduleModal from '../componets/StaffRescheduleModal';
 
 // Icon stylesheet, pulled in dynamically so its ~14 kB gzip stays out of the
 // bundle every patient downloads. See the longer note in Hprofile.js.
@@ -147,6 +148,7 @@ const Hdashboard = () => {
   // there and nowhere else: one request when a receptionist actually asks,
   // instead of one per row on a queue that polls every 15s.
   const [tokenDocs,            setTokenDocs]            = useState([]);
+  const [rescheduling,         setRescheduling]         = useState(null);
   const [queue,                setQueue]                = useState({ waiting: [], onHold: [], inProgress: [], completed: [] });
   const [doctors,              setDoctors]              = useState([]);
   const [scans,                setScans]                = useState([]);
@@ -978,6 +980,10 @@ const Hdashboard = () => {
     <div className="min-vh-100 bg-light tw-dash">
 
       {/* Toast */}
+      {rescheduling && (
+        <StaffRescheduleModal booking={rescheduling} onClose={() => setRescheduling(null)}
+          onDone={msg => { setRescheduling(null); showToast(msg); loadQueue(); }} />
+      )}
       {toast && (
         <div style={{
           position: "fixed", bottom: 28, left: "50%", transform: "translateX(-50%)",
@@ -1118,7 +1124,7 @@ const Hdashboard = () => {
         .tw-qhead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 8px}
         .tw-qhead__who{min-width:0}
         .tw-qactions{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;margin-top:.5rem}
-        .tw-qactions__main{grid-column:1/-1}
+        .tw-qactions__main,.tw-qactions__wide{grid-column:1/-1}
 
         /* ══ MOBILE ══════════════════════════════════════════════════════════
            This screen is run one-handed at a reception desk, so the phone
@@ -1411,6 +1417,11 @@ const Hdashboard = () => {
                             <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
                               <i className="bi bi-qr-code-scan me-1" />Scan
                             </button>
+                            {p.doctor && (
+                              <button className="btn btn-outline-secondary btn-sm tw-qactions__wide" onClick={() => setRescheduling(p)} title="Move to another day or slot">
+                                <i className="bi bi-calendar-event me-1" />Reschedule
+                              </button>
+                            )}
                           </div>
                         </div>
                       ))}

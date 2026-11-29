@@ -18,6 +18,7 @@ from .views import (
     CancelBookingView,
     AbsenceRefundView,
     RescheduleBookingView,
+    StaffRescheduleView,
     ScanQRView,
     WalkInBookingView,
     SelfCheckinInfoView, SelfCheckinView, QueueLiveView,
@@ -43,6 +44,7 @@ urlpatterns = [
     path('cancel/<int:pk>/',         CancelBookingView.as_view()),
     path('absence-refund/<int:pk>/', AbsenceRefundView.as_view()),
     path('reschedule/<int:pk>/',     RescheduleBookingView.as_view()),
+    path('staff-reschedule/<int:pk>/', StaffRescheduleView.as_view()),
 
     # ── Shared documents (reports, prescriptions, discharge summaries) ────────
     # Nested under the booking because access is decided by the BOOKING's owner,
