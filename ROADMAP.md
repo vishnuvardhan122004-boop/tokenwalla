@@ -9898,3 +9898,19 @@ declarations, no unpublished changes. Two recommended actions on that release:
 
 **Vishnu:** declare **trader status in Play Console by 1 Feb 2027**. Before the next app release, count this month's production
 releases in the app repo's `RELEASING.md` (cap: two a month).
+
+### 91. Staff and admin reschedule a waiting patient, free 🟡 — BUILT 2026-11-29: web #372, app #154 (`feat/staff-reschedule` in both); not merged
+
+- **What:** `PATCH /api/bookings/staff-reschedule/<id>/` `{date, slot}`. The hospital (own bookings) or admin moves a CONFIRMED
+  booking, doctor or scan. No fee; the patient's own free-reschedule waiver is left alone. Same rules as the patient's reschedule
+  (slot, leave, cutoff, booking window, capacity, priority seat) plus the provider's **working days** (`days`; empty = no rule).
+- **Who moved it:** `Booking.moved_by` ('hospital'/'admin') and `moved_at` (migration `0022`, additive). Admin Reports shows
+  "Moved by …" under the slot.
+- **The patient is told:** after commit, a push ("Appointment moved") and the **booking confirmation WhatsApp** (already approved
+  template) carrying the new date and slot. No new Meta template.
+- **Where:** website hospital queue (waiting cards) and admin Reports (CONFIRMED rows from today on); app hospital queue (closed days
+  greyed out). The app has no admin screens.
+- **Merge order:** web #372 first (the endpoint), then app #154, which ships in the next production release.
+- **Left open, Vishnu's call:**
+  - A patient moved to a later date can then cancel under a better refund tier. Unchanged on purpose: a money rule.
+  - The working-days rule is enforced only here. New bookings and the patient's own reschedules still rely on the client calendar.
