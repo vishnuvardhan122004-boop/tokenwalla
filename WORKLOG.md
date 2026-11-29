@@ -3,6 +3,19 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-29 — staff and admin reschedule (ROADMAP 91, `feat/staff-reschedule`, web #372, app #154)
+
+- **Asked:** Vishnu: a Reschedule button for admin and next to the waiting patients in the hospital dashboard, web and app.
+- **Built:** `PATCH /api/bookings/staff-reschedule/<id>/` (subclass of the patient's free reschedule: same slot/leave/cutoff/
+  window/capacity/priority rules, plus working days). Free, the patient's waiver untouched. `moved_by`/`moved_at` (migration
+  `0022`, additive). The patient gets a push and the confirmation WhatsApp with the new date after commit. Buttons: web hospital
+  queue, web admin Reports (from today on, "Moved by …"), app hospital queue. Doctors and scans.
+- **Checked:** backend 1599 (3 skipped), web 794, app 876; tsc and `expo lint .` clean. End to end locally (throwaway logins,
+  restored after): the hospital moved a token to tomorrow, admin moved another, a past date was refused in plain words,
+  `WhatsAppLog` unchanged (45 → 45; that run was before the notice was added). Screenshots at 1024px and 375px.
+- **Not done:** the app button not seen on Expo web or a phone. The refund-tier side effect is Vishnu's call (ROADMAP 91).
+- **Status:** open, waiting on Vishnu's merge (web first).
+
 ## 2026-11-27 (later) — ponytail audit of both repos; app cleanup #151 (ROADMAP 88)
 
 - **Asked:** Vishnu: a security review of the wrap branch (docs only, nothing found), then "check any code can replace" in both repos,
