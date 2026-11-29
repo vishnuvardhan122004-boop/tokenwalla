@@ -43,13 +43,13 @@ export default function StaffRescheduleModal({ booking, onClose, onDone }) {
           <div className="small text-muted mb-3">{booking.provider_name || booking.doctor_name} · now {booking.date}, {booking.slot}. No charge to the patient.</div>
           <label htmlFor="sr-date" className="form-label small mb-1">New date</label>
           <input id="sr-date" type="date" className="form-control mb-2" min={localToday()} value={date}
-                 onChange={e => setDate(e.target.value)} disabled={busy} />
+                 onChange={e => { setDate(e.target.value); setError(''); }} disabled={busy} />
           {days.length > 0 && days.length < 7 && (
             <div className="small text-muted mb-2">Open: {days.join(', ')}</div>
           )}
           <label htmlFor="sr-slot" className="form-label small mb-1">New time slot</label>
           <select id="sr-slot" className="form-select mb-2" value={slot}
-                  onChange={e => setSlot(e.target.value)} disabled={busy}>
+                  onChange={e => { setSlot(e.target.value); setError(''); }} disabled={busy}>
             <option value="">Choose a slot</option>
             {slots.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
