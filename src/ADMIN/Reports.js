@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import API from '../services/api';
+import StaffRescheduleModal from '../componets/StaffRescheduleModal';
 
 const STATUS_STYLES = {
   COMPLETED:   { bg: 'var(--color-success-bg)',  text: 'var(--color-success-text)',  border: 'var(--color-success-border)',  label: 'Completed'   },
@@ -25,7 +26,9 @@ const Reports = () => {
   const [search,  setSearch]  = useState('');
   const [error,   setError]   = useState('');
 
-  useEffect(() => {
+  const [moving, setMoving] = useState(null);
+
+  const load = () => {
     setLoading(true);
     API.get('/payment/reports/')
       .then(({ data: raw }) => {
@@ -41,7 +44,8 @@ const Reports = () => {
       })
       .catch(() => setError('Failed to load reports.'))
       .finally(() => setLoading(false));
-  }, []);
+  };
+  useEffect(load, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const bookingsArr = data.bookings;
 
@@ -211,11 +215,12 @@ const Reports = () => {
                   <th>₹</th>
                   <th>From</th>
                   <th>Status</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={10} className="rp-empty">No bookings match your filter</td></tr>
+                  <tr><td colSpan={11} className="rp-empty">No bookings match your filter</td></tr>
                 )}
                 {filtered.map(b => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
@@ -243,6 +248,11 @@ const Reports = () => {
                           {st.label}
                         </span>
                       </td>
+                      <td>
+                        {b.status === 'CONFIRMED' && b.doctor && (
+                          <button className="btn btn-outline-secondary btn-sm" onClick={() => setMoving(b)}>Reschedule</button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -250,6 +260,10 @@ const Reports = () => {
             </table>
           </div>
         </div>
+      )}
+      {moving && (
+        <StaffRescheduleModal booking={moving} onClose={() => setMoving(null)}
+          onDone={() => { setMoving(null); load(); }} />
       )}
     </>
   );
