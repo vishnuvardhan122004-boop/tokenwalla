@@ -1417,7 +1417,7 @@ const Hdashboard = () => {
                             <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
                               <i className="bi bi-qr-code-scan me-1" />Scan
                             </button>
-                            {p.doctor && (
+                            {(p.doctor || p.scan) && (
                               <button className="btn btn-outline-secondary btn-sm tw-qactions__wide" onClick={() => setRescheduling(p)} title="Move to another day or slot">
                                 <i className="bi bi-calendar-event me-1" />Reschedule
                               </button>
