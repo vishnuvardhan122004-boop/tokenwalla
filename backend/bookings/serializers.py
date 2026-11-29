@@ -70,7 +70,7 @@ class BookingSerializer(serializers.ModelSerializer):
     class Meta:
         model  = Booking
         fields = [
-            'id', 'token', 'status', 'date', 'slot', 'amount', 'booked_via',
+            'id', 'token', 'status', 'date', 'slot', 'amount', 'booked_via', 'moved_by', 'moved_at',
             'payment_id', 'order_id', 'created',
             'queue_access', 'queue_position', 'free_reschedule',
             'doctor', 'doctor_name', 'scan', 'provider_name', 'provider_kind',
@@ -81,7 +81,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
             'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk', 'live_key',
         ]
-        read_only_fields = ['is_priority', 'instructions', 'booked_via']
+        read_only_fields = ['is_priority', 'instructions', 'booked_via', 'moved_by', 'moved_at']
 
     def _priority_money(self, obj):
         if not (self.context.get('incentive') and obj.is_priority):

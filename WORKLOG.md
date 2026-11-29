@@ -3,6 +3,25 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-29 — staff and admin reschedule (ROADMAP 91, `feat/staff-reschedule`, web #372, app #154)
+
+- **Asked:** Vishnu: a Reschedule button for admin and next to the waiting patients in the hospital dashboard, web and app.
+- **Built:** `PATCH /api/bookings/staff-reschedule/<id>/` (subclass of the patient's free reschedule: same slot/leave/cutoff/
+  window/capacity/priority rules, plus working days). Free, the patient's waiver untouched. `moved_by`/`moved_at` (migration
+  `0022`, additive). The patient gets a push and the confirmation WhatsApp with the new date after commit. Buttons: web hospital
+  queue, web admin Reports (from today on, "Moved by …"), app hospital queue. Doctors and scans.
+- **Checked:** backend 1599 (3 skipped), web 795, app 877; tsc and `expo lint .` clean. End to end locally (throwaway logins,
+  restored after): the hospital moved a token to tomorrow, admin moved another, a past date was refused in plain words,
+  `WhatsAppLog` unchanged (45 → 45; that run was before the notice was added). Screenshots at 1024px and 375px.
+- **End to end again after the fixes** (local, API started with `WHATSAPP_ACCESS_TOKEN=` and `TWOFACTOR_API_KEY=` blank so
+  nothing could send, a fresh patient with no devices): web hospital queue refused a closed Monday ("Closed on that day") and
+  moved a token to Tue; admin moved a **scan** booking ("Open: Mon, Wed, Fri", "Moved by admin"); admin Reports showed Reschedule
+  only from today on (3 rows, was 14); **app on Expo web** against the local API: closed Monday greyed out, a move to Wed 05:00 PM
+  saved with `moved_by='hospital'`. Each move wrote one `booking_confirmation` WhatsAppLog (`failed`, dev mode) and looked up the
+  patient's devices for the push: the notice fires. Found and fixed: a refusal stayed on screen after a new pick.
+- **Not done:** the app button not seen on a real phone. The refund-tier side effect is Vishnu's call (ROADMAP 91).
+- **Status:** open, waiting on Vishnu's merge (web first).
+
 ## 2026-11-27 (later) — ponytail audit of both repos; app cleanup #151 (ROADMAP 88)
 
 - **Asked:** Vishnu: a security review of the wrap branch (docs only, nothing found), then "check any code can replace" in both repos,
