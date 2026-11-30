@@ -82,6 +82,7 @@ class WaitingOnDailyOpsTests(TestCase):
             Hospital.objects.create(name=f'New {n}', mobile=f'900000010{n}',
                                     password='x', status='pending')
         item = self._item()
+        self.assertIsNotNone(item, 'Daily Ops does not list sign-ups waiting')
         self.assertEqual(item['count'], 2)
         self.assertIn('waiting for approval', item['message'])
 
