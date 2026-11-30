@@ -116,12 +116,12 @@ export default function ReceiptModal({ booking, onClose }) {
 
       <style>{`
         .rc-overlay { position: fixed; inset: 0; z-index: 2100; background: rgba(4,44,83,0.45); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
-        .rc-modal { background: #fff; border: 1px solid var(--blue-100); border-radius: 20px; width: 100%; max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); box-sizing: border-box; min-width: 0; }
+        .rc-modal { background: #fff; border: 1px solid var(--tw-line); border-radius: 20px; width: 100%; max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); box-sizing: border-box; min-width: 0; }
         .rc-modal-inner { padding: 22px 20px; overflow-y: auto; min-width: 0; }
         .rc-table-wrap { overflow-x: auto; margin-bottom: 16px; }
         .rc-status { padding: 40px 0; text-align: center; color: var(--gray-500); font-size: 14px; }
         .rc-error { color: #B91C1C; }
-        .rc-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px dashed var(--blue-100); padding-bottom: 16px; margin-bottom: 16px; }
+        .rc-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px dashed var(--tw-line); padding-bottom: 16px; margin-bottom: 16px; }
         .rc-brand { font-family: var(--font-display); font-size: 18px; font-weight: 800; color: var(--blue-700, #185FA5); }
         .rc-brand span { color: var(--gray-900); }
         .rc-gstin { font-size: 11.5px; color: var(--gray-500); margin-top: 3px; }
@@ -134,18 +134,18 @@ export default function ReceiptModal({ booking, onClose }) {
         .rc-booking-grid strong { font-size: 13.5px; color: var(--gray-800); font-weight: 600; }
         .rc-mono { font-family: monospace; font-size: 12px !important; }
         .rc-table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 12.5px; }
-        .rc-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--gray-400); padding: 6px 8px; border-bottom: 1px solid var(--blue-100); }
+        .rc-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--gray-400); padding: 6px 8px; border-bottom: 1px solid var(--tw-line); }
         .rc-table td { padding: 8px; border-bottom: 1px solid var(--gray-50, #F8FAFC); vertical-align: top; color: var(--gray-800); }
         .rc-table th:nth-child(n+3), .rc-table td:nth-child(n+3) { text-align: right; }
         .rc-note { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
         .rc-summary { margin-left: auto; width: 220px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; margin-bottom: 16px; }
         .rc-summary > div { display: flex; justify-content: space-between; color: var(--gray-600); }
-        .rc-total { border-top: 1px solid var(--blue-100); margin-top: 4px; padding-top: 8px; font-weight: 800; font-size: 15px; color: var(--gray-900); }
+        .rc-total { border-top: 1px solid var(--tw-line); margin-top: 4px; padding-top: 8px; font-weight: 800; font-size: 15px; color: var(--gray-900); }
         .rc-pass-note { font-size: 12px; color: var(--blue-700, #1D4ED8); background: var(--blue-50, #EFF6FF); border-radius: 9px; padding: 9px 12px; margin-bottom: 10px; }
         .rc-footer { text-align: center; font-size: 11px; color: var(--gray-400); margin-top: 10px; }
         .rc-actions { display: flex; gap: 10px; padding: 16px 28px; border-top: 1px solid var(--blue-50, #EFF6FF); }
         .rc-btn { flex: 1; padding: 11px; border-radius: 11px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; border: none; }
-        .rc-btn-ghost { border: 1px solid var(--blue-100); background: var(--gray-50, #F8FAFC); color: var(--gray-600); }
+        .rc-btn-ghost { border: 1px solid var(--tw-line); background: var(--gray-50, #F8FAFC); color: var(--gray-600); }
         .rc-btn-primary { background: var(--blue-600, #185FA5); color: #fff; }
         .rc-btn-primary:hover:not(:disabled) { background: var(--blue-800, #124A82); }
         .rc-btn-primary:disabled { opacity: .5; cursor: not-allowed; }

@@ -8420,6 +8420,19 @@ refuses it, so nobody is texted), and fixing it means changing the app's mirrore
    stylesheet; the pending count shows 6 times on Hospitals; the Hospitals doctors and Shops tables have no phone layout;
    `/partner` has no logo.
 
+**Slice 4a, one sweep over the public pages (BUILT 2026-11-30, `feat/ui-clean-slice4`, display only):**
+- Every hand-rolled border on the public side (`componets/`, `shop/`, `influencer/`, `index.css`) moved off the old blue
+  `#B5D4F4` / `var(--blue-100)` onto the grey hairline (104 declarations). `--color-border` is now `--tw-line` with its
+  literal as a fallback, so index.css still stands alone. Hover and focus accents (`--blue-200`) stay blue.
+- No graph-paper backgrounds: 10 grid elements and their CSS gone (login, sign-up, forgot password, Find Doctors, doctor
+  page banner, checkout, token page, My Bookings, About, Privacy) plus the unused `.grid-bg`.
+- About and Contact draw bootstrap-icons, not emoji.
+- Terms and Refund wear Privacy's design: `LegalPage.js` holds Privacy's CSS (moved, not copied) and the hero + numbered
+  sections; Privacy keeps its own table of contents. Section titles are `h2`. Text unchanged.
+- Seen locally at 375px and desktop: Terms, Refund, About, Contact, Login, Find Doctors, a doctor page.
+- **Left for 4b:** one radius (14/10), two shadows, one primary button; slice 2's leftovers (the banner, the map button,
+  the "Secured by Razorpay" card, the pass equation line, My Bookings' black-square icon); slice 3's (the scanner's amber
+  "Confirmed" badge, the dim camera icon), after #374 merges. The admin pages' blue borders are slice 5.
 **Slice 5, admin pages (BUILT 2026-11-30, `feat/ui-clean-slice5`, display only plus one read fix):**
 - **Support's contacts were always empty:** `/auth/users/` is paginated and the page called `data.filter` on it. It now asks
   `?role=admin` and unwraps `{results}` the way User Management does.

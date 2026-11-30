@@ -62,7 +62,7 @@ export default function ProviderAboutPanel({ info, title, icon = 'bi-hospital' }
     <div className="pap">
       <style>{`
         .pap {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 16px; padding: 18px; margin-bottom: 16px;
         }
         .pap-title {
