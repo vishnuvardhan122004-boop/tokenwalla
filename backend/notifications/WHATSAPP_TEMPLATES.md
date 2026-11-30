@@ -1083,7 +1083,7 @@ You do not need to pay again. Please open the TokenWalla app or website and choo
 
 ---
 
-## 24. `influencer_payout_paid`  🟡 Submitted 2026-11-27 (a session, on Vishnu's go-ahead), In review on the Tokenwalla account (ROADMAP 81)
+## 24. `influencer_payout_paid`  ✅ Active (seen in WhatsApp Manager 2026-11-30; submitted 2026-11-27; ROADMAP 81)
 
 Sent to an influencer (`Influencer.user.mobile`) when admin taps **Mark paid** on
 the admin Influencers → Payouts tab. Sender:
@@ -1141,7 +1141,7 @@ Thank you for helping patients find TokenWalla.
 
 ---
 
-## 25. `hospital_approved`  📝 DRAFT — Vishnu submits to Meta (ROADMAP 94)
+## 25. `hospital_approved`  🟡 Submitted 2026-11-30 (a session, on Vishnu's go-ahead), In review on the Tokenwalla account (ROADMAP 94)
 
 Sent to a hospital's login mobile (`Hospital.mobile`) the first time admin taps
 **Approve** on its sign-up. Sender: `notifications.whatsapp.send_hospital_approved`,
