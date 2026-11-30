@@ -56,3 +56,15 @@ test('a slot past the booking cutoff says Closed, not Too soon', async () => {
   expect(await screen.findByText('Closed')).toBeTruthy();
   expect(screen.queryByText('Too soon')).toBeNull();
 });
+
+// ROADMAP 89 slice 4b: no hospital photo means a short band, not a tall empty
+// box with a building icon; the map button is an outline beside the booking one.
+test('with no hospital photo the banner is a short band, and the map button is an outline', async () => {
+  serve({ '09:00 AM': day(), '10:00 AM': day() });
+  await screen.findByRole('heading', { level: 1 });
+  const banner = document.querySelector('.dd-banner');
+  expect(banner).toHaveClass('dd-banner--empty');
+  expect(banner.querySelector('.bi-hospital, img')).toBeNull();
+  const map = screen.getByRole('link', { name: /View on Map/ });
+  expect(map).toHaveStyle({ background: '#fff', color: '#185FA5' });
+});

@@ -616,26 +616,9 @@ export default function Payment() {
         .pay-other-input:focus { border-color: var(--blue-400); background: #fff; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
         .pay-other-note { margin: 14px 0 0; font-size: 11.5px; color: var(--gray-500); line-height: 1.5; }
 
-        /* Secure badge */
-        .pay-secure {
-          display: flex; align-items: center; gap: 14px;
-          background: #fff; border: 1px solid var(--tw-line);
-          border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 16px;
-          animation: payUp 0.5s 0.1s ease both;
-        }
-        .pay-secure-icon {
-          width: 44px; height: 44px; border-radius: var(--radius-lg);
-          background: var(--blue-50); display: flex; align-items: center;
-          justify-content: center; font-size: 22px; flex-shrink: 0;
-        }
-        .pay-secure-title { font-size: 14px; font-weight: 600; color: var(--gray-900); margin-bottom: 2px; }
-        .pay-secure-desc { font-size: 12px; color: var(--gray-600); }
-        .pay-methods { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 7px; }
-        .pay-method-chip {
-          background: var(--blue-50); border: 1px solid var(--tw-line);
-          border-radius: var(--radius-sm); padding: 3px 10px;
-          font-size: 11px; color: var(--blue-600); font-weight: 500;
-        }
+
+        /* One quiet line, not a card of chips: the patient needs to know it's safe, not the cipher. */
+        .pay-secure-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 12px; font-size: 12.5px; color: var(--gray-500); text-align: center; }
 
         /* Pay button */
         .pay-btn {
@@ -856,16 +839,14 @@ export default function Payment() {
                        onChange={() => setBuyPass(true)} />
                 <div>
                   <div className="pay-pass-option-title">
-                    {isFull
-                      ? <>Doctor Consultation: ₹{inr(doctorFeeOnline)} + Appointment Pass: ₹{inr(passData.price)}
-                          {priorityOn ? <> + Priority: ₹{inr(priorityOn)}</> : null}
-                          {' '}= Total: ₹{inr(doctorFeeOnline + Number(passData.price) + priorityOn)}</>
-                      : <>Appointment Pass — ₹{inr(passData.price)}</>}
+                    Appointment Pass — ₹{inr(isFull ? doctorFeeOnline + Number(passData.price) + priorityOn : passData.price)}
                     <span className="pay-pass-save">
                       save ₹{inr(Number(serviceFeeTotal) * passData.bookings - Number(passData.price))}
                     </span>
                   </div>
                   <div className="pay-pass-option-desc">
+                    {isFull && <>That is the ₹{inr(doctorFeeOnline)} consultation fee and the ₹{inr(passData.price)} pass
+                      {priorityOn ? <>, plus ₹{inr(priorityOn)} priority</> : null}. </>}
                     This visit plus {passData.bookings - 1} more, at any doctor,
                     within {passData.days} days. Service fee only —{' '}
                     {isFull
@@ -986,18 +967,9 @@ export default function Payment() {
               FULL-doctor redemption still pays the consultation fee through
               the gateway, so it keeps the badge. */}
           {!redeemIsFree && (
-          <div className="pay-secure">
-            <div className="pay-secure-icon"><i className="bi bi-shield-lock me-1" /></div>
-            <div>
-              <div className="pay-secure-title">Secured by Razorpay</div>
-              <div className="pay-secure-desc">256-bit SSL encrypted · PCI DSS compliant</div>
-              <div className="pay-methods">
-                {['UPI', 'Cards', 'Net Banking', 'Wallets'].map(m => (
-                  <span className="pay-method-chip" key={m}>{m}</span>
-                ))}
-              </div>
-            </div>
-          </div>
+          <p className="pay-secure-line">
+            <i className="bi bi-shield-lock" aria-hidden="true" />Secured by Razorpay · UPI, cards, net banking, wallets
+          </p>
           )}
 
           {/* Pay button */}

@@ -803,7 +803,7 @@ export default function MyBookings() {
                     {(booking.status === 'CONFIRMED' || booking.status === 'IN_PROGRESS') && (
                       <div className="mb-action-panel">
                         <div>
-                          <div className="mb-action-title"><i className="bi bi-square-fill me-1" />Show / Download Token</div>
+                          <div className="mb-action-title"><i className="bi bi-qr-code me-1" />Show / Download Token</div>
                           <div className="mb-action-desc">Scan at reception, or download your ticket to keep it offline</div>
                         </div>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

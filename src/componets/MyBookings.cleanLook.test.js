@@ -47,3 +47,9 @@ test('the toast wraps inside a phone screen instead of running off both edges', 
   expect(toast).not.toContain('white-space: nowrap');
   expect(toast).toContain('max-width: calc(100vw - 32px)');
 });
+
+test('Show / Download Token has a QR icon, not a black square (slice 4b)', async () => {
+  render(<MemoryRouter><MyBookings /></MemoryRouter>);
+  const title = await screen.findByText('Show / Download Token');
+  expect(title.querySelector('i')).toHaveClass('bi-qr-code');
+});

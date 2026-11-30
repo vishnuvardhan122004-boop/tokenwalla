@@ -8465,6 +8465,16 @@ refuses it, so nobody is texted), and fixing it means changing the app's mirrore
   the "Secured by Razorpay" card, the pass equation line, My Bookings' black-square icon); slice 3's (the scanner's amber
   "Confirmed" badge, the dim camera icon), after #374 merges. The admin pages' blue borders are slice 5.
 
+**Slice 4b, slice 2's leftovers (BUILT 2026-11-30, `feat/ui-clean-slice4b`, display only, no amount changes):**
+- Doctor page: with no hospital photo the banner is a 120px band (was 240 / 220 / 180px with a faint building icon);
+  View on Map is an outline button, so it no longer competes with booking.
+- Checkout: "Secured by Razorpay · UPI, cards, net banking, wallets" is one quiet line (was a card with four chips and
+  "256-bit SSL · PCI DSS"). A FULL doctor's pass option reads "Appointment Pass — ₹235.00" and "That is the ₹200.00
+  consultation fee and the ₹35.00 pass", not "Doctor Consultation: … + Appointment Pass: … = Total: …".
+- My Bookings: Show / Download Token has a QR icon (was a black square).
+- **Still open:** one radius (14/10), two shadows, one primary button (a site-wide restyle, wants its own slice and real
+  screenshots); the scanner's amber badge and dim camera icon once #374 merges.
+
 The older follow-up backlog (Aug–Sep). Several bullets are already done;
 item 41 lists which.
 
