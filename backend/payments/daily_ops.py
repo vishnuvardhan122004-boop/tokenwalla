@@ -243,6 +243,23 @@ def _attention(day, balances):
             ),
         })
 
+    # 4b. Sign-ups waiting on approval (ROADMAP 94). The hospital can't log in
+    #     until someone approves it, and nothing else tells admin it's there.
+    from hospitals.models import Hospital, exclude_test_hospitals
+    waiting = exclude_test_hospitals(Hospital.objects.filter(status='pending'))
+    n_waiting = waiting.count()
+    if n_waiting:
+        oldest = timezone.localtime(waiting.order_by('created').first().created)
+        items.append({
+            'code': 'hospitals_waiting',
+            'severity': 'medium',
+            'count': n_waiting,
+            'message': (
+                f'{n_waiting} hospital sign-up(s) are waiting for approval, the oldest '
+                f'since {oldest:%d %b}. Approve or reject them on the Hospitals page.'
+            ),
+        })
+
     # 5. Net-negative balances: clawbacks currently exceed earnings, so the
     #    payouts page shows nothing for this doctor. Worth knowing about.
     negative = sum(1 for _, amount in balances if amount < 0)

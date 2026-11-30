@@ -1138,3 +1138,39 @@ Thank you for helping patients find TokenWalla.
   so you can verify delivery in Django admin. A `failed` row's `error` field
   carries Meta's reason — `132001` means the template is not approved under that
   exact name.
+
+---
+
+## 25. `hospital_approved`  📝 DRAFT — Vishnu submits to Meta (ROADMAP 94)
+
+Sent to a hospital's login mobile (`Hospital.mobile`) the first time admin taps
+**Approve** on its sign-up. Sender: `notifications.whatsapp.send_hospital_approved`,
+called by `HospitalApproveView` after the status is saved, wrapped, so a failed
+send never undoes the approval. It is the hospital's own account, so no patient
+opt-in applies. **Nothing is sent while `WHATSAPP_TEMPLATE_HOSPITAL_APPROVED` is
+blank**; once Meta approves, set it to the name below on the Railway `tokenwalla`
+service. Logged as `event_type='hospital_approved'`.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `hospital_approved` |
+| **Category** | **Utility** |
+| **Language** | English (`en`) |
+| **Header** | None |
+| **Footer** | `TokenWalla` |
+| **Buttons** | None |
+
+**Body** (paste exactly):
+
+```
+Hello {{1}}, your TokenWalla account is approved and live.
+
+Log in at tokenwalla.com with your mobile number, then add your doctors or tests so patients can book tokens.
+```
+
+| Placeholder | Meaning | Sample value for review |
+|-------------|---------|-------------------------|
+| `{{1}}` | Hospital or centre name (`there` if blank) | Sri Sarwodhaya Hospital |
+
+> Utility, not Marketing: it reports that an account the hospital asked for is
+> now open. No "grow your practice" wording: that gets it reclassified.
