@@ -1929,6 +1929,10 @@ class AdminReportsView(APIView):
             recent, many=True,
             context={'request': request, 'queue_map': build_queue_map(recent)},
         ).data
+        # The admin's call notes ride here only, never on BookingSerializer.
+        for row, b in zip(bookings, recent):
+            row['call_note'] = b.call_note
+            row['call_note_at'] = b.call_note_at
 
         return Response({
             'total':       total,
@@ -1938,6 +1942,27 @@ class AdminReportsView(APIView):
             'by_location': by_location,
             'bookings':    bookings,
         })
+
+
+class AdminCallNoteView(APIView):
+    """PATCH { note } — the admin's note from calling a booking's patient.
+    Blank clears it. Admin only; patients and hospitals never see it."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def patch(self, request, pk):
+        note = request.data.get('note', '')
+        if not isinstance(note, str):
+            return Response({'error': 'Write the note as text.'}, status=400)
+        note = note.strip()
+        if len(note) > 1000:
+            return Response({'error': 'Keep the note under 1000 characters.'}, status=400)
+        b = Booking.objects.filter(pk=pk).first()
+        if not b:
+            return Response({'error': 'Booking not found.'}, status=404)
+        b.call_note = note
+        b.call_note_at = timezone.now() if note else None
+        b.save(update_fields=['call_note', 'call_note_at'])
+        return Response({'call_note': b.call_note, 'call_note_at': b.call_note_at})
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -38,6 +38,22 @@ const Reports = () => {
   const [day,     setDay]     = useState('');
 
   const [moving, setMoving] = useState(null);
+  // The call note being written: { id, text }, one row at a time.
+  const [noting,  setNoting]  = useState(null);
+  const [noteBusy, setNoteBusy] = useState(false);
+  const [noteErr, setNoteErr] = useState('');
+
+  const saveNote = () => {
+    setNoteBusy(true);
+    setNoteErr('');
+    API.patch(`/payment/reports/${noting.id}/note/`, { note: noting.text })
+      .then(({ data: saved }) => {
+        setData(d => ({ ...d, bookings: d.bookings.map(b => b.id === noting.id ? { ...b, ...saved } : b) }));
+        setNoting(null);
+      })
+      .catch(e => setNoteErr(e?.response?.data?.error || "Couldn't save the note. Try again."))
+      .finally(() => setNoteBusy(false));
+  };
 
   const load = () => {
     setLoading(true);
@@ -69,7 +85,8 @@ const Reports = () => {
       (b.patient_name || '').toLowerCase().includes(q) ||
       (b.patient_mobile || '').includes(q) ||
       (b.user_mobile  || '').includes(q) ||
-      (b.doctor_name  || '').toLowerCase().includes(q);
+      (b.doctor_name  || '').toLowerCase().includes(q) ||
+      (b.call_note    || '').toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
 
@@ -101,6 +118,8 @@ const Reports = () => {
         .rp-day.active { border-color: var(--blue-600); box-shadow: 0 0 0 2px var(--blue-100); }
         .rp-call { color: var(--blue-700); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
         .rp-call:hover { text-decoration: underline; }
+        .rp-note { display: block; font-size: 13px; color: var(--gray-700); white-space: pre-wrap; max-width: 220px; }
+        .rp-note-edit textarea { width: 100%; min-width: 200px; font-size: 14px; border: 1px solid var(--tw-line); border-radius: 8px; padding: 6px 8px; }
         .rp-count { margin-left: auto; font-size: 13px; color: var(--gray-400); }
         .rp-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .rp-table { width: 100%; border-collapse: collapse; }
@@ -134,6 +153,8 @@ const Reports = () => {
           .rp-table td.rp-main { text-align: left; padding-bottom: 8px; }
           .rp-table td.rp-empty { padding: 48px 0; text-align: center; }
           .rp-call { min-height: 44px; }
+          .rp-table td.rp-note-edit { display: block; text-align: left; }
+          .rp-note { max-width: none; text-align: right; }
           .rp-filter-btn, .rp-day { min-height: 44px; }
         }
       `}</style>
@@ -203,7 +224,7 @@ const Reports = () => {
           <span className="rp-search-icon"><i className="bi bi-search me-1" /></span>
           <input
             className="rp-search"
-            placeholder="Name, mobile or token…"
+            placeholder="Name, mobile, token or note…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -245,12 +266,13 @@ const Reports = () => {
                   <th>₹</th>
                   <th>From</th>
                   <th>Status</th>
+                  <th>Call note</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={11} className="rp-empty">{day ? 'No bookings on this day' : 'No bookings match your filter'}</td></tr>
+                  <tr><td colSpan={12} className="rp-empty">{day ? 'No bookings on this day' : 'No bookings match your filter'}</td></tr>
                 )}
                 {filtered.map(b => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
@@ -285,6 +307,30 @@ const Reports = () => {
                           {st.label}
                         </span>
                       </td>
+                      {noting?.id === b.id ? (
+                        <td className="rp-note-edit">
+                          <textarea aria-label="Call note" rows={3} maxLength={1000} value={noting.text} disabled={noteBusy}
+                                    onChange={e => setNoting({ id: b.id, text: e.target.value })} />
+                          {noteErr && <div className="small" style={{ color: 'var(--color-error-text)' }}>{noteErr}</div>}
+                          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+                            <button className="btn btn-primary btn-sm" onClick={saveNote} disabled={noteBusy}>
+                              {noteBusy ? 'Saving…' : 'Save note'}
+                            </button>
+                            <button className="btn btn-outline-secondary btn-sm" onClick={() => { setNoting(null); setNoteErr(''); }} disabled={noteBusy}>
+                              Cancel
+                            </button>
+                          </div>
+                        </td>
+                      ) : (
+                        <td data-label="Call note">
+                          <span>
+                            {b.call_note && <span className="rp-note">{b.call_note}</span>}
+                            <button className="btn btn-link btn-sm p-0" onClick={() => { setNoting({ id: b.id, text: b.call_note || '' }); setNoteErr(''); }}>
+                              {b.call_note ? 'Edit note' : 'Add note'}
+                            </button>
+                          </span>
+                        </td>
+                      )}
                       <td>
                         {b.status === 'CONFIRMED' && (b.doctor || b.scan) && b.date >= localToday() && (
                           <button className="btn btn-outline-secondary btn-sm" onClick={() => setMoving(b)}>Reschedule</button>

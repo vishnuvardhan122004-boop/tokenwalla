@@ -159,3 +159,54 @@ class AdminReportsByDayTests(TestCase):
         self.client.force_authenticate(self.patient)
         r = self.client.get('/api/payment/reports/', {'date': timezone.localdate().isoformat()})
         self.assertEqual(r.status_code, 403)
+
+
+class AdminCallNoteTests(TestCase):
+    """The admin's note from calling a patient: saved, shown on Reports, never to the patient."""
+
+    setUp = AdminReportsLocationTests.setUp
+
+    def _booking(self):
+        return Booking.objects.create(
+            user=self.patient, doctor=self.doc_hyd, hospital=self.hyd,
+            date=timezone.localdate(), slot='09:00 AM', token='TW-NOTE', status=Booking.CONFIRMED)
+
+    def test_a_note_is_saved_and_shown_on_reports(self):
+        b = self._booking()
+        r = self.client.patch(f'/api/payment/reports/{b.id}/note/', {'note': '  Rang, slot too far  '}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        b.refresh_from_db()
+        self.assertEqual(b.call_note, 'Rang, slot too far')
+        self.assertIsNotNone(b.call_note_at)
+
+        row = self.client.get('/api/payment/reports/').data['bookings'][0]
+        self.assertEqual(row['call_note'], 'Rang, slot too far')
+        self.assertIsNotNone(row['call_note_at'])
+
+    def test_a_blank_note_clears_it(self):
+        b = self._booking()
+        self.client.patch(f'/api/payment/reports/{b.id}/note/', {'note': 'x'}, format='json')
+        self.client.patch(f'/api/payment/reports/{b.id}/note/', {'note': ''}, format='json')
+        b.refresh_from_db()
+        self.assertEqual((b.call_note, b.call_note_at), ('', None))
+
+    def test_too_long_or_not_text_is_refused(self):
+        b = self._booking()
+        for bad in ('x' * 1001, ['a'], 5):
+            r = self.client.patch(f'/api/payment/reports/{b.id}/note/', {'note': bad}, format='json')
+            self.assertEqual(r.status_code, 400, bad)
+        self.assertEqual(self.client.patch('/api/payment/reports/999999/note/', {'note': 'x'}, format='json').status_code, 404)
+
+    def test_the_patient_can_neither_write_nor_read_it(self):
+        b = self._booking()
+        self.client.patch(f'/api/payment/reports/{b.id}/note/', {'note': 'private'}, format='json')
+        self.client.force_authenticate(self.patient)
+        r = self.client.patch(f'/api/payment/reports/{b.id}/note/', {'note': 'mine'}, format='json')
+        self.assertEqual(r.status_code, 403)
+
+        from bookings.serializers import BookingSerializer
+        self.assertNotIn('call_note', BookingSerializer(b).data)
+        mine = self.client.get('/api/bookings/my/')
+        self.assertEqual(mine.status_code, 200)
+        self.assertIn('TW-NOTE', mine.content.decode())
+        self.assertNotIn('private', mine.content.decode())

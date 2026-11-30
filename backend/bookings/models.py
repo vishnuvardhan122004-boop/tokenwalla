@@ -114,6 +114,10 @@ class Booking(models.Model):
     # 'hospital' or 'admin', blank = never moved by staff.
     moved_by = models.CharField(max_length=8, blank=True, default='', db_default='')
     moved_at = models.DateTimeField(null=True, blank=True)
+    # Admin's own note from calling the patient (ROADMAP 95). Admin-only: never
+    # put it in BookingSerializer, which patients and hospitals read.
+    call_note = models.TextField(blank=True, default='', db_default='')
+    call_note_at = models.DateTimeField(null=True, blank=True)
     # Set True when the hospital marks the doctor unavailable — grants the
     # patient a ONE-TIME reschedule with the ₹5 fee waived. Consumed (reset to
     # False) once they reschedule.
