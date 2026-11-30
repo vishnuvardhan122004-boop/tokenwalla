@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import API from "../services/api";
 import { normaliseIfsc } from "../services/payout";
 import { computeFeeBreakdown } from "../services/fees";
-import StaffIncentiveDashboard from "./StaffIncentiveDashboard";
+import StaffIncentiveDashboard, { CYCLES } from "./StaffIncentiveDashboard";
 import StaffManager from "./StaffManager";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -99,6 +99,11 @@ const HPayments = ({ hospital, showToast }) => {
   const [saving,      setSaving]      = useState(false);
 
   const [dashKey,     setDashKey]     = useState(0);   // reload the dashboard after a staff change
+  // How often the staff incentive is paid (ROADMAP 60). The person boxes (name,
+  // UPI, WhatsApp) are gone (ROADMAP 92): each staff member is paid at their own
+  // UPI, so only the cycle is the hospital's to choose.
+  const [frequency,   setFrequency]   = useState("MONTHLY");
+  const [savingFreq,  setSavingFreq]  = useState(false);
 
   // showToast is rebuilt on every parent render, and `hospital` is an object —
   // depending on either made loadSummary a new function each render, so the
@@ -124,6 +129,27 @@ const HPayments = ({ hospital, showToast }) => {
   }, [hospitalId]);
 
   useEffect(() => { loadSummary(); }, [loadSummary]);
+
+  useEffect(() => {
+    if (!hospitalId) return;
+    API.get(`/hospitals/${hospitalId}/payment-details/`)
+      .then(({ data }) => setFrequency(data.incentive_frequency || "MONTHLY"))
+      .catch(() => {});   // starts on Monthly; saving still works
+  }, [hospitalId]);
+
+  const saveFrequency = async () => {
+    setSavingFreq(true);
+    try {
+      // Only the cycle: a partial save that leaves the saved payee untouched.
+      await API.put(`/hospitals/${hospitalId}/payment-details/`, { incentive_frequency: frequency });
+      showToast?.("Payout cycle saved.", "success");
+      setDashKey((k) => k + 1);
+    } catch (err) {
+      showToast?.(err?.response?.data?.message || "Could not save. Please try again.", "error");
+    } finally {
+      setSavingFreq(false);
+    }
+  };
 
   // ── Search + pagination ─────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -265,8 +291,35 @@ const HPayments = ({ hospital, showToast }) => {
         ))}
       </div>
 
-      {/* ── Staff incentive: the dashboard, then the staff it pays (each person's own UPI) ── */}
+      {/* ── Staff incentive: the dashboard, how often it is paid, then the staff it pays ── */}
       <StaffIncentiveDashboard hospitalId={hospitalId} refreshKey={dashKey} />
+
+      <div className="hp-incentive mb-4">
+        <h6 className="fw-bold mb-1">How often staff are paid</h6>
+        <p className="text-muted small mb-3">
+          TokenWalla pays each person you add below at their own UPI. Nothing is deducted from
+          your doctors or billed to the hospital.
+        </p>
+        <div className="row g-2 align-items-start">
+          <div className="col-12 col-md-8">
+            <div className="btn-group w-100" role="group" aria-label="Payout cycle">
+              {CYCLES.map((c) => (
+                <button key={c.value} type="button" aria-pressed={frequency === c.value}
+                        className={`btn ${frequency === c.value ? "btn-primary" : "btn-outline-primary"}`}
+                        onClick={() => setFrequency(c.value)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <div className="form-text">{(CYCLES.find((c) => c.value === frequency) || CYCLES[2]).when}</div>
+          </div>
+          <div className="col-12 col-md-4">
+            <button className="btn btn-primary w-100" onClick={saveFrequency} disabled={savingFreq}>
+              {savingFreq ? "Saving…" : "Save payout cycle"}
+            </button>
+          </div>
+        </div>
+      </div>
 
       <StaffManager hospitalId={hospitalId} onChanged={() => setDashKey((k) => k + 1)} />
 
@@ -603,6 +656,8 @@ const HPayments = ({ hospital, showToast }) => {
         .hp-table tbody tr{transition:background .12s ease}
         .hp-table tbody tr:hover{background:#fafcff}
         .hp-sub{font-size:12px}
+        .hp-incentive{background:#fff;border:1px solid #edf0f2;border-radius:16px;padding:16px 18px}
+        @media (max-width:767.98px){.hp-incentive .btn{min-height:44px}}
         .hp-warn{color:#c2410c;font-weight:600}
         .hp-muted-num{color:#8a94a1}
         .hp-pending{color:#b45309;font-weight:600}

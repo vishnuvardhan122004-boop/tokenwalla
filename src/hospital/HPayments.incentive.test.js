@@ -1,10 +1,11 @@
 /**
- * The hospital's Payments tab and the staff incentive. The hospital-level
- * payee form (one name, UPI, WhatsApp and payout cycle, ROADMAP 60) was
- * removed on 2026-11-30: the ₹7 is paid to the staff the hospital adds, each
- * at their own UPI, so Payments must not offer a second, hospital-level payee.
+ * The hospital's Payments tab and the staff incentive. The front-desk person's
+ * boxes (name, UPI, WhatsApp, ROADMAP 60) were removed on 2026-11-30 (ROADMAP
+ * 92): the ₹7 is paid to the staff the hospital adds, each at their own UPI.
+ * Only how often it is paid stays, and saving it sends the cycle and nothing else.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import API from '../services/api';
 import HPayments from './HPayments';
 
@@ -31,18 +32,42 @@ const setup = (payee = PAYEE) => {
 
 beforeEach(() => jest.clearAllMocks());
 
-test('there is no hospital-level payee form: no name, UPI, WhatsApp or cycle to save', async () => {
+test('there are no front-desk person boxes: no name, UPI or WhatsApp to fill in', async () => {
   setup();
   expect(await screen.findByText(/Example: ₹500 consultation/)).toBeInTheDocument();
   expect(screen.queryByLabelText(/staff name/i)).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/staff upi id/i)).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/staff whatsapp number/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/How often to be paid/i)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /save staff incentive/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /every 15 days/i })).not.toBeInTheDocument();
 });
 
-test('Payments never writes the hospital payee', async () => {
+test('the three payout cycles are buttons and the saved one is pressed', async () => {
+  setup({ ...PAYEE, incentive_frequency: 'WEEKLY' });
+  const weekly = await screen.findByRole('button', { name: /^weekly$/i });
+  await waitFor(() => expect(weekly).toHaveAttribute('aria-pressed', 'true'));
+  expect(screen.getByRole('button', { name: /every 15 days/i })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: /^monthly$/i })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText(/paid every thursday/i)).toBeInTheDocument();
+});
+
+test('saving the cycle sends only the cycle, never a payee', async () => {
+  const showToast = setup();
+  await userEvent.click(await screen.findByRole('button', { name: /every 15 days/i }));
+  expect(screen.getByText(/paid on the 15th .* and on the 1st/i)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /save payout cycle/i }));
+  await waitFor(() => expect(API.put).toHaveBeenCalledTimes(1));
+  expect(API.put).toHaveBeenCalledWith('/hospitals/1/payment-details/', { incentive_frequency: 'FIFTEEN_DAYS' });
+  expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/saved/i), 'success');
+});
+
+test('a failed save says so', async () => {
+  const showToast = setup();
+  API.put.mockRejectedValue({ response: { data: { message: 'Validation failed' } } });
+  await userEvent.click(await screen.findByRole('button', { name: /save payout cycle/i }));
+  await waitFor(() => expect(showToast).toHaveBeenCalledWith('Validation failed', 'error'));
+});
+
+test('Payments writes nothing until Save payout cycle is pressed', async () => {
   setup();
   await screen.findByText(/Example: ₹500 consultation/);
   expect(API.put).not.toHaveBeenCalled();
