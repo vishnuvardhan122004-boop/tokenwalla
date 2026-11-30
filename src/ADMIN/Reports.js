@@ -118,7 +118,9 @@ const Reports = () => {
         .rp-day.active { border-color: var(--blue-600); box-shadow: 0 0 0 2px var(--blue-100); }
         .rp-call { color: var(--blue-700); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
         .rp-call:hover { text-decoration: underline; }
-        .rp-note { display: block; font-size: 13px; color: var(--gray-700); white-space: pre-wrap; max-width: 220px; }
+        .rp-note-cell { min-width: 200px; }
+        .rp-note-cell .btn-link { white-space: nowrap; }
+        .rp-note { display: block; font-size: 13px; color: var(--gray-700); white-space: pre-wrap; max-width: 260px; }
         .rp-note-edit textarea { width: 100%; min-width: 200px; font-size: 14px; border: 1px solid var(--tw-line); border-radius: 8px; padding: 6px 8px; }
         .rp-count { margin-left: auto; font-size: 13px; color: var(--gray-400); }
         .rp-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
@@ -155,6 +157,7 @@ const Reports = () => {
           .rp-call { min-height: 44px; }
           .rp-table td.rp-note-edit { display: block; text-align: left; }
           .rp-note { max-width: none; text-align: right; }
+          .rp-note-cell .btn { min-height: 44px; }
           .rp-filter-btn, .rp-day { min-height: 44px; }
         }
       `}</style>
@@ -308,7 +311,7 @@ const Reports = () => {
                         </span>
                       </td>
                       {noting?.id === b.id ? (
-                        <td className="rp-note-edit">
+                        <td className="rp-note-edit rp-note-cell">
                           <textarea aria-label="Call note" rows={3} maxLength={1000} value={noting.text} disabled={noteBusy}
                                     onChange={e => setNoting({ id: b.id, text: e.target.value })} />
                           {noteErr && <div className="small" style={{ color: 'var(--color-error-text)' }}>{noteErr}</div>}
@@ -322,7 +325,7 @@ const Reports = () => {
                           </div>
                         </td>
                       ) : (
-                        <td data-label="Call note">
+                        <td data-label="Call note" className="rp-note-cell">
                           <span>
                             {b.call_note && <span className="rp-note">{b.call_note}</span>}
                             <button className="btn btn-link btn-sm p-0" onClick={() => { setNoting({ id: b.id, text: b.call_note || '' }); setNoteErr(''); }}>
