@@ -9914,3 +9914,9 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Left open, Vishnu's call:**
   - A patient moved to a later date can then cancel under a better refund tier. Unchanged on purpose: a money rule.
   - The working-days rule is enforced only here. New bookings and the patient's own reschedules still rely on the client calendar.
+
+### 92. The staff incentive pays staff only: the hospital-level payee form is gone 🟡 — BUILT 2026-11-30 (`feat/staff-only-incentive`, website only); not merged
+- **Asked:** Vishnu, 2026-11-30: remove the "who is paid, and how often" block so only staff are needed.
+- **Done (website):** the Payments tab no longer has the Staff incentive form (staff name, UPI, WhatsApp number, How often to be paid, Save). The queue card, the Payments dashboard and Manage staff now ask the hospital to add staff and say the ₹7 goes to each person's own UPI. No backend change: saved payees and cycles stay in the database, untouched.
+- **What it means for money:** a hospital that already saved a payee keeps being paid there; it just can't change or clear it on the website any more. With `STAFF_NAMED_ONLY` off, a booking with nobody named still pays that saved UPI, and a hospital that never saved one now has nowhere on the website to add it, so those rewards stay held. Turning `STAFF_NAMED_ONLY` on makes the website and the money agree (unnamed rewards held 30 days, then dropped). That is a separate flag change, Vishnu's call, one variable, per CLAUDE.md.
+- **App:** `tokenwalla.app` still has the same form (`components/StaffIncentive.tsx`). Not changed here; it can go in the next app release if wanted.
