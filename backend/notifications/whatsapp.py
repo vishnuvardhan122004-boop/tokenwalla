@@ -1033,3 +1033,30 @@ def send_influencer_paid(influencer, amount, visits, utr):
         wa_message_id=result.get('message_id') or '',
         error=result.get('error') or '',
     )
+
+
+def send_hospital_approved(hospital):
+    """Tell a hospital its sign-up was approved and it can log in (ROADMAP 94).
+
+    Called by hospitals.views.HospitalApproveView after the status is saved.
+    Goes to the hospital's login mobile, its own account, so no patient opt-in
+    applies. Nothing is sent while WHATSAPP_TEMPLATE_HOSPITAL_APPROVED is blank.
+    Template (notifications/WHATSAPP_TEMPLATES.md §25) params: {{1}} hospital name
+    """
+    from .models import WhatsAppLog
+
+    template = settings.WHATSAPP_TEMPLATE_HOSPITAL_APPROVED
+    if not template or not hospital.mobile:
+        return
+    result = send_template(
+        to_mobile=hospital.mobile,
+        template_name=template,
+        params=[hospital.name.strip() or 'there'],   # Meta rejects blank params
+    )
+    WhatsAppLog.objects.create(
+        booking=None,
+        event_type='hospital_approved',
+        status='sent' if result['success'] else 'failed',
+        wa_message_id=result.get('message_id') or '',
+        error=result.get('error') or '',
+    )

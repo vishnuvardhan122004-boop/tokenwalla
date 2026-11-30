@@ -565,6 +565,10 @@ WHATSAPP_TEMPLATE_INFLUENCER_PAYOUT = config('WHATSAPP_TEMPLATE_INFLUENCER_PAYOU
 # admin Book refunded it). BLANK = push only: the template is not approved by
 # Meta until Vishnu submits it (notifications/WHATSAPP_TEMPLATES.md §23).
 WHATSAPP_TEMPLATE_PAYMENT_REFUND = config('WHATSAPP_TEMPLATE_PAYMENT_REFUND', default='')
+# "You're live" to a hospital when admin approves its sign-up (ROADMAP 94).
+# BLANK = send nothing: the template is not approved by Meta until Vishnu
+# submits it (notifications/WHATSAPP_TEMPLATES.md §25) and sets this to its name.
+WHATSAPP_TEMPLATE_HOSPITAL_APPROVED = config('WHATSAPP_TEMPLATE_HOSPITAL_APPROVED', default='')
 WHATSAPP_TEMPLATE_APPOINTMENT_PREP = config('WHATSAPP_TEMPLATE_APPOINTMENT_PREP', default='appointment_prep')
 WHATSAPP_TEMPLATE_CENTRE_CANCELLED = config('WHATSAPP_TEMPLATE_CENTRE_CANCELLED', default='centre_cancellation')
 # The 3-days-before Appointment Pass nudge — WHATSAPP_TEMPLATES.md section 15.
