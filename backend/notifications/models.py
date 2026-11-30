@@ -70,6 +70,7 @@ class WhatsAppLog(models.Model):
         ('shop_booking_confirmation', 'Shop Copy: Booking Confirmation'),
         ('shop_booking_cancelled',    'Shop Copy: Booking Cancelled'),
         ('influencer_payout',     'Influencer Payout Paid'),
+        ('hospital_approved',     'Hospital Approved'),
     ]
     STATUS_CHOICES = [
         ('sent',   'Sent'),

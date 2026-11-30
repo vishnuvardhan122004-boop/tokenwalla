@@ -870,6 +870,7 @@ class HospitalApproveView(APIView):
             )
 
         if action == 'approve':
+            was_active = hospital.status == 'active'
             hospital.status = 'active'
             hospital.save(update_fields=['status'])
 
@@ -885,6 +886,15 @@ class HospitalApproveView(APIView):
                 'Admin %s approved hospital %s ("%s")',
                 request.user.id, hospital.id, hospital.name,
             )
+            # Inline and wrapped, like the influencer paid WhatsApp: a failed
+            # send must never undo an approval. Only on the first approval, so
+            # pressing Approve again doesn't text the hospital twice.
+            if not was_active:
+                try:
+                    from notifications.whatsapp import send_hospital_approved
+                    send_hospital_approved(hospital)
+                except Exception as exc:
+                    logger.warning('Hospital approved WhatsApp failed for %s: %s', hospital.id, exc)
             return Response({
                 'message': f'Hospital "{hospital.name}" has been approved and is now active.',
                 'hospital': HospitalSerializer(hospital).data,
