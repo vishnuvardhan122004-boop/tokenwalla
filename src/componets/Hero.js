@@ -385,7 +385,7 @@ export default function Hero() {
                       {doc.available && <span className="hm-doc-live">{t('doctors.available')}</span>}
                     </div>
                     <div className="hm-doc-info">
-                      <div className="hm-doc-spec">{doc.specialization}</div>
+                      <div className="hm-doc-spec" title={doc.specialization}>{doc.specialization}</div>
                       <div className="hm-doc-name">{providerLabel(doc.name)}</div>
                       <div className="hm-doc-hosp"><i className="bi bi-hospital" /> {doc.hospital_name}</div>
                       <div className="hm-doc-meta">
@@ -650,6 +650,13 @@ const css = `
   }
   .hm-doc-info { padding: 14px 14px 10px; flex: 1; }
   .hm-doc-spec { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--blue-600); margin-bottom: 4px; }
+  /* A long one ("G.M(GENERAL MEDICINE), CARDIOLOGIST AND DIABETOLOGIST") ran to three
+     lines and stretched every card in the row, leaving a gap above Book Now in the
+     others. Every card now gets the same two lines; longer ends in "…". */
+  .hm-doc-spec {
+    line-height: 1.35; min-height: calc(2 * 1.35em);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .hm-doc-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--gray-900); margin-bottom: 6px; }
   .hm-doc-hosp, .hm-doc-meta { font-size: 12.5px; color: var(--gray-500); }
   .hm-doc-hosp { margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
