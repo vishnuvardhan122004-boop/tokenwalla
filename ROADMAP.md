@@ -6650,7 +6650,7 @@ QR the desk can show on screen; printing stays a web job. A Share button on the 
 page on the web first (the app has one); (c) a native reader for the hi/te/kn strings; (d) **Vishnu puts one poster on one Hindupur clinic's
 wall**, which is what the item exists for.
 
-### 59. Self check-in QR at reception 🟡 — BUILT 2026-11-24 (`feat/nov24-batch`), behind the Railway switch `SELF_CHECKIN` (default off)
+### 59. Self check-in QR at reception 🟡 — LIVE (#341 → `b1172aa`), behind the Railway switch `SELF_CHECKIN` (default off)
 
 **Railway switch (Vishnu, 2026-11-24):** `SELF_CHECKIN` = `off` (default: nobody, no Profile card) / `optional` (each hospital's
 Profile switch) / `on` (every hospital, no switch). `Hospital.self_checkin_open` decides it in one place; the hospital object carries
@@ -7812,7 +7812,7 @@ booking and the shop can, the admin approve/reject, no live outbound call in `-v
 flag table gains the `SHOP_DISCOUNT_ENABLED` row **as its own commit**, the UI checked in the browser pane on localhost, PR open for
 Vishnu. **Turning the flag on is Vishnu's call** (it moves ₹5 a booking off TokenWalla's fee).
 
-### 72b. Shop WhatsApp: the shop picks who gets the messages, per booking 🟡 — specced 2026-11-15 (Vishnu's answers in session), building on `feat/shop-whatsapp`
+### 72b. Shop WhatsApp: the shop picks who gets the messages, per booking 🟡 — LIVE (#272 → `5bd24e2`)
 
 **Why.** Many walk-in customers have no WhatsApp, or no smartphone. The shop that booked for them needs the confirmation (to hand
 over or read out) and needs to know when a booking is cancelled, because the refund goes back to the shop, not the customer.
@@ -8015,7 +8015,7 @@ app shell answers, as now). Titles copy the React pages, so they carry the hospi
    tokenwalla.com is cited.
    Nothing guarantees ChatGPT lists the site.
 
-### 74b. Search Console 2026-11-19: hospital and doctor pages "Crawled - currently not indexed" 🟡 — built 2026-11-19 (`feat/seo-doctor-fee-days`), PR open
+### 74b. Search Console 2026-11-19: hospital and doctor pages "Crawled - currently not indexed" 🟡 — LIVE (#302 → `b56c784`); waiting on Google to re-crawl
 
 Search Console, Pages, last update 16/11: 51 indexed, 34 not. Read in Chrome by a session:
 - **Alternative page with proper canonical tag (16, validation Failed)** = `/alldoctor?q=…` and one `?utm_…` home link,
@@ -8033,7 +8033,7 @@ Search Console, Pages, last update 16/11: 51 indexed, 34 not. Read in Chrome by 
   `/Husercreate`, `/login` are still in the sitemap.
 - **Vishnu, after merge:** Search Console → URL inspection on `/hospital/18` → Test live URL → Request indexing.
 
-### 74c. Search Console 2026-11-28: the 35 not-indexed pages, traced 🟡 — all by design; home hospital tiles now open `/hospital/<id>` (Vishnu's pick), BUILT on `docs/search-console-2026-11-28`, PR open; nothing changed in Search Console
+### 74c. Search Console 2026-11-28: the 35 not-indexed pages, traced 🟡 — all by design; home hospital tiles now open `/hospital/<id>` (Vishnu's pick), LIVE (#367 → `538cf42`); nothing changed in Search Console
 
 The Search Console block of item 90 (the 2026-11-28 console check). Pages report, last update 23/11: **85 indexed** (51 on
 16/11), 35 not. The sitemap (65 URLs) was fetched live: every URL answers 200 with a canonical equal to itself (the
@@ -8110,7 +8110,7 @@ the app's login already accepts. Each skip is logged with the requester's IP and
    so a session can't set it; it is yours. Setting a variable restarts the service.
 4. Don't list the brother's own number unless he never signs in with an OTP: a listed number can't use OTP.
 
-### 76. A patient paid and got no token 🟡 — reported 2026-11-17, fix on `fix/verify-captures-authorized`
+### 76. A patient paid and got no token 🟡 — reported 2026-11-17; fix LIVE (#287 → `4380314`), follow-ups 76b–76h LIVE
 
 **Reported by Vishnu:** a patient paid for a booking and no token was made. The token is made only when the
 client calls `/verify/` after Checkout. There is no Razorpay webhook, so nothing on the server picks up a missed call.
@@ -8356,7 +8356,7 @@ remove the worktree.
 Checked and kept: the web's older-server fallbacks (Railway went days without deploying in November), the ₹5 reschedule plan
 (item 68 owns it), the client fee mirror, axios, jsqr, setuptools (razorpay imports `pkg_resources`).
 
-### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 BUILT on `feat/ui-clean-slice2`; slices 3–5 not started
+### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 LIVE (#369 → `46085b9`); slice 3 BUILT 2026-11-30 on `feat/ui-clean-slice3`; slices 4–5 not started
 
 Vishnu, 2026-11-28: "update the complete UI with more clean looks". **/idea:** a full repaint gains no hospital or booking (on
 desktop the home page, Find Doctors and the city page already look clean); the patient's phone path does, so it goes in slices,
@@ -8397,8 +8397,19 @@ refuses it, so nobody is texted), and fixing it means changing the app's mirrore
   visit no longer says the clinic fee twice. Left for slice 4: the banner, the map button, the "Secured by Razorpay" card, the
   pass equation line and My Bookings' black-square "Show / Download Token" icon.
 
-**Next slices, in order (none started):**
-3. Hospital queue and scanner: solid yellow / cyan / grey / green section headers to tinted ones; Today / Tomorrow / All in one
+**Slice 3, hospital queue and scanner (BUILT 2026-11-30, `feat/ui-clean-slice3`, display only):**
+- Waiting / In Progress / On Hold / Completed headers are Bootstrap's tinted `-subtle` colours, not solid yellow, cyan, grey, green.
+- Today / Tomorrow / All are one blue. The per-card Scan button is gone (the Scanner tab sits right above); a card is
+  Call over Hold | Reschedule on a laptop, Call | Hold over Reschedule on a phone.
+- RewardCard's pop animates `scale`, so it no longer replaces the queue's centring `translateX(-50%)` and lands centred.
+- The "Who handled" popup's buttons are 44px themselves (a portal, outside `.tw-dash`). StaffManager is its own white card
+  (`hp-staff` never existed; admin Hospital Staff has no Payments styles) and its table scrolls inside the card on a phone.
+- Scanner: no emoji rows or titles; bootstrap-icons where an icon helps.
+- Seen locally at 375px and desktop against a stub API (nothing could send). Left: the scanner's amber "Confirmed" badge
+  (My Bookings' is green since slice 1) and the camera placeholder icon is dim on black; slice 4.
+
+**Next slices, in order:**
+3. ~~Hospital queue and scanner~~ (built above): solid yellow / cyan / grey / green section headers to tinted ones; Today / Tomorrow / All in one
    blue; the per-card Scan button; RewardCard pops off-centre (its keyframe `transform` replaces the inline `translateX(-50%)`);
    the "Who handled…" popup (a portal, so it misses the 44px tap rules); StaffManager's `.hp-staff` is undefined and its
    table has no phone wrapper; the scanner's 12–14 emoji rows.
@@ -9670,7 +9681,7 @@ Walked locally with Razorpay **test** keys (WhatsApp/SMS blanked for the run): a
 
 **Not walked:** priority, shop, scan and paid-reschedule checkouts in a browser (tests cover them), the webhook against real Razorpay, admin Mark paid. **Question for Vishnu, ANSWERED 2026-11-20: yes, wait until near the slot** (suggested: last ~30 minutes; before that a plain "Your slot is at <time>"). **Web LIVE** (#320 → `bde7bb5`; built 2026-11-20 on `feat/clinic-text-near-slot`; `src/services/nearSlot.js`, 30-minute window, My Bookings and the token page; an unreadable slot keeps the old text; backend 1452, web 667; red-checked: the two "hours before" tests fail on the old source). **Not seen in a browser.** **App half merged 2026-11-21** (app #134 → `0d17fec`, `nearSlot()` in `utils/booking.ts`, the web's tests copied; display only, no API change): in no build yet, ships in the first December build.
 
-### 84. Share my queue: a WhatsApp link family can watch without logging in 🟡 — BUILT 2026-11-24 (`feat/nov24-batch`), unparked by Vishnu
+### 84. Share my queue: a WhatsApp link family can watch without logging in 🟡 — LIVE (#341 → `b1172aa`), unparked by Vishnu
 
 **Built 2026-11-24 as specced below** ("build it all now"; Vishnu picked "number only once the desk is live"). My Bookings rows carry
 `live_key` (signed booking + date + slot; the payer's own active visit only, never shop, book-for-someone-else, shared-viewer or hospital
@@ -9843,7 +9854,7 @@ still gets all of its fee, so "we only charge the patient" holds), and the seat'
 - ~~**Follow-up:** remove verify's old-price fallback~~ ✅ 2026-11-26 (`chore/drop-priority-old-price-fallback`): no live doctor
   sold priority at the deploy (0 of 26), so no old-price order can exist; the `priority_service` switch went with it.
 
-### 87. Admin panel gaps: mobile on Reports, a way back to Overview, honest money and Settings 🟡 — BUILT 2026-11-26 (`feat/admin-gaps`)
+### 87. Admin panel gaps: mobile on Reports, a way back to Overview, honest money and Settings 🟡 — LIVE (#357 → `3b9a0d3`)
 
 Asked by Vishnu 2026-11-26: "in reports add user mobile number", "a button missing" on the admin dashboard, and "find the gaps in
 the admin panel and fix them". Agreed in the session (his answers to the questions):
@@ -9880,7 +9891,7 @@ a promo code with their count. His answers: quick buttons (Today, Yesterday, Las
   so blocking yourself locked the panel out; one blocked before can still be activated); "showing the newest 500 of N";
   Overview's Total Users / Patients / Hospitals read the server's totals (`by_role`) instead of counting 500 loaded rows.
 
-### 90. Search Console + Play Console check, 2026-11-28 🟡 — Search Console traced (74c, live); app on Expo SDK 55 (app #152 merged), device test and December release left
+### 90. Search Console + Play Console check, 2026-11-28 🟡 — Search Console traced (74c, live); app on Expo SDK 55 (app #152 merged), 1.15.0 preview build on EAS 2026-11-30 for the device test; December's 1st release left
 
 Asked by Vishnu 2026-11-28: look at both consoles and say what needs updating in the new versions.
 
@@ -9913,7 +9924,7 @@ declarations, no unpublished changes. Two recommended actions on that release:
 **Vishnu:** declare **trader status in Play Console by 1 Feb 2027**. Before the next app release, count this month's production
 releases in the app repo's `RELEASING.md` (cap: two a month).
 
-### 91. Staff and admin reschedule a waiting patient, free 🟡 — BUILT 2026-11-29: web #372, app #154 (`feat/staff-reschedule` in both); not merged
+### 91. Staff and admin reschedule a waiting patient, free 🟡 — web LIVE (#372, #373 → `db18675`); app MERGED (app #154, #155), ships in 1.15.0; the refund-tier question below is Vishnu's
 
 - **What:** `PATCH /api/bookings/staff-reschedule/<id>/` `{date, slot}`. The hospital (own bookings) or admin moves a CONFIRMED
   booking, doctor or scan. No fee; the patient's own free-reschedule waiver is left alone. Same rules as the patient's reschedule
@@ -9924,7 +9935,7 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
   template) carrying the new date and slot. No new Meta template.
 - **Where:** website hospital queue (waiting cards) and admin Reports (CONFIRMED rows from today on); app hospital queue (closed days
   greyed out). The app has no admin screens.
-- **Merge order:** web #372 first (the endpoint), then app #154, which ships in the next production release.
+- **Merged** 2026-11-29: web #372 + #373 (live), app #154 + #155 (in 1.15.0, December's 1st release).
 - **Left open, Vishnu's call:**
   - A patient moved to a later date can then cancel under a better refund tier. Unchanged on purpose: a money rule.
   - The working-days rule is enforced only here. New bookings and the patient's own reschedules still rely on the client calendar.
