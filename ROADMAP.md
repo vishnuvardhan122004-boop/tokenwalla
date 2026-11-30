@@ -7,7 +7,7 @@ know about it.
 Sessions are ~3 hours. Each item below is sized to fit one, and ordered so that
 the things that can lose money or break a live booking come first.
 
-- **Last updated:** 2026-11-27 (later wrap). **Ponytail audit of both repos (item 88): the app cleanup is app #151, CI green, open for Vishnu (−1,170 lines; the hospital forgot-password screen now reuses the patient one); the web list (~300 lines, 3 packages) is written down, not started.** Before that: 2026-11-27 (wrap). **Influencers get a WhatsApp when admin marks them paid (item 81, #364 → `33824b7`, LIVE on `/health/`); template `influencer_payout_paid` submitted to Meta by a session, In review. Seen Active at Meta the same day: `staff_incentive_paid`, `staff_incentive_weekly`, `doctor_arrived`.** Before that: 2026-11-26 (wrap). **Priority seat: TokenWalla's 5% on top, paid by the patient, rounded to the rupee (item 86), LIVE: #356 → `deac158`, the old-price fallback removed in #359 → `9e8c654` (`/health/` checked); app form #149 merged in no build. The API had not deployed since 25 Nov 08:38: `WALK_IN_ENABLED=flase` failed every build; set to `false` (walk-ins OFF) on Vishnu's word, 13:49 UTC. GitHub billing fixed; both repos PUBLIC.** Before that: 2026-11-25 (audit wrap). **Audit before promotions found nothing broken; vc65 (1.14.0) built and UPLOADED to Play by Vishnu; web #352 and #353 live (`293a4fe`); nothing open in either repo.** Before that: 2026-11-25 (wrap of the 24 Nov night session). **CI is blocked in both repos by GitHub billing**: since ~10:40 UTC 24 Nov every job "fails" in 2–3 s with "The job was not started because recent account payments have failed…" (Vishnu's fix, GitHub Billing & plans; Railway holds API deploys until CI runs). Open, all passing locally: web #349 (another session's 85d wrap), #350 (named-only incentive banner), this wrap; app #144 (each doctor's own booking cutoff, invisible Today count) and #145 (banner, app half). Before that: 2026-11-24 (wrap). Everything built today is LIVE (web `main` `9d63911`): self check-in (switch `SELF_CHECKIN`, still `off`), Share my queue (own and family tokens), web reward card, empty hospitals hidden, promo codes ×5 with uses left, a push per self check-in, Google's shop wording. Google "asked again" is closed. App `main` `bb44934` carries #136–#142, all waiting for **vc65** (not built; it would be November's 5th upload, approved by Vishnu). Nothing open in either repo. **Top risk unchanged: Razorpay's refund block** (see Now). Before that: 2026-11-22 (wrap). **Item 14b DONE ten days early:** the three Railway config files are deleted (#329) and the API, reminders cron and payouts cron run from dashboard settings, each proven in its log. Found and closed on the way: an old dashboard pre-deploy that reset user `9999999999`'s password (replaced; the user doesn't exist), and `STAFF_INCENTIVE_ENABLED` missing on both crons (added as a reference to the API's value; nobody owed). **App 1.13.0 (vc64) is live on Play**, with `APP_LATEST_VERSION=1.13.0`. Web `main` `570ec0d`, app `main` `6a73931`; nothing open in either repo. **Top risk now: whether Razorpay's refund block is lifted is unknown** (see Now).
+- **Last updated:** 2026-11-30 (wrap). **Staff incentive pays named staff only (item 92), LIVE: the front-desk person boxes are gone from Payments on the website (#378) and in the app (#156, ships in 1.15.0), the payout cycle stays, and migration `hospitals/0023` copied each saved front-desk person into Staff (#379 → `2eb983f`, `/health/` → `2eb983ff`). The 1.15.0 preview APK was tested on Vishnu's phone (Oppo, over USB): patient and hospital screens fine. Three fixes from that check: app #157 (tab icons, merged) and web #380 (home doctor cards, footer badge, open). App `main` `2779390` passed every release check; vc66 is to be built on 1 December as December's 1st release.** Before that: 2026-11-28 (wrap). **A cleaner website (item 89): slice 1 LIVE (#366 → `f4d6fbe`, seen in the live bundle), slice 2 LIVE (#369 → `46085b9`: doctor page, checkout, token page; display only; seen in the live bundle 14:07 UTC); slices 3–5 written down, not started.** Also merged 28 Nov by another session: #367 (home hospital tiles open `/hospital/<id>`, 74c) and #368 (item 90; app #152, Expo SDK 55). App #150, #151, #152 merged, in no build. Nothing open in either repo. Before that: 2026-11-27 (later wrap). **Ponytail audit of both repos (item 88): the app cleanup is app #151, CI green, open for Vishnu (−1,170 lines; the hospital forgot-password screen now reuses the patient one); the web list (~300 lines, 3 packages) is written down, not started.** Before that: 2026-11-27 (wrap). **Influencers get a WhatsApp when admin marks them paid (item 81, #364 → `33824b7`, LIVE on `/health/`); template `influencer_payout_paid` submitted to Meta by a session, In review. Seen Active at Meta the same day: `staff_incentive_paid`, `staff_incentive_weekly`, `doctor_arrived`.** Before that: 2026-11-26 (wrap). **Priority seat: TokenWalla's 5% on top, paid by the patient, rounded to the rupee (item 86), LIVE: #356 → `deac158`, the old-price fallback removed in #359 → `9e8c654` (`/health/` checked); app form #149 merged in no build. The API had not deployed since 25 Nov 08:38: `WALK_IN_ENABLED=flase` failed every build; set to `false` (walk-ins OFF) on Vishnu's word, 13:49 UTC. GitHub billing fixed; both repos PUBLIC.** Before that: 2026-11-25 (audit wrap). **Audit before promotions found nothing broken; vc65 (1.14.0) built and UPLOADED to Play by Vishnu; web #352 and #353 live (`293a4fe`); nothing open in either repo.** Before that: 2026-11-25 (wrap of the 24 Nov night session). **CI is blocked in both repos by GitHub billing**: since ~10:40 UTC 24 Nov every job "fails" in 2–3 s with "The job was not started because recent account payments have failed…" (Vishnu's fix, GitHub Billing & plans; Railway holds API deploys until CI runs). Open, all passing locally: web #349 (another session's 85d wrap), #350 (named-only incentive banner), this wrap; app #144 (each doctor's own booking cutoff, invisible Today count) and #145 (banner, app half). Before that: 2026-11-24 (wrap). Everything built today is LIVE (web `main` `9d63911`): self check-in (switch `SELF_CHECKIN`, still `off`), Share my queue (own and family tokens), web reward card, empty hospitals hidden, promo codes ×5 with uses left, a push per self check-in, Google's shop wording. Google "asked again" is closed. App `main` `bb44934` carries #136–#142, all waiting for **vc65** (not built; it would be November's 5th upload, approved by Vishnu). Nothing open in either repo. **Top risk unchanged: Razorpay's refund block** (see Now). Before that: 2026-11-22 (wrap). **Item 14b DONE ten days early:** the three Railway config files are deleted (#329) and the API, reminders cron and payouts cron run from dashboard settings, each proven in its log. Found and closed on the way: an old dashboard pre-deploy that reset user `9999999999`'s password (replaced; the user doesn't exist), and `STAFF_INCENTIVE_ENABLED` missing on both crons (added as a reference to the API's value; nobody owed). **App 1.13.0 (vc64) is live on Play**, with `APP_LATEST_VERSION=1.13.0`. Web `main` `570ec0d`, app `main` `6a73931`; nothing open in either repo. **Top risk now: whether Razorpay's refund block is lifted is unknown** (see Now).
 - **Before that:** 2026-11-21 (wrap). **Web + app cross-check: 4 bugs fixed (refund wording on both, the app's early "Head to the clinic", fake admin support numbers), dead code removed. Web LIVE (`/health/` → `0b8780a3`), app #134 merged in no build.** Nothing open in either repo. **Top risk is Vishnu's: item 14b, Railway's 2026-12-01 deadline (10 days).** Before that: 2026-11-20 (wrap). **Front-desk walk-ins are back and ON: `WALK_IN_ENABLED=True` (Vishnu, Railway), Add walk-in seen on a live hospital dashboard. The cancel toast now says the real refund. All live (`/health/` → `a6286ee4`).** Merged today: #314 (money-path walk + toast fix, items 83/84), #315 (walk-in flag, item 50), #316 (WORKLOG). Open: web #311 (unused code, CI green, waits on Vishnu), app #131 (RELEASING tally). **Next is a field step, not code: one full day at Sri Sarwodhaya with every patient on a TokenWalla token.**
 - **Before that:** 2026-11-17 (later). **Item 75 is live: the unrequested OTPs to Vishnu's brother came from Google Play's test robots using his number as the App access login. #284 merged and `OTP_NO_SMS_NUMBERS` set by Vishnu; Play Console App access not changed yet; one log line still to see.**
 - **Before that:** 2026-11-17. **Item 74 (search discoverability) is LIVE (#279 → `7dcd6ad`); four steps are Vishnu's.**
@@ -998,7 +998,38 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🔵 **Order for the next session (2026-11-27 wrap).** Web `main` `33824b7` (#364) is LIVE (`/health/` → `33824b71`, deployed while
+> 🔵 **Order for the next session (2026-11-30 wrap).** Web `main` `2eb983f` (#379) is LIVE (`/health/` → `2eb983ff`). App `main`
+> `2779390` (#157). **Open, web:** #380 (phone fixes, ROADMAP 93, CI to read), #375 / #376 / #377 (ROADMAP 89 slices 4a, 5, 4b; slice 3 #374 merged → `cc16a3b`),
+> #370 (28 Nov wrap) and this wrap. Each edits CLAUDE.md's test-count line, so after every merge the next PR needs `main` merged in (by merge,
+> never rebase) and the line set to what the suite prints. **Open, app:** nothing.
+> (1) **Build vc66 (1.15.0) on 1 December, December's 1st of 2** (Vishnu's call, 30 Nov: "Tomorrow (Dec 1st)", with #157 in). It was
+> audited on 30 Nov from app `main` `2779390`: jest 877, `tsc`, `expo lint .`, `expo export --platform android`, expo-doctor 20/20, no
+> localhost/LAN URLs, `app.json` = Railway API + the publishable live payment key + Sentry, remote versionCode 65, the new endpoint
+> `PATCH /bookings/staff-reschedule/<id>/` answers 401 live. Version stays 1.15.0 (never on Play). Steps: memory `app-release-aab-steps`
+> (re-check `git status` and `git log -1` on app `main` first; if anything merged since, re-run the checks), then the tally row in
+> `RELEASING.md`. Then Vishnu uploads to Play and, once live, sets `APP_LATEST_VERSION=1.15.0`.
+> (2) **Item 92, read-only:** admin → Hospital Staff should list each hospital's old front-desk person as a staff member now (migration
+> `hospitals/0023`, run by the #379 deploy). A session can't read prod: Vishnu looks. A copied person has a random PIN: the hospital taps
+> Reset PIN if they want My earnings, and is asked for a phone on first edit if theirs was blank.
+> (3) Carried over, all Vishnu's: Railway "Wait for CI" is OFF (merges deploy before CI finishes: run both suites locally before any
+> hand-over), `WHATSAPP_TEMPLATE_STAFF_WEEKLY` on `payouts.cron`, `SENTRY_DSN` on the crons, Razorpay refunds, the Fast2SMS key.
+
+> 🔵 **Order for the next session (2026-11-28 wrap; superseded by the 30 Nov block above, its items carried over).** Web `main` `46085b9` (#369, merged 14:05 UTC, live in the bundle at 14:07;
+> Website CI green, Backend CI still running at wrap). App `main` `76194d8` (#150 Dr. prefix, #151 unused code, #152 Expo SDK 55: all merged 28 Nov, **in no
+> build**). Nothing open in either repo. (1) **Item 89 slice 3, hospital queue + scanner** (list under item 89). It is the hospital
+> side, not the patient side: ask Vishnu first whether it beats field work this week (item 7; it keeps desks using the queue, gets no
+> new hospital). (2) **Monday 30 Nov, read-only:** the payouts cron log should show the weekly staff summary sent, if Vishnu added
+> `WHATSAPP_TEMPLATE_STAFF_WEEKLY` to `payouts.cron` (27 Nov item 1; not confirmed). (3) **App:** December's first production release
+> must start with an EAS **`preview`** build that opens on a phone (SDK 55, and #151 removed two native modules); count December's
+> releases in `RELEASING.md` first. **Update, later 28 Nov:** that preview build is DONE and was run on Vishnu's phone over USB (home,
+> doctors, bookings, profile, location prompt, ticket share sheet: all fine, no crash; not tried: camera/QR, photo and file pick,
+> push). The release PR **app #153 is merged** (`4b3f9de`: 1.14.0 → 1.15.0, `RELEASING.md` SDK 55 note); remote versionCode is 65,
+> so the build is **vc66 / 1.15.0, December's 1st, NOT before 2026-12-01** (November already has 5). Then: build from the app
+> `main` checkout (steps in the `app-release-aab-steps` memory), verify the file, tally PR, Vishnu uploads and sets
+> `APP_LATEST_VERSION=1.15.0`. (4) Still Vishnu's, unchanged: Railway Wait for CI, `SENTRY_DSN` on the crons, Razorpay refunds,
+> revoke the Fast2SMS key, `influencer_payout_paid` at Meta, Play trader status by 1 Feb 2027.
+
+> 🔵 **Order for the next session (2026-11-27 wrap; superseded by the 28 Nov block above, its open items carried over).** Web `main` `33824b7` (#364) is LIVE (`/health/` → `33824b71`, deployed while
 > `main`'s CI was still running: Wait for CI is still OFF). App `main` `92dd394`; **open: app #150** (the Dr.-prefix fix's app half, from
 > the 26 Nov night session). (1) **Weekly staff summary can go live now:** `staff_incentive_weekly` is **Active** at Meta (seen 27 Nov),
 > so the only thing missing is Vishnu's `payouts.cron` reference `WHATSAPP_TEMPLATE_STAFF_WEEKLY=${{tokenwalla.WHATSAPP_TEMPLATE_STAFF_WEEKLY}}`
@@ -8356,7 +8387,7 @@ remove the worktree.
 Checked and kept: the web's older-server fallbacks (Railway went days without deploying in November), the ₹5 reschedule plan
 (item 68 owns it), the client fee mirror, axios, jsqr, setuptools (razorpay imports `pkg_resources`).
 
-### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 LIVE (#369 → `46085b9`); slice 3 BUILT 2026-11-30 on `feat/ui-clean-slice3`; slices 4–5 not started
+### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 LIVE (#369 → `46085b9`); slice 3 LIVE (#374 → `cc16a3b`); slices 4a, 4b and 5 BUILT 2026-11-30 (#375, #377, #376), open
 
 Vishnu, 2026-11-28: "update the complete UI with more clean looks". **/idea:** a full repaint gains no hospital or booking (on
 desktop the home page, Find Doctors and the city page already look clean); the patient's phone path does, so it goes in slices,
@@ -8366,7 +8397,7 @@ patient first. Website only; no API change. The app's screens are a separate job
 59 per-page `<style>` blocks, and two token systems that disagree (`theme.css`'s grey hairline vs `index.css`'s blue `#B5D4F4`
 borders, 68 of them on the public pages).
 
-**Slice 1, the patient's phone path (this branch):**
+**Slice 1, the patient's phone path (LIVE 2026-11-28, #366 → `f4d6fbe`):**
 - `--blue-300` / `--blue-500` were used 16 times and never defined: hover borders went near-black, some borders were invalid.
 - DM Sans was loaded only up to weight 500, so about 100 bold labels were fake bold.
 - The phone menu's About icon was an empty box (`'ℹ'` as a bootstrap-icons class).
@@ -8384,7 +8415,7 @@ branch caught two regressions before the PR, both fixed: centres with no photo l
 `scripts/sitemap.js` hides a ₹0 fee; `tenDigitMobile` keeps a pasted trunk 0 ("098765 43210" becomes "0987654321"; the server
 refuses it, so nobody is texted), and fixing it means changing the app's mirrored copy too.
 
-**Slice 2, doctor page + checkout + token page (BUILT 2026-11-28, `feat/ui-clean-slice2`, display only, no fee logic):**
+**Slice 2, doctor page + checkout + token page (LIVE 2026-11-28, #369 → `46085b9`, display only, no fee logic):**
 - Doctor page: no slot legend, no fill bar in each slot ("N left" and the amber filling-up style stay), no stats row repeating
   the profile (its nine labels removed from all four languages), and no text under 11px (date chip was 7–8px on phones).
 - Checkout: Platform fee, gateway fee and GST are indented parts of "Offer price"; the consultation fee paid at the clinic sits
@@ -9917,8 +9948,11 @@ declarations, no unpublished changes. Two recommended actions on that release:
    vc64, vc65), so the bump ships as **December's 1st**. **SDK 55 merged, app #152** (2026-11-28: RN 0.83.10, React 19.2,
    jest 873/873, tsc, lint, Android export, expo-doctor 20/20; no app code changed), with #150 (Dr. prefix) and #151 (cleanup,
    conflict with #152 resolved) after it; app `main` `76194d8`. A `preview` APK of that commit was built for Vishnu's phone
-   (EAS `131735b3`). Stopped at 55 on purpose; 56–58 later. Not checked yet: the phone run, and whether Play's warning clears
-   after the upload.
+   (EAS `131735b3`). Stopped at 55 on purpose; 56–58 later. **Phone run done 2026-11-28 over USB** (OPPO CPH2213, Android 13):
+   no crash, no JS error; status bar and bottom bar clear of content, photos load (R8/expo-image fine), Detect My Location works,
+   Download Ticket opens the share sheet with the QR PNG, My Documents loads. Not tried: camera/QR scan, photo and file pick
+   (staff screens), push delivery. **Release PR app #153 merged** (`4b3f9de`, 1.15.0); build vc66 on or after 2026-12-01.
+   Still not known: whether Play's warning clears after the upload.
 2. **R8 optimisation:** flagged again. Parked on purpose (see the R8 / expo-image note; image check before turning it on).
 
 **Vishnu:** declare **trader status in Play Console by 1 Feb 2027**. Before the next app release, count this month's production
@@ -9940,7 +9974,7 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
   - A patient moved to a later date can then cancel under a better refund tier. Unchanged on purpose: a money rule.
   - The working-days rule is enforced only here. New bookings and the patient's own reschedules still rely on the client calendar.
 
-### 92. The staff incentive pays staff only: the front-desk person's boxes are gone 🟡 — BUILT 2026-11-30: web #378, app #156 (`feat/staff-only-incentive` in both); not merged
+### 92. The staff incentive pays staff only: the front-desk person's boxes are gone 🟢 — LIVE 2026-11-30: web #378 (`6f7a0b8`) and #379 (`2eb983f`, migration `0023`); app #156 merged, ships in 1.15.0 (vc66)
 - **Asked:** Vishnu, 2026-11-30: remove the front-desk person only, so only staff are needed; keep how often they are paid.
 - **Done (website and app):** the Payments screen no longer has the front-desk person's boxes (staff name, UPI, WhatsApp number). "How often staff are paid" stays (Weekly / Every 15 days / Monthly) with its own **Save payout cycle**, which sends `incentive_frequency` alone: a partial save of `payment-details` that leaves the saved payee untouched and stamps nothing. The queue card, the Payments dashboard and Staff now ask the hospital to add staff and say the ₹7 goes to each person's own UPI. No backend or API change.
 - **Saved front-desk people become staff** (Vishnu, 2026-11-30: "add them into staff"). Data migration `hospitals/0023_front_desk_payee_to_staff` adds each hospital's saved payee (non-blank `incentive_upi`) to its Staff list: same name (blank → "Front desk"), UPI, `upi_changed_at` and phone (blank if invalid or another live staff member has it), a random 4-digit PIN stored hashed (the hospital taps Reset PIN for "My earnings"). It skips a hospital that already has a live staff member on that UPI, so it is safe to run twice; it changes no hospital field; reverse does nothing (a copied person may already be credited bookings). The staff form no longer refuses the old payee's phone number.

@@ -3,6 +3,30 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-11-30 — staff incentive pays staff only (ROADMAP 92), a phone check (93), UI slices 3–5 (89), vc66 audited
+
+- **1.15.0 preview APK on Vishnu's phone** (Oppo CPH2213, Android 13, driven over USB with adb): installs once the Play copy is
+  uninstalled (different signing key). Patient: home, doctors and photos, doctor page, slots, Pay screen (₹26, not paid), My Bookings,
+  ticket, receipt, profile. Hospital ([TEST] Demo): queue, services, doctor form (priority ₹200 → patient ₹248), payments, scanner to
+  Android's camera prompt. No crash in the phone's crash log.
+- **UI slices (ROADMAP 89), all open:** #374 slice 3 (queue, scanner), #375 slice 4a (public pages: hairline borders, no grids, Terms and
+  Refund on Privacy's layout), #376 slice 5 (admin: Support's contacts were always empty, now fixed; tables as cards on a phone), #377
+  slice 4b (doctor banner, one-line Razorpay note, pass price in words, QR icon). Each red-checked; web 798–802 depending on branch.
+- **Item 92, LIVE:** #378 (`6f7a0b8`) and app #156: the front-desk person's boxes (name, UPI, WhatsApp) are gone from Payments; "How often
+  staff are paid" stays, with its own Save that sends `incentive_frequency` alone (a partial save). #379 (`2eb983f`): migration
+  `hospitals/0023` copies each saved front-desk person into Staff (same name, UPI, phone, a hashed random PIN; additive, safe twice,
+  reverse a no-op), and the staff form stops refusing the old payee's number. `STAFF_NAMED_ONLY` was already ON (since 24 Nov), so an
+  unnamed reward is held, then dropped, which is what Vishnu chose. Backend 1610 (+11, `hospitals/tests_payee_to_staff.py`), web 791, app 875.
+- **Item 93 (phone check fixes):** app #157 (merged, `2779390`): the tab icons' outlines used SVG `opacity` (12–15%, the ticket nearly
+  invisible), now `fillOpacity`; unselected tabs gray500. Web #380 (open): home doctor cards capped at two lines of specialization
+  (a three-line one left gaps in the row), the footer Play badge on its own line (seen on the phone over `adb reverse`). Web 793, app 877.
+- **vc66 (1.15.0) audited, not built:** a build today would be November's 6th; Vishnu chose 1 December (December's 1st) with #157 in.
+  App `main` `2779390`: jest 877, tsc, `expo lint .`, export, expo-doctor 20/20, no localhost URLs, prod `app.json`, remote versionCode 65,
+  the reschedule endpoint 401 on the live API.
+- **Not done:** the app tab icons and the #156 Payments change not yet seen on a phone (no preview build, Vishnu's call). The copied staff
+  rows not seen in prod (a session can't read it).
+- **Status:** #378, #379, app #156, #157 merged; web #380, #374–#377, #370 and this wrap open.
+
 ## 2026-11-29 — staff and admin reschedule (ROADMAP 91, `feat/staff-reschedule`, web #372, app #154)
 
 - **Asked:** Vishnu: a Reschedule button for admin and next to the waiting patients in the hospital dashboard, web and app.
@@ -21,6 +45,39 @@ Newest entry on top. Update the **Status** columns as things land.
   patient's devices for the push: the notice fires. Found and fixed: a refusal stayed on screen after a new pick.
 - **Not done:** the app button not seen on a real phone. The refund-tier side effect is Vishnu's call (ROADMAP 91).
 - **Status:** open, waiting on Vishnu's merge (web first).
+
+## 2026-11-28 (later) — app on Expo SDK 55, phone-tested, release 1.15.0 prepared (ROADMAP 90; app #152, #153)
+
+- **Asked:** Vishnu: what the two consoles want updated; then "SDK 55 only", a preview APK, merge advice, "prep release".
+- **App #152** SDK 54 → 55 (RN 0.83.10, React 19.2; package files only, native folders are generated); merged with #150 (Dr. prefix) and
+  #151 (cleanup, conflict with #152 fixed). `main` `76194d8`. jest 873, tsc, lint, android export, expo-doctor 20/20.
+- **Phone run over USB** (debugging on, `adb`): the `main` preview APK (EAS `131735b3`) ran with no crash; layout, photos, location,
+  ticket share sheet and My Documents fine. Not tried: camera/QR, photo/file pick, push.
+- **App #153** (merged, `4b3f9de`): version 1.15.0. Count: November 5 (vc55, 59, 60, 64, 65), December 0, so **no build before 1 Dec**;
+  remote versionCode 65, next is vc66. Nothing built, no versionCode spent.
+- **Web:** #367 (home tiles open `/hospital/<id>`) and #368 (ROADMAP 90) merged; Search Console's 35 pages traced (74c).
+- **Not done:** the vc66 build (1 Dec or later); Vishnu's re-request indexing on 10 pages; trader status by 1 Feb 2027.
+
+## 2026-11-28 — a cleaner website, slices 1 and 2 (ROADMAP 89; #366, #369)
+
+- **Asked:** Vishnu: "is there anything to update or check, can we update a complete UI with a cleaner look". Then "Yes, slice 1",
+  then "start slice 2".
+- **Audit (read-only, 4 readers, one per surface):** 154 hex colours, 16 radii, 52 gradients, 59 per-page style blocks, two token
+  systems. /idea: a full repaint gains no booking; the patient phone path does. Five slices written into ROADMAP 89.
+- **Slice 1, #366 → `f4d6fbe`, LIVE:** `--blue-300/500` defined (16 uses were invalid); DM Sans 600/700 loaded; phone menu About icon;
+  number pad on login / sign-up / forgot-password mobile and OTP; Find Doctors initials instead of empty photo boxes, shorter phone
+  header, real fee (₹0 was shown as ₹15); My Bookings green Confirmed and a wrapping toast; `/partner` no first-booking promise.
+- **Slice 2, #369 → `46085b9`, LIVE (merged 14:05 UTC, in the live bundle at 14:07):** doctor page without slot legend, fill bars or stats row, nothing under 11px (nine
+  i18n keys removed in all four languages); checkout fee parts as sub-rows, clinic fee under the total, a real Apply button; token
+  page "Pay at the hospital" main line, QR card without repeats (My Bookings keeps the full `TW-` code), no developer text.
+- **Tests:** web 764 → 777 → 789; backend 1585 (3 skipped, zero `graph.facebook.com`), both run before every commit; every new
+  test red-checked against the commit before. Seen locally at 375px and desktop, as a local test patient (password set and restored,
+  no OTP, nothing paid or cancelled).
+- **Reviews caught 3 regressions before merge, all fixed:** centres lost their no-photo placeholder; "Blood Tests" was cut at 360px;
+  My Bookings lost the typeable token.
+- **Also:** #365 closed (its two wrap commits had landed inside #366, which was stacked on it). Worked in
+  `.claude/worktrees/ui-slice2`, because the main checkout held another session's uncommitted ROADMAP edit.
+- **Not done:** slices 3–5 (ROADMAP 89).
 
 ## 2026-11-27 (later) — ponytail audit of both repos; app cleanup #151 (ROADMAP 88)
 
@@ -636,7 +693,9 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-27 later wrap):** website `main` **`33824b7`** (#364), live on `/health/` (`33824b71`). App `main` **`92dd394`**. **Open: app #150** (Dr. prefix, app half), **app #151** (unused-code cleanup, CI green) and this wrap's docs PR **#365**. Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-11-30 wrap):** website `main` **`2eb983f`** (#379), live on `/health/` (`2eb983ff`). App `main` **`2779390`** (#157). **Open: web #380, #374, #375, #376, #377 and this wrap (which also carries the 28 Nov wrap, #370). App: nothing.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-28 wrap, before this):** website `main` **`46085b9`** (#369, after #368 `d257529`, #367 `538cf42`, #366 `f4d6fbe`). Slices 1 and 2 both seen in the live bundle (14:07 UTC). App `main` **`4b3f9de`** (#153 release 1.15.0, on #151 `76194d8`, with #150 and #152 merged 28 Nov; none in a build yet, vc66 is for 1 Dec or later). **Open: this docs PR.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-27 later wrap, before this):** website `main` **`33824b7`** (#364), live on `/health/` (`33824b71`). App `main` **`92dd394`**. **Open: app #150** (Dr. prefix, app half), **app #151** (unused-code cleanup, CI green) and this wrap's docs PR **#365**. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-26 wrap, before this):** website `main` **`9e8c654`** (#359, after #358 `db8de00`, #357 `3b9a0d3`, #356 `deac158`), live on `/health/` (`9e8c6541`). App `main` **`92dd394`** (#149). **Nothing open: #360 merged (`6c0ac28`); #355 closed, both repos stay PUBLIC (Vishnu).**
 - **Latest commit (2026-11-25 audit wrap, before this):** website `main` **`293a4fe`** (#353, after #352 `7782971`), live on `/health/`. App `main` **`6148701`** (#147, after #146 `b567ff1` = vc65). **Nothing open in either repo.** Both repos PUBLIC at wrap. Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-25 day wrap, before this):** website `main` **`614d5b6`** (#351, with #350), live on `/health/`. App `main` has #144 and #145 merged. **Open: web `feat/influencer-edit-code`.** Both repos were PUBLIC at wrap (billing workaround). Run `gh pr list` in both repos before assuming anything.
