@@ -999,7 +999,7 @@ the things that can lose money or break a live booking come first.
 ## Now
 
 > 🔵 **Order for the next session (2026-11-30 wrap).** Web `main` `2eb983f` (#379) is LIVE (`/health/` → `2eb983ff`). App `main`
-> `2779390` (#157). **Open, web:** #380 (phone fixes, ROADMAP 93, CI to read), #375 / #376 / #377 (ROADMAP 89 slices 4a, 5, 4b; slice 3 #374 merged → `cc16a3b`),
+> `2779390` (#157). **Open, web:** #380 (phone fixes, ROADMAP 93, CI to read), #376 / #377 (ROADMAP 89 slices 5, 4b; slice 3 #374 merged → `cc16a3b`, slice 4a #375 → `c0bbbe7`),
 > #370 (28 Nov wrap) and this wrap. Each edits CLAUDE.md's test-count line, so after every merge the next PR needs `main` merged in (by merge,
 > never rebase) and the line set to what the suite prints. **Open, app:** nothing.
 > (1) **Build vc66 (1.15.0) on 1 December, December's 1st of 2** (Vishnu's call, 30 Nov: "Tomorrow (Dec 1st)", with #157 in). It was
@@ -8387,7 +8387,7 @@ remove the worktree.
 Checked and kept: the web's older-server fallbacks (Railway went days without deploying in November), the ₹5 reschedule plan
 (item 68 owns it), the client fee mirror, axios, jsqr, setuptools (razorpay imports `pkg_resources`).
 
-### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 LIVE (#369 → `46085b9`); slice 3 LIVE (#374 → `cc16a3b`); slices 4a, 4b and 5 BUILT 2026-11-30 (#375, #377, #376), open
+### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 LIVE (#369 → `46085b9`); slice 3 LIVE (#374 → `cc16a3b`); slice 4a LIVE (#375 → `c0bbbe7`); slices 4b and 5 BUILT 2026-11-30 (#377, #376), open
 
 Vishnu, 2026-11-28: "update the complete UI with more clean looks". **/idea:** a full repaint gains no hospital or booking (on
 desktop the home page, Find Doctors and the city page already look clean); the patient's phone path does, so it goes in slices,
@@ -8451,7 +8451,7 @@ refuses it, so nobody is texted), and fixing it means changing the app's mirrore
    stylesheet; the pending count shows 6 times on Hospitals; the Hospitals doctors and Shops tables have no phone layout;
    `/partner` has no logo.
 
-**Slice 4a, one sweep over the public pages (BUILT 2026-11-30, `feat/ui-clean-slice4`, display only):**
+**Slice 4a, one sweep over the public pages (LIVE 2026-11-30, #375 → `c0bbbe7`, display only):**
 - Every hand-rolled border on the public side (`componets/`, `shop/`, `influencer/`, `index.css`) moved off the old blue
   `#B5D4F4` / `var(--blue-100)` onto the grey hairline (104 declarations). `--color-border` is now `--tw-line` with its
   literal as a fallback, so index.css still stands alone. Hover and focus accents (`--blue-200`) stay blue.
