@@ -88,11 +88,6 @@ export default function BookingToken() {
           background: linear-gradient(160deg, var(--blue-50) 0%, #EAF3FF 50%, #F8FBFF 100%);
           min-height: 100vh; padding: 60px 0 80px; position: relative; overflow: hidden;
         }
-        .bt-grid {
-          position: fixed; inset: 0;
-          background-image: linear-gradient(var(--blue-100) 1px, transparent 1px), linear-gradient(90deg, var(--blue-100) 1px, transparent 1px);
-          background-size: 48px 48px; opacity: 0.35; pointer-events: none;
-        }
         .bt-inner { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 0 20px; }
         .bt-success-icon {
           width: 80px; height: 80px; border-radius: 50%;
@@ -109,7 +104,7 @@ export default function BookingToken() {
         }
         .bt-sub { text-align: center; font-size: 15px; color: var(--gray-500); margin-bottom: 36px; }
         .bt-card {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 24px; overflow: hidden; margin-bottom: 20px;
           box-shadow: 0 8px 32px rgba(24,95,165,0.1);
           animation: fadeUp 0.5s 0.2s ease both;
@@ -144,7 +139,7 @@ export default function BookingToken() {
           font-weight: 500; color: var(--blue-600); line-height: 1; margin-bottom: 8px; letter-spacing: -1px;
         }
         .bt-token-sub { font-size: 13px; color: var(--gray-400); }
-        .bt-dashed { margin: 0 20px; border: none; border-top: 2px dashed var(--blue-100); position: relative; }
+        .bt-dashed { margin: 0 20px; border: none; border-top: 2px dashed var(--tw-line); position: relative; }
         .bt-dashed::before, .bt-dashed::after {
           content:''; position:absolute; top:50%;transform:translateY(-50%);
           width:18px;height:18px;border-radius:50%;background:var(--blue-50);
@@ -189,7 +184,6 @@ export default function BookingToken() {
       `}</style>
 
       <div className="bt-root">
-        <div className="bt-grid" />
         <div className="bt-inner">
           <div className="bt-success-icon"><i className="bi bi-check-circle me-1" /></div>
           <div className="bt-title">Booking Confirmed!</div>

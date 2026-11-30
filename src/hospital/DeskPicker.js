@@ -63,6 +63,8 @@ const DeskPicker = ({ hospitalId, staff, mainName, namedOnly = false, patient, i
   const pick = (id) => { saveLastPick(hospitalId, id); onPick(id); };
   const people = namedOnly ? staff : [{ id: null, name: mainName || "Main desk" }, ...staff];
 
+  // A portal, so the dashboard's phone tap-size rules (.tw-dash) don't reach it:
+  // the buttons carry the 44px minimum themselves.
   // A portal: inside the scanner's animated result card a position:fixed
   // modal is placed relative to the card, off screen, not over the page.
   return createPortal(
@@ -79,7 +81,7 @@ const DeskPicker = ({ hospitalId, staff, mainName, namedOnly = false, patient, i
             <div className="d-grid gap-2">
               {people.map((p) => (
                 <button key={p.id ?? "main"} type="button" disabled={busy}
-                        className={`btn text-start ${start === p.id ? "btn-primary" : "btn-outline-primary"}`}
+                        className={`btn text-start ${start === p.id ? "btn-primary" : "btn-outline-primary"}`} style={{ minHeight: 44 }}
                         onClick={() => pick(p.id)}>
                   {p.name}{p.id === null && mainName ? " (main desk)" : ""}{start === p.id ? " · last time" : ""}
                 </button>
@@ -87,7 +89,8 @@ const DeskPicker = ({ hospitalId, staff, mainName, namedOnly = false, patient, i
             </div>
           </div>
           <div className="modal-footer py-2">
-            <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onCancel} disabled={busy}>Cancel</button>
+            <button type="button" className="btn btn-outline-secondary btn-sm" style={{ minHeight: 44, paddingInline: 14 }}
+                    onClick={onCancel} disabled={busy}>Cancel</button>
           </div>
         </div>
       </div>

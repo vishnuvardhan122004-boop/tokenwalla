@@ -1120,11 +1120,11 @@ const Hdashboard = () => {
         .tw-qfold{cursor:pointer}
         .tw-qfold:disabled{cursor:default}
 
-        /* Queue card: name + token on one row; Call over Hold | Scan. */
+        /* Queue card: name + token on one row; Call over Hold | Reschedule. */
         .tw-qhead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 8px}
         .tw-qhead__who{min-width:0}
         .tw-qactions{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;margin-top:.5rem}
-        .tw-qactions__main,.tw-qactions__wide{grid-column:1/-1}
+        .tw-qactions__main{grid-column:1/-1}
 
         /* ══ MOBILE ══════════════════════════════════════════════════════════
            This screen is run one-handed at a reception desk, so the phone
@@ -1187,12 +1187,13 @@ const Hdashboard = () => {
           .tw-dayfilter .bi { display: none; }
           .tw-dayfilter .badge { margin: 0 !important; }
 
-          /* 5c. Queue cards: Call | Hold | Scan on one row, the token chip
+          /* 5c. Queue cards: Call | Hold on one row, Reschedule under, the token chip
                  beside the name. The sections already stack Waiting, In
                  Progress, On Hold, Completed — held patients still need
                  calling; finished ones don't. */
-          .tw-qactions { grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
+          .tw-qactions { grid-template-columns: 1.6fr 1fr; gap: 6px; }
           .tw-qactions__main { grid-column: auto; }
+          .tw-qactions__wide { grid-column: 1 / -1; }
           .tw-qactions .btn { padding-inline: 6px; }
           .tw-dash .tw-tokenchip { min-height: 40px; display: inline-flex; align-items: center; padding: 4px 10px !important; font-size: 12.5px; }
           .tw-dash .tw-sharebtn { display: flex; align-items: center; justify-content: center; width: 100%; }
@@ -1350,19 +1351,19 @@ const Hdashboard = () => {
                 split them for clarity. Each pill shows its count. */}
             <div className="mb-3 tw-dayfilter">
               {[
-                { key: "today",    label: <><i className="bi bi-calendar-day me-1" />Today</>,    cls: "primary" },
-                { key: "tomorrow", label: <><i className="bi bi-calendar-plus me-1" />Tomorrow</>, cls: "info"    },
-                { key: "all",      label: <><i className="bi bi-calendar3 me-1" />All</>,          cls: "secondary" },
-              ].map(({ key, label, cls }) => {
+                { key: "today",    label: <><i className="bi bi-calendar-day me-1" />Today</> },
+                { key: "tomorrow", label: <><i className="bi bi-calendar-plus me-1" />Tomorrow</> },
+                { key: "all",      label: <><i className="bi bi-calendar3 me-1" />All</> },
+              ].map(({ key, label }) => {
                 const active = dayFilter === key;
                 return (
                   <button
                     key={key}
-                    className={`btn btn-sm ${active ? `btn-${cls}` : `btn-outline-${cls}`}`}
+                    className={`btn btn-sm ${active ? "btn-primary" : "btn-outline-primary"}`}
                     onClick={() => setDayFilter(key)}
                   >
                     {label}
-                    <span className={`badge ms-2 ${active ? "bg-white text-dark" : `text-bg-${cls}`}`}>
+                    <span className={`badge ms-2 ${active ? "bg-white text-primary" : "text-bg-primary"}`}>
                       {countForDay(key)}
                     </span>
                   </button>
@@ -1375,7 +1376,7 @@ const Hdashboard = () => {
                   flow into as many columns as fit (.tw-qlist). ── */}
               <div className="col-lg-8 tw-q-wait">
                 <div className="card border-0 shadow-sm">
-                  <div className="card-header bg-warning text-dark fw-bold">
+                  <div className="card-header bg-warning-subtle text-warning-emphasis fw-bold">
                     <i className="bi bi-hourglass-split me-2" />Waiting ({fWaiting.length})
                   </div>
                   <div className="card-body p-2">
@@ -1405,17 +1406,15 @@ const Hdashboard = () => {
                           <div className="small text-muted"><i className="bi bi-telephone me-1" />{p.patient_mobile || p.user_mobile || "N/A"}</div>
                           <div className="small text-muted"><i className="bi bi-person-badge me-1" />{p.doctor_name}</div>
                           <div className="small text-muted"><i className="bi bi-clock me-1" />{p.slot}  ·  <i className="bi bi-calendar-event me-1" />{dayLabelFor(p.date)}</div>
-                          {/* One grid, two layouts: Call full-width over Hold | Scan in
-                              a desktop column; all three on one row on a phone. */}
+                          {/* One grid, two layouts: Call full-width over Hold | Reschedule
+                              in a desktop column; Call | Hold over Reschedule on a phone.
+                              No Scan button here: the Scanner tab is right above. */}
                           <div className="tw-qactions">
                             <button className="btn btn-primary btn-sm tw-qactions__main" onClick={() => handleCall(p.id)}>
                               Call Patient
                             </button>
                             <button className="btn btn-outline-secondary btn-sm" onClick={() => handleHold(p.id, 'hold')} disabled={holding.has(p.id)} title="Skip to next patient">
                               <i className="bi bi-pause me-1" />Hold
-                            </button>
-                            <button className="btn btn-outline-secondary btn-sm" onClick={() => setActiveTab("scanner")} title="Open QR Scanner">
-                              <i className="bi bi-qr-code-scan me-1" />Scan
                             </button>
                             {(p.doctor || p.scan) && (
                               <button className="btn btn-outline-secondary btn-sm tw-qactions__wide" onClick={() => setRescheduling(p)} title="Move to another day or slot">
@@ -1436,7 +1435,7 @@ const Hdashboard = () => {
               <div className="col-lg-4 tw-q-side">
                 {/* ── In Progress ── */}
                 <div className="card border-0 shadow-sm">
-                  <div className="card-header bg-info text-dark fw-bold">
+                  <div className="card-header bg-info-subtle text-info-emphasis fw-bold">
                     <i className="bi bi-arrow-repeat me-2" />In Progress ({fInProgress.length})
                   </div>
                   {fInProgress.length > 0 && (
@@ -1459,7 +1458,7 @@ const Hdashboard = () => {
                 {/* ── On Hold (only when someone is held) ── */}
                 {fOnHold.length > 0 && (
                   <div className="card border-0 shadow-sm">
-                    <div className="card-header bg-secondary text-white fw-bold">
+                    <div className="card-header bg-secondary-subtle text-secondary-emphasis fw-bold">
                       <i className="bi bi-pause-circle me-2" />On Hold ({fOnHold.length})
                     </div>
                     <div className="card-body p-2">
@@ -1482,7 +1481,7 @@ const Hdashboard = () => {
                 <div className="card border-0 shadow-sm">
                   <button
                     type="button"
-                    className="card-header bg-success text-white fw-bold border-0 w-100 text-start d-flex justify-content-between align-items-center tw-qfold"
+                    className="card-header bg-success-subtle text-success-emphasis fw-bold border-0 w-100 text-start d-flex justify-content-between align-items-center tw-qfold"
                     onClick={() => setShowDone(v => !v)}
                     disabled={fCompleted.length === 0}
                     aria-expanded={showDone && fCompleted.length > 0}

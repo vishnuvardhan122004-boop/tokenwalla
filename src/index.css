@@ -12,14 +12,10 @@
  * hand-rolled components. The only true duplication was the brand blue, which
  * really was two values (#185FA5 here, #1D5FA8 there) meaning one thing.
  *
- * Everything else stays declared locally ON PURPOSE. --color-border and
- * --shadow-sm/md were briefly aliased onto theme.css's hairline and shadows,
- * and that was a mistake: 34 components hardcode `1px solid #B5D4F4`, so
- * re-pointing the token left it disagreeing with them — one inconsistency
- * swapped for another. Bootstrap's own surfaces already take theme.css's
- * values through the !important rules in that file, which is the right place
- * for that. Converging the hand-rolled components too is a deliberate repaint;
- * ask for it, don't get it as a side effect of de-duplicating a token.
+ * Borders: --color-border is theme.css's grey hairline (--tw-line) since
+ * ROADMAP 89 slice 4 (2026-11-30), when every public page's hand-rolled
+ * borders moved off the old blue #B5D4F4 together. The shadows still stay
+ * declared locally.
  *
  * The rule that keeps this honest: a token unification must be VISUALLY INERT.
  * Every alias resolves to the value that token already rendered.
@@ -63,13 +59,9 @@
   --color-primary:        var(--blue-600);
   --color-primary-hover:  var(--blue-800);
   --color-primary-light:  var(--blue-50);
-  /* NOT aliased to --tw-line. Bootstrap's bordered surfaces already take that
-     hairline via theme.css's own `.border` !important rule, but 34 hand-rolled
-     components hardcode this blue (`border: 1px solid #B5D4F4`). Pointing the
-     token at the grey hairline would leave the token and those 34 literals
-     disagreeing — swapping one inconsistency for another. Converging the two
-     is a deliberate repaint, not part of de-duplicating a token. */
-  --color-border:         var(--blue-100);
+  /* The grey hairline (ROADMAP 89 slice 4, 2026-11-30): every public page's
+     hand-rolled borders moved off the old blue #B5D4F4 onto --tw-line together. */
+  --color-border:         var(--tw-line, #E7ECF2);
   --color-surface:        #F4F9FF;
   --color-bg:             #FFFFFF;
   --color-text:           var(--gray-900);
@@ -306,7 +298,7 @@ textarea:focus-visible {
 
 .spinner-blue {
   width: 18px; height: 18px;
-  border: 2px solid var(--blue-100);
+  border: 2px solid var(--color-border);
   border-top-color: var(--blue-600);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
@@ -330,11 +322,3 @@ textarea:focus-visible {
 }
 
 /* Grid pattern bg */
-.grid-bg {
-  position: absolute; inset: 0;
-  background-image:
-    linear-gradient(var(--blue-100) 1px, transparent 1px),
-    linear-gradient(90deg, var(--blue-100) 1px, transparent 1px);
-  background-size: 48px 48px;
-  opacity: 0.35;
-}

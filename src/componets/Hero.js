@@ -485,7 +485,7 @@ const css = `
 
   .hero-badge {
     display: inline-flex; align-items: center; gap: 8px;
-    background: #fff; border: 1px solid var(--blue-100);
+    background: #fff; border: 1px solid var(--tw-line);
     border-radius: 100px; padding: 6px 16px;
     font-size: 13px; font-weight: 500; color: var(--blue-700);
     box-shadow: var(--shadow-sm); margin-bottom: 22px;
@@ -507,7 +507,7 @@ const css = `
 
   .hero-search {
     display: flex; align-items: center; gap: 8px; text-align: left;
-    background: #fff; border: 1px solid var(--blue-100);
+    background: #fff; border: 1px solid var(--tw-line);
     border-radius: 16px; padding: 8px 8px 8px 18px;
     box-shadow: var(--shadow-md); max-width: 620px; margin: 0 auto 26px;
     transition: border-color 0.15s, box-shadow 0.15s;
@@ -540,7 +540,7 @@ const css = `
   .hm-city {
     display: flex; align-items: center; gap: 14px; flex: 0 1 320px; min-height: 76px;
     padding: 12px 16px; text-align: left;
-    background: #fff; border: 1px solid var(--blue-100); border-radius: 18px;
+    background: #fff; border: 1px solid var(--tw-line); border-radius: 18px;
     box-shadow: var(--shadow-md); color: inherit; text-decoration: none;
     transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   }
@@ -588,7 +588,7 @@ const css = `
   .hm-spec {
     display: flex; flex-direction: column; align-items: center; gap: 9px;
     padding: 14px 6px; text-align: center; min-height: 44px;
-    background: #fff; border: 1px solid var(--blue-100); border-radius: 16px;
+    background: #fff; border: 1px solid var(--tw-line); border-radius: 16px;
     font-size: 13px; font-weight: 600; color: var(--gray-900); text-decoration: none;
     transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   }
@@ -604,7 +604,7 @@ const css = `
   .hm-hosp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
   .hm-hosp {
     display: flex; align-items: center; gap: 14px; padding: 16px;
-    background: #fff; border: 1px solid var(--blue-100); border-radius: 16px;
+    background: #fff; border: 1px solid var(--tw-line); border-radius: 16px;
     color: inherit; text-decoration: none;
     transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   }
@@ -626,7 +626,7 @@ const css = `
   .hm-doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
   .hm-doc {
     display: flex; flex-direction: column; overflow: hidden;
-    background: #fff; border: 1px solid var(--blue-100); border-radius: 18px;
+    background: #fff; border: 1px solid var(--tw-line); border-radius: 18px;
     color: inherit; text-decoration: none;
     transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
   }
@@ -639,7 +639,7 @@ const css = `
   .hm-doc-photo img { width: 100%; height: 100%; object-fit: cover; }
   .hm-doc-initials {
     width: 58px; height: 58px; border-radius: 50%; background: #fff;
-    border: 2px solid var(--blue-100); color: var(--blue-600);
+    border: 2px solid var(--tw-line); color: var(--blue-600);
     display: flex; align-items: center; justify-content: center;
     font-family: var(--font-display); font-size: 1.2rem; font-weight: 800;
   }
@@ -674,7 +674,7 @@ const css = `
   }
   .hm-steps li {
     display: flex; align-items: center; gap: 12px; padding: 14px 16px;
-    background: #fff; border: 1px solid var(--blue-100); border-radius: 14px;
+    background: #fff; border: 1px solid var(--tw-line); border-radius: 14px;
     font-size: 14.5px; font-weight: 600; color: var(--gray-900);
   }
   .hm-step-icon {
@@ -688,7 +688,7 @@ const css = `
   .hm-fee-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; max-width: 780px; }
   .hm-fee {
     position: relative; padding: 22px 24px; border-radius: 18px;
-    background: var(--blue-50); border: 1px solid var(--blue-100);
+    background: var(--blue-50); border: 1px solid var(--tw-line);
   }
   .hm-fee-pass { background: #fff; border-color: var(--blue-200); }
   .hm-fee-badge {
