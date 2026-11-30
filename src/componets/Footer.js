@@ -91,7 +91,8 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-playstore"
-                style={{ display: 'inline-block' }}
+                // Its own line under the "Live in" pill: side by side they sat at two heights.
+                style={{ display: 'block', width: 'fit-content' }}
               >
                 <img
                   src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
