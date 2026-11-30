@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import API from '../services/api';
+import { adminCSS } from './adminStyles';
 import StaffManager from '../hospital/StaffManager';
 import UnnamedRewards from '../hospital/UnnamedRewards';
 import IncentiveDetail from './IncentiveDetail';
@@ -31,11 +32,12 @@ const HospitalStaff = () => {
 
   return (
     <>
+      <style>{adminCSS}</style>
       <style>{`
         .hs-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
         .hs-chip { padding:7px 14px; border-radius:100px; border:1px solid var(--blue-200); background:#fff; color:var(--blue-700); font-size:13px; font-weight:600; cursor:pointer; }
         .hs-chip.on { background:var(--blue-600); border-color:var(--blue-600); color:#fff; }
-        .hs-card { background:#fff; border:1px solid var(--blue-100); border-radius:16px; margin-bottom:16px; overflow:hidden; }
+        .hs-card { background:#fff; border:1px solid var(--tw-line); border-radius:16px; margin-bottom:16px; overflow:hidden; }
         .hs-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 16px; border-bottom:1px solid var(--blue-50); }
         .hs-name { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:16px; color:var(--gray-900); }
         .hs-meta { font-size:13px; color:var(--gray-500); }

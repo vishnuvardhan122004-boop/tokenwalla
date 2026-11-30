@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import API from '../services/api';
+import { adminCSS } from './adminStyles';
 
 // Every booking behind one person's staff-incentive amount (ROADMAP 71), opened
 // from the Payouts row before paying. The desk popup has no PIN, so this is
@@ -72,6 +73,7 @@ const IncentiveDetail = ({ hospitalId, staffId, amountDue, onChanged }) => {
 
   return (
     <div className="p-2" data-testid="incentive-detail" style={{ fontSize: 13 }}>
+      <style>{adminCSS}</style>
       <div className="d-flex flex-wrap gap-3 align-items-center mb-2">
         <span><strong>{d.payee_name}</strong>{d.removed && <span className="po-badge none" style={{ marginLeft: 6 }}>deleted by hospital</span>}</span>
         <span>UPI <code>{d.payee_upi || '—'}</code></span>

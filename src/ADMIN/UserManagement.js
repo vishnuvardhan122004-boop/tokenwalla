@@ -115,19 +115,19 @@ const UserManagement = () => {
         .um-filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
         .um-search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 340px; }
         .um-search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--gray-400); pointer-events: none; }
-        .um-search { width: 100%; background: #fff; border: 1px solid var(--blue-100); border-radius: 11px; padding: 10px 14px 10px 38px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-800); outline: none; transition: all 0.15s; }
+        .um-search { width: 100%; background: #fff; border: 1px solid var(--tw-line); border-radius: 11px; padding: 10px 14px 10px 38px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-800); outline: none; transition: all 0.15s; }
         .um-search:focus { border-color: var(--blue-400); box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
-        .um-filter-btn { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--blue-100); background: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; }
+        .um-filter-btn { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--tw-line); background: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; }
         .um-filter-btn.active { background: var(--blue-600); color: #fff; border-color: var(--blue-600); }
         .um-filter-btn:hover:not(.active) { border-color: var(--blue-300); color: var(--blue-700); background: var(--blue-50); }
         .um-count { font-size: 13px; color: var(--gray-400); margin-left: auto; }
         .um-periods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
         .um-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-        .um-stat { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 16px 18px; }
+        .um-stat { background: #fff; border: 1px solid var(--tw-line); border-radius: 14px; padding: 16px 18px; }
         .um-stat-val { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--gray-900); line-height: 1.1; }
         .um-stat-label { font-size: 13px; color: var(--gray-500); margin-top: 4px; }
         @media (max-width: 900px) { .um-stats { grid-template-columns: 1fr 1fr; } }
-        .um-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; overflow: hidden; }
+        .um-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .um-table { width: 100%; border-collapse: collapse; }
         .um-table th { padding: 11px 20px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); background: var(--gray-50); border-bottom: 1px solid var(--blue-50); }
         .um-table td { padding: 13px 20px; font-size: 14px; border-bottom: 1px solid var(--blue-50); vertical-align: middle; }
@@ -150,7 +150,7 @@ const UserManagement = () => {
           .um-card { background: none; border: none; border-radius: 0; overflow: visible; }
           .um-table thead { display: none; }
           .um-table, .um-table tbody, .um-table tr, .um-table td { display: block; }
-          .um-table tr { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+          .um-table tr { background: #fff; border: 1px solid var(--tw-line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
           .um-table td { padding: 5px 0; border: none; text-align: right; }
           .um-table tr:hover td { background: none; }
           .um-table td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -237,7 +237,7 @@ const UserManagement = () => {
 
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
-          <div style={{ width: 36, height: 36, border: '3px solid var(--blue-100)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'adSpin 0.7s linear infinite' }} />
+          <div style={{ width: 36, height: 36, border: '3px solid var(--tw-line)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'adSpin 0.7s linear infinite' }} />
           <style>{`@keyframes adSpin { to { transform: rotate(360deg); } }`}</style>
         </div>
       ) : (

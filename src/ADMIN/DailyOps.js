@@ -89,7 +89,7 @@ const DailyOps = () => {
   return (
     <>
       <style>{`
-        .dops { background:#fff; border:1px solid #B5D4F4; border-radius:16px; padding:18px 20px; margin-bottom:20px; }
+        .dops { background:#fff; border:1px solid var(--tw-line); border-radius:16px; padding:18px 20px; margin-bottom:20px; }
         .dops-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
         .dops-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:800; color:#0F172A; }
         .dops-date { font-size:12px; color:#687789; margin-left:8px; font-weight:500; }

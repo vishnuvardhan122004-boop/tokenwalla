@@ -69,7 +69,7 @@ const PaidNoToken = () => {
   return (
     <div className="pnt">
       <style>{`
-        .pnt { background:#fff; border:1px solid #B5D4F4; border-radius:16px; padding:16px 18px; margin-bottom:20px; }
+        .pnt { background:#fff; border:1px solid var(--tw-line); border-radius:16px; padding:16px 18px; margin-bottom:20px; }
         .pnt-top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
         .pnt-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:800; color:#0F172A; }
         .pnt-sub { font-size:12px; color:#687789; margin-top:2px; }
