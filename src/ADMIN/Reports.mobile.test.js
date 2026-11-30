@@ -27,7 +27,7 @@ test("shows the patient's mobile, and the payer's only when someone else paid", 
   expect(within(self).queryByText(/Paid by/)).toBeNull();
   const forOther = await row('TW-FOR');
   expect(within(forOther).getByText('9000000002')).toBeInTheDocument();
-  expect(within(forOther).getByText('Paid by 9000000001')).toBeInTheDocument();
+  expect(within(forOther).getByText(/Paid by/)).toHaveTextContent('Paid by 9000000001');
 });
 
 test('search finds a booking by either mobile number', async () => {

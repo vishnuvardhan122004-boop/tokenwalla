@@ -1905,6 +1905,21 @@ class AdminReportsView(APIView):
                     .aggregate(s=Sum(F('doctor_loss') + F('platform_loss')))['s'])
         collected = _money((paid or 0) - (refunded or 0))
 
+        # `?date=YYYY-MM-DD` narrows the list (not the totals above) to one
+        # appointment day, so the admin can ring today's or tomorrow's
+        # patients without the 500 cap hiding any of them.
+        day = request.query_params.get('date')
+        if day:
+            from django.utils.dateparse import parse_date
+            try:
+                parsed = parse_date(day)
+            except ValueError:
+                parsed = None
+            if not parsed:
+                return Response({'error': 'Pick a valid date.'}, status=400)
+            all_b = all_b.filter(date=parsed)
+
+        # ponytail: one day is capped at 500 too; page it if a day ever gets there.
         recent   = all_b[:500]
         # The map matters most here: 500 rows with no map meant up to 500
         # extra queries from get_queue_position's slow path. build_queue_map
@@ -1914,6 +1929,10 @@ class AdminReportsView(APIView):
             recent, many=True,
             context={'request': request, 'queue_map': build_queue_map(recent)},
         ).data
+        # The admin's call notes ride here only, never on BookingSerializer.
+        for row, b in zip(bookings, recent):
+            row['call_note'] = b.call_note
+            row['call_note_at'] = b.call_note_at
 
         return Response({
             'total':       total,
@@ -1923,6 +1942,27 @@ class AdminReportsView(APIView):
             'by_location': by_location,
             'bookings':    bookings,
         })
+
+
+class AdminCallNoteView(APIView):
+    """PATCH { note } — the admin's note from calling a booking's patient.
+    Blank clears it. Admin only; patients and hospitals never see it."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def patch(self, request, pk):
+        note = request.data.get('note', '')
+        if not isinstance(note, str):
+            return Response({'error': 'Write the note as text.'}, status=400)
+        note = note.strip()
+        if len(note) > 1000:
+            return Response({'error': 'Keep the note under 1000 characters.'}, status=400)
+        b = Booking.objects.filter(pk=pk).first()
+        if not b:
+            return Response({'error': 'Booking not found.'}, status=404)
+        b.call_note = note
+        b.call_note_at = timezone.now() if note else None
+        b.save(update_fields=['call_note', 'call_note_at'])
+        return Response({'call_note': b.call_note, 'call_note_at': b.call_note_at})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
