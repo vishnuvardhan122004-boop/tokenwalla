@@ -70,10 +70,14 @@ test('one booking is singular and empty histories say so', async () => {
   expect(screen.getByTestId('inc-next')).toHaveTextContent('—');
 });
 
-test('with nobody named it says to add a UPI below', async () => {
+// The hospital-level payee form is gone from Payments (2026-11-30): with no
+// saved payee and no staff, the only thing to do is add staff.
+test('with nobody named it says to add staff, never to add a UPI', async () => {
   setup({ ...DATA, payee_set: false, payee_name: '' });
-  expect(await screen.findByText(/Add a UPI below so we can pay it/i)).toBeInTheDocument();
-  expect(screen.getByText(/Bookings completed before then still count/i)).toBeInTheDocument();
+  expect(await screen.findByText('Add your staff below.')).toBeInTheDocument();
+  expect(screen.queryByText(/Add a UPI/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/UPI below/i)).not.toBeInTheDocument();
+  expect(screen.getByText(/paid by TokenWalla to each person's own UPI/)).toBeInTheDocument();
   expect(screen.queryByText(/start earning/i)).not.toBeInTheDocument();
 });
 
