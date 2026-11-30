@@ -87,7 +87,8 @@ const StaffManager = ({ hospitalId, onChanged }) => {
   );
 
   return (
-    <div className="hp-staff mb-4" id="staff-manager" data-testid="staff-manager">
+    // Its own card: `hp-staff` was never defined, and admin Hospital Staff has no Payments styles.
+    <div className="bg-white border rounded-4 p-3 mb-4" id="staff-manager" data-testid="staff-manager">
       <h6 className="fw-bold mb-1">👥 Staff</h6>
       <p className="text-muted small mb-2">
         Add a night shift or another person. When a patient's QR is scanned or a visit is completed,
@@ -108,6 +109,7 @@ const StaffManager = ({ hospitalId, onChanged }) => {
       {note && <div className="alert alert-info py-2 small" role="status">{note}</div>}
 
       {rows.length > 0 && (
+        <div className="table-responsive">
         <table className="table table-sm small mb-2">
           <thead><tr><th>Name</th><th>Mobile</th><th>UPI</th><th>Hours</th><th /></tr></thead>
           <tbody>
@@ -126,6 +128,7 @@ const StaffManager = ({ hospitalId, onChanged }) => {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       {form ? (

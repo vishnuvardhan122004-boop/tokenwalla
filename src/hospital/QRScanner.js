@@ -277,7 +277,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
         else { setErrorMsg('This patient has already been attended.'); setScanState('error'); }
       } else if (status === 403) {
         setErrorMsg(
-          '⛔ This token belongs to a different hospital. You can only scan patients booked at your hospital.'
+          'This token belongs to a different hospital. You can only scan patients booked at your hospital.'
         );
         setScanState('error');
       } else if (status === 404) {
@@ -421,7 +421,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
 
       <div className="qs-root">
         <div className="qs-header">
-          <div className="qs-title">📷 QR Code Scanner</div>
+          <div className="qs-title"><i className="bi bi-qr-code-scan me-2" aria-hidden="true" />QR Code Scanner</div>
           <div className="qs-sub">Scan patient QR codes to verify bookings and mark attendance</div>
         </div>
 
@@ -451,7 +451,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
           {scanning && <div className="qs-cam-label">Point camera at patient's QR code</div>}
           {!scanning && (
             <div className="qs-cam-placeholder">
-              <div className="qs-cam-placeholder-icon">📷</div>
+              <div className="qs-cam-placeholder-icon"><i className="bi bi-camera" aria-hidden="true" /></div>
               <div className="qs-cam-placeholder-text">
                 {cameraError || 'Tap "Start Scanner" to activate camera'}
               </div>
@@ -462,7 +462,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
         {/* Camera controls */}
         <div className="qs-btn-row">
           {!scanning
-            ? <button className="qs-start-btn" onClick={startCamera}>📷 Start Scanner</button>
+            ? <button className="qs-start-btn" onClick={startCamera}><i className="bi bi-camera me-1" aria-hidden="true" />Start Scanner</button>
             : <button className="qs-stop-btn"  onClick={stopCamera}>⏹ Stop Camera</button>
           }
         </div>
@@ -504,7 +504,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
 
         {scanState === 'error' && (
           <div className="qs-error-box">
-            <div className="qs-error-icon">❌</div>
+            <div className="qs-error-icon"><i className="bi bi-x-circle-fill text-danger" aria-hidden="true" /></div>
             <div>
               <div className="qs-error-text">{errorMsg}</div>
               <div className="qs-error-retry" onClick={resetScanner}>Try another token</div>
@@ -523,13 +523,13 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
               <div className={`qs-result-topbar ${topColor}`} />
               <div className="qs-result-header">
                 <div className="qs-result-icon">
-                  {isConfirmed ? '✅' : isDone ? '⚠️' : '🎫'}
+                  <i aria-hidden="true" className={`bi ${isConfirmed ? 'bi-check-circle-fill text-success' : isDone ? 'bi-exclamation-triangle-fill text-warning' : 'bi-ticket-perforated text-primary'}`} />
                 </div>
                 <div>
                   <div className="qs-result-title">
                     {isConfirmed ? 'Marked as In Consultation!'
                       : isDone   ? 'Already Attended'
-                      :            'Booking Verified ✓'}
+                      :            'Booking Verified'}
                   </div>
                   <div className="qs-result-sub">
                     {isConfirmed ? `${booking.patient_name} has been called in`
@@ -543,13 +543,13 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
 
               <div className="qs-result-body">
                 {[
-                  { label: 'Hospital',       value: `🏥 ${booking.hospital_name}`           },
-                  { label: 'Patient',        value: `👤 ${booking.patient_name}`           },
+                  { label: 'Hospital',       value: booking.hospital_name },
+                  { label: 'Patient',        value: booking.patient_name },
                   { label: 'Mobile',         value: booking.patient_mobile, mono: true      },
                   { label: 'Doctor',         value: providerLabel(booking.doctor_name, booking.provider_kind) },
                   { label: 'Specialization', value: booking.specialization                  },
-                  { label: 'Date',           value: `📅 ${booking.date}`                   },
-                  { label: 'Slot',           value: `🕐 ${booking.slot}`                   },
+                  { label: 'Date',           value: booking.date },
+                  { label: 'Slot',           value: booking.slot },
                   booking.queue_position != null &&
                     { label: 'Queue Position', value: `#${booking.queue_position}`, bold: true },
                   { label: 'Token',          value: booking.token, mono: true, blue: true   },
@@ -589,7 +589,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
                           onClick={() => (hasStaff && booking.earns_incentive ? setPicking(true) : markAttended(booking.token))}>
                     {confirming
                       ? <><div className="qs-spinner" style={{ borderTopColor: '#fff', width: 16, height: 16 }} /> Marking...</>
-                      : '✅ Mark as In Consultation'
+                      : 'Mark as In Consultation'
                     }
                   </button>
                 )}
@@ -600,7 +600,7 @@ export default function QRScanner({ hospitalId, deskStaff = [], mainName } = {})
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                     fontSize: 14, fontWeight: 600, color: 'var(--color-success-text)',
                   }}>
-                    ✅ Patient marked In Consultation{handledBy && !reward ? ` · ${handledBy}` : ''}
+                    <i className="bi bi-check-circle-fill" aria-hidden="true" />Patient marked In Consultation{handledBy && !reward ? ` · ${handledBy}` : ''}
                     {canChange && !reward && (
                       <button type="button" className="btn btn-outline-success btn-sm"
                               onClick={() => setChanging(true)}>Change</button>
