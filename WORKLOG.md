@@ -11,14 +11,14 @@ Newest entry on top. Update the **Status** columns as things land.
   Android's camera prompt. No crash in the phone's crash log.
 - **UI slices (ROADMAP 89):** #374 slice 3 (queue, scanner) merged → `cc16a3b`, #375 slice 4a merged → `c0bbbe7` (public pages: hairline borders, no grids, Terms and
   Refund on Privacy's layout), #376 slice 5 (admin: Support's contacts were always empty, now fixed; tables as cards on a phone), #377
-  slice 4b (doctor banner, one-line Razorpay note, pass price in words, QR icon). Each red-checked; #376 and #377 still open.
+  slice 4b (doctor banner, one-line Razorpay note, pass price in words, QR icon). Each red-checked; #377 merged → `8296241`, #376 → `b3ca697`.
 - **Item 92, LIVE:** #378 (`6f7a0b8`) and app #156: the front-desk person's boxes (name, UPI, WhatsApp) are gone from Payments; "How often
   staff are paid" stays, with its own Save that sends `incentive_frequency` alone (a partial save). #379 (`2eb983f`): migration
   `hospitals/0023` copies each saved front-desk person into Staff (same name, UPI, phone, a hashed random PIN; additive, safe twice,
   reverse a no-op), and the staff form stops refusing the old payee's number. `STAFF_NAMED_ONLY` was already ON (since 24 Nov), so an
   unnamed reward is held, then dropped, which is what Vishnu chose. Backend 1610 (+11, `hospitals/tests_payee_to_staff.py`), web 791, app 875.
 - **Item 93 (phone check fixes):** app #157 (merged, `2779390`): the tab icons' outlines used SVG `opacity` (12–15%, the ticket nearly
-  invisible), now `fillOpacity`; unselected tabs gray500. Web #380 (open): home doctor cards capped at two lines of specialization
+  invisible), now `fillOpacity`; unselected tabs gray500. Web #380 (merged → `eb4b0b1`): home doctor cards capped at two lines of specialization
   (a three-line one left gaps in the row), the footer Play badge on its own line (seen on the phone over `adb reverse`). Web 793, app 877.
 - **vc66 (1.15.0) audited, not built:** a build today would be November's 6th; Vishnu chose 1 December (December's 1st) with #157 in.
   App `main` `2779390`: jest 877, tsc, `expo lint .`, export, expo-doctor 20/20, no localhost URLs, prod `app.json`, remote versionCode 65,

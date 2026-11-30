@@ -998,10 +998,10 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> 🔵 **Order for the next session (2026-11-30 wrap).** Web `main` `2eb983f` (#379) is LIVE (`/health/` → `2eb983ff`). App `main`
-> `2779390` (#157). **Open, web:** #380 (phone fixes, ROADMAP 93, CI to read), #376 / #377 (ROADMAP 89 slices 5, 4b; slice 3 #374 merged → `cc16a3b`, slice 4a #375 → `c0bbbe7`),
-> #370 (28 Nov wrap) and this wrap. Each edits CLAUDE.md's test-count line, so after every merge the next PR needs `main` merged in (by merge,
-> never rebase) and the line set to what the suite prints. **Open, app:** nothing.
+> 🔵 **Order for the next session (2026-11-30 wrap).** Web `main` `b3ca697` (#376). App `main`
+> `2779390` (#157). **Merged 30 Nov, web:** #374 slice 3 → `cc16a3b`, #375 slice 4a → `c0bbbe7`, #381 this wrap → `140cbe2`, #380 phone
+> fixes (ROADMAP 93) → `eb4b0b1`, #382 → `68351a9`, #377 slice 4b → `8296241`, #376 slice 5 → `b3ca697`; #370 (28 Nov wrap) closed, #381
+> carried it. **Open, web:** nothing. **Open, app:** nothing.
 > (1) **Build vc66 (1.15.0) on 1 December, December's 1st of 2** (Vishnu's call, 30 Nov: "Tomorrow (Dec 1st)", with #157 in). It was
 > audited on 30 Nov from app `main` `2779390`: jest 877, `tsc`, `expo lint .`, `expo export --platform android`, expo-doctor 20/20, no
 > localhost/LAN URLs, `app.json` = Railway API + the publishable live payment key + Sentry, remote versionCode 65, the new endpoint
@@ -8387,7 +8387,7 @@ remove the worktree.
 Checked and kept: the web's older-server fallbacks (Railway went days without deploying in November), the ₹5 reschedule plan
 (item 68 owns it), the client fee mirror, axios, jsqr, setuptools (razorpay imports `pkg_resources`).
 
-### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 LIVE (#369 → `46085b9`); slice 3 LIVE (#374 → `cc16a3b`); slice 4a LIVE (#375 → `c0bbbe7`); slices 4b and 5 BUILT 2026-11-30 (#377, #376), open
+### 89. A cleaner website, in slices (UI audit 2026-11-28) 🟡 — slice 1 LIVE (#366 → `f4d6fbe`); slice 2 LIVE (#369 → `46085b9`); slice 3 LIVE (#374 → `cc16a3b`); slice 4a LIVE (#375 → `c0bbbe7`); slice 4b LIVE (#377 → `8296241`); slice 5 LIVE (#376 → `b3ca697`)
 
 Vishnu, 2026-11-28: "update the complete UI with more clean looks". **/idea:** a full repaint gains no hospital or booking (on
 desktop the home page, Find Doctors and the city page already look clean); the patient's phone path does, so it goes in slices,
@@ -8464,7 +8464,7 @@ refuses it, so nobody is texted), and fixing it means changing the app's mirrore
 - **Left for 4b:** one radius (14/10), two shadows, one primary button; slice 2's leftovers (the banner, the map button,
   the "Secured by Razorpay" card, the pass equation line, My Bookings' black-square icon); slice 3's (the scanner's amber
   "Confirmed" badge, the dim camera icon), after #374 merges. The admin pages' blue borders are slice 5.
-**Slice 5, admin pages (BUILT 2026-11-30, `feat/ui-clean-slice5`, display only plus one read fix):**
+**Slice 5, admin pages (LIVE 2026-11-30, #376 → `b3ca697`, display only plus one read fix):**
 - **Support's contacts were always empty:** `/auth/users/` is paginated and the page called `data.filter` on it. It now asks
   `?role=admin` and unwraps `{results}` the way User Management does.
 - `ADMIN/adminStyles.js` is the admin's shared stylesheet: Payouts' `po-*` CSS moved in (so Hospital Staff and the incentive
@@ -8478,7 +8478,7 @@ refuses it, so nobody is texted), and fixing it means changing the app's mirrore
 - Checked locally against a stub API with measurements (the browser pane was hidden, so no pictures): no sideways scroll at
   375px on Hospitals, Shops, Hospital Staff, Support.
 
-**Slice 4b, slice 2's leftovers (BUILT 2026-11-30, `feat/ui-clean-slice4b`, display only, no amount changes):**
+**Slice 4b, slice 2's leftovers (LIVE 2026-11-30, #377 → `8296241`, display only, no amount changes):**
 - Doctor page: with no hospital photo the banner is a 120px band (was 240 / 220 / 180px with a faint building icon);
   View on Map is an outline button, so it no longer competes with booking.
 - Checkout: "Secured by Razorpay · UPI, cards, net banking, wallets" is one quiet line (was a card with four chips and
@@ -10004,7 +10004,7 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **What it means for money:** `STAFF_NAMED_ONLY` has been ON since 2026-11-24 (WORKLOG), so an unnamed reward is held 30 days, then dropped: what Vishnu chose 2026-11-30, no flag change needed. Without the copy, a saved front-desk person could no longer be picked at the desk and earned nothing; after it they are a named staff member, paid at the same UPI. The hospital's own `incentive_*` fields stay untouched (no screen edits them any more), so nothing already ledgered moves.
 - **App release:** app #156 ships in the next production release (at most two a month), not on its own.
 
-### 93. Fixes from a check on a real phone 🟡 — BUILT 2026-11-30: web `fix/phone-ui-home`, app `fix/tab-icons-visible`; not merged
+### 93. Fixes from a check on a real phone ✅ — web LIVE 2026-11-30 (#380 → `eb4b0b1`); app merged (#157 → `2779390`), ships in vc66
 - **How found:** Vishnu, 2026-11-30: check the app and the website on his phone (Oppo CPH2213, Android 13) over USB, the 1.15.0 preview APK and tokenwalla.com in Chrome.
 - **App:** the bottom tab icons were faint, and the bookings (ticket) icon was nearly invisible. Its outline shape used SVG `opacity`, which fades the stroke with the fill, so the outline was drawn at 12% (the doctor and profile heads at 15%). They use `fillOpacity` now, and an unselected tab is `gray500` instead of the paler `gray400`, in the patient and the hospital tab bars.
 - **Website home, "Available Near You":** a three-line specialization stretched every card in the swipe row and left an empty gap above Book Now in the others. Every card gets the same two lines; longer ends in "…", with the full text as the tooltip.
