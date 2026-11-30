@@ -83,8 +83,6 @@ const validateDetails = (f) => {
 };
 
 // Same rule as the backend's UPI check (name@handle).
-const UPI_RE = /^[\w.-]{2,256}@[a-zA-Z]{2,64}$/;
-const MOBILE_RE = /^[6-9]\d{9}$/;
 
 // ── Component ─────────────────────────────────────────────────────────────────
 const HPayments = ({ hospital, showToast }) => {
@@ -100,11 +98,12 @@ const HPayments = ({ hospital, showToast }) => {
   const [loadingForm, setLoadingForm] = useState(false);
   const [saving,      setSaving]      = useState(false);
 
-  // Staff-incentive payee (ROADMAP 60): the one front-desk person TokenWalla pays.
-  const [payee,       setPayee]       = useState({ name: "", upi: "", phone: "", frequency: "MONTHLY" });
-  const [dashKey,     setDashKey]     = useState(0);   // reload the dashboard after a save
-  const [payeeError,  setPayeeError]  = useState({});   // { upi, phone }, shown under their own field
-  const [savingPayee, setSavingPayee] = useState(false);
+  const [dashKey,     setDashKey]     = useState(0);   // reload the dashboard after a staff change
+  // How often the staff incentive is paid (ROADMAP 60). The person boxes (name,
+  // UPI, WhatsApp) are gone (ROADMAP 92): each staff member is paid at their own
+  // UPI, so only the cycle is the hospital's to choose.
+  const [frequency,   setFrequency]   = useState("MONTHLY");
+  const [savingFreq,  setSavingFreq]  = useState(false);
 
   // showToast is rebuilt on every parent render, and `hospital` is an object —
   // depending on either made loadSummary a new function each render, so the
@@ -134,39 +133,21 @@ const HPayments = ({ hospital, showToast }) => {
   useEffect(() => {
     if (!hospitalId) return;
     API.get(`/hospitals/${hospitalId}/payment-details/`)
-      .then(({ data }) => setPayee({
-        name: data.incentive_name || "", upi: data.incentive_upi || "",
-        phone: data.incentive_phone || "", frequency: data.incentive_frequency || "MONTHLY",
-      }))
-      .catch(() => {});   // the block just starts empty; saving still works
+      .then(({ data }) => setFrequency(data.incentive_frequency || "MONTHLY"))
+      .catch(() => {});   // starts on Monthly; saving still works
   }, [hospitalId]);
 
-  const savePayee = async () => {
-    const upi = payee.upi.trim();
-    const phone = payee.phone.trim();
-    const bad = {};
-    if (upi && !UPI_RE.test(upi)) bad.upi = "Enter a valid UPI ID (e.g. name@bank).";
-    if (phone && !MOBILE_RE.test(phone)) bad.phone = "Enter a valid 10-digit mobile number.";
-    setPayeeError(bad);
-    if (Object.keys(bad).length) return;
-    setSavingPayee(true);
+  const saveFrequency = async () => {
+    setSavingFreq(true);
     try {
-      await API.put(`/hospitals/${hospitalId}/payment-details/`, {
-        incentive_name: payee.name.trim(),
-        incentive_upi:  upi,
-        incentive_phone: phone,
-        incentive_frequency: payee.frequency,
-      });
-      showToast?.("Staff incentive details saved.", "success");
+      // Only the cycle: a partial save that leaves the saved payee untouched.
+      await API.put(`/hospitals/${hospitalId}/payment-details/`, { incentive_frequency: frequency });
+      showToast?.("Payout cycle saved.", "success");
       setDashKey((k) => k + 1);
     } catch (err) {
-      const errs = err?.response?.data?.errors || {};
-      const one = (v) => (v ? (Array.isArray(v) ? v[0] : String(v)) : undefined);
-      const bad = { upi: one(errs.incentive_upi), phone: one(errs.incentive_phone) };
-      if (bad.upi || bad.phone) setPayeeError(bad);
-      else showToast?.(err?.response?.data?.message || "Could not save. Please try again.", "error");
+      showToast?.(err?.response?.data?.message || "Could not save. Please try again.", "error");
     } finally {
-      setSavingPayee(false);
+      setSavingFreq(false);
     }
   };
 
@@ -310,55 +291,31 @@ const HPayments = ({ hospital, showToast }) => {
         ))}
       </div>
 
-      {/* ── Staff incentive: the dashboard, then who is paid and how often ── */}
+      {/* ── Staff incentive: the dashboard, how often it is paid, then the staff it pays ── */}
       <StaffIncentiveDashboard hospitalId={hospitalId} refreshKey={dashKey} />
 
       <div className="hp-incentive mb-4">
-        <h6 className="fw-bold mb-1">🎁 Staff incentive</h6>
+        <h6 className="fw-bold mb-1">How often staff are paid</h6>
         <p className="text-muted small mb-3">
-          While the staff incentive is switched on, this person gets ₹7 for every paid
-          booking your patients complete (the dashboard above says whether it is on). TokenWalla
-          pays it from its own fee: nothing is deducted from your doctors or billed to
-          the hospital, and the patient's price does not change.
+          TokenWalla pays each person you add below at their own UPI. Nothing is deducted from
+          your doctors or billed to the hospital.
         </p>
         <div className="row g-2 align-items-start">
-          <div className="col-12 col-md-4">
-            <label htmlFor="hpay-staff-name" className="form-label fw-semibold small mb-1">Staff name</label>
-            <input id="hpay-staff-name" className="form-control" maxLength={100}
-                   placeholder="Front-desk person" value={payee.name}
-                   onChange={(e) => setPayee((p) => ({ ...p, name: e.target.value }))} />
-          </div>
-          <div className="col-12 col-md-4">
-            <label htmlFor="hpay-staff-upi" className="form-label fw-semibold small mb-1">Staff UPI ID</label>
-            <input id="hpay-staff-upi" className={`form-control ${payeeError.upi ? "is-invalid" : ""}`}
-                   placeholder="name@bank" value={payee.upi}
-                   onChange={(e) => setPayee((p) => ({ ...p, upi: e.target.value }))} />
-            {payeeError.upi && <div className="invalid-feedback">{payeeError.upi}</div>}
-          </div>
-          <div className="col-12 col-md-4">
-            <label htmlFor="hpay-staff-phone" className="form-label fw-semibold small mb-1">Staff WhatsApp number</label>
-            <input id="hpay-staff-phone" className={`form-control ${payeeError.phone ? "is-invalid" : ""}`} inputMode="numeric"
-                   placeholder="10-digit mobile (optional)" value={payee.phone}
-                   onChange={(e) => setPayee((p) => ({ ...p, phone: e.target.value }))} />
-            {payeeError.phone && <div className="invalid-feedback">{payeeError.phone}</div>}
-            <div className="form-text">We message this number when the incentive is paid.</div>
-          </div>
           <div className="col-12 col-md-8">
-            <div className="form-label fw-semibold small mb-1">How often to be paid</div>
             <div className="btn-group w-100" role="group" aria-label="Payout cycle">
               {CYCLES.map((c) => (
-                <button key={c.value} type="button" aria-pressed={payee.frequency === c.value}
-                        className={`btn ${payee.frequency === c.value ? "btn-primary" : "btn-outline-primary"}`}
-                        onClick={() => setPayee((p) => ({ ...p, frequency: c.value }))}>
+                <button key={c.value} type="button" aria-pressed={frequency === c.value}
+                        className={`btn ${frequency === c.value ? "btn-primary" : "btn-outline-primary"}`}
+                        onClick={() => setFrequency(c.value)}>
                   {c.label}
                 </button>
               ))}
             </div>
-            <div className="form-text">{(CYCLES.find((c) => c.value === payee.frequency) || CYCLES[2]).when}</div>
+            <div className="form-text">{(CYCLES.find((c) => c.value === frequency) || CYCLES[2]).when}</div>
           </div>
-          <div className="col-12 col-md-4 d-flex align-items-end">
-            <button className="btn btn-primary w-100" onClick={savePayee} disabled={savingPayee}>
-              {savingPayee ? "Saving…" : "Save staff incentive"}
+          <div className="col-12 col-md-4">
+            <button className="btn btn-primary w-100" onClick={saveFrequency} disabled={savingFreq}>
+              {savingFreq ? "Saving…" : "Save payout cycle"}
             </button>
           </div>
         </div>
@@ -678,10 +635,6 @@ const HPayments = ({ hospital, showToast }) => {
         .hp-explain__icon{font-size:16px;line-height:1.35;flex:none}
         .hp-explain__eg{display:block;margin-top:4px;font-size:12px;color:#5b7290}
 
-        .hp-incentive{background:#fff;border:1px solid #edf0f2;border-radius:16px;padding:16px 18px}
-        .hp-incentive__save{padding-top:22px}
-        @media (max-width:767.98px){.hp-incentive__save{padding-top:4px}.hp-incentive .btn{min-height:44px}}
-
         /* ── Stat cards ── */
         .hp-card{padding:16px 16px 14px 20px;height:100%}
         .hp-card--primary{box-shadow:0 4px 16px rgba(22,163,74,.10)}
@@ -703,6 +656,8 @@ const HPayments = ({ hospital, showToast }) => {
         .hp-table tbody tr{transition:background .12s ease}
         .hp-table tbody tr:hover{background:#fafcff}
         .hp-sub{font-size:12px}
+        .hp-incentive{background:#fff;border:1px solid #edf0f2;border-radius:16px;padding:16px 18px}
+        @media (max-width:767.98px){.hp-incentive .btn{min-height:44px}}
         .hp-warn{color:#c2410c;font-weight:600}
         .hp-muted-num{color:#8a94a1}
         .hp-pending{color:#b45309;font-weight:600}

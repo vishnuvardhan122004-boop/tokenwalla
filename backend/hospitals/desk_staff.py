@@ -150,9 +150,8 @@ class HospitalStaffSerializer(serializers.ModelSerializer):
             if clash.exists():
                 raise serializers.ValidationError(
                     {'phone': [f'{clash.first().name} already uses this number.']})
-            if phone == normalize_mobile(hospital.incentive_phone):
-                raise serializers.ValidationError(
-                    {'phone': [f'{hospital.incentive_name or "The main desk payee"} already uses this number.']})
+            # The old front-desk payee's number is no longer refused (ROADMAP 92):
+            # migration 0023 copied that person into Staff with the same number.
         return attrs
 
 
