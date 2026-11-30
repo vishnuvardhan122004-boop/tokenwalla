@@ -158,11 +158,12 @@ class StaffPhoneRuleTests(StaffDeskBase, TestCase):
         self.night.save()
         self.assertEqual(self.add('9111111111').status_code, 201)
 
-    def test_the_main_payees_number_is_refused_too(self):
+    # ROADMAP 92: the front-desk payee was copied into Staff with their own
+    # number (migration 0023), so that number must be allowed on a staff row.
+    def test_the_old_front_desk_payees_number_is_allowed(self):
         type(self.hospital).objects.filter(pk=self.hospital.pk).update(incentive_phone='+91 98000 00001')
         r = self.add('9800000001')
-        self.assertEqual(r.status_code, 400)
-        self.assertIn('phone', r.json())
+        self.assertEqual(r.status_code, 201, r.content)
 
     def test_editing_a_person_keeps_their_own_number(self):
         r = self.as_owner().patch(self.staff_url(self.night.id), {'phone': '9111111111', 'name': 'Sita N'},
