@@ -9,9 +9,9 @@ Newest entry on top. Update the **Status** columns as things land.
   uninstalled (different signing key). Patient: home, doctors and photos, doctor page, slots, Pay screen (₹26, not paid), My Bookings,
   ticket, receipt, profile. Hospital ([TEST] Demo): queue, services, doctor form (priority ₹200 → patient ₹248), payments, scanner to
   Android's camera prompt. No crash in the phone's crash log.
-- **UI slices (ROADMAP 89), all open:** #374 slice 3 (queue, scanner), #375 slice 4a (public pages: hairline borders, no grids, Terms and
+- **UI slices (ROADMAP 89):** #374 slice 3 (queue, scanner) merged → `cc16a3b`, #375 slice 4a merged → `c0bbbe7` (public pages: hairline borders, no grids, Terms and
   Refund on Privacy's layout), #376 slice 5 (admin: Support's contacts were always empty, now fixed; tables as cards on a phone), #377
-  slice 4b (doctor banner, one-line Razorpay note, pass price in words, QR icon). Each red-checked; web 798–802 depending on branch.
+  slice 4b (doctor banner, one-line Razorpay note, pass price in words, QR icon). Each red-checked; #376 and #377 still open.
 - **Item 92, LIVE:** #378 (`6f7a0b8`) and app #156: the front-desk person's boxes (name, UPI, WhatsApp) are gone from Payments; "How often
   staff are paid" stays, with its own Save that sends `incentive_frequency` alone (a partial save). #379 (`2eb983f`): migration
   `hospitals/0023` copies each saved front-desk person into Staff (same name, UPI, phone, a hashed random PIN; additive, safe twice,
