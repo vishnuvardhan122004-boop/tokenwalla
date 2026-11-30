@@ -9914,3 +9914,9 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Left open, Vishnu's call:**
   - A patient moved to a later date can then cancel under a better refund tier. Unchanged on purpose: a money rule.
   - The working-days rule is enforced only here. New bookings and the patient's own reschedules still rely on the client calendar.
+
+### 92. The staff incentive pays staff only: the front-desk person's boxes are gone 🟡 — BUILT 2026-11-30: web #378, app #156 (`feat/staff-only-incentive` in both); not merged
+- **Asked:** Vishnu, 2026-11-30: remove the front-desk person only, so only staff are needed; keep how often they are paid.
+- **Done (website and app):** the Payments screen no longer has the front-desk person's boxes (staff name, UPI, WhatsApp number). "How often staff are paid" stays (Weekly / Every 15 days / Monthly) with its own **Save payout cycle**, which sends `incentive_frequency` alone: a partial save of `payment-details` that leaves the saved payee untouched and stamps nothing. The queue card, the Payments dashboard and Staff now ask the hospital to add staff and say the ₹7 goes to each person's own UPI. No backend or API change.
+- **What it means for money:** a hospital that already saved a payee keeps being paid there; it just can't change or clear it any more. With `STAFF_NAMED_ONLY` off, a booking with nobody named still pays that saved UPI, and a hospital that never saved one now has nowhere to add it, so those rewards stay held. Turning `STAFF_NAMED_ONLY` on makes the screens and the money agree (unnamed rewards held 30 days, then dropped). That is a separate flag change, Vishnu's call, one variable, per CLAUDE.md.
+- **App release:** app #156 ships in the next production release (at most two a month), not on its own.
