@@ -61,8 +61,8 @@ const StaffIncentiveDashboard = ({ hospitalId, refreshKey = 0 }) => {
                 nobody is named for within 30 days is not paid.</>
             : t.payee_set
             ? <>Paid to <strong>{t.payee_name || "your staff payee"}</strong>.</>
-            : <><strong className="text-danger">Add a UPI below so we can pay it.</strong>{" "}
-                Bookings completed before then still count: they show here once a UPI is saved.</>}
+            : <><strong className="text-danger">Add your staff below.</strong>{" "}
+                Each patient&apos;s reward goes to the person who handled it, at their own UPI.</>}
         </p>
 
         <div className="row g-3 mb-3">
@@ -97,7 +97,7 @@ const StaffIncentiveDashboard = ({ hospitalId, refreshKey = 0 }) => {
           <div className="fw-semibold small mb-1">How it works</div>
           <ul className="small mb-0 ps-3">
             <li>You earn {perBooking} for every booking where the patient paid online and the visit was completed.</li>
-            <li>It is added up and paid by TokenWalla to the UPI below. {cycle.when} You get a WhatsApp message when it is sent.</li>
+            <li>It is added up and paid by TokenWalla to each person's own UPI. {cycle.when} You get a WhatsApp message when it is sent.</li>
             <li>It does not count for walk-in or self check-in tokens, Appointment Pass visits, cancellations, no-shows or refunded bookings.</li>
             <li>Nothing is taken from your doctors or the hospital, and the patient pays the same price.</li>
           </ul>

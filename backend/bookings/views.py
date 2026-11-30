@@ -1,11 +1,12 @@
 import logging
 import threading
 
-from datetime import timedelta
+from datetime import date as date_cls, timedelta
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Count, Q
@@ -27,6 +28,7 @@ from payments.pass_utils import on_booking_cancelled
 from payments.incentive_utils import booking_earns_incentive, current_rate, name_cutoff, staff_today
 from notifications.push import (
     push_booking_cancelled,
+    push_booking_moved,
     push_booking_in_progress,
     push_booking_no_show,
     push_booking_on_hold,
@@ -648,9 +650,26 @@ class RescheduleBookingView(APIView):
     this endpoint can't be used to dodge that fee. The flag is consumed on use.
     """
     permission_classes = [IsAuthenticated]
+    consume_free_flag = True
+
+    def get_booking(self, request, pk):
+        return get_object_or_404(Booking, pk=pk, user=request.user)
+
+    def date_problem(self, booking, new_date):
+        return None
+
+    def after_move(self, request, booking):
+        pass
+
+    def not_eligible(self, booking):
+        if not booking.free_reschedule:
+            return Response(
+                {'message': 'This booking is not eligible for a free reschedule.'},
+                status=403
+            )
 
     def patch(self, request, pk):
-        booking = get_object_or_404(Booking, pk=pk, user=request.user)
+        booking = self.get_booking(request, pk)
 
         if booking.status != 'CONFIRMED':
             return Response(
@@ -658,11 +677,9 @@ class RescheduleBookingView(APIView):
                 status=400
             )
 
-        if not booking.free_reschedule:
-            return Response(
-                {'message': 'This booking is not eligible for a free reschedule.'},
-                status=403
-            )
+        refusal = self.not_eligible(booking)
+        if refusal:
+            return refusal
 
         # str(...) first: a non-string date or slot raised a 500 (ROADMAP 64c).
         new_date = str(request.data.get('date') or '').strip()
@@ -687,6 +704,9 @@ class RescheduleBookingView(APIView):
             check_slot_timing(booking.provider, new_date, new_slot)
         except SlotUnavailable as exc:
             return Response({'message': exc.message}, status=400)
+        refusal = self.date_problem(booking, new_date)
+        if refusal:
+            return refusal
 
         # Don't let a reschedule overflow a slot's capacity. Mirror the same
         # definition slot_availability uses (waiting + in_progress vs
@@ -734,14 +754,60 @@ class RescheduleBookingView(APIView):
 
             booking.date = new_date
             booking.slot = new_slot
-            booking.free_reschedule = False  # one-time waiver, consumed
+            if self.consume_free_flag:
+                booking.free_reschedule = False  # one-time waiver, consumed
             booking.save(update_fields=['date', 'slot', 'free_reschedule'])
+            self.after_move(request, booking)
         logger.info('Booking %s free-rescheduled by user %s', pk, request.user.id)
 
         return Response({
             'message': 'Appointment rescheduled successfully.',
             'booking': BookingSerializer(booking, context={'request': request}).data,
         })
+
+
+class StaffRescheduleView(RescheduleBookingView):
+    """PATCH /api/bookings/staff-reschedule/<id>/  {date, slot}
+
+    The front desk or admin moves a waiting patient to another day or slot.
+    Free: no fee, and the patient's own free-reschedule waiver is left alone.
+    Same date, slot, capacity and priority rules as the patient's reschedule.
+    """
+    permission_classes = [IsAuthenticated, IsHospitalStaff]
+    consume_free_flag = False
+
+    def get_booking(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        if request.user.role != 'admin' and _get_user_hospital_id(request.user) != booking.hospital_id:
+            raise PermissionDenied('Access denied.')
+        return booking
+
+    def not_eligible(self, booking):
+        return None
+
+    def date_problem(self, booking, new_date):
+        # The provider's working days ('Mon'..'Sun'); an empty list sets no rule.
+        days = booking.provider.days or []
+        try:
+            weekday = date_cls.fromisoformat(new_date).strftime('%a')
+        except ValueError:
+            return Response({'message': 'Please pick a valid date.'}, status=400)
+        if days and weekday not in days:
+            return Response({'message': 'Closed on that day. Please pick another date.'}, status=400)
+        return None
+
+    def after_move(self, request, booking):
+        booking.moved_by = 'admin' if request.user.role == 'admin' else 'hospital'
+        booking.moved_at = timezone.now()
+        booking.save(update_fields=['moved_by', 'moved_at'])
+        transaction.on_commit(lambda: _whatsapp_async(_notify_moved, booking, 'staff-reschedule'))
+
+
+def _notify_moved(booking):
+    """Tell the patient their token moved: push, and the confirmation WhatsApp
+    (an approved template) carrying the new date and slot."""
+    push_booking_moved(booking)
+    send_booking_confirmation(booking)
 
 
 # ── QR Scan — FIXED ──────────────────────────────────────────────────────────

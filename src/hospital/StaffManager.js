@@ -10,8 +10,8 @@ export const phoneProblem = (p) =>
   : p.length < 10 ? `${10 - p.length} more digit${p.length === 9 ? "" : "s"} needed.`
   : /^[6-9]/.test(p) ? "" : "A mobile number starts with 6, 7, 8 or 9.";
 
-// Other front-desk people who earn the staff incentive (ROADMAP 69/71): a night
-// shift, a part-timer. The payee above is the "main desk". At the desk, whoever
+// The front-desk people who earn the staff incentive (ROADMAP 69/71), each paid
+// at their own UPI. There is no hospital-level payee form any more. At the desk, whoever
 // scans or completes a booking picks their name (no PIN); the 4-digit PIN only
 // opens "My earnings". Hours are for the hospital's reference.
 const StaffManager = ({ hospitalId, onChanged }) => {
@@ -90,8 +90,8 @@ const StaffManager = ({ hospitalId, onChanged }) => {
     <div className="hp-staff mb-4" id="staff-manager" data-testid="staff-manager">
       <h6 className="fw-bold mb-1">👥 Staff</h6>
       <p className="text-muted small mb-2">
-        Add a night shift or another person. When a patient's QR is scanned or a visit is completed,
-        the desk picks who handled it, and the ₹7 goes to that person. "Main desk" is the payee above.
+        Add each person who works your front desk. When a patient's QR is scanned or a visit is completed,
+        the desk picks who handled it, and the ₹7 goes to that person's UPI.
         Each person's 4-digit PIN opens their own "My earnings".
       </p>
 

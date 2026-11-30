@@ -9916,3 +9916,26 @@ declarations, no unpublished changes. Two recommended actions on that release:
 
 **Vishnu:** declare **trader status in Play Console by 1 Feb 2027**. Before the next app release, count this month's production
 releases in the app repo's `RELEASING.md` (cap: two a month).
+
+### 91. Staff and admin reschedule a waiting patient, free 🟡 — BUILT 2026-11-29: web #372, app #154 (`feat/staff-reschedule` in both); not merged
+
+- **What:** `PATCH /api/bookings/staff-reschedule/<id>/` `{date, slot}`. The hospital (own bookings) or admin moves a CONFIRMED
+  booking, doctor or scan. No fee; the patient's own free-reschedule waiver is left alone. Same rules as the patient's reschedule
+  (slot, leave, cutoff, booking window, capacity, priority seat) plus the provider's **working days** (`days`; empty = no rule).
+- **Who moved it:** `Booking.moved_by` ('hospital'/'admin') and `moved_at` (migration `0022`, additive). Admin Reports shows
+  "Moved by …" under the slot.
+- **The patient is told:** after commit, a push ("Appointment moved") and the **booking confirmation WhatsApp** (already approved
+  template) carrying the new date and slot. No new Meta template.
+- **Where:** website hospital queue (waiting cards) and admin Reports (CONFIRMED rows from today on); app hospital queue (closed days
+  greyed out). The app has no admin screens.
+- **Merge order:** web #372 first (the endpoint), then app #154, which ships in the next production release.
+- **Left open, Vishnu's call:**
+  - A patient moved to a later date can then cancel under a better refund tier. Unchanged on purpose: a money rule.
+  - The working-days rule is enforced only here. New bookings and the patient's own reschedules still rely on the client calendar.
+
+### 92. The staff incentive pays staff only: the front-desk person's boxes are gone 🟡 — BUILT 2026-11-30: web #378, app #156 (`feat/staff-only-incentive` in both); not merged
+- **Asked:** Vishnu, 2026-11-30: remove the front-desk person only, so only staff are needed; keep how often they are paid.
+- **Done (website and app):** the Payments screen no longer has the front-desk person's boxes (staff name, UPI, WhatsApp number). "How often staff are paid" stays (Weekly / Every 15 days / Monthly) with its own **Save payout cycle**, which sends `incentive_frequency` alone: a partial save of `payment-details` that leaves the saved payee untouched and stamps nothing. The queue card, the Payments dashboard and Staff now ask the hospital to add staff and say the ₹7 goes to each person's own UPI. No backend or API change.
+- **Saved front-desk people become staff** (Vishnu, 2026-11-30: "add them into staff"). Data migration `hospitals/0023_front_desk_payee_to_staff` adds each hospital's saved payee (non-blank `incentive_upi`) to its Staff list: same name (blank → "Front desk"), UPI, `upi_changed_at` and phone (blank if invalid or another live staff member has it), a random 4-digit PIN stored hashed (the hospital taps Reset PIN for "My earnings"). It skips a hospital that already has a live staff member on that UPI, so it is safe to run twice; it changes no hospital field; reverse does nothing (a copied person may already be credited bookings). The staff form no longer refuses the old payee's phone number.
+- **What it means for money:** `STAFF_NAMED_ONLY` has been ON since 2026-11-24 (WORKLOG), so an unnamed reward is held 30 days, then dropped: what Vishnu chose 2026-11-30, no flag change needed. Without the copy, a saved front-desk person could no longer be picked at the desk and earned nothing; after it they are a named staff member, paid at the same UPI. The hospital's own `incentive_*` fields stay untouched (no screen edits them any more), so nothing already ledgered moves.
+- **App release:** app #156 ships in the next production release (at most two a month), not on its own.

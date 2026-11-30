@@ -28,7 +28,15 @@ test('named-only with nobody added: asks for staff', async () => {
   expect(screen.queryByText(/Add a UPI/)).not.toBeInTheDocument();
 });
 
-test('switch off, no hospital UPI: still asks for the UPI, as before', async () => {
+// The hospital-level payee form is gone from Payments (2026-11-30), so the card
+// never asks for a UPI it has nowhere to save: it asks for staff instead.
+test('switch off, no hospital UPI: asks for staff, not a UPI', async () => {
   show({ ...BASE, named_only: false, people: [MAIN] });
-  expect(await screen.findByText('Add a UPI in Payments so we can pay it')).toBeInTheDocument();
+  expect(await screen.findByText('Add staff in Payments')).toBeInTheDocument();
+  expect(screen.queryByText(/Add a UPI/)).not.toBeInTheDocument();
+});
+
+test('switch off, staff added but no hospital UPI: the figures', async () => {
+  show({ ...BASE, named_only: false, people: [MAIN, { staff_id: 4, name: 'Lata' }] });
+  expect(await screen.findByText(/₹21.00 this month/)).toBeInTheDocument();
 });
