@@ -10010,3 +10010,9 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Website home, "Available Near You":** a three-line specialization stretched every card in the swipe row and left an empty gap above Book Now in the others. Every card gets the same two lines; longer ends in "…", with the full text as the tooltip.
 - **Website footer:** the Google Play badge sat beside the "Live in Andhra Pradesh" pill at a different height; it is on its own line now.
 - **Checked fine on the phone:** website home, doctor list, hospital list, footer; app patient (home, doctors, doctor page, slots, Pay screen up to paying, My Bookings, ticket, receipt, profile) and hospital (queue, services, doctor form, payments, scanner) screens. The rest of the website cleanup is ROADMAP 89's open PRs #374–#377.
+
+### 95. Admin Reports by day, with tap-to-call 🟡 — PR open (`feat/admin-bookings-by-day`)
+- **Why (Vishnu, 2026-11-30):** see today's and tomorrow's bookings in the admin panel and call those patients to find their problems. Demand: yes, talking to the few people who book is how we learn why others don't.
+- **Built:** admin → Reports has All days / Yesterday / Today / Tomorrow buttons and a date box. A day asks the server (`GET /api/payment/reports/?date=YYYY-MM-DD`, additive, admin only, a bad date is a 400), so the 500-row cap never hides that day; the totals at the top stay all-time. Every patient and payer number is a `tel:` link, so a tap on a phone rings them.
+- **App:** none. No money, no migration.
+- **Left out:** call notes ("rang, no answer", "slot too far") per booking. It needs a new table; add it if calling turns out to be a daily habit.
