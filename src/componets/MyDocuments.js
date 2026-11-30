@@ -47,13 +47,13 @@ export default function MyDocuments() {
         .md-title { font-size: 26px; font-weight: 800; color: var(--gray-900); margin: 0; }
         .md-sub { font-size: 14px; color: var(--gray-500); margin-top: 6px; }
         .md-list { max-width: 760px; margin: 0 auto; padding: 0 16px; display: grid; gap: 10px; }
-        .md-card { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 14px 16px; }
+        .md-card { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--tw-line); border-radius: 14px; padding: 14px 16px; }
         .md-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--blue-50); color: var(--blue-600); font-size: 19px; }
         .md-name { font-size: 14.5px; font-weight: 700; color: var(--gray-900); }
         .md-meta { font-size: 12.5px; color: var(--gray-500); margin-top: 2px; }
         .md-btn { margin-left: auto; flex: none; border: 1px solid var(--blue-200); background: #fff; color: var(--blue-600); border-radius: 100px; font-size: 12.5px; font-weight: 700; padding: 6px 14px; cursor: pointer; }
         .md-btn:disabled { opacity: 0.6; cursor: default; }
-        .md-empty { text-align: center; color: var(--gray-500); background: #fff; border: 1px dashed var(--blue-100); border-radius: 14px; padding: 40px 20px; }
+        .md-empty { text-align: center; color: var(--gray-500); background: #fff; border: 1px dashed var(--tw-line); border-radius: 14px; padding: 40px 20px; }
       `}</style>
 
       <div className="md-root">

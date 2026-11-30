@@ -362,18 +362,11 @@ export default function DoctorDetails() {
           position: absolute; inset: 0;
           background: linear-gradient(to bottom, transparent 30%, rgba(244,249,255,0.95) 100%);
         }
-        .dd-banner-grid {
-          position: absolute; inset: 0;
-          background-image:
-            linear-gradient(rgba(24,95,165,0.08) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(24,95,165,0.08) 1px, transparent 1px);
-          background-size: 48px 48px;
-        }
         .dd-back {
           position: absolute; top: 14px; left: 14px; z-index: 10;
           display: inline-flex; align-items: center; gap: 6px;
           background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
-          border: 1px solid var(--blue-100); border-radius: 10px;
+          border: 1px solid var(--tw-line); border-radius: 10px;
           padding: 8px 14px; font-size: 13px; color: var(--blue-600);
           cursor: pointer; transition: all 0.2s;
           font-family: var(--font-body);
@@ -384,7 +377,7 @@ export default function DoctorDetails() {
           position: absolute; top: 14px; right: 14px; z-index: 10;
           display: inline-flex; align-items: center; gap: 6px;
           background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
-          border: 1px solid var(--blue-100); border-radius: 10px;
+          border: 1px solid var(--tw-line); border-radius: 10px;
           padding: 8px 14px; font-size: 13px; color: var(--blue-600);
           cursor: pointer; transition: all 0.2s;
           font-family: var(--font-body);
@@ -396,7 +389,7 @@ export default function DoctorDetails() {
         .dd-share-backdrop { position: fixed; inset: 0; z-index: 25; }
         .dd-share-menu {
           position: absolute; top: calc(100% + 8px); right: 0; z-index: 30;
-          background: #fff; border: 1px solid var(--blue-100); border-radius: 12px;
+          background: #fff; border: 1px solid var(--tw-line); border-radius: 12px;
           box-shadow: 0 10px 30px rgba(24,95,165,0.18);
           padding: 6px; min-width: 190px;
           animation: ddFadeUp 0.16s ease;
@@ -426,7 +419,7 @@ export default function DoctorDetails() {
         /* ── PROFILE CARD ── */
         .dd-profile-card {
           background: #fff;
-          border: 1px solid var(--blue-100);
+          border: 1px solid var(--tw-line);
           border-radius: 18px;
           padding: 18px;
           display: flex;
@@ -445,11 +438,11 @@ export default function DoctorDetails() {
         }
         .dd-doctor-avatar {
           width: 104px; height: 104px; border-radius: 16px;
-          object-fit: cover; object-position: center 20%; border: 2px solid var(--blue-100); flex-shrink: 0;
+          object-fit: cover; object-position: center 20%; border: 2px solid var(--tw-line); flex-shrink: 0;
         }
         .dd-doctor-avatar-placeholder {
           width: 104px; height: 104px; border-radius: 16px;
-          background: var(--blue-50); border: 2px solid var(--blue-100);
+          background: var(--blue-50); border: 2px solid var(--tw-line);
           display: flex; align-items: center; justify-content: center;
           font-size: 2rem; flex-shrink: 0;
         }
@@ -469,7 +462,7 @@ export default function DoctorDetails() {
         }
         .dd-pill {
           display: inline-flex; align-items: center; gap: 4px;
-          background: var(--blue-50); border: 1px solid var(--blue-100);
+          background: var(--blue-50); border: 1px solid var(--tw-line);
           border-radius: 100px; padding: 3px 10px;
           font-size: 11px; color: var(--blue-600); font-weight: 500;
           white-space: nowrap;
@@ -503,7 +496,7 @@ export default function DoctorDetails() {
 
         /* ── BLOCKS ── */
         .dd-block {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 16px; padding: 18px;
           margin-bottom: 14px;
         }
@@ -530,7 +523,7 @@ export default function DoctorDetails() {
           flex-shrink: 0; display: flex; flex-direction: column;
           align-items: center; gap: 2px;
           padding: 9px 12px; border-radius: 11px;
-          border: 1px solid var(--blue-100); background: var(--gray-50);
+          border: 1px solid var(--tw-line); background: var(--gray-50);
           cursor: pointer; transition: all 0.2s;
           min-width: 52px;
         }
@@ -567,7 +560,7 @@ export default function DoctorDetails() {
           position: relative;
           padding: 8px 4px 6px;
           border-radius: 9px;
-          border: 1px solid var(--blue-100);
+          border: 1px solid var(--tw-line);
           background: var(--gray-50);
           font-size: 12px;
           font-weight: 500;
@@ -678,7 +671,7 @@ export default function DoctorDetails() {
 
         /* ── BOOKING CARD ── */
         .dd-booking-card {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 18px; overflow: hidden;
           box-shadow: 0 6px 24px rgba(24,95,165,0.09);
           position: sticky; top: 80px;
@@ -714,14 +707,14 @@ export default function DoctorDetails() {
         .dd-plan {
           display: flex; align-items: center; gap: 10px;
           padding: 11px 12px; border-radius: 11px;
-          border: 1.5px solid var(--blue-100); cursor: pointer; transition: all 0.2s;
+          border: 1.5px solid var(--tw-line); cursor: pointer; transition: all 0.2s;
           position: relative; background: var(--gray-50);
         }
         .dd-plan:hover { border-color: var(--blue-400); background: var(--blue-50); }
         .dd-plan.selected { border-color: var(--blue-600); background: var(--blue-50); }
         .dd-plan-radio {
           width: 17px; height: 17px; border-radius: 50%;
-          border: 2px solid var(--blue-100);
+          border: 2px solid var(--tw-line);
           display: flex; align-items: center; justify-content: center;
           flex-shrink: 0; transition: border-color 0.2s;
         }
@@ -771,7 +764,7 @@ export default function DoctorDetails() {
         .dd-book-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
         .dd-book-btn.outline {
           background: transparent; color: var(--blue-600);
-          border: 1.5px solid var(--blue-100); box-shadow: none;
+          border: 1.5px solid var(--tw-line); box-shadow: none;
         }
         .dd-book-btn.outline:hover {
           background: var(--blue-50); border-color: var(--blue-400); transform: none;
@@ -862,7 +855,7 @@ export default function DoctorDetails() {
             position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
             display: flex; align-items: center; gap: 12px;
             padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-            background: #fff; border-top: 1px solid var(--blue-100);
+            background: #fff; border-top: 1px solid var(--tw-line);
             box-shadow: 0 -6px 20px rgba(24,95,165,0.10);
           }
           .dd-mbar-fee { flex-shrink: 0; line-height: 1.15; }
@@ -888,7 +881,6 @@ export default function DoctorDetails() {
             ? <img className="dd-banner-img" src={doctor.hospital_image} alt={doctor.hospital_name} />
             : <div className="dd-banner-placeholder"><i className="bi bi-hospital me-1" /></div>
           }
-          <div className="dd-banner-grid" />
           <div className="dd-banner-overlay" />
           <button className="dd-back" onClick={() => navigate(-1)}>{t('doctorDetails.back')}</button>
         </div>
@@ -1039,7 +1031,7 @@ export default function DoctorDetails() {
                   {t(walkIn ? 'doctorDetails.visitingHours' : 'doctorDetails.selectTimeSlot')}
                   {availLoading && (
                     <span style={{ marginLeft: 8, fontSize: 11, color: '#687789', display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <span style={{ width: 12, height: 12, border: '2px solid #B5D4F4', borderTopColor: '#185FA5', borderRadius: '50%', display: 'inline-block', animation: 'ddSpin 0.7s linear infinite' }} />
+                      <span style={{ width: 12, height: 12, border: '2px solid var(--tw-line)', borderTopColor: '#185FA5', borderRadius: '50%', display: 'inline-block', animation: 'ddSpin 0.7s linear infinite' }} />
                       {t('doctorDetails.checkingAvailability')}
                     </span>
                   )}

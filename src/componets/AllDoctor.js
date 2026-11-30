@@ -43,7 +43,7 @@ const KIND_TO_SEGMENT = {
 
 function SkeletonCard() {
   return (
-    <div style={{ background: '#fff', border: '1px solid var(--blue-100)', borderRadius: 18, overflow: 'hidden' }}>
+    <div style={{ background: '#fff', border: '1px solid var(--tw-line)', borderRadius: 18, overflow: 'hidden' }}>
       <div className="skeleton" style={{ height: 160 }} />
       <div style={{ padding: 18 }}>
         <div className="skeleton" style={{ height: 10, width: '40%', marginBottom: 10 }} />
@@ -296,13 +296,8 @@ export default function AllDoctor() {
         /* Header */
         .ad-header {
           background: linear-gradient(160deg, var(--color-surface) 0%, #EAF3FF 60%, #F8FBFF 100%);
-          padding: 64px 0 0; border-bottom: 1px solid var(--blue-100);
+          padding: 64px 0 0; border-bottom: 1px solid var(--tw-line);
           position: relative; overflow: hidden;
-        }
-        .ad-header-grid {
-          position: absolute; inset: 0;
-          background-image: linear-gradient(var(--blue-100) 1px, transparent 1px), linear-gradient(90deg, var(--blue-100) 1px, transparent 1px);
-          background-size: 48px 48px; opacity: 0.35;
         }
         .ad-header-inner { position: relative; padding-bottom: 28px; }
         .ad-title { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; color: var(--gray-900); margin-bottom: 8px; }
@@ -323,13 +318,13 @@ export default function AllDoctor() {
         .ad-filters {
           position: sticky; top: 64px; z-index: 90;
           background: rgba(255,255,255,0.97); backdrop-filter: blur(16px);
-          border-bottom: 1px solid var(--blue-100); padding: 14px 0;
+          border-bottom: 1px solid var(--tw-line); padding: 14px 0;
         }
         .filter-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
         .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 380px; }
         .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--gray-400); pointer-events: none; }
         .search-input {
-          width: 100%; background: var(--gray-50); border: 1px solid var(--blue-100);
+          width: 100%; background: var(--gray-50); border: 1px solid var(--tw-line);
           border-radius: 12px; padding: 11px 14px 11px 40px;
           font-family: var(--font-body); font-size: 14px; color: var(--gray-800);
           outline: none; transition: all 0.15s;
@@ -337,7 +332,7 @@ export default function AllDoctor() {
         .search-input::placeholder { color: var(--gray-400); }
         .search-input:focus { border-color: var(--blue-400); background: #fff; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
         .filter-select {
-          background: var(--gray-50); border: 1px solid var(--blue-100);
+          background: var(--gray-50); border: 1px solid var(--tw-line);
           border-radius: 12px; padding: 11px 34px 11px 14px;
           font-family: var(--font-body); font-size: 14px; color: var(--gray-700);
           outline: none; cursor: pointer; transition: all 0.15s; min-width: 140px;
@@ -349,7 +344,7 @@ export default function AllDoctor() {
         .avail-toggle {
           display: flex; align-items: center; gap: 8px;
           padding: 10px 16px; border-radius: 12px;
-          border: 1px solid var(--blue-100); background: var(--gray-50);
+          border: 1px solid var(--tw-line); background: var(--gray-50);
           font-size: 13px; color: var(--gray-600); cursor: pointer; transition: all 0.15s;
           white-space: nowrap; user-select: none;
         }
@@ -371,7 +366,7 @@ export default function AllDoctor() {
         /* Search suggestions dropdown */
         .search-suggest {
           position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 120;
-          background: #fff; border: 1px solid var(--blue-100); border-radius: 12px;
+          background: #fff; border: 1px solid var(--tw-line); border-radius: 12px;
           padding: 6px; box-shadow: 0 8px 28px rgba(24,95,165,0.14);
         }
         .suggest-item {
@@ -390,7 +385,7 @@ export default function AllDoctor() {
 
         /* Card */
         .doc-card {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 18px; overflow: hidden; cursor: pointer;
           text-decoration: none; color: inherit; display: flex; flex-direction: column;
           transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
@@ -410,7 +405,7 @@ export default function AllDoctor() {
         .card-img-wrap.no-photo { height: 96px; display: flex; align-items: flex-end; gap: 12px; padding: 0 16px 19px; }
         .card-initials {
           width: 58px; height: 58px; flex-shrink: 0; border-radius: 50%; background: #fff;
-          border: 2px solid var(--blue-100); color: var(--blue-600);
+          border: 2px solid var(--tw-line); color: var(--blue-600);
           display: flex; align-items: center; justify-content: center;
           font-family: var(--font-display); font-size: 1.2rem; font-weight: 800;
         }
@@ -445,7 +440,7 @@ export default function AllDoctor() {
         .test-hits-centres { margin-top: 18px; }
         .test-hits-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
         .test-hit { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 16px;
-          background: #fff; border: 1px solid var(--blue-100); border-radius: 12px; text-decoration: none; }
+          background: #fff; border: 1px solid var(--tw-line); border-radius: 12px; text-decoration: none; }
         .test-hit:hover { border-color: var(--blue-300, #7DB2E5); }
         .test-hit-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .test-hit-name { font-size: 14.5px; font-weight: 700; color: var(--gray-900, #0F172A); }
@@ -510,7 +505,6 @@ export default function AllDoctor() {
 
         {/* Header */}
         <div className="ad-header">
-          <div className="ad-header-grid" />
           <div className="tw-container ad-header-inner">
             {/* The hero follows the mode. Leaving "Book a Doctor Appointment"
                 above a list of diagnostic centres reads as a broken page, and

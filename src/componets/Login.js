@@ -132,7 +132,6 @@ export default function Login() {
 
         {/* Left */}
         <div className="auth-left">
-          <div className="auth-left-grid" />
           <div className="auth-left-glow" />
           <div className="auth-left-content">
             <Link to="/" className="auth-brand">
