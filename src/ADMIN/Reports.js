@@ -68,7 +68,7 @@ const Reports = () => {
         .rp-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 4px; }
         .rp-sub { font-size: 14px; color: var(--gray-400); }
         .rp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-        .rp-stat { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; padding: 20px 22px; position: relative; overflow: hidden; }
+        .rp-stat { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; padding: 20px 22px; position: relative; overflow: hidden; }
         .rp-stat::before { content:''; position:absolute; top:0;left:0;right:0;height:3px; }
         .rp-stat.p::before { background: var(--blue-600); }
         .rp-stat.s::before { background: var(--color-success-text); }
@@ -80,13 +80,13 @@ const Reports = () => {
         .rp-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
         .rp-search-wrap { position: relative; }
         .rp-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--gray-400); pointer-events: none; }
-        .rp-search { background: #fff; border: 1px solid var(--blue-100); border-radius: 11px; padding: 10px 14px 10px 36px; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; width: 220px; transition: all 0.15s; }
+        .rp-search { background: #fff; border: 1px solid var(--tw-line); border-radius: 11px; padding: 10px 14px 10px 36px; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; width: 220px; transition: all 0.15s; }
         .rp-search:focus { border-color: var(--blue-400); box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
-        .rp-filter-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--blue-100); background: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; }
+        .rp-filter-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--tw-line); background: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; }
         .rp-filter-btn.active { background: var(--blue-600); color: #fff; border-color: var(--blue-600); }
         .rp-filter-btn:hover:not(.active) { border-color: var(--blue-300); color: var(--blue-700); background: var(--blue-50); }
         .rp-count { margin-left: auto; font-size: 13px; color: var(--gray-400); }
-        .rp-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; overflow: hidden; }
+        .rp-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .rp-table { width: 100%; border-collapse: collapse; }
         .rp-table th { padding: 11px 18px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); background: var(--gray-50); border-bottom: 1px solid var(--blue-50); }
         .rp-table td { padding: 12px 18px; font-size: 14px; border-bottom: 1px solid var(--blue-50); vertical-align: middle; color: var(--gray-800); }
@@ -96,7 +96,7 @@ const Reports = () => {
         .rp-payer { display: block; font-size: 12px; color: var(--gray-500); }
         .rp-token { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--blue-700); font-weight: 500; }
         .rp-empty { text-align: center; padding: 60px 20px; color: var(--gray-400); font-size: 14px; }
-        .rp-loc-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; padding: 20px 22px; margin-bottom: 24px; }
+        .rp-loc-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; padding: 20px 22px; margin-bottom: 24px; }
         .rp-loc-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1rem; font-weight: 700; color: var(--gray-900); margin-bottom: 14px; }
         .rp-loc-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
         .rp-loc-row:last-child { margin-bottom: 0; }
@@ -110,7 +110,7 @@ const Reports = () => {
           .rp-card { background: none; border: none; border-radius: 0; overflow: visible; }
           .rp-table thead { display: none; }
           .rp-table, .rp-table tbody, .rp-table tr, .rp-table td { display: block; }
-          .rp-table tr { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+          .rp-table tr { background: #fff; border: 1px solid var(--tw-line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
           .rp-table td { padding: 5px 0; border: none; text-align: right; }
           .rp-table tr:hover td { background: none; }
           .rp-table td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -196,7 +196,7 @@ const Reports = () => {
 
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
-          <div style={{ width: 36, height: 36, border: '3px solid var(--blue-100)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'adSpin 0.7s linear infinite' }} />
+          <div style={{ width: 36, height: 36, border: '3px solid var(--tw-line)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'adSpin 0.7s linear infinite' }} />
           <style>{`@keyframes adSpin { to { transform: rotate(360deg); } }`}</style>
         </div>
       ) : (

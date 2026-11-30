@@ -45,7 +45,7 @@ const Overview = ({ pendingCount }) => {
 
   if (loading) return (
     <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}>
-      <div style={{ width: 36, height: 36, border: '3px solid #B5D4F4', borderTopColor: '#185FA5', borderRadius: '50%', animation: 'ovSpin 0.7s linear infinite' }} />
+      <div style={{ width: 36, height: 36, border: '3px solid var(--tw-line)', borderTopColor: '#185FA5', borderRadius: '50%', animation: 'ovSpin 0.7s linear infinite' }} />
       <style>{`@keyframes ovSpin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
@@ -83,12 +83,12 @@ const Overview = ({ pendingCount }) => {
         .ov-alert-link { display:inline-flex; align-items:center; gap:5px; margin-top:8px; background:rgba(255,255,255,0.7); border:1px solid #EF9F27; border-radius:7px; padding:5px 12px; font-size:12px; font-weight:700; color:#854F0B; text-decoration:none; cursor:pointer; }
         .ov-alert-link:hover { background:#fff; }
         .ov-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
-        .ov-card { background:#fff; border:1px solid #B5D4F4; border-radius:16px; padding:20px 18px; position:relative; overflow:hidden; }
+        .ov-card { background:#fff; border:1px solid var(--tw-line); border-radius:16px; padding:20px 18px; position:relative; overflow:hidden; }
         .ov-card-bar { position:absolute; top:0; left:0; right:0; height:3px; }
         .ov-card-icon { font-size:1.5rem; margin-bottom:10px; display:block; }
         .ov-card-val { font-family:'Plus Jakarta Sans',sans-serif; font-size:1.75rem; font-weight:800; color:#0F172A; line-height:1; margin-bottom:3px; }
         .ov-card-label { font-size:13px; color:#64748B; }
-        .ov-table-wrap { background:#fff; border:1px solid #B5D4F4; border-radius:16px; overflow:hidden; }
+        .ov-table-wrap { background:#fff; border:1px solid var(--tw-line); border-radius:16px; overflow:hidden; }
         .ov-table-head { padding:16px 20px; border-bottom:1px solid #E6F1FB; display:flex; align-items:center; justify-content:space-between; }
         .ov-table-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; font-weight:700; color:#0F172A; }
         .ov-table-sub   { font-size:12px; color:#687789; }
@@ -107,7 +107,7 @@ const Overview = ({ pendingCount }) => {
           .ov-table-head { padding:0 0 12px; border:none; }
           table.ov-table thead { display:none; }
           table.ov-table, table.ov-table tbody, table.ov-table tr, table.ov-table td { display:block; }
-          table.ov-table tr { background:#fff; border:1px solid #B5D4F4; border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+          table.ov-table tr { background:#fff; border:1px solid var(--tw-line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
           table.ov-table td { padding:5px 0; border:none; text-align:right; }
           table.ov-table tr:hover td { background:none; }
           table.ov-table td[data-label] { display:flex; justify-content:space-between; align-items:center; gap:12px; }
@@ -353,10 +353,9 @@ const Adashboard = () => {
            table or grid inside set the page width and the whole admin panel
            scrolled sideways on a phone (296-573px past a 320px screen). */
         .adb-main { flex:1; min-width:0; display:flex; flex-direction:column; background:#F4F9FF; min-height:100vh; }
-        .adb-topbar { background:#fff; border-bottom:1px solid #B5D4F4; padding:0 28px; height:60px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; flex-shrink:0; }
+        .adb-topbar { background:#fff; border-bottom:1px solid var(--tw-line); padding:0 28px; height:60px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; flex-shrink:0; }
         .adb-page-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:1rem; font-weight:700; color:#0F172A; margin:0; display:flex; align-items:center; gap:10px; }
-        .adb-topbar-pending { background: #FAEEDA; border: 1px solid #EF9F27; border-radius: 100px; padding: 3px 12px; font-size: 12px; font-weight: 700; color: #854F0B; }
-        .adb-badge { display:flex; align-items:center; gap:6px; background:#E6F1FB; border:1px solid #B5D4F4; border-radius:100px; padding:4px 12px; font-size:12px; font-weight:600; color:#185FA5; }
+        .adb-badge { display:flex; align-items:center; gap:6px; background:#E6F1FB; border:1px solid var(--tw-line); border-radius:100px; padding:4px 12px; font-size:12px; font-weight:600; color:#185FA5; }
         .adb-dot { width:6px; height:6px; border-radius:50%; background:#3B6D11; animation:adbPulse 2s infinite; }
         @keyframes adbPulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
         .adb-content { flex:1; padding:28px; }
@@ -367,7 +366,6 @@ const Adashboard = () => {
           /* block, not flex: an anonymous flex item can't ellipsis, and the 60px
              topbar can't grow — the strip below is sticky at exactly top:60px. */
           .adb-page-title { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-          .adb-topbar-pending { margin-left:8px; }
           /* The sidebar's own links, laid out as a scrollable strip */
           .adb-mnav { display:flex; gap:6px; overflow-x:auto; padding:8px 16px; background:#042C53; position:sticky; top:60px; z-index:99; scrollbar-width:none; }
           .adb-mnav::-webkit-scrollbar { display:none; }
@@ -409,9 +407,6 @@ const Adashboard = () => {
           <div className="adb-topbar">
             <div className="adb-page-title">
               Admin Dashboard — {pageLabel}
-              {pageLabel === 'Hospitals & Doctors' && pendingCount > 0 && (
-                <span className="adb-topbar-pending"><i className="bi bi-hourglass-split me-1" />{pendingCount} pending</span>
-              )}
             </div>
             <div className="adb-badge"><span className="adb-dot" /> Admin</div>
           </div>

@@ -7,9 +7,12 @@ const Support = () => {
 
   useEffect(() => {
     setLoading(true);
-    API.get('/auth/users/')
+    // Paginated { count, results } (it was read as a plain list, so this was
+    // always empty); the server filters by role, as User Management does.
+    API.get('/auth/users/?role=admin&page_size=100')
       .then(({ data }) => {
-        const staff = data.filter(u => u.role === 'admin');
+        const list = Array.isArray(data) ? data : (data?.results || []);
+        const staff = list.filter(u => u.role === 'admin');
         if (staff.length > 0) {
           setContacts(staff.map(u => ({ id: u.id, name: u.name, role: 'Admin', mobile: u.mobile, active: u.status === 'active' })));
         }
@@ -25,13 +28,13 @@ const Support = () => {
         .sp-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 4px; }
         .sp-sub { font-size: 14px; color: var(--gray-400); }
         .sp-contact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
-        .sp-contact-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; padding: 24px 22px; text-align: center; }
+        .sp-contact-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; padding: 24px 22px; text-align: center; }
         .sp-contact-icon { font-size: 2rem; margin-bottom: 12px; display: block; }
         .sp-contact-label { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700; color: var(--gray-900); margin-bottom: 6px; }
         .sp-contact-value { font-size: 14px; }
         .sp-contact-value a { color: var(--blue-600); text-decoration: none; font-weight: 500; }
         .sp-contact-value a:hover { color: var(--blue-800); }
-        .sp-table-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; overflow: hidden; }
+        .sp-table-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .sp-table-header { padding: 18px 22px; border-bottom: 1px solid var(--blue-50); }
         .sp-table-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 700; color: var(--gray-900); }
         .sp-table { width: 100%; border-collapse: collapse; }
@@ -46,7 +49,7 @@ const Support = () => {
           .sp-table-header { padding: 0 2px 10px; border: none; }
           .sp-table thead { display: none; }
           .sp-table, .sp-table tbody, .sp-table tr, .sp-table td { display: block; }
-          .sp-table tr { background: #fff; border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+          .sp-table tr { background: #fff; border: 1px solid var(--tw-line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
           .sp-table td { padding: 5px 0; border: none; text-align: right; }
           .sp-table tr:hover td { background: none; }
           .sp-table td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -77,7 +80,7 @@ const Support = () => {
 
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
-          <div style={{ width: 36, height: 36, border: '3px solid var(--blue-100)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'adSpin 0.7s linear infinite' }} />
+          <div style={{ width: 36, height: 36, border: '3px solid var(--tw-line)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'adSpin 0.7s linear infinite' }} />
           <style>{`@keyframes adSpin { to { transform: rotate(360deg); } }`}</style>
         </div>
       ) : (

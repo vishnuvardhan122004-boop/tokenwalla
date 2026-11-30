@@ -56,13 +56,6 @@ export default function Admin() {
           display: flex; align-items: center; justify-content: center;
           padding: 24px 16px; position: relative; overflow: hidden;
         }
-        .al-grid {
-          position: fixed; inset: 0; pointer-events: none;
-          background-image:
-            linear-gradient(#B5D4F4 1px, transparent 1px),
-            linear-gradient(90deg, #B5D4F4 1px, transparent 1px);
-          background-size: 52px 52px; opacity: 0.35;
-        }
         .al-glow {
           position: fixed; top: -150px; right: -100px;
           width: 600px; height: 600px; border-radius: 50%;
@@ -74,7 +67,7 @@ export default function Admin() {
         .al-card {
           position: relative; z-index: 1;
           width: 100%; max-width: 440px;
-          background: #fff; border: 1px solid #B5D4F4;
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 24px;
           box-shadow: 0 12px 48px rgba(24,95,165,0.12), 0 4px 12px rgba(0,0,0,0.04);
           animation: alUp 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
@@ -111,7 +104,7 @@ export default function Admin() {
         /* ── Tab switcher ── */
         .al-tabs {
           display: flex; gap: 0;
-          background: #F4F9FF; border: 1px solid #B5D4F4;
+          background: #F4F9FF; border: 1px solid var(--tw-line);
           border-radius: 12px; padding: 4px; margin-bottom: 26px;
         }
         .al-tab {
@@ -167,7 +160,7 @@ export default function Admin() {
           background: none; border: none; padding: 0;
         }
         .al-input {
-          width: 100%; background: #F8FAFC; border: 1px solid #B5D4F4;
+          width: 100%; background: #F8FAFC; border: 1px solid var(--tw-line);
           border-radius: 12px; padding: 12px 14px 12px 42px;
           font-family: 'DM Sans', sans-serif; font-size: 14px; color: #0F172A;
           outline: none; transition: all 0.15s;
@@ -182,7 +175,7 @@ export default function Admin() {
         /* ── Setup-key hint box ── */
         .al-hint {
           display: flex; align-items: flex-start; gap: 10px;
-          background: #E6F1FB; border: 1px solid #B5D4F4;
+          background: #E6F1FB; border: 1px solid var(--tw-line);
           border-radius: 11px; padding: 12px 14px; margin-bottom: 18px;
           font-size: 12px; color: #185FA5; line-height: 1.6;
         }
@@ -219,7 +212,7 @@ export default function Admin() {
         .al-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
         .al-btn.secondary {
           background: transparent; color: #185FA5;
-          border: 1px solid #B5D4F4; box-shadow: none; margin-top: 8px;
+          border: 1px solid var(--tw-line); box-shadow: none; margin-top: 8px;
         }
         .al-btn.secondary:hover:not(:disabled) {
           background: #E6F1FB; border-color: #378ADD; transform: none; box-shadow: none;
@@ -254,7 +247,6 @@ export default function Admin() {
       `}</style>
 
       <div className="al-root">
-        <div className="al-grid" />
         <div className="al-glow" />
 
         <div className="al-card">

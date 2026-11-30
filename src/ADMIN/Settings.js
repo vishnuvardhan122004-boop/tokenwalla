@@ -15,11 +15,11 @@ const Settings = () => {
         .st-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--gray-900); margin-bottom: 4px; }
         .st-sub { font-size: 14px; color: var(--gray-400); }
         .st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .st-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; padding: 24px; }
+        .st-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; padding: 24px; }
         .st-card-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 700; color: var(--gray-900); margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--blue-50); }
         .st-field { margin-bottom: 16px; }
         .st-field label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
-        .st-field input { width: 100%; background: var(--gray-50); border: 1px solid var(--blue-100); border-radius: 11px; padding: 11px 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900); outline: none; transition: all 0.15s; }
+        .st-field input { width: 100%; background: var(--gray-50); border: 1px solid var(--tw-line); border-radius: 11px; padding: 11px 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900); outline: none; transition: all 0.15s; }
         .st-field input:focus { border-color: var(--blue-400); background: #fff; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
         .st-field input[readonly], .st-field input:disabled { background: var(--gray-100); color: var(--gray-400); cursor: not-allowed; }
         .st-sys-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--blue-50); font-size: 14px; }

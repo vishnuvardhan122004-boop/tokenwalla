@@ -12,6 +12,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import API from '../services/api';
+import { adminCSS } from './adminStyles';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { appendKeyword, suggestKeywordsForList } from '../services/searchKeywords';
 
@@ -408,6 +409,7 @@ const Hospitals = () => {
 
   return (
     <>
+      <style>{adminCSS}</style>
       <style>{`
         /* ── Base ── */
         .hp-header { margin-bottom: 24px; }
@@ -415,13 +417,6 @@ const Hospitals = () => {
         .hp-sub    { font-size: 14px; color: var(--gray-400); }
 
         /* ── Stat pills ── */
-        .hp-stat-row  { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
-        .hp-stat-pill { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; border: 1px solid transparent; }
-        .hp-stat-pill.pending  { background: var(--color-warning-bg);  color: var(--color-warning-text);  border-color: var(--color-warning-border);  }
-        .hp-stat-pill.active   { background: var(--color-success-bg);  color: var(--color-success-text);  border-color: var(--color-success-border);  }
-        .hp-stat-pill.rejected { background: var(--color-error-bg);    color: var(--color-error-text);    border-color: var(--color-error-border);    }
-        .hp-stat-pill.total    { background: var(--blue-50);           color: var(--blue-700);            border-color: var(--blue-200);              }
-        .hp-stat-num  { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.3rem; font-weight: 800; }
 
         /* ── Pending banner ── */
         .hp-pending-banner { display: flex; align-items: center; gap: 14px; background: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: 14px; padding: 14px 18px; margin-bottom: 22px; animation: hpBannerIn 0.4s ease both; }
@@ -433,17 +428,16 @@ const Hospitals = () => {
         /* ── Section header ── */
         .hp-section-head  { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
         .hp-section-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 700; color: var(--gray-900); }
-        .hp-section-badge { background: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: 100px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
 
         /* ── Filter tabs ── */
         .hp-filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-        .hp-filter-tab  { padding: 7px 16px; border-radius: 9px; border: 1px solid var(--blue-100); background: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; }
+        .hp-filter-tab  { padding: 7px 16px; border-radius: 9px; border: 1px solid var(--tw-line); background: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; }
         .hp-filter-tab.active { background: var(--blue-600); color: #fff; border-color: var(--blue-600); }
         .hp-filter-tab:hover:not(.active) { background: var(--blue-50); border-color: var(--blue-300); color: var(--blue-700); }
 
         /* ── Hospital cards ── */
         .hp-hosp-grid    { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: 36px; }
-        .hp-hosp-card    { background: #fff; border: 1px solid var(--blue-100); border-radius: 18px; padding: 20px 22px; position: relative; overflow: hidden; transition: all 0.2s; }
+        .hp-hosp-card    { background: #fff; border: 1px solid var(--tw-line); border-radius: 18px; padding: 20px 22px; position: relative; overflow: hidden; transition: all 0.2s; }
         .hp-hosp-card:hover { border-color: var(--blue-200); box-shadow: var(--shadow-md); }
         .hp-hosp-card.pending  { border-color: var(--color-warning-border); background: var(--color-warning-bg); }
         .hp-hosp-card.rejected { border-color: var(--color-error-border);   background: var(--color-error-bg); }
@@ -476,12 +470,12 @@ const Hospitals = () => {
         .hp-toolbar      { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
         .hp-search-wrap  { position: relative; flex: 1; max-width: 320px; }
         .hp-search-icon  { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--gray-400); pointer-events: none; }
-        .hp-search       { width: 100%; background: #fff; border: 1px solid var(--blue-100); border-radius: 11px; padding: 10px 14px 10px 36px; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: all 0.15s; }
+        .hp-search       { width: 100%; background: #fff; border: 1px solid var(--tw-line); border-radius: 11px; padding: 10px 14px 10px 36px; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: all 0.15s; }
         .hp-search:focus { border-color: var(--blue-400); box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
         .hp-count        { font-size: 13px; color: var(--gray-400); margin-left: auto; }
 
         /* ── Doctors table ── */
-        .hp-card    { background: #fff; border: 1px solid var(--blue-100); border-radius: 16px; overflow: hidden; }
+        .hp-card    { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .hp-table   { width: 100%; border-collapse: collapse; }
         .hp-table th { padding: 11px 18px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); background: var(--gray-50); border-bottom: 1px solid var(--blue-50); }
         .hp-table td { padding: 13px 18px; font-size: 14px; border-bottom: 1px solid var(--blue-50); vertical-align: middle; color: var(--gray-800); }
@@ -500,7 +494,7 @@ const Hospitals = () => {
 
         /* ── Doctor Edit Modal ── */
         .hp-modal-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(4,44,83,0.5); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; }
-        .hp-modal         { background: #fff; border: 1px solid var(--blue-100); border-radius: 20px; padding: 28px; width: 100%; max-width: 480px; box-shadow: var(--shadow-lg); position: relative; max-height: 90vh; overflow-y: auto; }
+        .hp-modal         { background: #fff; border: 1px solid var(--tw-line); border-radius: 20px; padding: 28px; width: 100%; max-width: 480px; box-shadow: var(--shadow-lg); position: relative; max-height: 90vh; overflow-y: auto; }
         .hp-modal::before { content:''; position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--blue-600),var(--blue-400));border-radius:20px 20px 0 0; }
 
         /* Delete modal variant */
@@ -512,14 +506,14 @@ const Hospitals = () => {
         .hp-modal-title   { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.1rem; font-weight: 800; color: var(--gray-900); margin-bottom: 20px; }
         .hp-field         { margin-bottom: 16px; }
         .hp-field label   { display: block; font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
-        .hp-field input, .hp-field select { width: 100%; background: var(--gray-50); border: 1px solid var(--blue-100); border-radius: 11px; padding: 11px 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900); outline: none; transition: all 0.15s; }
+        .hp-field input, .hp-field select { width: 100%; background: var(--gray-50); border: 1px solid var(--tw-line); border-radius: 11px; padding: 11px 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900); outline: none; transition: all 0.15s; }
         .hp-field input:focus, .hp-field select:focus { border-color: var(--blue-400); background: #fff; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
         .hp-kw-chips      { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .hp-kw-chip       { min-height: 36px; padding: 4px 12px; border-radius: 100px; border: 1px solid var(--blue-200); background: #fff; color: var(--blue-700); font-size: 13px; cursor: pointer; }
         .hp-kw-chip:hover { background: var(--blue-50); }
         .hp-modal-row     { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .hp-modal-actions { display: flex; gap: 10px; margin-top: 20px; }
-        .hp-modal-cancel  { flex: 1; padding: 12px; border-radius: 11px; border: 1px solid var(--blue-100); background: var(--gray-50); color: var(--gray-600); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.15s; }
+        .hp-modal-cancel  { flex: 1; padding: 12px; border-radius: 11px; border: 1px solid var(--tw-line); background: var(--gray-50); color: var(--gray-600); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.15s; }
         .hp-modal-cancel:hover { background: var(--gray-200); }
         .hp-modal-save    { flex: 2; padding: 12px; border-radius: 11px; border: none; background: var(--blue-600); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
         .hp-modal-save:hover:not(:disabled) { background: var(--blue-800); }
@@ -555,14 +549,6 @@ const Hospitals = () => {
           <i className="bi bi-exclamation-triangle me-1" />{error}
         </div>
       )}
-
-      {/* ── Stat pills ── */}
-      <div className="hp-stat-row">
-        <div className="hp-stat-pill total">    <span><i className="bi bi-hospital me-1" /></span><span className="hp-stat-num">{hospitals.length}</span><span>Total</span>   </div>
-        <div className="hp-stat-pill active">   <span><i className="bi bi-check-circle me-1" /></span><span className="hp-stat-num">{activeCount}</span>  <span>Live</span>     </div>
-        <div className="hp-stat-pill pending">  <span><i className="bi bi-hourglass-split me-1" /></span><span className="hp-stat-num">{pendingCount}</span> <span>Pending</span>  </div>
-        <div className="hp-stat-pill rejected"> <span><i className="bi bi-slash-circle me-1" /></span><span className="hp-stat-num">{rejectedCount}</span><span>Rejected</span> </div>
-      </div>
 
       {/* ── Pending SERVICE requests ──
           A live provider asking to sell one more thing. Listed separately from
@@ -622,7 +608,6 @@ const Hospitals = () => {
       {/* ── Hospitals section ── */}
       <div className="hp-section-head">
         <div className="hp-section-title">Registered Hospitals ({filteredHospitals.length})</div>
-        {pendingCount > 0 && hospFilter !== 'pending' && <span className="hp-section-badge">{pendingCount} pending</span>}
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <div className="hp-search-wrap" style={{ maxWidth: 220 }}>
             <span className="hp-search-icon"><i className="bi bi-search me-1" /></span>
@@ -635,7 +620,7 @@ const Hospitals = () => {
       <div className="hp-filter-tabs">
         {[
           { key: 'all',      label: `All (${hospitals.length})`      },
-          { key: 'pending',  label: `⏳ Pending (${pendingCount})`    },
+          { key: 'pending',  label: `Pending (${pendingCount})`    },
           { key: 'active',   label: `Active (${activeCount})`      },
           { key: 'rejected', label: `Rejected (${rejectedCount})`  },
         ].map(tab => (
@@ -647,7 +632,7 @@ const Hospitals = () => {
 
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '40px 0' }}>
-          <div style={{ width: 36, height: 36, border: '3px solid var(--blue-100)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'hpSpin 0.7s linear infinite' }} />
+          <div style={{ width: 36, height: 36, border: '3px solid var(--tw-line)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'hpSpin 0.7s linear infinite' }} />
         </div>
       ) : (
         <div className="hp-hosp-grid">
@@ -746,9 +731,9 @@ const Hospitals = () => {
         <span className="hp-count">{filteredDoctors.length} result{filteredDoctors.length !== 1 ? 's' : ''}</span>
       </div>
 
-      <div className="hp-card">
+      <div className="hp-card adm-mcard">
         <div style={{ overflowX: 'auto' }}>
-          <table className="hp-table">
+          <table className="hp-table adm-mtable">
             <thead>
               <tr>
                 <th>Name</th><th>Specialization</th><th>Hospital</th>
@@ -764,12 +749,12 @@ const Hospitals = () => {
                 const hasActiveFlag = doc.has_active_bookings ?? false;
                 return (
                   <tr key={doc.id}>
-                    <td style={{ fontWeight: 600 }}>{doc.name}</td>
-                    <td style={{ color: 'var(--blue-700)' }}>{doc.specialization}</td>
-                    <td style={{ color: 'var(--gray-500)' }}>{doc.hospital_name || '—'}</td>
-                    <td>{doc.experience} yrs</td>
-                    <td style={{ color: 'var(--gray-500)' }}>{doc.city || '—'}</td>
-                    <td>
+                    <td className="adm-main" style={{ fontWeight: 600 }}>{doc.name}</td>
+                    <td data-label="Specialization" style={{ color: 'var(--blue-700)' }}>{doc.specialization}</td>
+                    <td data-label="Hospital" style={{ color: 'var(--gray-500)' }}>{doc.hospital_name || '—'}</td>
+                    <td data-label="Exp">{doc.experience} yrs</td>
+                    <td data-label="City" style={{ color: 'var(--gray-500)' }}>{doc.city || '—'}</td>
+                    <td data-label="Status">
                       <span className="hp-badge" style={{
                         background:  doc.available ? 'var(--color-success-bg)' : 'var(--gray-100)',
                         color:       doc.available ? 'var(--color-success-text)' : 'var(--gray-500)',
@@ -778,15 +763,15 @@ const Hospitals = () => {
                         {doc.available ? 'Available' : 'Unavailable'}
                       </span>
                     </td>
-                    <td title="Page opens">{doc.view_count ?? 0}</td>
-                    <td title="Completed bookings">{doc.booking_count ?? 0}</td>
-                    <td>
+                    <td data-label="Taps" title="Page opens">{doc.view_count ?? 0}</td>
+                    <td data-label="Done" title="Completed bookings">{doc.booking_count ?? 0}</td>
+                    <td data-label="Bookings">
                       {hasActiveFlag
                         ? <span className="hp-active-badge"><i className="bi bi-exclamation-triangle me-1" />Active</span>
                         : <span style={{ color: 'var(--gray-400)', fontSize: 13 }}>—</span>
                       }
                     </td>
-                    <td>
+                    <td className="adm-actions">
                       <button className="hp-action-btn edit" onClick={() => openEdit(doc.id)}><i className="bi bi-pencil me-1" />Edit</button>
                       <button
                         className="hp-action-btn del"

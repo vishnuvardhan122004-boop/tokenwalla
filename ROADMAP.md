@@ -8464,6 +8464,19 @@ refuses it, so nobody is texted), and fixing it means changing the app's mirrore
 - **Left for 4b:** one radius (14/10), two shadows, one primary button; slice 2's leftovers (the banner, the map button,
   the "Secured by Razorpay" card, the pass equation line, My Bookings' black-square icon); slice 3's (the scanner's amber
   "Confirmed" badge, the dim camera icon), after #374 merges. The admin pages' blue borders are slice 5.
+**Slice 5, admin pages (BUILT 2026-11-30, `feat/ui-clean-slice5`, display only plus one read fix):**
+- **Support's contacts were always empty:** `/auth/users/` is paginated and the page called `data.filter` on it. It now asks
+  `?role=admin` and unwraps `{results}` the way User Management does.
+- `ADMIN/adminStyles.js` is the admin's shared stylesheet: Payouts' `po-*` CSS moved in (so Hospital Staff and the incentive
+  detail stop rendering unstyled), plus `adm-mtable`, one card per row on a phone (Payouts' and Support's pattern).
+- Hospitals: the stat pills (the filter tabs' counts again) and the "N pending" badges in the section head and the top
+  bar are gone; the count stays in the sidebar badge, the banner with Show pending, and the Pending tab.
+- The Hospitals doctors table and the Shops table are phone cards with labels and 44px buttons (measured at 375px).
+- Admin borders moved to the grey hairline (47); the admin login's graph paper is gone.
+- **Not done, the audit was wrong:** `/partner` already shows the logo in the site navbar and footer; the audit read
+  `Partner.js` alone.
+- Checked locally against a stub API with measurements (the browser pane was hidden, so no pictures): no sideways scroll at
+  375px on Hospitals, Shops, Hospital Staff, Support.
 
 **Slice 4b, slice 2's leftovers (BUILT 2026-11-30, `feat/ui-clean-slice4b`, display only, no amount changes):**
 - Doctor page: with no hospital photo the banner is a 120px band (was 240 / 220 / 180px with a faint building icon);
