@@ -24,9 +24,10 @@ const StaffIncentiveCard = ({ hospitalId, onOpen }) => {
   return (
     <div className="alert alert-light border d-flex flex-wrap align-items-center gap-2 py-2 mb-3 small">
       <i className="bi bi-gift" />
-      {/* STAFF_NAMED_ONLY (ROADMAP 85b): rewards go to each named person's own
-          UPI and never to the hospital's, so its UPI is not what's missing. */}
-      {t.payee_set || (t.named_only && hasStaff) ? (
+      {/* Rewards are paid to the staff a hospital adds, each at their own UPI;
+          the hospital-level payee form was removed from Payments (2026-11-30),
+          so with neither a saved payee nor staff, the thing to do is add staff. */}
+      {t.payee_set || hasStaff ? (
         <span>
           Staff incentive: {inr(t.month_amount)} this month ({t.month_count} booking{t.month_count === 1 ? "" : "s"})
           {" · "}{inr(t.unpaid_amount)} waiting to be paid
@@ -34,20 +35,11 @@ const StaffIncentiveCard = ({ hospitalId, onOpen }) => {
             See details
           </button>
         </span>
-      ) : t.named_only ? (
+      ) : (
         <span>
           Staff incentive: add your staff so each patient&apos;s reward goes to the person who helped.{" "}
           <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
             Add staff in Payments
-          </button>
-        </span>
-      ) : (
-        <span>
-          {/* With the flag on, a hospital with no UPI still earns: its bookings
-              wait and are paid once a UPI is saved (run_daily_payouts). */}
-          Staff incentive: bookings still count.{" "}
-          <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={onOpen}>
-            Add a UPI in Payments so we can pay it
           </button>
         </span>
       )}
