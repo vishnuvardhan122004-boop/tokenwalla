@@ -10,12 +10,12 @@ const About = () => {
   ];
 
   const values = [
-    { icon: '♻️', title: 'Zero waiting rooms',  desc: 'Patients arrive when their number is close. Hospitals run on schedule.' },
-    { icon: '🔐', title: 'Privacy first',       desc: 'Your data is protected in transit and never sold or used for advertising.' },
-    { icon: '💳', title: 'Clear fees',          desc: 'The doctor\'s consultation fee and our small service fee are shown separately before you pay.' },
-    { icon: '⚡', title: 'Real-time queue',     desc: 'Live position tracking, refreshed every 15 seconds.' },
-    { icon: '⭐', title: 'Priority seats',      desc: 'Where a doctor offers it, pay a little extra to be called first in your slot.' },
-    { icon: '🌐', title: 'Accessible anywhere', desc: 'Use it in your browser or the Android app, in English, Hindi, Telugu or Kannada.' },
+    { icon: 'bi-door-open', title: 'Zero waiting rooms',  desc: 'Patients arrive when their number is close. Hospitals run on schedule.' },
+    { icon: 'bi-shield-lock', title: 'Privacy first',       desc: 'Your data is protected in transit and never sold or used for advertising.' },
+    { icon: 'bi-receipt', title: 'Clear fees',          desc: 'The doctor\'s consultation fee and our small service fee are shown separately before you pay.' },
+    { icon: 'bi-lightning-charge', title: 'Real-time queue',     desc: 'Live position tracking, refreshed every 15 seconds.' },
+    { icon: 'bi-star', title: 'Priority seats',      desc: 'Where a doctor offers it, pay a little extra to be called first in your slot.' },
+    { icon: 'bi-globe', title: 'Accessible anywhere', desc: 'Use it in your browser or the Android app, in English, Hindi, Telugu or Kannada.' },
   ];
  
   return (
@@ -26,14 +26,8 @@ const About = () => {
 
         .ab-hero {
           background: linear-gradient(160deg, var(--color-surface) 0%, #EAF3FF 60%, #F8FBFF 100%);
-          padding: 88px 0 72px; border-bottom: 1px solid var(--blue-100);
+          padding: 88px 0 72px; border-bottom: 1px solid var(--tw-line);
           position: relative; overflow: hidden;
-        }
-        .ab-hero-grid {
-          position: absolute; inset: 0;
-          background-image: linear-gradient(var(--blue-100) 1px, transparent 1px),
-            linear-gradient(90deg, var(--blue-100) 1px, transparent 1px);
-          background-size: 48px 48px; opacity: 0.35;
         }
         .ab-hero-inner { position: relative; max-width: 700px; margin: 0 auto; padding: 0 24px; text-align: center; }
         .ab-label { font-size: 11px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase; color: var(--blue-600); margin-bottom: 14px; }
@@ -43,12 +37,12 @@ const About = () => {
 
         .ab-stats {
           display: grid; grid-template-columns: repeat(4, 1fr);
-          gap: 0; border-top: 1px solid var(--blue-100); border-bottom: 1px solid var(--blue-100);
+          gap: 0; border-top: 1px solid var(--tw-line); border-bottom: 1px solid var(--tw-line);
           background: #fff;
         }
         .ab-stat {
           padding: 36px 24px; text-align: center;
-          border-right: 1px solid var(--blue-100);
+          border-right: 1px solid var(--tw-line);
         }
         .ab-stat:last-child { border-right: none; }
         .ab-stat-num { font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--blue-600); margin-bottom: 4px; }
@@ -62,9 +56,9 @@ const About = () => {
         .ab-section-body p:last-child { margin-bottom: 0; }
 
         .ab-values-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 40px; }
-        .ab-value-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 18px; padding: 28px; transition: all 0.2s; }
+        .ab-value-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 18px; padding: 28px; transition: all 0.2s; }
         .ab-value-card:hover { border-color: var(--blue-300); box-shadow: var(--shadow-md); transform: translateY(-3px); }
-        .ab-value-icon { width: 48px; height: 48px; border-radius: 13px; background: var(--blue-50); border: 1px solid var(--blue-200); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 16px; }
+        .ab-value-icon { width: 48px; height: 48px; border-radius: 13px; background: var(--blue-50); border: 1px solid var(--blue-200); display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--blue-600); margin-bottom: 16px; }
         .ab-value-title { font-family: var(--font-display); font-size: 1rem; font-weight: 700; color: var(--gray-900); margin-bottom: 8px; }
         .ab-value-desc { font-size: 14px; color: var(--gray-500); line-height: 1.65; }
 
@@ -74,12 +68,6 @@ const About = () => {
           background: var(--blue-600); margin: 0 24px 80px;
           border-radius: 22px; padding: 56px 48px; text-align: center;
           color: #fff; position: relative; overflow: hidden;
-        }
-        .ab-cta::before {
-          content: ''; position: absolute; inset: 0;
-          background-image: linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
-          background-size: 48px 48px;
         }
         .ab-cta-title { font-family: var(--font-display); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; margin-bottom: 12px; position: relative; }
         .ab-cta-sub { font-size: 15px; color: rgba(255,255,255,0.7); margin-bottom: 28px; position: relative; }
@@ -94,7 +82,7 @@ const About = () => {
 
         @media (max-width: 640px) {
           .ab-stats { grid-template-columns: 1fr 1fr; }
-          .ab-stat { border-bottom: 1px solid var(--blue-100); }
+          .ab-stat { border-bottom: 1px solid var(--tw-line); }
           .ab-cta { padding: 36px 24px; margin: 0 0 60px; border-radius: 0; }
         }
       `}</style>
@@ -102,7 +90,6 @@ const About = () => {
       <div className="ab-root">
         {/* Hero */}
         <div className="ab-hero">
-          <div className="ab-hero-grid" />
           <div className="ab-hero-inner">
             <div className="ab-label">About TokenWalla</div>
             <h1 className="ab-title">
@@ -159,7 +146,7 @@ const About = () => {
           <div className="ab-values-grid">
             {values.map((v) => (
               <div className="ab-value-card" key={v.title}>
-                <div className="ab-value-icon">{v.icon}</div>
+                <div className="ab-value-icon"><i className={`bi ${v.icon}`} aria-hidden="true" /></div>
                 <div className="ab-value-title">{v.title}</div>
                 <p className="ab-value-desc">{v.desc}</p>
               </div>
@@ -173,7 +160,7 @@ const About = () => {
           <h2 className="ab-section-title">See how TokenWalla works</h2>
           <p className="ab-section-body">Short videos on booking a token, tracking the queue and running a hospital desk.</p>
           <a href="https://www.youtube.com/@tokenwalla-2026" target="_blank" rel="noopener noreferrer" className="ab-cta-btn" style={{ background: '#185FA5', color: '#fff', display: 'inline-block', marginTop: 8 }}>
-            ▶ Watch on YouTube
+            <i className="bi bi-youtube me-1" aria-hidden="true" />Watch on YouTube
           </a>
         </div>
 

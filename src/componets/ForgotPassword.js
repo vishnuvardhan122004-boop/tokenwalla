@@ -85,13 +85,6 @@ export default function ForgotPassword({ type = 'patient' }) {
           display: flex; align-items: center; justify-content: center;
           padding: 24px 16px; position: relative; overflow-x: hidden;
         }
-        .fp-grid {
-          position: fixed; inset: 0; pointer-events: none;
-          background-image:
-            linear-gradient(#B5D4F4 1px, transparent 1px),
-            linear-gradient(90deg, #B5D4F4 1px, transparent 1px);
-          background-size: 52px 52px; opacity: 0.35;
-        }
         .fp-glow {
           position: fixed; top: -150px; right: -100px;
           width: 500px; height: 500px; border-radius: 50%;
@@ -102,7 +95,7 @@ export default function ForgotPassword({ type = 'patient' }) {
         .fp-card {
           position: relative; z-index: 1;
           width: 100%; max-width: 440px;
-          background: #fff; border: 1px solid #B5D4F4;
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 24px; padding: 38px 34px;
           box-shadow: 0 12px 48px rgba(24,95,165,0.1), 0 4px 12px rgba(0,0,0,0.04);
           animation: fpUp 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
@@ -161,7 +154,7 @@ export default function ForgotPassword({ type = 'patient' }) {
         .fp-wrap { position: relative; }
         .fp-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:15px; color:#687789; pointer-events:none; }
         .fp-input {
-          width: 100%; background: #F8FAFC; border: 1px solid #B5D4F4;
+          width: 100%; background: #F8FAFC; border: 1px solid var(--tw-line);
           border-radius: 12px; padding: 12px 14px 12px 42px;
           font-family: 'DM Sans', sans-serif; font-size: 16px; color: #0F172A;
           outline: none; transition: all 0.15s;
@@ -192,7 +185,7 @@ export default function ForgotPassword({ type = 'patient' }) {
 
         .fp-btn-ghost {
           width: 100%; padding: 12px; border-radius: 12px;
-          border: 1px solid #B5D4F4; background: #F8FAFC;
+          border: 1px solid var(--tw-line); background: #F8FAFC;
           color: #64748B; font-family: 'DM Sans', sans-serif;
           font-size: 14px; cursor: pointer; transition: all 0.15s; margin-top: 8px;
         }
@@ -207,7 +200,7 @@ export default function ForgotPassword({ type = 'patient' }) {
 
         .fp-call-info {
           display: flex; align-items: flex-start; gap: 12px;
-          background: #E6F1FB; border: 1px solid #B5D4F4;
+          background: #E6F1FB; border: 1px solid var(--tw-line);
           border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;
           font-size: 13px; color: #185FA5; line-height: 1.6;
         }
@@ -233,7 +226,6 @@ export default function ForgotPassword({ type = 'patient' }) {
       `}</style>
 
       <div className="fp-root">
-        <div className="fp-grid" />
         <div className="fp-glow" />
 
         <div className="fp-card">

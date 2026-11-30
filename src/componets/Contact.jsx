@@ -73,7 +73,7 @@ const Contact = () => {
         .ct-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 32px; max-width: 900px; margin: 0 auto; padding: 0 20px; }
 
         .ct-info-card {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 22px; padding: 32px; box-shadow: var(--shadow-sm);
         }
         .ct-info-title { font-family: var(--font-display); font-size: 1rem; font-weight: 700; color: var(--gray-900); margin-bottom: 22px; }
@@ -83,7 +83,7 @@ const Contact = () => {
         .ct-icon {
           width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
           background: var(--blue-50); border: 1px solid var(--blue-200);
-          display: flex; align-items: center; justify-content: center; font-size: 18px;
+          display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--blue-600);
         }
         .ct-contact-label { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); margin-bottom: 3px; }
         .ct-contact-value { font-size: 14px; font-weight: 500; color: var(--gray-800); }
@@ -105,7 +105,7 @@ const Contact = () => {
         .ct-wa-btn:hover { background: #0F6A39; transform: translateY(-1px); color: #fff; }
 
         .ct-form-card {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: 22px; padding: 36px; box-shadow: var(--shadow-sm);
         }
         .ct-form-title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: var(--gray-900); margin-bottom: 6px; }
@@ -114,7 +114,7 @@ const Contact = () => {
         .ct-field { margin-bottom: 18px; }
         .ct-field label { font-size: 12px; font-weight: 600; letter-spacing: 0.3px; color: var(--gray-600); display: block; margin-bottom: 7px; }
         .ct-input {
-          width: 100%; background: var(--gray-50); border: 1px solid var(--blue-100);
+          width: 100%; background: var(--gray-50); border: 1px solid var(--tw-line);
           border-radius: 11px; padding: 12px 14px;
           font-family: var(--font-body); font-size: 14px; color: var(--gray-900);
           outline: none; transition: all 0.15s;
@@ -159,7 +159,7 @@ const Contact = () => {
             <div className="ct-info-title">Contact Information</div>
 
             <div className="ct-contact-item">
-              <div className="ct-icon">📧</div>
+              <div className="ct-icon"><i className="bi bi-envelope" aria-hidden="true" /></div>
               <div>
                 <div className="ct-contact-label">Email</div>
                 <div className="ct-contact-value">
@@ -169,7 +169,7 @@ const Contact = () => {
             </div>
 
             <div className="ct-contact-item">
-              <div className="ct-icon">📞</div>
+              <div className="ct-icon"><i className="bi bi-telephone" aria-hidden="true" /></div>
               <div>
                 <div className="ct-contact-label">Phone</div>
                 <div className="ct-contact-value">
@@ -179,7 +179,7 @@ const Contact = () => {
             </div>
 
             <div className="ct-contact-item">
-              <div className="ct-icon">🏢</div>
+              <div className="ct-icon"><i className="bi bi-building" aria-hidden="true" /></div>
               <div>
                 <div className="ct-contact-label">Office</div>
                 <div className="ct-contact-value">Hindupur – Nimpalli Road<br />AP – 515201</div>
@@ -187,7 +187,7 @@ const Contact = () => {
             </div>
 
             <div className="ct-contact-item">
-              <div className="ct-icon">▶️</div>
+              <div className="ct-icon"><i className="bi bi-youtube" aria-hidden="true" /></div>
               <div>
                 <div className="ct-contact-label">Know more</div>
                 <div className="ct-contact-value">
@@ -216,7 +216,7 @@ const Contact = () => {
               rel="noopener noreferrer"
               className="ct-wa-btn"
             >
-              <span style={{ fontSize: 20 }}>💬</span>
+              <i className="bi bi-whatsapp" style={{ fontSize: 20 }} aria-hidden="true" />
               Chat on WhatsApp
             </a>
           </div>
@@ -228,7 +228,7 @@ const Contact = () => {
 
             {status && (
               <div className={`ct-alert ${status.type}`}>
-                {status.type === 'success' ? '✅ ' : '⚠️ '}{status.msg}
+                <i className={`bi ${status.type === 'success' ? 'bi-check-circle' : 'bi-exclamation-triangle'} me-1`} aria-hidden="true" />{status.msg}
               </div>
             )}
 
