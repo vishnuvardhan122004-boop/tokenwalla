@@ -1905,6 +1905,21 @@ class AdminReportsView(APIView):
                     .aggregate(s=Sum(F('doctor_loss') + F('platform_loss')))['s'])
         collected = _money((paid or 0) - (refunded or 0))
 
+        # `?date=YYYY-MM-DD` narrows the list (not the totals above) to one
+        # appointment day, so the admin can ring today's or tomorrow's
+        # patients without the 500 cap hiding any of them.
+        day = request.query_params.get('date')
+        if day:
+            from django.utils.dateparse import parse_date
+            try:
+                parsed = parse_date(day)
+            except ValueError:
+                parsed = None
+            if not parsed:
+                return Response({'error': 'Pick a valid date.'}, status=400)
+            all_b = all_b.filter(date=parsed)
+
+        # ponytail: one day is capped at 500 too; page it if a day ever gets there.
         recent   = all_b[:500]
         # The map matters most here: 500 rows with no map meant up to 500
         # extra queries from get_queue_position's slow path. build_queue_map

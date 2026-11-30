@@ -124,3 +124,38 @@ class AdminReportsCollectedTests(TestCase):
     def test_collected_is_zero_with_no_payments(self):
         r = self.client.get('/api/payment/reports/')
         self.assertEqual(r.data['collected'], '0.00')
+
+
+class AdminReportsByDayTests(TestCase):
+    """`?date=` lists one appointment day, so the admin can call those patients."""
+
+    setUp = AdminReportsLocationTests.setUp
+
+    def _on(self, token, date):
+        return Booking.objects.create(
+            user=self.patient, doctor=self.doc_hyd, hospital=self.hyd,
+            date=date, slot='09:00 AM', token=token, status=Booking.CONFIRMED)
+
+    def test_date_lists_only_that_day_and_keeps_the_totals(self):
+        from datetime import timedelta
+        today = timezone.localdate()
+        self._on('TW-TODAY', today)
+        self._on('TW-TMRW', today + timedelta(days=1))
+
+        r = self.client.get('/api/payment/reports/', {'date': (today + timedelta(days=1)).isoformat()})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual([b['token'] for b in r.data['bookings']], ['TW-TMRW'])
+        self.assertEqual(r.data['total'], 2)
+
+        r = self.client.get('/api/payment/reports/')
+        self.assertEqual(len(r.data['bookings']), 2)
+
+    def test_a_bad_date_is_refused(self):
+        for bad in ('tomorrow', '2026-13-40'):
+            r = self.client.get('/api/payment/reports/', {'date': bad})
+            self.assertEqual(r.status_code, 400, bad)
+
+    def test_a_patient_cannot_read_it(self):
+        self.client.force_authenticate(self.patient)
+        r = self.client.get('/api/payment/reports/', {'date': timezone.localdate().isoformat()})
+        self.assertEqual(r.status_code, 403)

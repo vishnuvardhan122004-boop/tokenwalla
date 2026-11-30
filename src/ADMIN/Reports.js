@@ -19,18 +19,30 @@ const BOOKED_VIA = { app: 'App', web: 'Website', desk: 'Front desk' };
 export const collectedText = (c, paise = 2) =>
   c == null ? '—' : `₹${Number(c).toLocaleString('en-IN', { minimumFractionDigits: paise, maximumFractionDigits: paise })}`;
 
+// YYYY-MM-DD in the browser's own day, `offset` days from today.
+export const dayISO = (offset = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const DAYS = [['Yesterday', -1], ['Today', 0], ['Tomorrow', 1]];
+
 const Reports = () => {
   const [data,    setData]    = useState({ total: 0, completed: 0, waiting: 0, collected: null, by_location: [], bookings: [] });
   const [loading, setLoading] = useState(false);
   const [filter,  setFilter]  = useState('all');
   const [search,  setSearch]  = useState('');
   const [error,   setError]   = useState('');
+  // '' = every day; otherwise the appointment date the server lists.
+  const [day,     setDay]     = useState('');
 
   const [moving, setMoving] = useState(null);
 
   const load = () => {
     setLoading(true);
-    API.get('/payment/reports/')
+    setError('');
+    (day ? API.get('/payment/reports/', { params: { date: day } }) : API.get('/payment/reports/'))
       .then(({ data: raw }) => {
         // AdminReportsView returns flat { total, completed, waiting, by_location, bookings: [] }
         setData({
@@ -45,7 +57,7 @@ const Reports = () => {
       .catch(() => setError('Failed to load reports.'))
       .finally(() => setLoading(false));
   };
-  useEffect(load, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [day]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const bookingsArr = data.bookings;
 
@@ -85,6 +97,10 @@ const Reports = () => {
         .rp-filter-btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--tw-line); background: #fff; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; }
         .rp-filter-btn.active { background: var(--blue-600); color: #fff; border-color: var(--blue-600); }
         .rp-filter-btn:hover:not(.active) { border-color: var(--blue-300); color: var(--blue-700); background: var(--blue-50); }
+        .rp-day { background: #fff; border: 1px solid var(--tw-line); border-radius: 10px; padding: 7px 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--gray-700); }
+        .rp-day.active { border-color: var(--blue-600); box-shadow: 0 0 0 2px var(--blue-100); }
+        .rp-call { color: var(--blue-700); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+        .rp-call:hover { text-decoration: underline; }
         .rp-count { margin-left: auto; font-size: 13px; color: var(--gray-400); }
         .rp-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .rp-table { width: 100%; border-collapse: collapse; }
@@ -117,6 +133,8 @@ const Reports = () => {
           .rp-table td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray-400); text-align: left; }
           .rp-table td.rp-main { text-align: left; padding-bottom: 8px; }
           .rp-table td.rp-empty { padding: 48px 0; text-align: center; }
+          .rp-call { min-height: 44px; }
+          .rp-filter-btn, .rp-day { min-height: 44px; }
         }
       `}</style>
 
@@ -169,6 +187,17 @@ const Reports = () => {
         </div>
       )}
 
+      <div className="rp-toolbar" role="group" aria-label="Appointment day">
+        <button className={`rp-filter-btn ${day === '' ? 'active' : ''}`} onClick={() => setDay('')}>All days</button>
+        {DAYS.map(([label, offset]) => (
+          <button key={label} className={`rp-filter-btn ${day === dayISO(offset) ? 'active' : ''}`}
+                  onClick={() => setDay(dayISO(offset))}>{label}</button>
+        ))}
+        <input type="date" aria-label="Pick a day" value={day}
+               className={`rp-day ${day && !DAYS.some(([, o]) => dayISO(o) === day) ? 'active' : ''}`}
+               onChange={e => setDay(e.target.value)} />
+      </div>
+
       <div className="rp-toolbar">
         <div className="rp-search-wrap">
           <span className="rp-search-icon"><i className="bi bi-search me-1" /></span>
@@ -190,7 +219,8 @@ const Reports = () => {
         ))}
         <span className="rp-count">
           {filtered.length} bookings
-          {data.total > bookingsArr.length && ` · showing the latest ${bookingsArr.length} of ${data.total}`}
+          {day && ` on ${day}`}
+          {!day && data.total > bookingsArr.length && ` · showing the latest ${bookingsArr.length} of ${data.total}`}
         </span>
       </div>
 
@@ -220,7 +250,7 @@ const Reports = () => {
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={11} className="rp-empty">No bookings match your filter</td></tr>
+                  <tr><td colSpan={11} className="rp-empty">{day ? 'No bookings on this day' : 'No bookings match your filter'}</td></tr>
                 )}
                 {filtered.map(b => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
@@ -230,10 +260,12 @@ const Reports = () => {
                       <td data-label="Patient" style={{ fontWeight: 500 }}>{b.patient_name || '—'}</td>
                       <td data-label="Mobile">
                         <span>
-                          {b.patient_mobile || '—'}
+                          {b.patient_mobile
+                            ? <a className="rp-call" href={`tel:${b.patient_mobile}`}><i className="bi bi-telephone" />{b.patient_mobile}</a>
+                            : '—'}
                           {/* Booked for someone else: the payer's own number too. */}
                           {b.user_mobile && b.user_mobile !== b.patient_mobile && (
-                            <span className="rp-payer">Paid by {b.user_mobile}</span>
+                            <span className="rp-payer">Paid by <a className="rp-call" href={`tel:${b.user_mobile}`}>{b.user_mobile}</a></span>
                           )}
                         </span>
                       </td>
