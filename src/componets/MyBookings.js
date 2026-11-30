@@ -496,27 +496,26 @@ export default function MyBookings() {
     <>
       <style>{`
         .mb-root { font-family: var(--font-body); background: var(--gray-50); min-height: 100vh; padding-bottom: 80px; }
-        .mb-header { background: linear-gradient(160deg, var(--blue-50) 0%, #EAF3FF 60%, #F8FBFF 100%); border-bottom: 1px solid var(--blue-100); padding: 52px 0 36px; position: relative; overflow: hidden; }
-        .mb-header-grid { position: absolute; inset: 0; background-image: linear-gradient(var(--blue-100) 1px, transparent 1px), linear-gradient(90deg, var(--blue-100) 1px, transparent 1px); background-size: 48px 48px; opacity: 0.4; }
+        .mb-header { background: linear-gradient(160deg, var(--blue-50) 0%, #EAF3FF 60%, #F8FBFF 100%); border-bottom: 1px solid var(--tw-line); padding: 52px 0 36px; position: relative; overflow: hidden; }
         .mb-header-inner { position: relative; }
         .mb-title { font-family: var(--font-display); font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 800; color: var(--gray-900); margin-bottom: 6px; }
         .mb-title .accent { color: var(--blue-600); }
         .mb-sub { font-size: 15px; color: var(--gray-500); }
-        .mb-tabs { display: flex; gap: 4px; background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 12px; padding: 4px; width: fit-content; }
+        .mb-tabs { display: flex; gap: 4px; background: var(--blue-50); border: 1px solid var(--tw-line); border-radius: 12px; padding: 4px; width: fit-content; }
         .mb-tab { padding: 8px 18px; border-radius: 9px; font-size: 14px; font-weight: 500; border: none; background: none; color: var(--gray-500); cursor: pointer; transition: all 0.15s; font-family: var(--font-body); white-space: nowrap; }
         .mb-tab.active { background: #fff; color: var(--blue-700); font-weight: 600; box-shadow: var(--shadow-sm); }
         .mb-tab:hover:not(.active) { color: var(--blue-600); }
         .mb-tab-badge { display: inline-block; margin-left: 6px; background: var(--blue-100); color: var(--blue-700); font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 100px; }
-        .mb-wa { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--blue-100); border-radius: 10px; padding: 8px 14px; font-size: 13px; color: var(--gray-500); cursor: pointer; user-select: none; }
+        .mb-wa { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--tw-line); border-radius: 10px; padding: 8px 14px; font-size: 13px; color: var(--gray-500); cursor: pointer; user-select: none; }
         .mb-wa:hover { border-color: var(--blue-300); color: var(--blue-700); }
         .mb-wa input { accent-color: var(--blue-600); width: 15px; height: 15px; cursor: pointer; margin: 0; }
-        .mb-pass { display: flex; align-items: center; gap: 10px; background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 14px; padding: 12px 16px; margin-bottom: 22px; font-size: 13px; color: var(--gray-700); }
+        .mb-pass { display: flex; align-items: center; gap: 10px; background: var(--blue-50); border: 1px solid var(--tw-line); border-radius: 14px; padding: 12px 16px; margin-bottom: 22px; font-size: 13px; color: var(--gray-700); }
         .mb-pass b { color: var(--blue-700); }
-        .mb-refresh { display: flex; align-items: center; gap: 7px; background: #fff; border: 1px solid var(--blue-100); border-radius: 10px; padding: 8px 14px; font-family: var(--font-body); font-size: 13px; color: var(--gray-500); cursor: pointer; transition: all 0.15s; }
+        .mb-refresh { display: flex; align-items: center; gap: 7px; background: #fff; border: 1px solid var(--tw-line); border-radius: 10px; padding: 8px 14px; font-family: var(--font-body); font-size: 13px; color: var(--gray-500); cursor: pointer; transition: all 0.15s; }
         .mb-refresh:hover { border-color: var(--blue-300); color: var(--blue-700); }
         .mb-refresh.spinning svg { animation: mbSpin 0.9s linear infinite; }
         @keyframes mbSpin { to { transform: rotate(360deg); } }
-        .mb-card { background: #fff; border: 1px solid var(--blue-100); border-radius: 18px; overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm); }
+        .mb-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 18px; overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; box-shadow: var(--shadow-sm); }
         .mb-card:hover { border-color: var(--blue-200); box-shadow: var(--shadow-md); }
         .mb-card-top { display: flex; align-items: stretch; }
         .mb-reports { padding: 14px 18px; border-top: 1px solid var(--blue-50); background: #F8FAFC; }
@@ -558,24 +557,24 @@ export default function MyBookings() {
         .mb-empty { text-align: center; padding: 80px 20px; }
         .mb-empty-icon { font-size: 4rem; opacity: 0.35; margin-bottom: 16px; display: block; }
         .mb-empty-title { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--gray-500); margin-bottom: 8px; }
-        .mb-skel { background: #fff; border: 1px solid var(--blue-100); border-radius: 18px; overflow: hidden; height: 140px; }
+        .mb-skel { background: #fff; border: 1px solid var(--tw-line); border-radius: 18px; overflow: hidden; height: 140px; }
         .mb-skel-shine { height: 100%; background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 50%, var(--gray-100) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
         @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
         .mb-modal-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(4,44,83,0.45); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; }
-        .mb-modal { background: #fff; border: 1px solid var(--blue-100); border-radius: 22px; padding: 28px; width: 100%; max-width: 480px; position: relative; box-shadow: var(--shadow-lg); }
+        .mb-modal { background: #fff; border: 1px solid var(--tw-line); border-radius: 22px; padding: 28px; width: 100%; max-width: 480px; position: relative; box-shadow: var(--shadow-lg); }
         .mb-modal::before { content:''; position:absolute; top:0;left:0;right:0;height:3px; background: linear-gradient(90deg, var(--blue-600), var(--blue-400)); border-radius:22px 22px 0 0; }
         .mb-modal-title { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; color: var(--gray-900); margin-bottom: 4px; }
         .mb-modal-sub { font-size: 13px; color: var(--gray-400); margin-bottom: 22px; }
         .mb-modal-label { font-size: 12px; font-weight: 600; color: var(--gray-600); margin-bottom: 7px; display: block; }
-        .mb-modal-input { width: 100%; background: var(--gray-50); border: 1px solid var(--blue-100); border-radius: 11px; padding: 11px 14px; font-family: var(--font-body); font-size: 15px; color: var(--gray-900); outline: none; transition: all 0.15s; color-scheme: light; margin-bottom: 18px; }
+        .mb-modal-input { width: 100%; background: var(--gray-50); border: 1px solid var(--tw-line); border-radius: 11px; padding: 11px 14px; font-family: var(--font-body); font-size: 15px; color: var(--gray-900); outline: none; transition: all 0.15s; color-scheme: light; margin-bottom: 18px; }
         .mb-modal-input:focus { border-color: var(--blue-400); background: #fff; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
         .mb-slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 7px; margin-bottom: 20px; max-height: 200px; overflow-y: auto; }
-        .mb-slot-btn { padding: 8px 4px; border-radius: 9px; border: 1px solid var(--blue-100); background: var(--gray-50); font-size: 12px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; text-align: center; font-family: var(--font-body); }
+        .mb-slot-btn { padding: 8px 4px; border-radius: 9px; border: 1px solid var(--tw-line); background: var(--gray-50); font-size: 12px; font-weight: 500; color: var(--gray-600); cursor: pointer; transition: all 0.15s; text-align: center; font-family: var(--font-body); }
         .mb-slot-btn:hover { background: var(--blue-50); border-color: var(--blue-300); color: var(--blue-700); }
         .mb-slot-btn.selected { background: var(--blue-50); border-color: var(--blue-500); color: var(--blue-700); font-weight: 600; }
         .mb-fee-note { background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 12px; color: var(--blue-700); line-height: 1.5; }
         .mb-modal-actions { display: flex; gap: 10px; }
-        .mb-modal-cancel { flex: 1; padding: 12px; border-radius: 11px; border: 1px solid var(--blue-100); background: var(--gray-50); color: var(--gray-600); font-family: var(--font-body); font-size: 14px; cursor: pointer; }
+        .mb-modal-cancel { flex: 1; padding: 12px; border-radius: 11px; border: 1px solid var(--tw-line); background: var(--gray-50); color: var(--gray-600); font-family: var(--font-body); font-size: 14px; cursor: pointer; }
         .mb-modal-confirm { flex: 2; padding: 12px; border-radius: 11px; border: none; background: var(--blue-600); color: #fff; font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; }
         .mb-modal-confirm:hover:not(:disabled) { background: var(--blue-800); }
         .mb-modal-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -600,7 +599,6 @@ export default function MyBookings() {
 
       <div className="mb-root">
         <div className="mb-header">
-          <div className="mb-header-grid" />
           <div className="tw-container mb-header-inner">
            <div className="tw-container" style={{ paddingTop: 32 }}></div>
             <div className="tw-section-label">Patient Portal</div>

@@ -511,7 +511,7 @@ const css = `
 .sc-note { margin: 8px 0 0; font-size: 12px; color: var(--gray-400,#687789); text-align: center; }
 .sc-walkin { margin-top: 14px; font-size: 13.5px; color: var(--gray-500,#64748B); }
 .sc-item-img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex: none;
-  border: 1px solid var(--blue-100,#B5D4F4); margin-right: 12px; }
+  border: 1px solid var(--blue-100,var(--tw-line)); margin-right: 12px; }
 @media (max-width: 640px) { .sc-item-img { width: 40px; height: 40px; margin-right: 10px; } }
 .sc-banner { position: relative; height: 190px; border-radius: 16px; overflow: hidden;
   margin-bottom: 14px; background: var(--blue-50,#E6F1FB); }
