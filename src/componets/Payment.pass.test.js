@@ -94,8 +94,9 @@ test('a doctor who collects the full fee online is offered the pass too, priced 
   // Doctor Consultation ₹200 + Appointment Pass ₹35 = ₹235 — never just ₹35,
   // which would mean the consultation fee was silently waived too.
   expect(await screen.findByRole('button', { name: /Pay ₹235.00/ })).toBeInTheDocument();
-  expect(screen.getByText(/Doctor Consultation: ₹200.00 \+ Appointment Pass: ₹35.00 = Total: ₹235.00/))
-    .toBeInTheDocument();
+  // Plain words, not an equation (ROADMAP 89 slice 4b): the price, then what is in it.
+  expect(screen.getByText('Appointment Pass — ₹235.00')).toBeInTheDocument();
+  expect(screen.getByText(/That is the ₹200.00 consultation fee and the ₹35.00 pass/)).toBeInTheDocument();
 });
 
 test('holding a pass on a FULL doctor still charges the consultation fee, never ₹0', async () => {

@@ -47,8 +47,9 @@ function useNext7Days(locale, todayLabel, length) {
 
 const mapBtn = {
   display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8,
-  background: '#185FA5', color: '#fff', borderRadius: 10,
-  padding: '9px 16px', fontSize: 13, fontWeight: 700, textDecoration: 'none',
+  // An outline, so it doesn't compete with the booking button.
+  background: '#fff', color: '#185FA5', border: '1px solid var(--blue-200)', borderRadius: 10,
+  padding: '9px 16px', minHeight: 44, fontSize: 13, fontWeight: 700, textDecoration: 'none',
 };
 
 // Build a Google Maps URL for a hospital. Prefers exact coordinates (from the
@@ -323,6 +324,8 @@ export default function DoctorDetails() {
 
   if (!doctor) return null;
 
+  const hasBannerPhoto = !!doctor.hospital_image && !doctor.hospital_image.includes('placehold');
+
   return (
     <>
       <SEO
@@ -353,11 +356,9 @@ export default function DoctorDetails() {
           width: 100%; height: 100%; object-fit: cover;
           filter: brightness(0.6);
         }
-        .dd-banner-placeholder {
-          width: 100%; height: 100%;
-          display: flex; align-items: center; justify-content: center;
-          font-size: 5rem; opacity: 0.25;
-        }
+        /* Tall enough for Back / Share above the card's -52px overlap. Two
+           classes, so it beats the tablet and phone heights below. */
+        .dd-banner.dd-banner--empty { height: 120px; }
         .dd-banner-overlay {
           position: absolute; inset: 0;
           background: linear-gradient(to bottom, transparent 30%, rgba(244,249,255,0.95) 100%);
@@ -876,11 +877,9 @@ export default function DoctorDetails() {
       <div className="dd-root">
 
         {/* ── BANNER ── */}
-        <div className="dd-banner">
-          {doctor.hospital_image && !doctor.hospital_image.includes('placehold')
-            ? <img className="dd-banner-img" src={doctor.hospital_image} alt={doctor.hospital_name} />
-            : <div className="dd-banner-placeholder"><i className="bi bi-hospital me-1" /></div>
-          }
+        {/* No hospital photo: a short band, not a tall empty box with an icon. */}
+        <div className={`dd-banner${hasBannerPhoto ? '' : ' dd-banner--empty'}`}>
+          {hasBannerPhoto && <img className="dd-banner-img" src={doctor.hospital_image} alt={doctor.hospital_name} />}
           <div className="dd-banner-overlay" />
           <button className="dd-back" onClick={() => navigate(-1)}>{t('doctorDetails.back')}</button>
         </div>
