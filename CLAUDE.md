@@ -127,6 +127,7 @@ Sessions are ~3 hours. One slice per session, merged before it ends.
 - `/wrap` — update ROADMAP + WORKLOG, write tomorrow's first move
 - `/red-check`, `/see-it` — the two building rules below, as steps; `/flag` — the
   Railway carve-out above; `/app-release` — a production app build
+- `/fix <problem>` — root cause → fix → red-check → PR, reported in three lines
 
 ### Building rules (set by Vishnu 2026-11-15)
 
