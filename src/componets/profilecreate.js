@@ -122,7 +122,6 @@ export default function Profilecreate() {
 
         {/* ── LEFT ── */}
         <div className="auth-left">
-          <div className="auth-left-grid" />
           <div className="auth-left-glow" />
           <div className="auth-left-content">
             <Link to="/" className="auth-brand">

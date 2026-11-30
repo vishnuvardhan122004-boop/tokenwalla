@@ -456,18 +456,11 @@ export default function Payment() {
           background: linear-gradient(160deg, var(--color-surface) 0%, #EAF3FF 60%, #F8FBFF 100%);
           min-height: 100vh; padding: 60px 0 80px; position: relative;
         }
-        .pay-grid {
-          position: fixed; inset: 0; pointer-events: none;
-          background-image:
-            linear-gradient(var(--blue-100) 1px, transparent 1px),
-            linear-gradient(90deg, var(--blue-100) 1px, transparent 1px);
-          background-size: 52px 52px; opacity: 0.35;
-        }
         .pay-inner { position: relative; z-index: 1; max-width: 580px; margin: 0 auto; padding: 0 20px; }
 
         .pay-back {
           display: inline-flex; align-items: center; gap: 8px;
-          background: #fff; border: 1px solid var(--blue-100); border-radius: var(--radius-md);
+          background: #fff; border: 1px solid var(--tw-line); border-radius: var(--radius-md);
           padding: 8px 16px; font-size: 13px; color: var(--blue-600);
           cursor: pointer; transition: all 0.2s; margin-bottom: 28px;
           font-family: var(--font-body);
@@ -484,7 +477,7 @@ export default function Payment() {
 
         /* Summary card */
         .pay-card {
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: var(--radius-xl); overflow: hidden; margin-bottom: 16px;
           box-shadow: 0 8px 32px rgba(24,95,165,0.08);
           animation: payUp 0.5s 0.05s ease both;
@@ -532,7 +525,7 @@ export default function Payment() {
         .pay-plan-badge {
           display: inline-flex; align-items: center; gap: 6px;
           padding: 4px 12px; border-radius: 100px; font-size: 12px; font-weight: 600;
-          background: var(--blue-50); border: 1px solid var(--blue-100); color: var(--blue-600);
+          background: var(--blue-50); border: 1px solid var(--tw-line); color: var(--blue-600);
         }
 
         .pay-total-row {
@@ -567,7 +560,7 @@ export default function Payment() {
         .pay-pass-card { animation: payUp 0.5s 0.06s ease both; padding: 16px 22px 6px; }
         .pay-pass-card.pay-pass-active {
           padding-bottom: 18px;
-          border: 1px solid var(--blue-100); background: var(--blue-50);
+          border: 1px solid var(--tw-line); background: var(--blue-50);
         }
         .pay-pass-badge {
           display: inline-block; margin-bottom: 10px; padding: 3px 10px;
@@ -601,7 +594,7 @@ export default function Payment() {
         .pay-was { color: #8a94a1; font-weight: 500; margin-right: 6px; }
         .pay-for-tag {
           display: inline-block; margin-left: 8px; padding: 2px 8px;
-          background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 100px;
+          background: var(--blue-50); border: 1px solid var(--tw-line); border-radius: 100px;
           font-size: 11px; font-weight: 600; color: var(--blue-600); vertical-align: middle;
         }
         .pay-other-toggle {
@@ -615,7 +608,7 @@ export default function Payment() {
         .pay-other-field { margin-top: 14px; }
         .pay-other-label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-700); margin-bottom: 6px; }
         .pay-other-input {
-          width: 100%; background: var(--gray-50); border: 1px solid var(--blue-100);
+          width: 100%; background: var(--gray-50); border: 1px solid var(--tw-line);
           border-radius: var(--radius-md); padding: 11px 14px;
           font-family: var(--font-body); font-size: 15px; color: var(--gray-900);
           outline: none; transition: all 0.15s;
@@ -626,7 +619,7 @@ export default function Payment() {
         /* Secure badge */
         .pay-secure {
           display: flex; align-items: center; gap: 14px;
-          background: #fff; border: 1px solid var(--blue-100);
+          background: #fff; border: 1px solid var(--tw-line);
           border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 16px;
           animation: payUp 0.5s 0.1s ease both;
         }
@@ -639,7 +632,7 @@ export default function Payment() {
         .pay-secure-desc { font-size: 12px; color: var(--gray-600); }
         .pay-methods { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 7px; }
         .pay-method-chip {
-          background: var(--blue-50); border: 1px solid var(--blue-100);
+          background: var(--blue-50); border: 1px solid var(--tw-line);
           border-radius: var(--radius-sm); padding: 3px 10px;
           font-size: 11px; color: var(--blue-600); font-weight: 500;
         }
@@ -677,7 +670,6 @@ export default function Payment() {
       `}</style>
 
       <div className="pay-root">
-        <div className="pay-grid" />
         <div className="pay-inner">
 
           <button className="pay-back" onClick={() => navigate(-1)}>← Back</button>

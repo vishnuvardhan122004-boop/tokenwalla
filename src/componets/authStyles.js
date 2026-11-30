@@ -25,13 +25,6 @@ export const authCSS = `
     position: relative;
     overflow: hidden;
   }
-  .auth-left-grid {
-    position: absolute; inset: 0;
-    background-image:
-      linear-gradient(var(--blue-100) 1px, transparent 1px),
-      linear-gradient(90deg, var(--blue-100) 1px, transparent 1px);
-    background-size: 48px 48px; opacity: 0.5;
-  }
   .auth-left-glow {
     position: absolute; bottom: -100px; left: -100px;
     width: 400px; height: 400px; border-radius: 50%;
@@ -73,7 +66,7 @@ export const authCSS = `
   /* ── RIGHT PANEL (form) ── */
   .auth-right {
     width: 460px; flex-shrink: 0;
-    background: #fff; border-left: 1px solid var(--blue-100);
+    background: #fff; border-left: 1px solid var(--tw-line);
     display: flex; flex-direction: column; justify-content: center;
     padding: 52px 44px; overflow-y: auto;
   }
@@ -103,7 +96,7 @@ export const authCSS = `
   .auth-input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--gray-400); pointer-events: none; }
   .auth-input {
     width: 100%;
-    background: var(--gray-50); border: 1px solid var(--blue-100);
+    background: var(--gray-50); border: 1px solid var(--tw-line);
     border-radius: 12px; padding: 12px 14px 12px 42px;
     font-family: var(--font-body); font-size: 16px; color: var(--gray-900);
     outline: none; transition: all 0.15s;
