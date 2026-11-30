@@ -10017,8 +10017,9 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Left out:** auto-approval, a sign-up wizard, te/hi/kn sign-up wording, a WhatsApp to admin (another template). No `/api/payment/*` or `/api/bookings/*` change; the app needs nothing.
 - **Vishnu's step after merge:** submit `hospital_approved` to Meta (body in §25), then set `WHATSAPP_TEMPLATE_HOSPITAL_APPROVED=hospital_approved` on the Railway `tokenwalla` service.
 
-### 95. Admin Reports by day, with tap-to-call 🟡 — PR open (`feat/admin-bookings-by-day`)
+### 95. Admin Reports by day, with tap-to-call and call notes 🟡 — PR open (`feat/admin-bookings-by-day`)
 - **Why (Vishnu, 2026-11-30):** see today's and tomorrow's bookings in the admin panel and call those patients to find their problems. Demand: yes, talking to the few people who book is how we learn why others don't.
 - **Built:** admin → Reports has All days / Yesterday / Today / Tomorrow buttons and a date box. A day asks the server (`GET /api/payment/reports/?date=YYYY-MM-DD`, additive, admin only, a bad date is a 400), so the 500-row cap never hides that day; the totals at the top stay all-time. Every patient and payer number is a `tel:` link, so a tap on a phone rings them.
-- **App:** none. No money, no migration.
-- **Left out:** call notes ("rang, no answer", "slot too far") per booking. It needs a new table; add it if calling turns out to be a daily habit.
+- **Call notes (Vishnu, same day: "add call notes too"):** each row has Add note / Edit note; the note is saved with `PATCH /api/payment/reports/<id>/note/ { note }` (admin only, blank clears, 1000 characters max) and search finds it. Stored on the booking (`call_note`, `call_note_at`, migration `bookings/0023`: `db_default=''` plus a nullable time, safe before the code). It rides only on the Reports rows, never on `BookingSerializer`, so patients and hospitals never see it.
+- **App:** none. No money.
+- **Left out:** a history of notes per booking (one note, overwritten) and who wrote it (only admins can).
