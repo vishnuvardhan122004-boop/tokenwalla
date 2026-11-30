@@ -16,6 +16,9 @@ export function rewardLines(t) {
   return { amount: `+₹${each}`, name: t.name, line: `${patients} · ₹${t.amount}` };
 }
 
+// The pop animates `scale`, not `transform`: the queue centres the card with
+// transform: translateX(-50%), and a keyframe `transform` replaced it, so the card
+// popped in off-centre to the right.
 export default function RewardCard({ today, onChange, style }) {
   const { amount, name, line } = rewardLines(today);
   return (
@@ -28,7 +31,7 @@ export default function RewardCard({ today, onChange, style }) {
            boxShadow: '0 4px 20px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', gap: 6,
            animation: 'tw-reward-pop 450ms cubic-bezier(.34,1.56,.64,1)', ...style,
          }}>
-      <style>{`@keyframes tw-reward-pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+      <style>{`@keyframes tw-reward-pop{0%{scale:.6;opacity:0}70%{scale:1.06;opacity:1}100%{scale:1}}
         @media (prefers-reduced-motion: reduce){.tw-reward{animation:none!important}}`}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <span aria-hidden="true" style={{ fontSize: 24 }}>🎉</span>
