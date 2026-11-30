@@ -128,6 +128,7 @@ Sessions are ~3 hours. One slice per session, merged before it ends.
 - `/red-check`, `/see-it` — the two building rules below, as steps; `/flag` — the
   Railway carve-out above; `/app-release` — a production app build
 - `/fix <problem>` — root cause → fix → red-check → PR, reported in three lines
+- `/vishnu <idea>` — decide it the way Vishnu would, plus whether it scales across India
 
 ### Building rules (set by Vishnu 2026-11-15)
 
