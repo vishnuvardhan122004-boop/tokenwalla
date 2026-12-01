@@ -4,7 +4,7 @@ import API from '../services/api';
 import verifyPayment from '../services/verifyPayment';
 import { tenDigitMobile } from '../services/phone';
 import { stripLength } from '../services/bookingWindow';
-import loadRazorpay from '../services/razorpay';
+import loadRazorpay, { CHECKOUT_CONFIG } from '../services/razorpay';
 import ShopShell, { rupees } from './ShopShell';
 
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -97,7 +97,7 @@ export default function ShopBook() {
       key: order.key, amount: Math.round(Number(order.amount) * 100), currency: order.currency || 'INR',
       order_id: order.order_id, name: 'TokenWalla', description: `Token — ${doctor.name}`,
       prefill: { name: me?.owner_name || '', contact: '' }, theme: { color: '#185FA5' },
-      handler: verify, modal: { ondismiss: end },
+      config: CHECKOUT_CONFIG, handler: verify, modal: { ondismiss: end },
     });
     rzp.on('payment.failed', r => { setError(r?.error?.description || 'Payment was not completed.'); end(); });
     rzp.open();

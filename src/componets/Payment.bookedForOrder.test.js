@@ -3,7 +3,7 @@
  * page never reaches /verify/ (a reload mid-UPI) the server's Razorpay webhook
  * still books the token for that person and the WhatsApp names them.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import API from '../services/api';
@@ -50,4 +50,16 @@ test('booking for yourself sends no one else', async () => {
   render(<MemoryRouter><Payment /></MemoryRouter>);
   await userEvent.click(await screen.findByRole('button', { name: /Pay ₹25.37/ }));
   expect(API.post.mock.calls[0][1]).not.toHaveProperty('bookedForName');
+});
+
+// Without a display block, phone Checkout opens on one pre-picked UPI app even
+// when it isn't installed, and Pay just hangs until it times out (1 Dec 2026).
+test('checkout opens on the full list of ways to pay, not one pre-picked app', async () => {
+  const opened = [];
+  window.Razorpay = function (opts) { opened.push(opts); return { open: () => {}, on: () => {} }; };
+  render(<MemoryRouter><Payment /></MemoryRouter>);
+  await userEvent.click(await screen.findByRole('button', { name: /Pay ₹25.37/ }));
+  await waitFor(() => expect(opened).toHaveLength(1));
+  expect(opened[0].config.display.sequence).toEqual(['block.upiapps']);
+  expect(opened[0].config.display.preferences.show_default_blocks).toBe(true);
 });
