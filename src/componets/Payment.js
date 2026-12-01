@@ -970,7 +970,7 @@ export default function Payment() {
               the gateway, so it keeps the badge. */}
           {!redeemIsFree && (
           <p className="pay-secure-line">
-            <i className="bi bi-shield-lock" aria-hidden="true" />Secured by Razorpay · UPI, cards, net banking, wallets
+            <i className="bi bi-shield-lock" aria-hidden="true" />Secured by Razorpay · Pay with your UPI app
           </p>
           )}
 

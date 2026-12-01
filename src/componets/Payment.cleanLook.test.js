@@ -70,7 +70,7 @@ test('the promo Apply button is styled as a button, not as a second empty input'
 
 test('the payment is "secured" in one quiet line, not a card of chips and cipher names (slice 4b)', async () => {
   show();
-  const line = await screen.findByText(/Secured by Razorpay · UPI, cards, net banking, wallets/);
+  const line = await screen.findByText(/Secured by Razorpay · Pay with your UPI app/);
   expect(line.tagName).toBe('P');
   expect(screen.queryByText(/256-bit|PCI DSS/)).toBeNull();
   expect(document.querySelector('.pay-method-chip')).toBeNull();
