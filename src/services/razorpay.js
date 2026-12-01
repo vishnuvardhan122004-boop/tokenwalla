@@ -15,16 +15,31 @@ export default function loadRazorpay() {
   });
 }
 
-// Opens Checkout on its full list of ways to pay, never on one pre-picked app.
+// Opens Checkout on the UPI app buttons, never on one pre-picked app.
 // Left alone, mobile Checkout opens as a single "Pay ₹26 · PhonePe" button,
 // even on a phone without PhonePe: Pay then does nothing until the payment
 // times out, and Checkout offers PhonePe again (seen 1 Dec 2026 on an Oppo with
 // only Google Pay; why the dashboard was ~48% "customer drop-off" timeouts).
 // Any display block switches that view off; Razorpay has no option for it alone.
+// UPI only (Vishnu, 1 Dec 2026): a phone sees the four app buttons straight
+// away, none picked, with Razorpay's own "Recommended" and "UPI" rows gone; a
+// computer sees the UPI QR. Cards, net banking, wallets and other UPI apps are
+// deliberately not offered. Razorpay drew only these four of the apps tried.
 export const CHECKOUT_CONFIG = {
   display: {
-    blocks: { upiapps: { name: 'Pay with a UPI app', instruments: [{ method: 'upi', flows: ['intent'] }] } },
-    sequence: ['block.upiapps'],
-    preferences: { show_default_blocks: true },
+    blocks: {
+      upi: {
+        name: 'Pay with your UPI app',
+        instruments: [
+          { method: 'upi', flows: ['intent'], apps: ['google_pay'] },
+          { method: 'upi', flows: ['intent'], apps: ['phonepe'] },
+          { method: 'upi', flows: ['intent'], apps: ['paytm'] },
+          { method: 'upi', flows: ['intent'], apps: ['cred'] },
+          { method: 'upi', flows: ['collect', 'qr'] },   // a computer can't open apps: it gets the UPI QR
+        ],
+      },
+    },
+    sequence: ['block.upi'],
+    preferences: { show_default_blocks: false },
   },
 };
