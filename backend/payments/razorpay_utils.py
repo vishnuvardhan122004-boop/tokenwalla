@@ -135,6 +135,10 @@ def confirm_order_paid(order_id):
 
     amount_rupees = _q2(Decimal(order.get('amount') or 0) / 100)
     tags          = dict(order.get('notes') or {})
+    # Not a note (a shop order already uses all 15): when the order was made,
+    # i.e. when the patient tapped Pay. Verify honours a slot open at that time.
+    if order.get('created_at'):
+        tags['_created_at'] = order['created_at']
 
     items = client.order.payments(order_id).get('items') or []
     payment_ref = next((str(p['id']) for p in items if p.get('status') == 'captured'), '')

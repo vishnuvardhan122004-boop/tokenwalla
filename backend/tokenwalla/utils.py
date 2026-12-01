@@ -149,7 +149,7 @@ def parse_slot_datetime(date_val, slot_str):
     return timezone.make_aware(naive, timezone.get_current_timezone())
 
 
-def is_slot_bookable(date_val, slot_str, cutoff_hours=BOOKING_CUTOFF_HOURS):
+def is_slot_bookable(date_val, slot_str, cutoff_hours=BOOKING_CUTOFF_HOURS, at=None):
     """
     A slot is only bookable if it starts at least `cutoff_hours` from now
     (server time, Asia/Kolkata). This naturally allows any slot on a future
@@ -162,7 +162,7 @@ def is_slot_bookable(date_val, slot_str, cutoff_hours=BOOKING_CUTOFF_HOURS):
     if slot_dt is None:
         return False
 
-    return slot_dt >= timezone.now() + timedelta(hours=cutoff_hours)
+    return slot_dt >= (at or timezone.now()) + timedelta(hours=cutoff_hours)
 
 def whatsapp_recipient(mobile) -> str:
     """Meta's `to` field: an Indian mobile in full international form, no '+'.
