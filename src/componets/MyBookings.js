@@ -11,6 +11,7 @@ import ReceiptModal from './ReceiptModal';
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { nearSlot } from '../services/nearSlot';
+import { CHECKOUT_CONFIG } from '../services/razorpay';
 
 const STATUS_MAP = {
   CONFIRMED:   { label: 'Confirmed',       cls: 'badge-green',  pulse: false },
@@ -418,6 +419,7 @@ export default function MyBookings() {
         name:     'TokenWalla',
         description: 'Appointment reschedule fee',
         theme: { color: '#185FA5' },
+        config: CHECKOUT_CONFIG,
         handler: async () => {
           try {
             await confirmReschedule(order.order_id);

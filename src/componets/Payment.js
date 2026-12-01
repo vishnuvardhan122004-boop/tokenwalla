@@ -5,6 +5,7 @@ import verifyPayment from '../services/verifyPayment';
 import { tenDigitMobile } from '../services/phone';
 import { computeFeeBreakdown, SERVICE_FEE_WAS } from '../services/fees';
 import { providerLabel } from '../services/providerLabel';
+import { CHECKOUT_CONFIG } from '../services/razorpay';
 
 const inr = (n) => Number(n).toFixed(2);
 
@@ -393,6 +394,7 @@ export default function Payment() {
           contact:  user?.mobile || '',
         },
         theme: { color: '#185FA5' },
+        config: CHECKOUT_CONFIG,
         handler: verify,
         modal: {
           ondismiss: () => endPay(),
