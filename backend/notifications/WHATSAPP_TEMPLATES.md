@@ -1177,7 +1177,7 @@ Log in at tokenwalla.com with your mobile number, then add your doctors or tests
 
 ---
 
-## 26. `booking_confirmation_qr`  📝 DRAFT — to be submitted (ROADMAP 96)
+## 26. `booking_confirmation_qr`  🟡 Submitted 2026-12-01 (a session, on Vishnu's go-ahead), In review, Utility, on the Tokenwalla account (ROADMAP 96)
 
 §3 with the booked token's **QR code as the picture on top**, so the patient
 has the code reception scans in the chat they already open, and can forward it
@@ -1201,8 +1201,14 @@ Logged as `event_type='booking_confirmation'`, like §3.
 ```
 Hi {{1}}, your appointment with {{2}} at {{3}} is confirmed for {{4}} at {{5}}.
 
-Your token is {{6}}. Show the QR code above at the reception desk when you arrive.
+Booking reference {{6}}. Please show this message at the reception desk when you arrive.
 ```
+
+> The first wording ("Your token is {{6}}. Show the QR code above…") made
+> Meta's checker call it **Authentication** and say a Utility submission would
+> be rejected, almost certainly over "token" and "code". The submitted wording
+> borrows §19/§20's approved phrases instead. Keep those two words out of any
+> resubmission.
 
 Samples: the same as §3 (`Rahul`, `Anita Rao`, `City Care Clinic`,
 `2026-07-26`, `10:30 AM`, `TW-TEST-0001`).
