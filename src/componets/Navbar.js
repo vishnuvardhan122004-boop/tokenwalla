@@ -352,6 +352,11 @@ export default function Navbar() {
                     <Link to="/alldoctor" className="nav-drop-item" onClick={() => setDropOpen(false)}>
                       <div className="nav-drop-icon"><i className="bi bi-clipboard-pulse me-1" /></div> {t('nav.findDoctors')}
                     </Link>
+                    {user.is_influencer && (
+                      <Link to="/partner" className="nav-drop-item" onClick={() => setDropOpen(false)}>
+                        <div className="nav-drop-icon"><i className="bi bi-megaphone me-1" /></div> {t('nav.partnerDashboard')}
+                      </Link>
+                    )}
                     {isAdmin && (
                       <Link to="/Adashboard" className="nav-drop-item" onClick={() => setDropOpen(false)}>
                         <div className="nav-drop-icon"><i className="bi bi-gear me-1" /></div> {t('nav.adminPanel')}
@@ -420,6 +425,11 @@ export default function Navbar() {
               <Link to="/my-documents" className="mobile-link">
                 <div className="mobile-link-icon"><i className="bi bi-file-earmark-medical me-1" /></div> {t('nav.myDocuments')}
               </Link>
+              {user?.is_influencer && (
+                <Link to="/partner" className="mobile-link">
+                  <div className="mobile-link-icon"><i className="bi bi-megaphone me-1" /></div> {t('nav.partnerDashboard')}
+                </Link>
+              )}
               {isAdmin && (
                 <Link to="/Adashboard" className="mobile-link">
                   <div className="mobile-link-icon"><i className="bi bi-gear me-1" /></div> {t('nav.adminPanel')}
