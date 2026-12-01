@@ -53,10 +53,15 @@ class RegisterSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     # 'name' is a virtual field → returns first_name or username as fallback
     name = serializers.SerializerMethodField()
+    # Has an influencer profile (any status): the website menu links /partner.
+    is_influencer = serializers.SerializerMethodField()
 
     class Meta:
         model  = User
-        fields = ['id', 'name', 'mobile', 'status', 'role', 'whatsapp_opt_in']
+        fields = ['id', 'name', 'mobile', 'status', 'role', 'whatsapp_opt_in', 'is_influencer']
 
     def get_name(self, obj):
         return obj.first_name or obj.username
+
+    def get_is_influencer(self, obj):
+        return hasattr(obj, 'influencer_profile')

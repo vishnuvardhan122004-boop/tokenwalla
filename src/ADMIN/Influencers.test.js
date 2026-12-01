@@ -16,7 +16,7 @@ const INF = {
   id: 3, name: 'Insta', mobile: '9333300001', instagram_id: 'insta_star',
   instagram_url: 'https://www.instagram.com/insta_star/', upi_id: 'star@okaxis', bank_details: '',
   code: 'STAR5', status: 'pending', created: '2026-11-20T01:00:00Z',
-  stats: { bookings: 3, completed: 2, waiting: 1, earned: '10.00', paid: '0.00', owed: '10.00' },
+  stats: { bookings: 3, completed: 2, waiting: 1, coming: '5.00', earned: '10.00', paid: '0.00', owed: '10.00' },
 };
 const ROW = { influencer_id: 3, code: 'STAR5', name: 'Insta', mobile: '9333300001', instagram_id: 'insta_star',
   upi_id: 'star@okaxis', bank_details: '', visits: 20, owed: '100.00', payable: true };
@@ -94,4 +94,10 @@ test('a changed code shows what it was changed from', async () => {
   render(<Influencers />);
   expect(await screen.findByText('Changed from STAR5, STAR6 (still works)')).toBeInTheDocument();
   expect(screen.getByText('SITA2026')).toBeInTheDocument();
+});
+
+test('each card shows the money still to come, not only counts', async () => {
+  setup();
+  expect(await screen.findByText(/Coming/)).toHaveTextContent('Coming ₹5.00');
+  expect(screen.getByText(/Earned/)).toHaveTextContent('Earned ₹10.00');
 });

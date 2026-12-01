@@ -251,8 +251,9 @@ function Dashboard({ me, reload, logout }) {
           </div>
           <div className="row g-2 mb-3 text-center">
             {[['Bookings with your code', s.bookings], ['Visits done', s.completed],
-              ['Earned', `₹${inr(s.earned)}`], ['To be paid', `₹${inr(s.owed)}`]].map(([label, value]) => (
-              <div className="col-6" key={label}>
+              ['Earned', `₹${inr(s.earned)}`], ['To be paid', `₹${inr(s.owed)}`],
+              ['Coming (visits not done yet)', `₹${inr(s.coming)}`]].map(([label, value], i) => (
+              <div className={i === 4 ? 'col-12' : 'col-6'} key={label}>
                 <div className="border rounded p-2"><div className="fw-bold fs-5">{value}</div><div className="small text-muted">{label}</div></div>
               </div>
             ))}
@@ -293,6 +294,13 @@ export default function Partner() {
     if (!localStorage.getItem('access')) { setState({ loading: false, anon: true }); return; }
     try {
       const { data } = await API.get('/influencers/me/');
+      // So the site menu shows Partner dashboard, even for a login from before they applied.
+      if (data.registered) {
+        try {
+          const u = JSON.parse(localStorage.getItem('user') || 'null');
+          if (u && !u.is_influencer) localStorage.setItem('user', JSON.stringify({ ...u, is_influencer: true }));
+        } catch { /* the menu link waits for the next login */ }
+      }
       setState({ loading: false, me: data });
     } catch { setState({ loading: false, anon: true }); }
   }, []);

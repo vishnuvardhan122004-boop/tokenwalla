@@ -14,10 +14,12 @@ WHO gets paid:
 
 Run:  python manage.py test payments.tests_staff_desk
 """
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from bookings.models import Booking
@@ -440,10 +442,14 @@ class MyEarningsTests(StaffDeskBase, TestCase):
     """A desk person sees their own earnings with the token their PIN returned."""
 
     def setUp(self):
+        # This month's figures need a booking earlier this month, which the
+        # real 1st doesn't have (the fixed setUp day only ever matched November).
+        from users.tests_user_signups import pin_to_mid_month
+        pin_to_mid_month(self)
         super().setUp()
         self.latha = self.add_staff('Latha', 'latha@okhdfc', phone='9222222222')
         for who in (self.night, self.night, self.latha, None):
-            b = self.book()
+            b = self.book(date=timezone.localdate() - timedelta(days=1))
             Booking.objects.filter(pk=b.pk).update(completed_by_staff=who)
         run_payouts()
 
