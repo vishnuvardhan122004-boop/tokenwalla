@@ -8,6 +8,7 @@ import ProviderAboutPanel, { PhotoViewer } from './ProviderAboutPanel';
 import { providerLabel } from '../services/providerLabel';
 import { doctorPath, doctorIdFromParam } from '../services/doctorPath';
 import { stripLength } from '../services/bookingWindow';
+import { useVisiblePolling } from '../services/useVisiblePolling';
 import SEO from './SEO';
 
 // Local YYYY-MM-DD — must NOT use toISOString() (that converts to UTC and
@@ -142,8 +143,8 @@ export default function DoctorDetails() {
   }, [doctor, id, param, navigate]);
 
   // Fetch slot availability whenever doctor or date changes
-  const fetchAvailability = useCallback(async (doctorId, date) => {
-    setAvailLoading(true);
+  const fetchAvailability = useCallback(async (doctorId, date, quiet = false) => {
+    if (!quiet) setAvailLoading(true);
     try {
       const { data } = await API.get(`/doctors/${doctorId}/slot-availability/?date=${date}`);
       setSlotAvail(data);
@@ -158,6 +159,13 @@ export default function DoctorDetails() {
     if (!doctor) return;
     fetchAvailability(doctor.id, selectedDate);
   }, [doctor, selectedDate, fetchAvailability]);
+
+  // A page left open must not keep offering a slot that has since closed
+  // (ROADMAP 98): ask again each minute, and drop the pick if it closed.
+  useVisiblePolling(() => fetchAvailability(doctor.id, selectedDate, true), 60000, !!doctor);
+  useEffect(() => {
+    if (slotAvail[selectedSlot]?.full) setSelectedSlot('');
+  }, [slotAvail, selectedSlot]);
 
   // Every slot of a leave day carries the flag, so any one of them will do.
   const leaveInfo = Object.values(slotAvail).find(i => i.on_leave);

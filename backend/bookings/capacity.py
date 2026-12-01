@@ -96,7 +96,7 @@ def priority_full(provider, date_val, slot_val, exclude_pk=None, *, moving=False
     return qs.count() >= provider.priority_per_slot
 
 
-def check_slot_timing(provider, date_val, slot_val):
+def check_slot_timing(provider, date_val, slot_val, opened_at=None):
     """Raise SlotUnavailable if this date and slot are too soon or too far out.
 
     The date rules every booking obeys, apart from capacity. Split out of
@@ -114,7 +114,15 @@ def check_slot_timing(provider, date_val, slot_val):
                 'The doctor is on leave on this date. Please pick another date.',
                 reason='on_leave')
 
-    if not is_slot_bookable(date_val, slot_val, cutoff_hours_for(provider)):
+    cutoff = cutoff_hours_for(provider)
+    # A slot that was open when the patient tapped Pay (`opened_at`, the
+    # Razorpay order's creation time) stays theirs until it starts: the UPI app
+    # can take minutes, and refusing them for crossing the cutoff meanwhile
+    # charged-then-refunded people who did nothing wrong. Capacity still applies.
+    held = (opened_at is not None
+            and is_slot_bookable(date_val, slot_val, cutoff, at=opened_at)
+            and is_slot_bookable(date_val, slot_val, 0))
+    if not held and not is_slot_bookable(date_val, slot_val, cutoff):
         raise SlotUnavailable(
             f'Slot "{slot_val}" is no longer bookable — it starts too soon. '
             f'Please pick a later slot.',
@@ -130,7 +138,7 @@ def check_slot_timing(provider, date_val, slot_val):
 
 
 def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None,
-                         priority=False, moving=False):
+                         priority=False, moving=False, opened_at=None):
     """Raise SlotUnavailable if this slot can't take another booking.
 
     `provider` is a Doctor or a Scan — both carry `slots` and `max_per_slot`,
@@ -149,7 +157,7 @@ def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None,
         raise SlotUnavailable(
             f'Invalid slot for this {noun}.', reason='invalid_slot')
 
-    check_slot_timing(provider, date_val, slot_val)
+    check_slot_timing(provider, date_val, slot_val, opened_at)
 
     if _booked_count(provider, date_val, slot_val, exclude_pk) >= provider.max_per_slot:
         raise SlotUnavailable(
@@ -166,7 +174,7 @@ def check_slot_available(provider, date_val, slot_val, *, exclude_pk=None,
 
 
 def check_slot_available_locked(doctor_id, date_val, slot_val, *, exclude_pk=None,
-                                priority=False, moving=False):
+                                priority=False, moving=False, opened_at=None):
     """The same check, serialised against concurrent bookings. Returns the Doctor.
 
     MUST be called inside `transaction.atomic()`.
@@ -190,11 +198,12 @@ def check_slot_available_locked(doctor_id, date_val, slot_val, *, exclude_pk=Non
 
     doctor = Doctor.objects.select_for_update().select_related('hospital').get(pk=doctor_id)
     check_slot_available(doctor, date_val, slot_val, exclude_pk=exclude_pk,
-                         priority=priority, moving=moving)
+                         priority=priority, moving=moving, opened_at=opened_at)
     return doctor
 
 
-def check_scan_slot_available_locked(scan_id, date_val, slot_val, *, exclude_pk=None):
+def check_scan_slot_available_locked(scan_id, date_val, slot_val, *, exclude_pk=None,
+                                     opened_at=None):
     """The scan equivalent. Returns the Scan, with its centre selected.
 
     MUST run inside `transaction.atomic()`.
@@ -212,5 +221,6 @@ def check_scan_slot_available_locked(scan_id, date_val, slot_val, *, exclude_pk=
             'check_scan_slot_available_locked must run inside transaction.atomic()')
 
     scan = Scan.objects.select_for_update().select_related('center').get(pk=scan_id)
-    check_slot_available(scan, date_val, slot_val, exclude_pk=exclude_pk)
+    check_slot_available(scan, date_val, slot_val, exclude_pk=exclude_pk,
+                         opened_at=opened_at)
     return scan

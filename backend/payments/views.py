@@ -19,7 +19,7 @@ import uuid
 import logging
 import threading
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from notifications.whatsapp import (
     send_booking_confirmation, send_hospital_new_booking, send_doctor_new_booking,
     send_appointment_prep,
@@ -133,6 +133,14 @@ def _shop_patient_user(name, mobile, consent):
                 raise SlotUnavailable(_shop_patient_problem(mobile) or 'Account unavailable.',
                                       reason='patient_account')
     return user
+
+
+def _order_opened_at(tags):
+    """When the Razorpay order was made (the patient tapped Pay), or None."""
+    try:
+        return datetime.fromtimestamp(int(tags['_created_at']), tz=dt_timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def _closed_for_booking(provider, date_val, *, is_scan):
@@ -1202,6 +1210,7 @@ class VerifyPaymentView(APIView):
             priority=breakdown['priority_fee'] > 0,
             shop_patient=shop_patient, via=via,
             influencer_id=int(influencer_id) if use_influencer else None,
+            opened_at=_order_opened_at(tags),
         )
 
     # ── Handler: new appointment booking ─────────────────────────────────────
@@ -1209,7 +1218,8 @@ class VerifyPaymentView(APIView):
     def _handle_new_booking(self, request, booking_data, payment_id, order_id,
                             amount_inr, queue_access, breakdown,
                             buy_pass=False, appointment_pass=None, priority=False,
-                            shop_patient=None, via=None, influencer_id=None):
+                            shop_patient=None, via=None, influencer_id=None,
+                            opened_at=None):
         """Create the booking (and its Payment) for a captured payment.
 
         `buy_pass` mints an Appointment Pass from this checkout;
@@ -1279,13 +1289,14 @@ class VerifyPaymentView(APIView):
                 # not on the booking rows. Raising rolls this block back before
                 # anything is created, and the handler below refunds.
                 if is_scan:
-                    provider = check_scan_slot_available_locked(provider.id, date_val, slot_val)
+                    provider = check_scan_slot_available_locked(provider.id, date_val, slot_val,
+                                                                opened_at=opened_at)
                     hospital = provider.center
                 else:
                     # A priority seat that filled (or a hospital that switched
                     # priority off) since checkout raises here and is refunded.
                     provider = check_slot_available_locked(provider.id, date_val, slot_val,
-                                                           priority=priority)
+                                                           priority=priority, opened_at=opened_at)
                     hospital = provider.hospital
 
                 # On the row just locked: a provider that closed between
