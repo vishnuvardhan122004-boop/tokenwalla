@@ -15,6 +15,7 @@ call as often as you like.
 
 Kept out of views.py so the numbers can be tested directly, without HTTP.
 """
+import logging
 from datetime import timedelta
 from decimal import Decimal
 
@@ -26,6 +27,7 @@ from payments.models import DoctorLedger, Payment
 from payments.payout_utils import choose_mode, payout_target
 
 ZERO = Decimal('0.00')
+logger = logging.getLogger(__name__)
 
 # A completed booking should be ledgered by the next daily cron run. If rows are
 # still PENDING well past that, the cron isn't running — which is silent, and is
@@ -277,11 +279,47 @@ def _attention(day, balances):
     return items
 
 
-def build_daily_summary(day=None):
+# More than half the people who tried to pay this week never got through.
+DROPOFF_DAYS = 7
+DROPOFF_MIN_PEOPLE = 5
+
+
+def _checkout_dropoffs(now):
+    """The alarm for a checkout that stopped working (ROADMAP 97). Razorpay's
+    phone Checkout once opened on one pre-picked UPI app that wasn't installed,
+    and Pay hung until it timed out. The fix leans on undocumented Razorpay
+    behaviour, so nothing else would notice if it came back. Asks Razorpay,
+    because a failed attempt never reaches our database. None when it's quiet
+    or Razorpay can't be reached: the rest of the page must still load."""
+    from payments.razorpay_utils import checkout_dropoffs
+    try:
+        tried, never = checkout_dropoffs((now - timedelta(days=DROPOFF_DAYS)).timestamp())
+    except Exception as exc:
+        logger.warning('Daily Ops: checkout drop-off check failed: %s', exc)
+        return None
+    if tried < DROPOFF_MIN_PEOPLE or never * 2 <= tried:
+        return None
+    return {
+        'code': 'checkout_dropoffs',
+        'severity': 'high',
+        'count': never,
+        'message': (
+            f'{never} of {tried} people who tried to pay in the last {DROPOFF_DAYS} '
+            f'days never got through. Open Pay & Book on a phone and check that '
+            f'tapping a UPI app opens it.'
+        ),
+    }
+
+
+def build_daily_summary(day=None, gateway=False):
     """The whole daily check as one dict. Read-only; safe to call repeatedly."""
     day = day or timezone.localdate()
     balances = _outstanding_by_doctor()
     attention = _attention(day, balances)
+    if gateway:   # the admin page asks; tests and scripts stay offline
+        dropoffs = _checkout_dropoffs(timezone.now())
+        if dropoffs:
+            attention.insert(0, dropoffs)
 
     return {
         'date': str(day),

@@ -12,6 +12,7 @@ Run:  python manage.py test payments.tests_daily_ops
 """
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -223,6 +224,12 @@ class DailyOpsEndpointTests(DailyOpsMixin, TestCase):
     def setUp(self):
         self.make_world()
         self.client = APIClient()
+        # The page asks Razorpay about failed checkouts; never from a test.
+        gw = mock.MagicMock()
+        gw.payment.all.return_value = {'items': []}
+        patcher = mock.patch('payments.razorpay_utils.get_client', return_value=gw)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_requires_authentication(self):
         self.assertIn(self.client.get(self.URL).status_code, (401, 403))
@@ -257,6 +264,70 @@ class DailyOpsEndpointTests(DailyOpsMixin, TestCase):
                  Booking.objects.count(), Payment.objects.count(),
                  list(Booking.objects.values_list('doctor_payout_status', flat=True)))
         self.assertEqual(before, after)
+
+
+def _attempt(contact, status, order='order_x'):
+    return {'id': f'pay_{contact}_{status}', 'contact': contact, 'status': status, 'order_id': order}
+
+
+class CheckoutDropoffTests(DailyOpsMixin, TestCase):
+    """ROADMAP 97: Razorpay's phone Checkout once opened on one pre-picked UPI app
+    that wasn't installed and Pay hung until it timed out. The fix leans on
+    undocumented Razorpay behaviour, so Daily Ops is the alarm if it comes back."""
+    URL = '/api/payment/daily-summary/'
+
+    def setUp(self):
+        self.make_world()
+        self.gw = mock.MagicMock()
+        patcher = mock.patch('payments.razorpay_utils.get_client', return_value=self.gw)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.admin)
+
+    def attempts(self, items):
+        self.gw.payment.all.return_value = {'items': items}
+
+    def codes(self):
+        return [i['code'] for i in self.client.get(self.URL).data['attention']]
+
+    def test_most_people_never_getting_through_is_flagged_first(self):
+        # 4 people only ever failed (one of them 13 times), 2 got through.
+        self.attempts([_attempt('+919000000101', 'failed')] * 13
+                      + [_attempt(f'+91900000010{n}', 'failed') for n in (2, 3, 4)]
+                      + [_attempt('+919000000105', 'failed'), _attempt('+919000000105', 'captured'),
+                         _attempt('+919000000106', 'refunded')])
+        self.add_booking(status=Booking.IN_PROGRESS, date=self.today - timedelta(days=1))
+        res = self.client.get(self.URL)
+        first = res.data['attention'][0]
+        self.assertEqual(first['code'], 'checkout_dropoffs')
+        self.assertEqual(first['severity'], 'high')
+        self.assertEqual(first['count'], 4)
+        self.assertIn('4 of 6 people', first['message'])
+        self.assertFalse(res.data['all_clear'])
+
+    def test_an_ordinary_week_says_nothing(self):
+        # This week's real shape: about a quarter never paid.
+        self.attempts([_attempt(f'+9190000002{n:02}', 'captured') for n in range(19)]
+                      + [_attempt(f'+9190000003{n:02}', 'failed') for n in range(7)])
+        self.assertNotIn('checkout_dropoffs', self.codes())
+
+    def test_too_few_people_to_judge(self):
+        self.attempts([_attempt(f'+9190000004{n}', 'failed') for n in range(4)])
+        self.assertNotIn('checkout_dropoffs', self.codes())
+
+    def test_razorpay_down_still_loads_the_page(self):
+        self.gw.payment.all.side_effect = RuntimeError('gateway down')
+        res = self.client.get(self.URL)
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn('checkout_dropoffs', [i['code'] for i in res.data['attention']])
+
+    def test_only_the_admin_page_asks_razorpay(self):
+        build_daily_summary()
+        self.gw.payment.all.assert_not_called()
+        self.attempts([])
+        self.client.get(self.URL)
+        self.gw.payment.all.assert_called()
 
 
 class RateCounterHousekeepingTests(TestCase):

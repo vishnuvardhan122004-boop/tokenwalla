@@ -163,10 +163,8 @@ def confirm_order_paid(order_id):
     return paid, payment_ref, amount_rupees, tags
 
 
-def recent_paid_payments(since_ts):
-    """Checkout payments since `since_ts` (unix) that took the patient's money:
-    `authorized` or `captured`. Read-only. Amounts in rupees. For the admin
-    "paid, no token" list (ROADMAP 76b). Raises on a gateway error."""
+def _payments_since(since_ts):
+    """Every payment attempt since `since_ts` (unix), raw. Read-only. Raises on a gateway error."""
     client, items, skip = get_client(), [], 0
     while True:
         page = client.payment.all({'from': int(since_ts), 'count': 100, 'skip': skip}).get('items') or []
@@ -174,8 +172,30 @@ def recent_paid_payments(since_ts):
         if len(page) < 100 or skip >= 900:   # ponytail: 1000-payment cap, page further if volume grows
             break
         skip += 100
+    return items
+
+
+def checkout_dropoffs(since_ts):
+    """(tried, never_paid): how many people, by phone number, tried to pay since
+    `since_ts` (unix), and how many of them never got through. Read-only. For
+    the Daily Ops warning (ROADMAP 97). Raises on a gateway error."""
+    tried, paid = set(), set()
+    for p in _payments_since(since_ts):
+        who = str(p.get('contact') or '')
+        if not who or not p.get('order_id'):
+            continue
+        tried.add(who)
+        if p.get('status') in ('authorized', 'captured', 'refunded'):
+            paid.add(who)
+    return len(tried), len(tried - paid)
+
+
+def recent_paid_payments(since_ts):
+    """Checkout payments since `since_ts` (unix) that took the patient's money:
+    `authorized` or `captured`. Read-only. Amounts in rupees. For the admin
+    "paid, no token" list (ROADMAP 76b). Raises on a gateway error."""
     out = []
-    for p in items:
+    for p in _payments_since(since_ts):
         if p.get('status') not in ('authorized', 'captured') or not p.get('order_id'):
             continue
         out.append({
