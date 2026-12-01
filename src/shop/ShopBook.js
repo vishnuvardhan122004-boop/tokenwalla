@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import API from '../services/api';
+import { useVisiblePolling } from '../services/useVisiblePolling';
 import verifyPayment from '../services/verifyPayment';
 import { tenDigitMobile } from '../services/phone';
 import { stripLength } from '../services/bookingWindow';
@@ -42,6 +43,15 @@ export default function ShopBook() {
     setSlot('');
     API.get(`/doctors/${doctor.id}/slot-availability/?date=${date}`).then(({ data }) => setAvail(data)).catch(() => setAvail({}));
   }, [doctor, date]);
+
+  // A slot that closes while the page is open greys out within a minute,
+  // and a pick that closed is dropped (ROADMAP 98).
+  useVisiblePolling(() => {
+    API.get(`/doctors/${doctor.id}/slot-availability/?date=${date}`).then(({ data }) => setAvail(data)).catch(() => {});
+  }, 60000, !!(doctor && date));
+  useEffect(() => {
+    if (avail[slot]?.full || avail[slot]?.on_leave) setSlot('');
+  }, [avail, slot]);
 
   const cities = useMemo(() => [...new Set(doctors.map(d => d.city).filter(Boolean))].sort(), [doctors]);
   const shown = doctors.filter(d => d.available && (d.slots || []).length > 0

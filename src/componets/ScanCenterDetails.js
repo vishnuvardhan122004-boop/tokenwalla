@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import API from '../services/api';
+import { useVisiblePolling } from '../services/useVisiblePolling';
 import { dayName, pageLocale } from '../i18n/locale';
 import SEO from './SEO';
 import ProviderAboutPanel from './ProviderAboutPanel';
@@ -137,6 +138,16 @@ export default function ScanCenterDetails() {
       .finally(() => { if (!cancelled) setAvailLoading(false); });
     return () => { cancelled = true; };
   }, [selectedScan, selectedDate]);
+
+  // A slot that closes while the page is open greys out within a minute,
+  // and a pick that closed is dropped (ROADMAP 98).
+  useVisiblePolling(() => {
+    API.get(`/scans/${selectedScan.id}/slot-availability/`, { params: { date: selectedDate } })
+      .then(({ data }) => setSlotAvail(data || {})).catch(() => {});
+  }, 60000, !!(selectedScan && selectedDate));
+  useEffect(() => {
+    if (slotAvail[selectedSlot]?.full) setSelectedSlot('');
+  }, [slotAvail, selectedSlot]);
 
   const pickScan = (scan) => {
     // Re-tapping the open scan closes it; picking a different one resets the
