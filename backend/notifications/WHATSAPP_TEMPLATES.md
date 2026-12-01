@@ -1174,3 +1174,49 @@ Log in at tokenwalla.com with your mobile number, then add your doctors or tests
 
 > Utility, not Marketing: it reports that an account the hospital asked for is
 > now open. No "grow your practice" wording: that gets it reclassified.
+
+---
+
+## 26. `booking_confirmation_qr`  📝 DRAFT — to be submitted (ROADMAP 96)
+
+§3 with the booked token's **QR code as the picture on top**, so the patient
+has the code reception scans in the chat they already open, and can forward it
+to whoever brings the patient in. Same sender (`send_booking_confirmation`),
+**same six params in the same order** as §3. The picture is drawn per booking
+by the server (`whatsapp.qr_png(booking_qr_value(booking))`, the same JSON the
+website's QR holds) and uploaded to Meta's media store, never to a public link.
+Logged as `event_type='booking_confirmation'`, like §3.
+
+| Field | Value |
+|-------|-------|
+| **Name** | `booking_confirmation_qr` |
+| **Category** | **Utility** |
+| **Language** | English (`en`) |
+| **Header** | **Media → Image.** Sample: any QR PNG (`python manage.py shell -c "from notifications.whatsapp import qr_png; open('qr.png','wb').write(qr_png('TW-TEST-0001'))"`) |
+| **Footer** | `TokenWalla` |
+| **Buttons** | None |
+
+**Body** (type it by hand, per the checklist):
+
+```
+Hi {{1}}, your appointment with {{2}} at {{3}} is confirmed for {{4}} at {{5}}.
+
+Your token is {{6}}. Show the QR code above at the reception desk when you arrive.
+```
+
+Samples: the same as §3 (`Rahul`, `Anita Rao`, `City Care Clinic`,
+`2026-07-26`, `10:30 AM`, `TW-TEST-0001`).
+
+**Switching it on.** `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_QR` defaults **blank**,
+and blank sends exactly what goes today. Once WhatsApp Manager shows it
+**Active**, check it on a real phone with
+`send_test_whatsapp <mobile> --template booking_confirmation_qr` (it attaches a
+sample QR), then Vishnu sets the variable on the Railway `tokenwalla` service.
+It is not in CLAUDE.md's flag table, so a session doesn't set it.
+
+- It replaces §3 and §19 (the "Book again" button is lost while it is on), but
+  **never §20**: a priority seat keeps its PRIORITY wording.
+- If the image upload or the send fails, the same booking gets the message it
+  would have had without it (§3, or §19 when that is on), so nobody loses a
+  confirmation to a QR.
+- The shop's copy (ROADMAP 72b) stays the text one.

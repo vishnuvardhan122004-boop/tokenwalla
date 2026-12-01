@@ -5,6 +5,8 @@ Thin wrapper around Meta's WhatsApp Cloud API.
 Never raises - callers should treat send_template() as fire-and-forget
 and check the returned dict for success/failure, logging via WhatsAppLog.
 """
+import io
+import json
 import math
 import logging
 import re
@@ -19,10 +21,27 @@ from tokenwalla.utils import whatsapp_recipient
 logger = logging.getLogger('tokenwalla')
 
 
-def _graph_url():
+def _graph_url(edge='messages'):
     version  = getattr(settings, 'WHATSAPP_API_VERSION', 'v21.0')
     phone_id = settings.WHATSAPP_PHONE_NUMBER_ID
-    return f'https://graph.facebook.com/{version}/{phone_id}/messages'
+    return f'https://graph.facebook.com/{version}/{phone_id}/{edge}'
+
+
+def qr_png(value: str) -> bytes:
+    """A QR code of `value` as a PNG."""
+    import segno
+    buf = io.BytesIO()
+    segno.make(value, error='m').save(buf, kind='png', scale=12, border=4, dark='#111827')
+    return buf.getvalue()
+
+
+def booking_qr_value(booking) -> str:
+    """The same JSON the website's BookingQR draws (bookingQrValue), so the
+    hospital's scanner reads it the same way (QRScanner reads `token_code`)."""
+    return json.dumps({
+        'token_code': booking.token, 'doctor_name': booking.provider_name,
+        'hospital': booking.hospital.name, 'date': str(booking.date), 'slot': booking.slot,
+    }, separators=(',', ':'))
 
 
 def one_line(text: str, limit: int = 220) -> str:
@@ -45,7 +64,7 @@ def one_line(text: str, limit: int = 220) -> str:
 
 
 def send_template(to_mobile: str, template_name: str, params: list, force: bool = False,
-                  button_url_suffix: str = '') -> dict:
+                  button_url_suffix: str = '', header_png: bytes = None) -> dict:
     """
     Sends an approved WhatsApp template message.
 
@@ -65,6 +84,9 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
     button_url_suffix: fills the {{1}} ending the first button's dynamic URL.
                    Only for a template approved WITH such a button — Meta
                    rejects the send on a component mismatch either way.
+    header_png:    a PNG for the template's IMAGE header (§26). Uploaded to
+                   Meta's own media store first, never to a public link, because
+                   the picture is the patient's token.
 
     Returns: {'success': bool, 'message_id': str|None, 'error': str|None}
     """
@@ -94,6 +116,25 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
             'parameters': [{'type': 'text', 'text': str(p)} for p in params],
         }
     ]
+    image_failed = {'success': False, 'message_id': None, 'error': 'QR image upload failed.'}
+    if header_png:
+        try:
+            up = requests.post(
+                _graph_url('media'), headers={'Authorization': f'Bearer {token}'},
+                data={'messaging_product': 'whatsapp', 'type': 'image/png'},
+                files={'file': ('token.png', header_png, 'image/png')}, timeout=10,
+            )
+            media_id = up.json().get('id') if up.status_code == 200 else None
+        except Exception as exc:
+            logger.warning('[notifications] WhatsApp media upload exception: %s', exc)
+            return image_failed
+        if not media_id:
+            logger.warning('[notifications] WhatsApp media upload failed: HTTP %s', up.status_code)
+            return image_failed
+        components.insert(0, {
+            'type': 'header',
+            'parameters': [{'type': 'image', 'image': {'id': media_id}}],
+        })
     if button_url_suffix:
         components.append({
             'type': 'button', 'sub_type': 'url', 'index': '0',
@@ -168,8 +209,11 @@ def send_booking_confirmation(booking):
     # setting stays blank until Meta approves it, and blank keeps sending the
     # approved button-less one — so the approval order doesn't matter.
     template, suffix = settings.WHATSAPP_TEMPLATE_BOOKING_CONFIRM, ''
-    link_template = ((booking.is_priority and settings.WHATSAPP_TEMPLATE_PRIORITY_CONFIRM)
-                     or settings.WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK)
+    priority = booking.is_priority and settings.WHATSAPP_TEMPLATE_PRIORITY_CONFIRM
+    link_template = priority or settings.WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK
+    # §26: the token's QR as the picture on top, same six params. Not for a
+    # priority seat, whose own wording is what reception has to see.
+    qr_template = not priority and settings.WHATSAPP_TEMPLATE_BOOKING_CONFIRM_QR
     if link_template:
         template = link_template
         suffix = (f'scan-center/{booking.hospital_id}' if booking.is_scan
@@ -183,12 +227,17 @@ def send_booking_confirmation(booking):
         booking.token,
     ]
     if getattr(user, 'whatsapp_opt_in', True):
-        result = send_template(
-            to_mobile=user.mobile,
-            template_name=template,
-            params=params,
-            button_url_suffix=suffix,
-        )
+        result = {'success': False}
+        if qr_template:
+            result = send_template(to_mobile=user.mobile, template_name=qr_template, params=params,
+                                   header_png=qr_png(booking_qr_value(booking)))
+        if not result['success']:   # no QR template, or it failed: the message we always sent
+            result = send_template(
+                to_mobile=user.mobile,
+                template_name=template,
+                params=params,
+                button_url_suffix=suffix,
+            )
         WhatsAppLog.objects.create(
             booking=booking,
             event_type='booking_confirmation',
