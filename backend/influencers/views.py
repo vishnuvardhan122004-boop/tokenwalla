@@ -157,6 +157,12 @@ def influencer_stats(influencer):
         'completed': rows.count(),
         'waiting': uses.exclude(status=Booking.COMPLETED).exclude(
             status=Booking.NO_SHOW).count(),
+        # Rupees still to come: every booking that can still earn and has no
+        # commission row yet (booked, or completed today before the nightly
+        # run). A guide, not a promise: the nightly run decides.
+        'coming': str(_q(INFLUENCER_COMMISSION * uses.exclude(status=Booking.NO_SHOW)
+                         .filter(influencer_commission__isnull=True)
+                         .exclude(payment__refunds__isnull=False).distinct().count())),
         'earned': str(_q(earned)), 'paid': str(_q(paid)), 'owed': str(_q(earned - paid)),
     }
 

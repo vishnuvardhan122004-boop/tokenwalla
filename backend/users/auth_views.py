@@ -860,7 +860,7 @@ class AllUsersView(APIView):
         qs = users.annotate(
             booking_count=Count('bookings', distinct=True),
             promo_count=Count('bookings', filter=promo, distinct=True),
-        ).order_by('-date_joined')
+        ).select_related('influencer_profile').order_by('-date_joined')
         page = paginator.paginate_queryset(qs, request)
         data = UserSerializer(page, many=True).data
         # Additive fields: bookings made (all statuses), how many used a promo
