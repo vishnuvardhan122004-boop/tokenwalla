@@ -43,3 +43,11 @@ test('every checkout on the site opens with it: booking, reschedule fee, shop', 
     expect([f, fs.readFileSync(f, 'utf8').includes('config: CHECKOUT_CONFIG')]).toEqual([f, true]);
   }
 });
+
+// Without the patient's number Checkout first asks them to type it, a screen
+// before the UPI apps (the reschedule fee did, until 1 Dec 2026).
+test('patient checkouts fill in the signed-in patient\'s mobile', () => {
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'componets', f), 'utf8');
+  expect(src('Payment.js')).toMatch(/contact:\s*user\?\.mobile/);
+  expect(src('MyBookings.js')).toMatch(/contact:\s*me\.mobile/);
+});
