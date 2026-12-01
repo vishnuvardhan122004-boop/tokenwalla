@@ -13,7 +13,7 @@ allowed test list, parameter-count mismatch, etc.). Never creates a real booking
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from notifications.whatsapp import send_template
+from notifications.whatsapp import qr_png, send_template
 
 # Default sample params per template — ORDER matches the senders in whatsapp.py.
 SAMPLE_PARAMS = {
@@ -26,6 +26,9 @@ SAMPLE_PARAMS = {
     'booking_confirmation_link':     ['Rahul', 'Anita Rao', 'City Care Clinic',
                                       '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
     'priority_booking_confirmation': ['Rahul', 'Anita Rao', 'City Care Clinic',
+                                      '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
+    # §26 — booking_confirmation's six, with a sample QR as the image header
+    'booking_confirmation_qr':       ['Rahul', 'Anita Rao', 'City Care Clinic',
                                       '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
     'appointment_reminder': ['Rahul', 'Anita Rao', 'City Care Clinic',
                              '2026-07-26', '10:30 AM', 'TW-TEST-0001'],
@@ -108,7 +111,9 @@ class Command(BaseCommand):
             f'to ...{mobile[-4:]} with {len(params)} param(s)…'
         )
         result = send_template(to_mobile=mobile, template_name=template, params=params,
-                               force=True, button_url_suffix=button)
+                               force=True, button_url_suffix=button,
+                               header_png=(qr_png('{"token_code":"TW-TEST-0001"}')
+                                           if template == 'booking_confirmation_qr' else None))
 
         if result['success']:
             self.stdout.write(self.style.SUCCESS(f'✅ Sent. message_id={result["message_id"]}'))

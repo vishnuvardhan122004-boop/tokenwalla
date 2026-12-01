@@ -592,6 +592,10 @@ WHATSAPP_TEMPLATE_DOCTOR_NEW_BOOKING = config(
 # name set before approval fails every confirmation. Set once Active.
 WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK = config('WHATSAPP_TEMPLATE_BOOKING_CONFIRM_LINK', default='')
 WHATSAPP_TEMPLATE_PRIORITY_CONFIRM = config('WHATSAPP_TEMPLATE_PRIORITY_CONFIRM', default='')
+# The same confirmation with the token's QR as an image header (§26). BLANK
+# until Meta approves it, like the two above; while it is set, a failed send
+# (upload or template) falls back to the message the two above would send.
+WHATSAPP_TEMPLATE_BOOKING_CONFIRM_QR = config('WHATSAPP_TEMPLATE_BOOKING_CONFIRM_QR', default='')
 WHATSAPP_TEMPLATE_LANG           = config('WHATSAPP_TEMPLATE_LANG', default='en')
 ADMIN_SETUP_KEY = config('ADMIN_SETUP_KEY', default='')
 

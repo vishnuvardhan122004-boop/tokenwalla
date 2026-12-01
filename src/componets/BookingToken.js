@@ -3,7 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router';
 import ShareQueue from './ShareQueue';
 import API from '../services/api';
 import { useVisiblePolling } from '../services/useVisiblePolling';
-import { downloadBookingTicket } from '../services/downloadTicket';
+import { downloadBookingTicket, shareBookingTicket } from '../services/downloadTicket';
 import BookingQR from './BookingQR';
 import { nearSlot } from '../services/nearSlot';
 
@@ -25,10 +25,10 @@ export default function BookingToken() {
   const [shareRow,  setShareRow]  = useState(null);   // the booking, for Share my queue
   const [downloading, setDownloading] = useState(false);
 
-  const handleDownload = async () => {
-    setDownloading(true);
+  const handleDownload = async (share = false) => {
+    setDownloading(share ? 'share' : 'download');
     try {
-      await downloadBookingTicket({
+      await (share ? shareBookingTicket : downloadBookingTicket)({
         token,
         doctorName,
         hospital,
@@ -317,12 +317,21 @@ export default function BookingToken() {
           <div className="bt-actions">
             <button
               type="button"
-              onClick={handleDownload}
-              disabled={downloading}
+              onClick={() => handleDownload(true)}
+              disabled={!!downloading}
               className="btn-outline"
               style={{ justifyContent: 'center', padding: 14, borderRadius: 12, fontSize: 15, cursor: downloading ? 'wait' : 'pointer' }}
             >
-              {downloading ? 'Preparing ticket…' : 'Download Ticket'}
+              <i className="bi bi-whatsapp me-1" />{downloading === 'share' ? 'Preparing ticket…' : 'Send ticket on WhatsApp'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownload()}
+              disabled={!!downloading}
+              className="btn-outline"
+              style={{ justifyContent: 'center', padding: 14, borderRadius: 12, fontSize: 15, cursor: downloading ? 'wait' : 'pointer' }}
+            >
+              {downloading === 'download' ? 'Preparing ticket…' : 'Download Ticket'}
             </button>
             <Link to="/my-bookings" className="btn-primary" style={{ justifyContent: 'center', padding: 15, borderRadius: 12, fontSize: 15 }}>
               View My Bookings →

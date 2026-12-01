@@ -103,7 +103,7 @@ export function wrapLines(ctx, text, maxWidth) {
  * @param {string} [booking.paymentId]         shown when present
  * @param {string} [booking.instructions]      the doctor's "Before you come" note, shown in full
  */
-export async function downloadBookingTicket(booking) {
+export async function downloadBookingTicket(booking, { share = false } = {}) {
   const {
     token, doctorName, hospital, patientName,
     date, slot, amount, paymentId, instructions,
@@ -284,12 +284,38 @@ export async function downloadBookingTicket(booking) {
   // Save
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
   if (!blob) throw new Error('Could not render ticket image.');
+  const name = `Tokenwalla-${String(token).replace(/[^\w-]/g, '')}.png`;
+  await saveOrShare(blob, name, share ? shareText(booking) : null);
+}
+
+/**
+ * Save the ticket PNG, or with `text` send it on: a phone's share sheet takes
+ * the picture itself (WhatsApp included); where pictures can't be shared (most
+ * computers) it is saved and WhatsApp opens with the words.
+ */
+export async function saveOrShare(blob, name, text) {
+  if (text) {
+    const file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); } catch (e) { if (e?.name !== 'AbortError') throw e; }
+      return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Tokenwalla-${String(token).replace(/[^\w-]/g, '')}.png`;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** What goes with the ticket picture on WhatsApp. */
+export const shareText = ({ token, doctorName, hospital, date, slot }) =>
+  `My TokenWalla token ${token}: ${[doctorName, hospital].filter(Boolean).join(', ')}`
+  + `${date ? `, ${date}` : ''}${slot ? ` at ${slot}` : ''}. Show the QR code at the reception desk.`;
+
+/** The same ticket, sent through the phone's share sheet (WhatsApp) instead of saved. */
+export const shareBookingTicket = (booking) => downloadBookingTicket(booking, { share: true });
