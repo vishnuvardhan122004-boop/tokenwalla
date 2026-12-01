@@ -5,14 +5,17 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import API from '../services/api';
-import { downloadBookingTicket } from '../services/downloadTicket';
+import { downloadBookingTicket, shareBookingTicket } from '../services/downloadTicket';
 import MyBookings, { today } from './MyBookings';
 
 jest.mock('../services/api', () => ({
   __esModule: true,
   default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
 }));
-jest.mock('../services/downloadTicket', () => ({ downloadBookingTicket: jest.fn(() => Promise.resolve()) }));
+jest.mock('../services/downloadTicket', () => ({
+  downloadBookingTicket: jest.fn(() => Promise.resolve()),
+  shareBookingTicket: jest.fn(() => Promise.resolve()),
+}));
 
 const booking = (over) => ({
   id: 1, token: 'TW-001', status: 'CONFIRMED', date: today, slot: '10:30 AM',
@@ -56,4 +59,12 @@ test('a finished visit does not show it', async () => {
 test('no note written, nothing shown', async () => {
   await show(booking({ instructions: '' }));
   expect(screen.queryByText('Before you come:')).not.toBeInTheDocument();
+});
+
+test('WhatsApp sends the same ticket through the share sheet', async () => {
+  await show(booking());
+  fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }));
+  await waitFor(() => expect(shareBookingTicket).toHaveBeenCalledWith(
+    expect.objectContaining({ token: 'TW-001', hospital: 'City Hospital' })));
+  expect(downloadBookingTicket).not.toHaveBeenCalled();
 });

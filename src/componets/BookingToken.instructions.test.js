@@ -11,7 +11,7 @@ import BookingToken from './BookingToken';
 jest.mock('../services/api', () => ({
   __esModule: true, default: { get: jest.fn(() => Promise.resolve({ data: [] })) },
 }));
-jest.mock('../services/downloadTicket', () => ({ downloadBookingTicket: jest.fn() }));
+jest.mock('../services/downloadTicket', () => ({ downloadBookingTicket: jest.fn(), shareBookingTicket: jest.fn() }));
 jest.mock('./BookingQR', () => () => null);
 
 const show = (state) => render(
@@ -46,4 +46,12 @@ test('the downloaded ticket carries the note too', async () => {
   screen.getByRole('button', { name: 'Download Ticket' }).click();
   expect(downloadBookingTicket).toHaveBeenCalledWith(
     expect.objectContaining({ token: 'TW-1', instructions: 'Come fasting.' }));
+});
+
+test('Send ticket on WhatsApp shares the same ticket', () => {
+  const { shareBookingTicket, downloadBookingTicket } = require('../services/downloadTicket');
+  show({});
+  screen.getByRole('button', { name: 'Send ticket on WhatsApp' }).click();
+  expect(shareBookingTicket).toHaveBeenCalledWith(expect.objectContaining({ token: 'TW-1', hospital: 'City Care' }));
+  expect(downloadBookingTicket).not.toHaveBeenCalled();
 });

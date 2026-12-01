@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
 import verifyPayment from '../services/verifyPayment';
 import { useVisiblePolling } from '../services/useVisiblePolling';
-import { downloadBookingTicket } from '../services/downloadTicket';
+import { downloadBookingTicket, shareBookingTicket } from '../services/downloadTicket';
 import ShareQueue from './ShareQueue';
 import { downloadReport as fetchReportFile } from '../services/downloadReport';
 import BookingQR from './BookingQR';
@@ -220,7 +220,7 @@ export default function MyBookings() {
     return () => { alive = false; };
   }, [bookings]);
 
-  const handleDownload = async (booking) => {
+  const handleDownload = async (booking, share = false) => {
     // Prefer the booking's patient name (the beneficiary when booked for
     // someone else); fall back to the logged-in account holder.
     let patientName = booking.patient_name || '';
@@ -231,9 +231,9 @@ export default function MyBookings() {
       } catch { patientName = ''; }
     }
 
-    setDownloadingId(booking.id);
+    setDownloadingId(`${booking.id}${share ? '-share' : ''}`);
     try {
-      await downloadBookingTicket({
+      await (share ? shareBookingTicket : downloadBookingTicket)({
         token:       booking.token,
         doctorName:  providerLabel(booking.doctor_name, booking.provider_kind),
         hospital:    booking.hospital_name,
@@ -804,7 +804,7 @@ export default function MyBookings() {
                       <div className="mb-action-panel">
                         <div>
                           <div className="mb-action-title"><i className="bi bi-qr-code me-1" />Show / Download Token</div>
-                          <div className="mb-action-desc">Scan at reception, or download your ticket to keep it offline</div>
+                          <div className="mb-action-desc">Scan at reception, download your ticket, or send it on WhatsApp</div>
                         </div>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                           <BookingQR
@@ -819,9 +819,17 @@ export default function MyBookings() {
                             type="button"
                             className="mb-reschedule-btn"
                             onClick={() => handleDownload(booking)}
-                            disabled={downloadingId === booking.id}
+                            disabled={!!downloadingId}
                           >
-                            {downloadingId === booking.id ? '⏳ Preparing…' : 'Download'}
+                            {downloadingId === String(booking.id) ? '⏳ Preparing…' : 'Download'}
+                          </button>
+                          <button
+                            type="button"
+                            className="mb-reschedule-btn"
+                            onClick={() => handleDownload(booking, true)}
+                            disabled={!!downloadingId}
+                          >
+                            <i className="bi bi-whatsapp me-1" />{downloadingId === `${booking.id}-share` ? 'Preparing…' : 'WhatsApp'}
                           </button>
                         </div>
                       </div>
