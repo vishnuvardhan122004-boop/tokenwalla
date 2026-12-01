@@ -7,6 +7,7 @@ many used an influencer's promo code (ROADMAP 87b). GET /api/auth/users/ takes
 Run:  python manage.py test users.tests_user_signups
 """
 from datetime import datetime, time, timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -26,8 +27,19 @@ def noon(day):
     return timezone.make_aware(datetime.combine(day, time(12, 0)))
 
 
+def pin_to_mid_month(test):
+    """Pin the clock to noon IST on the 15th of this month, so today, yesterday,
+    the 1st and last month are four different days. On the real 1st they are
+    not, and these tests failed every 1st of the month."""
+    noon15 = timezone.make_aware(datetime.combine(timezone.localdate().replace(day=15), time(12)))
+    patcher = mock.patch('django.utils.timezone.now', return_value=noon15)
+    patcher.start()
+    test.addCleanup(patcher.stop)
+
+
 class SignupFilterTests(TestCase):
     def setUp(self):
+        pin_to_mid_month(self)
         today = timezone.localdate()
         self.today = today
         self.n = 0
