@@ -107,6 +107,7 @@ export default function Influencers() {
                   <span>Bookings <b>{x.stats.bookings}</b></span>
                   <span>Done <b>{x.stats.completed}</b></span>
                   <span>Earned <b>₹{inr(x.stats.earned)}</b></span>
+                  <span>Coming <b>₹{inr(x.stats.coming)}</b></span>
                   <span>Owed <b>₹{inr(x.stats.owed)}</b></span>
                 </div>
                 <div className="mt-2">

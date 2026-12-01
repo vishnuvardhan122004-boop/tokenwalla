@@ -18,7 +18,7 @@ from doctors.models import Doctor
 from hospitals.models import Hospital
 from influencers.models import Influencer, InfluencerCommission
 from influencers.utils import make_code
-from payments.models import Payment
+from payments.models import Payment, Refund
 
 User = get_user_model()
 GOOD = {'name': 'Insta Star', 'mobile': '9555500001', 'password': 'Sunrise123',
@@ -152,12 +152,54 @@ class ApplyAndMeTests(TestCase):
         self.assertEqual((d['registered'], d['status'], d['code'], d['codes_live']),
                          (True, 'active', 'SITA5', True))
         self.assertEqual(d['stats'], {'bookings': 3, 'completed': 2, 'waiting': 1,
+                                      'coming': '5.00',
                                       'earned': '10.00', 'paid': '5.00', 'owed': '5.00'})
         self.assertEqual((d['commission'], d['min_payout'], d['code_uses']), ('5.00', '100.00', 5))
         # Never a patient's name, number or doctor.
         self.assertTrue(all(set(r) == {'date', 'status', 'earned'} for r in d['recent']))
         self.assertNotIn('Secret', str(d))
         self.assertNotIn('9444400001', str(d))
+
+    def test_coming_is_rupees_for_visits_that_can_still_earn(self):
+        """Booked, or completed and not yet ledgered by the nightly run: ₹5 each.
+        A no-show, a cancelled, a refunded or an already-ledgered one: nothing."""
+        hospital = Hospital.objects.create(name='A', city='H', mobile='9000000002', password='x')
+        doctor = Doctor.objects.create(hospital=hospital, name='Dr', specialization='GP',
+                                       mobile='9000000003', fee=200, slots=['09:00 AM'])
+        inf = Influencer.objects.create(user=self.patient, instagram_id='sita.reels',
+                                        code='SITA5', status=Influencer.ACTIVE)
+        other = User.objects.create(username='9444400002', mobile='9444400002', role='patient')
+
+        def book(status):
+            b = Booking.objects.create(user=other, doctor=doctor, hospital=hospital,
+                                       date=timezone.localdate(), slot='09:00 AM', status=status,
+                                       token=Booking.objects.count() + 1)
+            p = Payment.objects.create(booking=b, order_id='o', payment_id=f'p{b.id}', amount=20,
+                                       final_amount=Decimal('20.37'), influencer=inf,
+                                       status=Payment.PAID)
+            return b, p
+        book(Booking.CONFIRMED)
+        book(Booking.COMPLETED)                       # done today, nightly run not yet
+        book(Booking.NO_SHOW)
+        book(Booking.CANCELLED)
+        _, refunded = book(Booking.CONFIRMED)
+        Refund.objects.create(payment=refunded, refund_percentage=Decimal('1.00'),
+                              doctor_loss=0, platform_loss=0)
+        ledgered, _ = book(Booking.COMPLETED)
+        InfluencerCommission.objects.create(influencer=inf, booking=ledgered, amount=Decimal('5.00'))
+
+        stats = self.client.get('/api/influencers/me/').json()['stats']
+        self.assertEqual((stats['coming'], stats['earned']), ('10.00', '5.00'))
+
+    def test_login_says_who_is_an_influencer(self):
+        """The website menu shows Partner dashboard from this; any status counts."""
+        self.patient.set_password('Sunrise123')
+        self.patient.save()
+        login = lambda: APIClient().post('/api/auth/login/', {'mobile': '9222200001',
+                                         'password': 'Sunrise123'}, format='json').json()['user']
+        self.assertFalse(login()['is_influencer'])
+        Influencer.objects.create(user=self.patient, instagram_id='sita.reels', code='SITA5')
+        self.assertTrue(login()['is_influencer'])
 
     def test_patch_changes_only_where_they_are_paid(self):
         inf = Influencer.objects.create(user=self.patient, instagram_id='sita.reels',

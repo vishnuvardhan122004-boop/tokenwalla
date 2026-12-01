@@ -14,7 +14,7 @@ jest.mock('../services/api', () => ({
 const ME = {
   registered: true, status: 'active', code: 'STAR5', instagram_id: 'insta_star',
   upi_id: 'star@okaxis', bank_details: '', codes_live: true, commission: '5.00', min_payout: '100.00',
-  stats: { bookings: 7, completed: 4, waiting: 2, earned: '20.00', paid: '5.00', owed: '15.00' },
+  stats: { bookings: 7, completed: 4, waiting: 2, coming: '10.00', earned: '20.00', paid: '5.00', owed: '15.00' },
   recent: [{ date: '2026-11-18', status: 'COMPLETED', earned: '5.00' },
            { date: '2026-11-19', status: 'CONFIRMED', earned: '0' }],
 };
@@ -33,6 +33,8 @@ test('an approved influencer sees the code, the numbers and the payout rule', as
   expect(await screen.findByText('STAR5')).toBeInTheDocument();
   expect(screen.getByText('₹20.00')).toBeInTheDocument();     // earned
   expect(screen.getByText('₹15.00')).toBeInTheDocument();     // to be paid
+  expect(screen.getByText('₹10.00')).toBeInTheDocument();     // coming
+  expect(screen.getByText('Coming (visits not done yet)')).toBeInTheDocument();
   expect(screen.getByText(/once you have ₹100.00 to be paid/)).toBeInTheDocument();
   expect(screen.getByText(/2 booked, waiting for the visit/)).toBeInTheDocument();
   expect(screen.getByText('2026-11-18 · Completed')).toBeInTheDocument();
@@ -169,4 +171,20 @@ test('the sign-up pitch makes no first-booking-only promise (a code works on up 
   render(<Partner />);
   expect(screen.getByText(/When a patient books with your code, they save ₹5, and you earn ₹5 once the visit is done\./)).toBeInTheDocument();
   expect(screen.queryByText(/first doctor token/)).not.toBeInTheDocument();
+});
+
+test('a registered influencer is remembered so the site menu shows Partner dashboard', async () => {
+  login();
+  API.get.mockResolvedValue({ data: ME });
+  render(<Partner />);
+  await screen.findByText('STAR5');
+  expect(JSON.parse(localStorage.getItem('user'))).toEqual({ name: 'Sita', role: 'patient', is_influencer: true });
+});
+
+test('someone who has not applied is not marked', async () => {
+  login();
+  API.get.mockResolvedValue({ data: { registered: false } });
+  render(<Partner />);
+  await screen.findByText('Earn with TokenWalla');
+  expect(JSON.parse(localStorage.getItem('user')).is_influencer).toBeUndefined();
 });
