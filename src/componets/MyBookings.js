@@ -411,6 +411,10 @@ export default function MyBookings() {
       // Step 2: open Razorpay checkout, then confirm server-side (the server
       // re-fetches the order from Razorpay — no client signature is trusted).
       const finish = () => { setPayingReschedule(false); setRescheduling(false); };
+      // The patient's own number, so Checkout opens on the UPI apps instead of
+      // first asking them to type it (found on a phone, 1 Dec 2026).
+      let me = {};
+      try { me = JSON.parse(localStorage.getItem('user') || '{}') || {}; } catch { /* no prefill */ }
       const rzp = new window.Razorpay({
         key:      order.key,
         amount:   Math.round(Number(order.amount) * 100),   // server's amount, not ours
@@ -418,6 +422,7 @@ export default function MyBookings() {
         order_id: order.order_id,
         name:     'TokenWalla',
         description: 'Appointment reschedule fee',
+        prefill:  { name: me.name || me.username || '', contact: me.mobile || '' },
         theme: { color: '#185FA5' },
         config: CHECKOUT_CONFIG,
         handler: async () => {

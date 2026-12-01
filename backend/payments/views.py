@@ -2740,7 +2740,7 @@ class DailyOpsSummaryView(APIView):
 
     def get(self, request):
         from payments.daily_ops import build_daily_summary
-        return Response(build_daily_summary())
+        return Response(build_daily_summary(gateway=True))
 
 
 class PaidNoTokenView(APIView):

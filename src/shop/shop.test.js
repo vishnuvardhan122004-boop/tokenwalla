@@ -20,7 +20,10 @@ jest.mock('../services/api', () => ({
 // A stable navigate, created once: a fresh jest.fn per render re-fires effects forever.
 const mockNavigate = jest.fn();
 jest.mock('react-router', () => ({ ...jest.requireActual('react-router'), useNavigate: () => mockNavigate }));
-jest.mock('../services/razorpay', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('../services/razorpay', () => ({
+  __esModule: true, default: jest.fn(),
+  CHECKOUT_CONFIG: jest.requireActual('../services/razorpay').CHECKOUT_CONFIG,
+}));
 
 const ME = { shop_name: 'Sri Xerox', owner_name: 'Ravi', city: 'Hindupur', status: 'active',
   discount_enabled: true, whatsapp_mobile: '9111100001', whatsapp_mobile_is_login: true,
@@ -293,6 +296,8 @@ describe('ShopBook', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Pay ₹20.37' }));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/shop/slip/77'));
     expect(window.Razorpay.mock.calls[0][0].amount).toBe(2037);
+    // The UPI app buttons, not one pre-picked UPI app (ROADMAP 97).
+    expect(window.Razorpay.mock.calls[0][0].config.display.sequence).toEqual(['block.upi']);
     expect(API.post).toHaveBeenLastCalledWith('/payment/verify/', {
       order_id: 'order_1', booking: { doctorId: 3, date: expect.any(String), slot: '09:00 AM' } });
     delete window.Razorpay;

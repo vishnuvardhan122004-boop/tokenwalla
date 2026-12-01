@@ -54,12 +54,12 @@ test('booking for yourself sends no one else', async () => {
 
 // Without a display block, phone Checkout opens on one pre-picked UPI app even
 // when it isn't installed, and Pay just hangs until it times out (1 Dec 2026).
-test('checkout opens on the full list of ways to pay, not one pre-picked app', async () => {
+test('checkout opens on the UPI app buttons, not one pre-picked app', async () => {
   const opened = [];
   window.Razorpay = function (opts) { opened.push(opts); return { open: () => {}, on: () => {} }; };
   render(<MemoryRouter><Payment /></MemoryRouter>);
   await userEvent.click(await screen.findByRole('button', { name: /Pay ₹25.37/ }));
   await waitFor(() => expect(opened).toHaveLength(1));
-  expect(opened[0].config.display.sequence).toEqual(['block.upiapps']);
-  expect(opened[0].config.display.preferences.show_default_blocks).toBe(true);
+  expect(opened[0].config.display.sequence).toEqual(['block.upi']);
+  expect(opened[0].config.display.preferences.show_default_blocks).toBe(false);
 });
