@@ -3,6 +3,15 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-02 (after the late wrap) — two WhatsApp templates switched on, Fast2SMS key changed (Vishnu)
+
+- **Railway, `tokenwalla` API (Vishnu):** `WHATSAPP_TEMPLATE_HOSPITAL_APPROVED=hospital_approved` (ROADMAP 94) and
+  `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_QR=booking_confirmation_qr` (96), redeployed. First set as variables *named* `hospital_approved`
+  and `booking_confirmation_qr` with True/False values; the session read the names back, pointed at `settings.py:571` / `:598`, and he
+  corrected them. Names re-read: both right, the wrong two gone. `/health/` ok on `cb5df35a`.
+- **Fast2SMS key changed (Vishnu)**, so the key committed in `src/.env` on 2026-03-21 is dead. No code uses Fast2SMS.
+- **Not seen:** a sent `hospital_approved` WhatsApp or a QR confirmation; both wait on the next approval / booking.
+
 ## 2026-12-02 (later) — where patients get stuck: no-show message, paying twice, family ticket, real typing (ROADMAP 100–102)
 
 - **100, no-show message (backend):** the nightly sweep still marks a never-called token NO_SHOW (payouts, pass, reports unchanged) but
