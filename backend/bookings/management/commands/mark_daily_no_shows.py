@@ -45,6 +45,7 @@ import logging
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.utils import timezone
 
 from bookings.models import Booking
@@ -75,6 +76,20 @@ class Command(BaseCommand):
             .select_related('user', 'doctor', 'hospital')
         )
 
+        # ROADMAP 100: most desks never tap Call or Complete, so at those
+        # hospitals "never called" says nothing about the patient. Tell the
+        # patient only where the desk used the queue that day.
+        # ponytail: a day whose only desk action was a hand No-show counts as
+        # quiet (indistinguishable from this sweep's own rows).
+        desk_days = set(
+            Booking.objects
+            .filter(date__lt=today, date__gte=today - timedelta(days=LOOKBACK_DAYS))
+            .filter(Q(called_at__isnull=False)
+                    | Q(status__in=(Booking.COMPLETED, Booking.ON_HOLD)))
+            .values_list('hospital_id', 'date')
+            .distinct()
+        )
+
         no_shows = 0
         for booking in candidates:
             claimed = (
@@ -87,6 +102,11 @@ class Command(BaseCommand):
 
             booking.status = Booking.NO_SHOW
             no_shows += 1
+            if (booking.hospital_id, booking.date) not in desk_days:
+                logger.info('[mark_daily_no_shows] booking %s: no-show not sent, '
+                            'hospital %s recorded no visits on %s',
+                            booking.id, booking.hospital_id, booking.date)
+                continue
             try:
                 push_booking_no_show(booking)
                 send_booking_no_show(booking)

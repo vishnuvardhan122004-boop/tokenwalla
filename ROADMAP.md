@@ -10065,6 +10065,11 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Slots grey out as they close (Vishnu, same day):** the doctor, scan-centre and shop booking pages ask for their slots again every minute (`useVisiblePolling`, paused while the tab is hidden) and drop a picked slot that has closed. Only the doctor page has a test; the scan and shop pages copy its pattern.
 - **Left out:** the paid reschedule fee keeps the old rule; the app's slot picker doesn't refresh yet (separate repo).
 
+### 100. A patient who came is not told "no-show, no refund" because the desk never tapped Call 🟡 — in progress on `fix/no-show-message-quiet-desks` (backend only)
+- **Why (found 2026-12-02, `/vishnu` "where do we get stuck"; Vishnu: "Build #2 now"):** most desks don't tap Call or Complete. At night `mark_daily_no_shows` turns every never-called token of the finished day into NO_SHOW and sends `booking_no_show`: "marked as a no-show because the token was not presented… No refund applies." A patient who paid, came and saw the doctor is told they didn't come.
+- **Fix:** the sweep still marks the token NO_SHOW (payouts, pass credits and reports unchanged), but sends the push and WhatsApp only when that hospital used the queue that day: someone was called, completed or put on hold. A hospital that recorded nobody that day gets no message sent to its patients, and one log line per token.
+- **Left out:** the status itself (a FULL doctor's payout reads NO_SHOW; changing it is a money decision); the staff ₹7 and influencer ₹5, which still need COMPLETED; a desk whose only action that day was tapping No-show by hand (it can't be told apart from the sweep's own rows, so it counts as quiet).
+
 ### 99. A paid reschedule fee is never kept for nothing 🟡 — in progress on `fix/reschedule-refund-gaps` (backend only)
 - **Why (found 2026-12-02 hunting more "paid, then refused" bugs like 98):** two ways the ₹12 reschedule fee was taken and the patient got nothing.
   **A.** The booking stopped being Confirmed while the patient was in the UPI app (the desk called, completed or held it, or it was cancelled): verify answered 400 and kept the ₹12, no refund, no retry. The status was also read before the booking lock, so a change in between was missed.

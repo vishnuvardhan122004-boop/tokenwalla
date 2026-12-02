@@ -42,6 +42,8 @@ class MarkDailyNoShowsFixture(TestCase):
 class DailyNoShowSweepTests(MarkDailyNoShowsFixture):
     def test_confirmed_from_a_finished_day_never_called_becomes_no_show(self):
         yesterday = timezone.localdate() - timedelta(days=1)
+        # The desk used the queue that day (ROADMAP 100), so the patient is told.
+        self.make_booking(Booking.COMPLETED, date=yesterday)
         b = self.make_booking(Booking.CONFIRMED, date=yesterday)
         call_command('mark_daily_no_shows')
         b.refresh_from_db()
@@ -121,3 +123,29 @@ class DailyNoShowSweepTests(MarkDailyNoShowsFixture):
         call_command('mark_daily_no_shows')
         b.refresh_from_db()
         self.assertEqual(b.status, Booking.IN_PROGRESS)
+
+
+class QuietDeskTests(MarkDailyNoShowsFixture):
+    """ROADMAP 100: a desk that recorded nobody that day says nothing about
+    who came, so its patients are not told they were a no-show."""
+
+    def test_a_hospital_that_recorded_nobody_that_day_sends_no_no_show_message(self):
+        yesterday = timezone.localdate() - timedelta(days=1)
+        b = self.make_booking(Booking.CONFIRMED, date=yesterday)
+        call_command('mark_daily_no_shows')
+        b.refresh_from_db()
+        self.assertEqual(b.status, Booking.NO_SHOW)   # payouts and reports unchanged
+        self.assertFalse(WhatsAppLog.objects.filter(booking=b).exists())
+
+    def test_another_hospitals_or_another_days_activity_does_not_count(self):
+        yesterday = timezone.localdate() - timedelta(days=1)
+        other = Hospital.objects.create(name='Other', city='Hyd', mobile='9000007010', password='x')
+        doc = Doctor.objects.create(hospital=other, name='Das', specialization='GP',
+                                    mobile='9000007011', fee=200, slots=['09:00 AM'])
+        Booking.objects.create(user=self.patient, doctor=doc, hospital=other, date=yesterday,
+                               slot='09:00 AM', token='TW-NS-other', status=Booking.COMPLETED)
+        self.make_booking(Booking.COMPLETED, date=yesterday - timedelta(days=1))
+        b = self.make_booking(Booking.CONFIRMED, date=yesterday)
+        call_command('mark_daily_no_shows')
+        self.assertFalse(WhatsAppLog.objects.filter(booking=b).exists())
+
