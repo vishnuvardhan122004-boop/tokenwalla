@@ -3,6 +3,32 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-02 (later) — where patients get stuck: no-show message, paying twice, family ticket, real typing (ROADMAP 100–102)
+
+- **100, no-show message (backend):** the nightly sweep still marks a never-called token NO_SHOW (payouts, pass, reports unchanged) but
+  sends the push and WhatsApp only if that hospital called, completed or held someone that day. `QuietDeskTests` (+2).
+- **101 #4, paying twice (backend):** create-order answers `409 already_booked` when the same person (or the same family name) already
+  holds that doctor/test, date and slot. Verify too: a late-approved second payment is left uncaptured (`confirm_order_paid(hold=…)`,
+  `PaymentHeld`; Razorpay returns it), a captured one is refunded under the provider lock (`reason='duplicate'`).
+  `tests_already_booked.py` (+3), `tests_second_payment.py` (+3).
+- **101 #5 / #2 (web):** a family booking's token page and My Bookings say "Send ticket to <name>" (a computer opens WhatsApp on their
+  number) with a line that we message only the payer; a patient's NO_SHOW badge reads "Not checked in".
+- **102, real typing (web):** `src/services/doctorSearch.js`: filler words dropped, everyday / Telugu / Hindi words (script and English
+  letters: kanti, pillala, pallu, daant…) reach specialty groups, matched only against specialization + keywords at a word start (no
+  more `ent` → "Dental", `sugar` → "General Hospital"). Sign-up names accept initials and any script (`personName.js`). A leading 0 is
+  dropped from a typed mobile (`tenDigitMobile`).
+- **Proof:** each red-checked against the code before it; combined branch backend **1654** OK (3 skipped, zero `graph.facebook.com`),
+  web **881**, `CI=true react-scripts build` OK. Seen locally: the family token page at desktop and 360px, `bone doctor` and
+  `గుండె డాక్టర్` finding their doctors.
+- **Shipping:** squash-merging #397–#400 one by one conflicted after the first, so #400 carried all four; Vishnu merged it from his
+  terminal (`6e23702`, 06:04 UTC), #397–#399 closed. `/health/` → `6e237027`; the live bundle's lazy chunks carry kanti, pillala,
+  "Not checked in", "Send ticket to". CI green on `main`. Every code file of the closed branches is identical on `main`.
+- **App #163 (`3231b32`, merged by the session on Vishnu's "push it"; no build):** the same search (`utils/doctorSearch.ts`, same
+  cases), the leading 0, "Send Ticket to <name>" + hint, "Not checked in" instead of "Cancelled" (en/hi/te/kn). jest 913, `tsc`,
+  `expo lint .`, `expo export --platform android` OK. Not run on a device.
+- **Not done:** Kannada search words, misspellings beyond the list; the ₹7 / ₹5 for unrecorded visits and the no-show template wording
+  (Vishnu's); Razorpay refunds still unconfirmed.
+
 ## 2026-12-02 — hunting more "paid, then refused" bugs (ROADMAP 99)
 
 - **`/vishnu` "what's pending, find bugs like the slot bug":** walked every refusal after capture in `verify`. New bookings all refund;
@@ -735,7 +761,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-12-02 wrap):** website `main` **`87bafc6`** (#396, after #395 `ced4ca7`), live on `/health/` (`87bafc69`). App `main` **`2a08751`** (#162; vc66 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-12-02 late wrap):** website `main` **`6e23702`** (#400, carrying #397–#399), live on `/health/` (`6e237027`), CI green. App `main` **`3231b32`** (#163, no build). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-12-02 wrap, before this):** website `main` **`87bafc6`** (#396, after #395 `ced4ca7`), live on `/health/` (`87bafc69`). App `main` **`2a08751`** (#162; vc66 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-30 evening wrap, before this):** website `main` **`9b0c65c`** (#385, after #386 `1005225`, #384 `7abeaf9`). App `main` **`2779390`** (#157). **Open: web #388 (this wrap) and #387 (another session, ROADMAP 95). App: nothing.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-30 wrap, before this):** website `main` **`2eb983f`** (#379), live on `/health/` (`2eb983ff`). App `main` **`2779390`** (#157). **Open: web #380, #374, #375, #376, #377 and this wrap (which also carries the 28 Nov wrap, #370). App: nothing.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-28 wrap, before this):** website `main` **`46085b9`** (#369, after #368 `d257529`, #367 `538cf42`, #366 `f4d6fbe`). Slices 1 and 2 both seen in the live bundle (14:07 UTC). App `main` **`4b3f9de`** (#153 release 1.15.0, on #151 `76194d8`, with #150 and #152 merged 28 Nov; none in a build yet, vc66 is for 1 Dec or later). **Open: this docs PR.** Run `gh pr list` in both repos before assuming anything.
