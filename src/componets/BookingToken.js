@@ -13,6 +13,7 @@ export default function BookingToken() {
   const {
     token, doctorName, hospital, date, slot,
     paymentId, userName, queue_access, offlineDoctorFee, passRemaining, instructions,
+    forName, forMobile,
   } = location.state || {};
 
   // Only a SERVICE_ONLY booking leaves the consultation fee due at the desk.
@@ -37,6 +38,8 @@ export default function BookingToken() {
         slot,
         paymentId,
         instructions,
+        forName,
+        forMobile,
       });
     } catch (err) {
       alert('Could not prepare the ticket. Please try again or screenshot this page.');
@@ -314,6 +317,11 @@ export default function BookingToken() {
             </div>
           )}
 
+          {forName && (
+            <p style={{ fontSize: 13, color: 'var(--gray-500)', textAlign: 'center', margin: '0 0 10px' }}>
+              We send WhatsApp updates only to your number. Send {forName} the ticket so they can show it at the desk.
+            </p>
+          )}
           <div className="bt-actions">
             <button
               type="button"
@@ -322,7 +330,7 @@ export default function BookingToken() {
               className="btn-outline"
               style={{ justifyContent: 'center', padding: 14, borderRadius: 12, fontSize: 15, cursor: downloading ? 'wait' : 'pointer' }}
             >
-              <i className="bi bi-whatsapp me-1" />{downloading === 'share' ? 'Preparing ticket…' : 'Send ticket on WhatsApp'}
+              <i className="bi bi-whatsapp me-1" />{downloading === 'share' ? 'Preparing ticket…' : (forName ? `Send ticket to ${forName} on WhatsApp` : 'Send ticket on WhatsApp')}
             </button>
             <button
               type="button"
