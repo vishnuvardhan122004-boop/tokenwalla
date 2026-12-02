@@ -42,7 +42,7 @@ from bookings.serializers import BookingSerializer, build_queue_map
 # enforced here and not just in the UI.
 from bookings.capacity import (
     SlotUnavailable, check_slot_available, check_slot_available_locked,
-    check_scan_slot_available_locked,
+    check_scan_slot_available_locked, provider_filter,
 )
 from tokenwalla.permissions import IsAdmin
 from tokenwalla.utils import is_valid_mobile
@@ -141,6 +141,19 @@ def _order_opened_at(tags):
         return datetime.fromtimestamp(int(tags['_created_at']), tz=dt_timezone.utc)
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def _already_holds_slot(user, provider, date_val, slot_val, for_name):
+    """ROADMAP 101: a second token for the same person in a slot they already
+    hold is a double payment (UPI looked failed, Pay tapped again), refused
+    before any money moves. `for_name` blank = the patient themself."""
+    if not Booking.objects.filter(
+            user=user, date=date_val, slot=slot_val,
+            status__in=(Booking.CONFIRMED, Booking.IN_PROGRESS, Booking.ON_HOLD),
+            booked_for_name__iexact=for_name, **provider_filter(provider)).exists():
+        return None
+    who = f'{for_name} already has' if for_name else 'You already have'
+    return f'{who} a token for this slot. Check My Bookings.'
 
 
 def _closed_for_booking(provider, date_val, *, is_scan):
@@ -795,6 +808,10 @@ class CreateOrderView(APIView):
                 check_slot_available(scan, date_val, slot_val)
             except SlotUnavailable as exc:
                 return Response({'message': exc.message}, status=409)
+            held = _already_holds_slot(request.user, scan, date_val, slot_val,
+                                       _booked_for(request.data)[0])
+            if held:
+                return Response({'code': 'already_booked', 'message': held}, status=409)
 
         collection_mode = scan.payment_collection_mode
         breakdown = compute_fee_breakdown(scan.price, collection_mode)
@@ -891,6 +908,11 @@ class CreateOrderView(APIView):
                 check_slot_available(doctor, date_val, slot_val, priority=priority)
             except SlotUnavailable as exc:
                 return Response({'message': exc.message}, status=409)
+            # A shop books for its customers; their repeats are the shop's call.
+            held = None if shop else _already_holds_slot(
+                request.user, doctor, date_val, slot_val, _booked_for(request.data)[0])
+            if held:
+                return Response({'code': 'already_booked', 'message': held}, status=409)
 
         collection_mode = doctor.payment_collection_mode
         priority_fee    = doctor.priority_fee if priority else 0
