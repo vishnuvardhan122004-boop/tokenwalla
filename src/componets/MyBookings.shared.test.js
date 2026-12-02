@@ -66,3 +66,23 @@ test('no live link, no Share my queue', async () => {
   await show(booking({ is_for_other: false, live_key: null }));
   expect(screen.queryByRole('button', { name: /Share my queue/ })).toBeNull();
 });
+
+const dayFromNow = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+
+// ROADMAP 101 #5: the payer is the one we message, so their row says who to send it to.
+test('the payer is offered to send the ticket to that person', async () => {
+  await show(booking({ is_shared: false, date: dayFromNow(1), booked_for_name: 'Amma', booked_for_mobile: '9876543210' }));
+  expect(screen.getByRole('button', { name: /Send to Amma/ })).toBeInTheDocument();
+});
+
+test('the person it was booked for sees the plain WhatsApp button', async () => {
+  await show(booking({ is_shared: true, date: dayFromNow(1), booked_for_name: 'Amma' }));
+  expect(screen.queryByRole('button', { name: /Send to Amma/ })).toBeNull();
+});
+
+// ROADMAP 101 #2: a desk that never tapped Call leaves NO_SHOW on patients who came.
+test('a no-show reads "Not checked in", never "No Show"', async () => {
+  await show(booking({ is_for_other: false, status: 'NO_SHOW', date: dayFromNow(-2) }));
+  expect(screen.getByText('Not checked in')).toBeInTheDocument();
+  expect(screen.queryByText('No Show')).toBeNull();
+});

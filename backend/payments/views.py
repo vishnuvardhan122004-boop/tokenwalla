@@ -42,7 +42,7 @@ from bookings.serializers import BookingSerializer, build_queue_map
 # enforced here and not just in the UI.
 from bookings.capacity import (
     SlotUnavailable, check_slot_available, check_slot_available_locked,
-    check_scan_slot_available_locked,
+    check_scan_slot_available_locked, provider_filter,
 )
 from tokenwalla.permissions import IsAdmin
 from tokenwalla.utils import is_valid_mobile
@@ -50,7 +50,7 @@ from hospitals.desk_staff import normalize_mobile
 # Shared, single-source-of-truth Razorpay PG helpers (see payments/razorpay_utils.py).
 from payments.razorpay_utils import (
     create_order, confirm_order_paid, plan_for_amount, VALID_PLAN_AMOUNTS,
-    refund_payment, find_existing_refund,
+    refund_payment, find_existing_refund, PaymentHeld,
 )
 # Server-side fee math — the client is never trusted for booking amounts.
 from payments.fees import (
@@ -141,6 +141,19 @@ def _order_opened_at(tags):
         return datetime.fromtimestamp(int(tags['_created_at']), tz=dt_timezone.utc)
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def _already_holds_slot(user, provider, date_val, slot_val, for_name):
+    """ROADMAP 101: a second token for the same person in a slot they already
+    hold is a double payment (UPI looked failed, Pay tapped again), refused
+    before any money moves. `for_name` blank = the patient themself."""
+    if not Booking.objects.filter(
+            user=user, date=date_val, slot=slot_val,
+            status__in=(Booking.CONFIRMED, Booking.IN_PROGRESS, Booking.ON_HOLD),
+            booked_for_name__iexact=for_name, **provider_filter(provider)).exists():
+        return None
+    who = f'{for_name} already has' if for_name else 'You already have'
+    return f'{who} a token for this slot. Check My Bookings.'
 
 
 def _closed_for_booking(provider, date_val, *, is_scan):
@@ -795,6 +808,10 @@ class CreateOrderView(APIView):
                 check_slot_available(scan, date_val, slot_val)
             except SlotUnavailable as exc:
                 return Response({'message': exc.message}, status=409)
+            held = _already_holds_slot(request.user, scan, date_val, slot_val,
+                                       _booked_for(request.data)[0])
+            if held:
+                return Response({'code': 'already_booked', 'message': held}, status=409)
 
         collection_mode = scan.payment_collection_mode
         breakdown = compute_fee_breakdown(scan.price, collection_mode)
@@ -891,6 +908,11 @@ class CreateOrderView(APIView):
                 check_slot_available(doctor, date_val, slot_val, priority=priority)
             except SlotUnavailable as exc:
                 return Response({'message': exc.message}, status=409)
+            # A shop books for its customers; their repeats are the shop's call.
+            held = None if shop else _already_holds_slot(
+                request.user, doctor, date_val, slot_val, _booked_for(request.data)[0])
+            if held:
+                return Response({'code': 'already_booked', 'message': held}, status=409)
 
         collection_mode = doctor.payment_collection_mode
         priority_fee    = doctor.priority_fee if priority else 0
@@ -1042,8 +1064,44 @@ class VerifyPaymentView(APIView):
         webhook (`_book_from_notes`). They pass via='' (no client): the booking's
         `booked_via` stays blank until the patient's own verify fills it in."""
         # ── 1. Confirm the payment with Razorpay (server-side) ────────────────
+        held_msg = []
+
+        def second_payment(tags):
+            # ROADMAP 101: a late-approved first payment arriving after the
+            # patient paid again and got a token. Not captured = Razorpay
+            # returns it by itself, even while our refunds are blocked.
+            from doctors.models import Doctor
+            from scans.models import Scan
+            try:
+                if (tags.get('plan') != 'booking' or tags.get('shop_id')
+                        or str(tags.get('user_id') or '') != str(request.user.id)):
+                    return False
+                if tags.get('scan_id'):
+                    provider = Scan.objects.filter(pk=int(tags['scan_id'])).first()
+                else:
+                    provider = Doctor.objects.filter(pk=int(tags.get('doctor_id') or 0)).first()
+                date_val = str(booking_data.get('date') or '').strip()
+                slot_val = str(booking_data.get('slot') or '').strip()
+                if not (provider and date_val and slot_val):
+                    return False
+                held = _already_holds_slot(request.user, provider, date_val, slot_val,
+                                           _booked_for(booking_data)[0])
+            except Exception:
+                return False   # never let this check turn a good payment into a 502
+            held_msg.append(held)
+            return bool(held)
+
         try:
-            paid, payment_ref, amount_rupees, tags = confirm_order_paid(order_id)
+            paid, payment_ref, amount_rupees, tags = confirm_order_paid(order_id, hold=second_payment)
+        except PaymentHeld as exc:
+            text = (f'{held_msg[-1]} This second payment was not taken: it goes '
+                    f'back to your account on its own within a few days. You have not lost anything.')
+            logger.warning('Verify held payment %s on order %s: user %s already holds that slot.',
+                           exc.payment_id, order_id, request.user.id)
+            if via is not None:
+                _notify_payment_refunded(request.user.id, text)
+            return Response({'success': False, 'code': 'already_booked', 'held': True,
+                             'message': text}, status=409)
         except Exception as exc:
             logger.error('Failed to confirm Razorpay order %s: %s', order_id, exc)
             return Response({'success': False,
@@ -1307,6 +1365,15 @@ class VerifyPaymentView(APIView):
                 closed = _closed_for_booking(provider, date_val, is_scan=is_scan)
                 if closed:
                     raise SlotUnavailable(closed, reason='unavailable')
+
+                # ROADMAP 101: a second payment already captured (two quick Pay
+                # taps, or auto-capture won) for a slot this person holds.
+                # Under the provider lock, so two such verifies can't both pass.
+                if not shop_patient:
+                    held = _already_holds_slot(request.user, provider, date_val, slot_val,
+                                               booked_for_name)
+                    if held:
+                        raise SlotUnavailable(held, reason='duplicate')
 
                 # Spend the credit under a row lock, and re-check what the
                 # cheap is_active() read said outside the transaction — two

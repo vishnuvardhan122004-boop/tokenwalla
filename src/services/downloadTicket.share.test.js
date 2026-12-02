@@ -48,3 +48,15 @@ test('the words say the token, where, when, and to show the QR', () => {
   expect(shareText({ token: 'TW-1', doctorName: 'Dr. Rao', hospital: 'City Care', date: '2026-12-02', slot: '09:00 AM' }))
     .toBe('My TokenWalla token TW-1: Dr. Rao, City Care, 2026-12-02 at 09:00 AM. Show the QR code at the reception desk.');
 });
+
+// ROADMAP 101 #5: booked for family, we only message the payer, so the payer
+// sends it on to that person.
+test('booked for family, a computer opens WhatsApp on their number', async () => {
+  await saveOrShare(blob, 'a.png', 'hi', '9876543210');
+  expect(window.open).toHaveBeenCalledWith('https://wa.me/919876543210?text=hi', '_blank', 'noopener');
+});
+
+test('booked for family, the words speak to that person', () => {
+  expect(shareText({ token: 'TW-1', doctorName: 'Dr. Rao', forName: 'Amma' }))
+    .toMatch(/^Amma, your TokenWalla token TW-1: Dr\. Rao/);
+});
