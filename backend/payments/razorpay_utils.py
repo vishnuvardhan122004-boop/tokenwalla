@@ -120,7 +120,16 @@ def create_order(*, order_id, amount_rupees, customer, tags=None):
     return {'order_id': order['id'], 'key': checkout_key()}
 
 
-def confirm_order_paid(order_id):
+class PaymentHeld(Exception):
+    """An authorized payment deliberately NOT captured (ROADMAP 101): Razorpay
+    returns an uncaptured payment to the patient by itself."""
+
+    def __init__(self, payment_id):
+        super().__init__(payment_id)
+        self.payment_id = payment_id
+
+
+def confirm_order_paid(order_id, hold=None):
     """Server-side confirmation of a Razorpay payment — the new 'verify'.
 
     Fetches the order and, when a payment against it was captured (or was
@@ -153,6 +162,10 @@ def confirm_order_paid(order_id):
         authorized = next((p for p in items if p.get('status') == 'authorized'), None)
         if authorized:
             pid = str(authorized['id'])
+            # `hold(tags)` true = this payment must not be taken (a second one
+            # for a slot the patient already holds); raise before capturing.
+            if hold is not None and hold(tags):
+                raise PaymentHeld(pid)
             try:
                 client.payment.capture(pid, authorized['amount'], {'currency': 'INR'})
             except Exception:
