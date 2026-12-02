@@ -66,6 +66,16 @@ class LeaderboardTests(StaffDeskBase, TestCase):
         sita = next(p for p in sita if p['name'] == 'Sita')
         self.assertEqual((sita['bookings'], sita['earned'], sita['unpaid']), (0, '0.00', '0.00'))
 
+    def test_a_zero_rupee_row_is_not_counted_so_it_matches_payouts(self):
+        # The cron stamped auto-closed visits ₹0 (18-21 Nov, WORKLOG 2026-11-21):
+        # they earn nothing and never show in Payouts, so they mustn't here.
+        self.credit(self.night)
+        self.credit(self.night, amount='0.00')
+        apollo = self.card(self.api.get(URL).json(), 'Apollo')
+        sita = next(p for p in apollo['staff'] if p['name'] == 'Sita')
+        self.assertEqual((sita['bookings'], sita['earned']), (1, '7.00'))
+        self.assertEqual(apollo['bookings'], 1)
+
     def test_a_removed_person_still_shows_flagged(self):
         self.credit(self.night)
         self.night.deleted_at, self.night.active = timezone.now(), False
