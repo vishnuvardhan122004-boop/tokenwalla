@@ -184,7 +184,8 @@ def _refund_status(reason_code):
     # mobile clients see exactly what they saw before — only the refund is new.
     # The same goes for a provider deleted mid-checkout, which was a 404. The
     # genuinely new conditions, full and too-soon, get 409.
-    return {'invalid_slot': 400, 'provider_gone': 404}.get(reason_code, 409)
+    # A reschedule of a booking no longer Confirmed was a 400 too (ROADMAP 99).
+    return {'invalid_slot': 400, 'provider_gone': 404, 'not_confirmed': 400}.get(reason_code, 409)
 
 
 def _refunded_text(message, amount):
@@ -1105,7 +1106,8 @@ class VerifyPaymentView(APIView):
 
         # ── 4. Route to the correct handler ───────────────────────────────────
         if effective_plan == 'reschedule':
-            return self._handle_reschedule(request, booking_data, payment_id, order_id, plan_info, via=via)
+            return self._handle_reschedule(request, booking_data, payment_id, order_id, plan_info,
+                                           via=via, opened_at=_order_opened_at(tags))
 
         # Everything else is a full-fee booking ('reschedule' returned above).
         # The doctor is whoever the ORDER was priced for — not whoever the
@@ -1570,7 +1572,8 @@ class VerifyPaymentView(APIView):
 
     # ── Handler: reschedule an existing booking ───────────────────────────────
 
-    def _handle_reschedule(self, request, booking_data, payment_id, order_id, plan_info, via=None):
+    def _handle_reschedule(self, request, booking_data, payment_id, order_id, plan_info, via=None,
+                           opened_at=None):
         """
         Reschedule an existing 'CONFIRMED' booking after the reschedule fee is verified.
 
@@ -1613,23 +1616,13 @@ class VerifyPaymentView(APIView):
                 status=404,
             )
 
-        if existing_booking.status != 'CONFIRMED':
-            return Response(
-                {
-                    'success': False,
-                    'message': f'Cannot reschedule a booking with status "{existing_booking.status}". '
-                               f'Only confirmed bookings can be rescheduled.',
-                },
-                status=400,
-            )
-
         try:
             with transaction.atomic():
                 # The cap, re-checked under the booking row lock: create-order
                 # only checks it when the client sends booking_id, and two
                 # verifies for one booking can race. Raised BEFORE any write, so
                 # the except below can refund the already-captured fee.
-                Booking.objects.select_for_update().get(pk=existing_booking.pk)
+                locked = Booking.objects.select_for_update().get(pk=existing_booking.pk)
                 # The phone's verify and Razorpay's webhook (ROADMAP 76g) can both
                 # pass the check at the top for one fee. Under this lock the second
                 # sees the first's row and answers as a repeat, instead of hitting
@@ -1637,6 +1630,12 @@ class VerifyPaymentView(APIView):
                 # whose reschedule went through.
                 if ReschedulePayment.objects.filter(payment_id=payment_id).exists():
                     return _already_rescheduled(payment_id, plan_info)
+                # Read under the lock (ROADMAP 99): the desk can call, complete or
+                # hold the booking, or it can be cancelled, while the patient is
+                # in the UPI app. The fee is captured, so refund it.
+                if locked.status != 'CONFIRMED':
+                    raise SlotUnavailable('This booking can no longer be moved.',
+                                          reason='not_confirmed')
                 if paid_reschedules_used(existing_booking.pk) >= MAX_PAID_RESCHEDULES:
                     raise SlotUnavailable(_RESCHEDULE_CAP_MESSAGE, reason='reschedule_cap')
 
@@ -1653,12 +1652,13 @@ class VerifyPaymentView(APIView):
                 if existing_booking.is_scan:
                     check_scan_slot_available_locked(
                         existing_booking.scan_id, new_date, new_slot,
-                        exclude_pk=existing_booking.pk)
+                        exclude_pk=existing_booking.pk, opened_at=opened_at)
                 else:
                     check_slot_available_locked(
                         existing_booking.doctor_id, new_date, new_slot,
                         exclude_pk=existing_booking.pk,
-                        priority=existing_booking.is_priority, moving=True)
+                        priority=existing_booking.is_priority, moving=True,
+                        opened_at=opened_at)
 
                 # Update the booking dates
                 existing_booking.date = new_date
@@ -1699,7 +1699,7 @@ class VerifyPaymentView(APIView):
             })
 
         except SlotUnavailable as exc:
-            if exc.reason == 'reschedule_cap':
+            if exc.reason in ('reschedule_cap', 'not_confirmed'):
                 # Not retryable and the money is already captured: refund it in
                 # full, once (PaymentClaim makes a retried verify idempotent).
                 return _refund_unfulfillable_booking(
