@@ -19,7 +19,9 @@ const STATUS_MAP = {
   IN_PROGRESS: { label: 'In Consultation', cls: 'badge-blue',   pulse: true  },
   COMPLETED:   { label: 'Completed',       cls: 'badge-green',  pulse: false },
   CANCELLED:   { label: 'Cancelled',       cls: 'badge-red',    pulse: false },
-  NO_SHOW:     { label: 'No Show',         cls: 'badge-red',    pulse: false },
+  // ROADMAP 101 #2: also what a desk that never tapped Call leaves behind, so
+  // it must not accuse a patient who came.
+  NO_SHOW:     { label: 'Not checked in',  cls: 'badge-amber',  pulse: false },
 };
 
 const TABS = [
@@ -243,6 +245,10 @@ export default function MyBookings() {
         slot:        booking.slot,
         amount:      booking.amount,
         instructions: booking.instructions,
+        // Booked for family (ROADMAP 101 #5): we only message the payer, so the
+        // payer sends it on.
+        ...(booking.is_for_other && !booking.is_shared
+          ? { forName: booking.booked_for_name, forMobile: booking.booked_for_mobile } : {}),
       });
     } catch {
       showToast('Could not prepare the ticket. Please try again.', 'error');
@@ -836,7 +842,7 @@ export default function MyBookings() {
                             onClick={() => handleDownload(booking, true)}
                             disabled={!!downloadingId}
                           >
-                            <i className="bi bi-whatsapp me-1" />{downloadingId === `${booking.id}-share` ? 'Preparing…' : 'WhatsApp'}
+                            <i className="bi bi-whatsapp me-1" />{downloadingId === `${booking.id}-share` ? 'Preparing…' : (booking.is_for_other && !booking.is_shared ? `Send to ${booking.booked_for_name}` : 'WhatsApp')}
                           </button>
                         </div>
                       </div>

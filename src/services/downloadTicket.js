@@ -285,7 +285,7 @@ export async function downloadBookingTicket(booking, { share = false } = {}) {
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
   if (!blob) throw new Error('Could not render ticket image.');
   const name = `Tokenwalla-${String(token).replace(/[^\w-]/g, '')}.png`;
-  await saveOrShare(blob, name, share ? shareText(booking) : null);
+  await saveOrShare(blob, name, share ? shareText(booking) : null, booking.forMobile);
 }
 
 /**
@@ -293,14 +293,16 @@ export async function downloadBookingTicket(booking, { share = false } = {}) {
  * the picture itself (WhatsApp included); where pictures can't be shared (most
  * computers) it is saved and WhatsApp opens with the words.
  */
-export async function saveOrShare(blob, name, text) {
+export async function saveOrShare(blob, name, text, toMobile) {
   if (text) {
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file], text }); } catch (e) { if (e?.name !== 'AbortError') throw e; }
       return;
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    // Booked for family (ROADMAP 101 #5): open WhatsApp on their number.
+    const to = /^\d{10}$/.test(toMobile || '') ? `91${toMobile}` : '';
+    window.open(`https://wa.me/${to}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -313,8 +315,8 @@ export async function saveOrShare(blob, name, text) {
 }
 
 /** What goes with the ticket picture on WhatsApp. */
-export const shareText = ({ token, doctorName, hospital, date, slot }) =>
-  `My TokenWalla token ${token}: ${[doctorName, hospital].filter(Boolean).join(', ')}`
+export const shareText = ({ token, doctorName, hospital, date, slot, forName }) =>
+  `${forName ? `${forName}, your` : 'My'} TokenWalla token ${token}: ${[doctorName, hospital].filter(Boolean).join(', ')}`
   + `${date ? `, ${date}` : ''}${slot ? ` at ${slot}` : ''}. Show the QR code at the reception desk.`;
 
 /** The same ticket, sent through the phone's share sheet (WhatsApp) instead of saved. */

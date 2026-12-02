@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { matchesSearch, searchWords } from '../services/doctorSearch';
 import { PhotoViewer } from './ProviderAboutPanel';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -11,29 +12,6 @@ import { doctorPath } from '../services/doctorPath';
 import { matchesTest } from '../services/matchTest';
 import { rankDoctor } from '../services/doctorRank';
 import { hasPhoto, initials } from '../services/doctorPhoto';
-
-// Maps a hero specialty chip (and any typed word) to the substrings that may
-// appear in the free-text `specialization` field hospitals enter, so e.g. the
-// "Skin" chip finds a doctor stored as "Dermatologist". Words with no entry
-// match themselves unchanged.
-const SPEC_SYNONYMS = {
-  general:  ['general', 'physician', 'family', 'medicine'],
-  heart:    ['heart', 'cardio'],
-  skin:     ['skin', 'dermat'],
-  dental:   ['dental', 'dentist', 'tooth', 'teeth', 'oral'],
-  child:    ['child', 'pediatric', 'paediatric', 'paed', 'neonat'],
-  bones:    ['bone', 'ortho', 'joint'],
-  eye:      ['eye', 'ophthal', 'optom', 'vision'],
-  ent:      ['ent', 'ear', 'nose', 'throat', 'otolar'],
-  women:    ['gyn', 'obstet', 'women', 'maternity'],
-  neuro:    ['neuro', 'nuro'],
-  mental:   ['psych', 'mental'],
-  diabetes: ['diabet', 'endocrin'],
-  kidney:   ['nephro', 'kidney', 'renal'],
-  stomach:  ['gastro', 'stomach', 'digest', 'liver', 'hepat'],
-  lungs:    ['pulmon', 'lung', 'chest', 'respir'],
-  physio:   ['physio', 'rehab', 'physical'],
-};
 
 // The `?kind=` value each tab sends, mapped to the segment it means. The
 // parameter keeps its old name so no shipped client has to change how it asks.
@@ -210,8 +188,8 @@ export default function AllDoctor() {
         c.name, c.city, c.address, c.location,
         ...c.scans.map(sc => `${sc.name} ${sc.modality} ${sc.keywords}`),
       ].filter(Boolean).join(' ').toLowerCase();
-      const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-      const matchSearch   = words.every(w => haystack.includes(w));
+      // Filler words ("near me") dropped, as on the doctor list (ROADMAP 102).
+      const matchSearch   = searchWords(search).every(w => haystack.includes(w));
       const matchCity     = !city || (c.city || '').toLowerCase().includes(city.toLowerCase());
       const matchModality = modality === 'All'
         || c.scans.some(sc => (sc.modality || '').toLowerCase() === modality.toLowerCase());
@@ -271,12 +249,10 @@ export default function AllDoctor() {
       doc.name, doc.specialization, doc.keywords, doc.hospital_name,
       doc.city, doc.hospital_location, doc.hospital_address,
     ].filter(Boolean).join(' ').toLowerCase();
-    const keywords = search.toLowerCase().split(/\s+/).filter(Boolean);
-    // A word matches if the haystack contains it OR any of its synonyms, so the
-    // hero chips (skin/heart/ent/…) reach doctors named with clinical terms.
-    const matchSearch = keywords.every(word =>
-      (SPEC_SYNONYMS[word] || [word]).some(term => haystack.includes(term))
-    );
+    // Filler words dropped, everyday / Telugu / Hindi words reach clinical
+    // terms (ROADMAP 102), so "skin doctor" finds a dermatologist.
+    const spec = [doc.specialization, doc.keywords].filter(Boolean).join(' ').toLowerCase();
+    const matchSearch = matchesSearch(search, haystack, spec);
     const matchCity  = !city || (doc.city || '').toLowerCase().includes(city.toLowerCase());
     const matchSpec  = specFilter === 'All' || (doc.specialization || '').toLowerCase().includes(specFilter.toLowerCase());
     const matchAvail = !availOnly || doc.available;

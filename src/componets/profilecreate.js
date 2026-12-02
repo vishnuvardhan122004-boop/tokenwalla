@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { NAME_RE } from '../services/personName';
 import { Link, useNavigate } from 'react-router';
 import API from '../services/api';
 import { tenDigitMobile } from '../services/phone';
@@ -38,8 +39,9 @@ export default function Profilecreate() {
 
   const validate = () => {
     let errs = {};
-    if (!/^[A-Za-z\s]{2,}$/.test(user.name.trim()))
-      errs.name = 'Enter your full name (letters only)';
+    // Any language's letters, dots and initials (ROADMAP 102): "K. Ramesh", Telugu names.
+    if (!NAME_RE.test(user.name.trim()))
+      errs.name = 'Enter your full name';
     if (!/^[6-9]\d{9}$/.test(user.mobile.trim()))
       errs.mobile = 'Enter a valid 10-digit Indian mobile number';
     // The rule lives in services/password.js, shared with the login page's

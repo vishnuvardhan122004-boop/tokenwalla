@@ -26,7 +26,9 @@
  * controlled input it is the only one needed.
  */
 export function tenDigitMobile(raw) {
-  return (raw || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').slice(0, 10);
+  // A leading trunk 0 ("098765 43210", ROADMAP 102) goes the same way, as the
+  // server's normalize_mobile already does.
+  return (raw || '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '').slice(0, 10);
 }
 
 export default tenDigitMobile;

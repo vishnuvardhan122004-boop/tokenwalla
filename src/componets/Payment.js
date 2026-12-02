@@ -232,6 +232,7 @@ export default function Payment() {
       paymentId:    verifyData.booking?.paymentId,
       instructions: verifyData.booking?.instructions || '',
       userName:     bookedForName || user?.name || user?.username,
+      forName:      bookedForName, forMobile: bookedForMobile,
       queue_access,
       // >0 only for a SERVICE_ONLY doctor — the token page shows the
       // "pay the consultation fee at the hospital" note off this.

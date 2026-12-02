@@ -3,6 +3,27 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-02 — hunting more "paid, then refused" bugs (ROADMAP 99)
+
+- **`/vishnu` "what's pending, find bugs like the slot bug":** walked every refusal after capture in `verify`. New bookings all refund;
+  "Payment amount mismatch" doesn't, but lands on the admin Paid, no token card (left). Two real gaps on the paid reschedule (₹12):
+- **A:** a booking completed / called / held / cancelled while the patient paid → 400 and the ₹12 kept. Now checked under the booking
+  lock and refunded once (`_refund_unfulfillable_booking`, still a 400, body gains `refunded`).
+- **B:** the 98 rule (cutoff judged at Pay time, order `created_at`) now covers the reschedule slot too, doctor and scan.
+- **Proof:** `payments/tests_reschedule_refund_gaps.py` (+4), 3 red on `HEAD~1`; backend **1646** OK (3 skipped, zero
+  `graph.facebook.com`, `makemigrations --check` clean), web **838**.
+- **Status:** #396 merged → `87bafc6`, live on `/health/` (`87bafc69`). No app change, no migration.
+
+## 2026-12-01 — UPI-only checkout (97), slot open at Pay (98), QR on WhatsApp (96), vc66
+
+- **96:** #391 → `35994ff`: the token's QR in the booking WhatsApp (inert until `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_QR`, template In review) and
+  Send ticket on WhatsApp; app #158.
+- **97:** #393 / #394 → `eafc966`: checkout shows only Google Pay / PhonePe / PayTM / CRED, none pre-picked (~48% of payments were timing out);
+  Daily Ops `checkout_dropoffs`; app #159 / #160.
+- **98:** #395 → `ced4ca7`: a slot that closed while the patient paid is booked (order `created_at`, until the slot starts); slot pickers
+  refresh each minute; app #161 (merged, next release). Backend 1642, web 838.
+- **App vc66 (1.15.0):** built from `94fda05`, uploaded and live on Play, December's 1st of 2 (app #162).
+
 ## 2026-11-30 (evening) — six slash commands, a log check, a new hospital hears back (ROADMAP 94)
 
 - **Commands (#384 → `7abeaf9`, #385 → `9b0c65c`):** `/flag` (the Railway carve-out's four steps), `/see-it` (local UI check at desktop and
@@ -714,7 +735,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-11-30 evening wrap):** website `main` **`9b0c65c`** (#385, after #386 `1005225`, #384 `7abeaf9`). App `main` **`2779390`** (#157). **Open: web #388 (this wrap) and #387 (another session, ROADMAP 95). App: nothing.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-12-02 wrap):** website `main` **`87bafc6`** (#396, after #395 `ced4ca7`), live on `/health/` (`87bafc69`). App `main` **`2a08751`** (#162; vc66 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-11-30 evening wrap, before this):** website `main` **`9b0c65c`** (#385, after #386 `1005225`, #384 `7abeaf9`). App `main` **`2779390`** (#157). **Open: web #388 (this wrap) and #387 (another session, ROADMAP 95). App: nothing.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-30 wrap, before this):** website `main` **`2eb983f`** (#379), live on `/health/` (`2eb983ff`). App `main` **`2779390`** (#157). **Open: web #380, #374, #375, #376, #377 and this wrap (which also carries the 28 Nov wrap, #370). App: nothing.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-28 wrap, before this):** website `main` **`46085b9`** (#369, after #368 `d257529`, #367 `538cf42`, #366 `f4d6fbe`). Slices 1 and 2 both seen in the live bundle (14:07 UTC). App `main` **`4b3f9de`** (#153 release 1.15.0, on #151 `76194d8`, with #150 and #152 merged 28 Nov; none in a build yet, vc66 is for 1 Dec or later). **Open: this docs PR.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-27 later wrap, before this):** website `main` **`33824b7`** (#364), live on `/health/` (`33824b71`). App `main` **`92dd394`**. **Open: app #150** (Dr. prefix, app half), **app #151** (unused-code cleanup, CI green) and this wrap's docs PR **#365**. Run `gh pr list` in both repos before assuming anything.
