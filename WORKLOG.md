@@ -11,6 +11,9 @@ Newest entry on top. Update the **Status** columns as things land.
   corrected them. Names re-read: both right, the wrong two gone. `/health/` ok on `cb5df35a`.
 - **Fast2SMS key changed (Vishnu)**, so the key committed in `src/.env` on 2026-03-21 is dead. No code uses Fast2SMS.
 - **Not seen:** a sent `hospital_approved` WhatsApp or a QR confirmation; both wait on the next approval / booking.
+- **Checked later (read-only, Chrome + Railway connector):** both templates Active in WhatsApp Manager; the Railway values match the
+  template names. `SENTRY_DSN` is on both crons and `WHATSAPP_TEMPLATE_STAFF_WEEKLY` on `payouts.cron`, so those two carried-over
+  items are done. "Wait for CI" is still off on the API (`checkSuites: false`).
 
 ## 2026-12-02 (later) — where patients get stuck: no-show message, paying twice, family ticket, real typing (ROADMAP 100–102)
 
