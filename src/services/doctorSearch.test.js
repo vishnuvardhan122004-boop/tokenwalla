@@ -1,11 +1,17 @@
 /**
- * ROADMAP 102: the doctor search takes what patients really type. Each of these
- * found nothing before: one filler word emptied the list, and everyday, Telugu
- * and Hindi words had no synonym.
+ * ROADMAP 102: the doctor search takes what patients really type. Each "finds"
+ * case found nothing before: one filler word emptied the list, and everyday,
+ * Telugu and Hindi words (in their script or in English letters) had no synonym.
+ * The app mirrors these cases (utils/doctorSearch.test.ts).
  */
 import { matchesSearch, searchWords } from './doctorSearch';
 
-const listing = (spec) => `dr. rao ${spec} sri sai hospital hindupur`.toLowerCase();
+// A doctor's listing: everything searchable, and the specialization alone.
+const doctor = (spec, hospital = 'Sri Sai Hospital', address = 'Near RTC bus stand, Hindupur') => {
+  const s = spec.toLowerCase();
+  return [`dr. rao ${s} ${hospital} ${address}`.toLowerCase(), s];
+};
+const finds = (query, spec, ...where) => matchesSearch(query, ...doctor(spec, ...where));
 
 test.each([
   ['skin doctor', 'Dermatologist'],
@@ -19,16 +25,32 @@ test.each([
   ['కంటి డాక్టర్', 'Ophthalmologist'],
   ['పిల్లల డాక్టర్', 'Paediatrics'],
   ['दांत डॉक्टर', 'Dental Surgeon'],
+  ['kanti doctor', 'Ophthalmologist'],
+  ['pillala doctor', 'Paediatrics'],
+  ['pallu', 'Dental Surgeon'],
+  ['gunde daktar', 'Cardiologist'],
+  ['jwaram', 'General Physician'],
+  ['daant ka doctor', 'Dental Surgeon'],
+  ['bachon ka doctor', 'Paediatrics'],
+  ['ent', 'ENT Specialist'],
 ])('"%s" finds a %s', (query, spec) => {
-  expect(matchesSearch(query, listing(spec))).toBe(true);
+  expect(finds(query, spec)).toBe(true);
 });
 
-test('a real word still narrows: "skin" does not find a dentist', () => {
-  expect(matchesSearch('skin doctor', listing('Dental Surgeon'))).toBe(false);
+test.each([
+  ['skin doctor', 'Dental Surgeon'],
+  // "ent" sits inside "Dental" and the address's "near": neither is an ENT doctor.
+  ['ent', 'Dental Surgeon'],
+  // A specialty word is never matched against the hospital's name.
+  ['sugar', 'Orthopedic Surgeon', 'Government General Hospital'],
+  ['heart', 'Dermatologist', 'Heart Care Hospital'],
+])('"%s" does not find a %s', (query, spec, ...where) => {
+  expect(finds(query, spec, ...where)).toBe(false);
 });
 
 test('a name or place still works, and only filler matches everything', () => {
-  expect(matchesSearch('rao hindupur', listing('Dermatologist'))).toBe(true);
+  expect(finds('rao hindupur', 'Dermatologist')).toBe(true);
+  expect(finds('sri sai', 'Dermatologist')).toBe(true);
   expect(searchWords('Doctor near me')).toEqual([]);
-  expect(matchesSearch('doctor', listing('Dermatologist'))).toBe(true);
+  expect(finds('doctor', 'Dermatologist')).toBe(true);
 });

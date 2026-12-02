@@ -19,6 +19,11 @@ describe('tenDigitMobile', () => {
     expect(tenDigitMobile('919876543210')).toBe('9876543210');
   });
 
+  it('drops a leading 0, the way a landline habit types it (ROADMAP 102)', () => {
+    expect(tenDigitMobile('098765 43210')).toBe('9876543210');
+    expect(tenDigitMobile('09876543210')).toBe('9876543210');
+  });
+
   it('leaves a real mobile that begins 91 alone', () => {
     // 9198765432 is ten digits already — stripping "91" here would corrupt a
     // valid number, so the rule only fires at exactly twelve.

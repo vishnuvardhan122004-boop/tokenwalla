@@ -1,14 +1,22 @@
 /**
  * What a patient types into the doctor search, matched the way they mean it
  * (ROADMAP 102). Every remaining word must still match, but filler words are
- * dropped and everyday / Telugu / Hindi words reach the clinical terms doctors
- * are listed under. Before this, "skin doctor", "dentist" and "కంటి డాక్టర్"
- * all found nothing.
+ * dropped and everyday words reach the clinical terms doctors are listed under:
+ * English, Telugu and Hindi, in their own script or typed in English letters
+ * ("kanti doctor", "daant"). Before this, "skin doctor", "dentist" and
+ * "కంటి డాక్టర్" all found nothing.
+ *
+ * A specialty word is matched only against the doctor's specialization and
+ * keywords, and only at the start of a word: "ent" must not find "Dental" or an
+ * address "near the bus stand", and "sugar" must not find every doctor at a
+ * "General Hospital". Any other word (a name, a place) matches anywhere.
+ *
+ * Mirrored in the app (utils/doctorSearch.ts) with the same test cases.
  */
 
-// Group → the stems a doctor's listing uses. The hero chips link with these keys.
+// Group → the word-starts a doctor's listing uses. The hero chips link with these keys.
 export const SPEC_SYNONYMS = {
-  general:  ['general', 'physician', 'family', 'medicine'],
+  general:  ['general', 'physician', 'family', 'medicine', 'mbbs'],
   heart:    ['heart', 'cardio'],
   skin:     ['skin', 'dermat'],
   dental:   ['dental', 'dentist', 'tooth', 'teeth', 'oral', 'bds'],
@@ -16,7 +24,7 @@ export const SPEC_SYNONYMS = {
   bones:    ['bone', 'ortho', 'joint'],
   eye:      ['eye', 'ophthal', 'optom', 'vision'],
   ent:      ['ent', 'ear', 'nose', 'throat', 'otolar'],
-  women:    ['gyn', 'obstet', 'women', 'maternity'],
+  women:    ['gyn', 'gyna', 'obstet', 'women', 'maternity'],
   neuro:    ['neuro', 'nuro'],
   mental:   ['psych', 'mental'],
   diabetes: ['diabet', 'endocrin'],
@@ -27,40 +35,57 @@ export const SPEC_SYNONYMS = {
 };
 
 // What people actually type → a group above, or several (a GP treats sugar and BP).
+const A = (groups, words) => Object.fromEntries(words.map(w => [w, groups]));
 const ALIASES = {
-  dentist: 'dental', teeth: 'dental', tooth: 'dental', పళ్ళు: 'dental', పంటి: 'dental', దంత: 'dental', दांत: 'dental', दाँत: 'dental',
-  gynic: 'women', gynec: 'women', gynaec: 'women', gyno: 'women', lady: 'women', ladies: 'women',
-  pregnancy: 'women', స్త్రీ: 'women', గర్భం: 'women', महिला: 'women',
-  children: 'child', kids: 'child', baby: 'child', పిల్లల: 'child', పిల్లలు: 'child', बच्चों: 'child', बच्चा: 'child',
-  bone: 'bones', fracture: 'bones', ఎముక: 'bones', ఎముకల: 'bones', हड्डी: 'bones',
-  eyes: 'eye', కంటి: 'eye', కన్ను: 'eye', आंख: 'eye', आँख: 'eye',
-  చర్మ: 'skin', చర్మం: 'skin', त्वचा: 'skin',
-  గుండె: 'heart', दिल: 'heart',
-  sugar: ['diabetes', 'general'], షుగర్: ['diabetes', 'general'], शुगर: ['diabetes', 'general'],
-  bp: ['heart', 'general'],
-  fever: 'general', cold: 'general', cough: 'general', జ్వరం: 'general', बुखार: 'general',
+  ...A('dental', ['dentist', 'teeth', 'tooth', 'pallu', 'pandlu', 'daant', 'dant', 'danth',
+    'పళ్ళు', 'పంటి', 'పళ్ళ', 'దంత', 'दांत', 'दाँत']),
+  ...A('women', ['gynic', 'gynec', 'gynaec', 'gyno', 'lady', 'ladies', 'pregnancy', 'pregnant',
+    'stree', 'mahila', 'garbham', 'aadavalla', 'స్త్రీ', 'గర్భం', 'ఆడవాళ్ళ', 'महिला']),
+  ...A('child', ['children', 'kids', 'kid', 'baby', 'pillala', 'pillalu', 'pilla', 'bacche', 'bachon',
+    'bacha', 'bachcha', 'పిల్లల', 'పిల్లలు', 'बच्चों', 'बच्चा', 'बच्चे']),
+  ...A('bones', ['bone', 'bones', 'fracture', 'emuka', 'emukalu', 'emukala', 'haddi',
+    'ఎముక', 'ఎముకల', 'हड्डी']),
+  ...A('eye', ['eyes', 'kanti', 'kannu', 'kallu', 'aankh', 'ankh', 'కంటి', 'కన్ను', 'కళ్ళు', 'आंख', 'आँख']),
+  ...A('skin', ['charma', 'charmam', 'chamdi', 'twacha', 'చర్మ', 'చర్మం', 'त्वचा']),
+  ...A('heart', ['gunde', 'dil', 'గుండె', 'दिल']),
+  ...A('ent', ['chevi', 'kaan', 'mukku', 'gonthu', 'చెవి', 'ముక్కు', 'గొంతు', 'कान']),
+  ...A('stomach', ['kadupu', 'pet', 'కడుపు', 'पेट']),
+  ...A(['diabetes', 'general'], ['sugar', 'madhumeham', 'షుగర్', 'शुगर']),
+  ...A(['heart', 'general'], ['bp']),
+  ...A('general', ['fever', 'cold', 'cough', 'jwaram', 'jvaram', 'jalubu', 'daggu', 'bukhar', 'bukar',
+    'జ్వరం', 'జలుబు', 'దగ్గు', 'बुखार']),
 };
 
 // Words that say nothing about which doctor: dropped before matching.
 const FILLER = new Set([
-  'doctor', 'doctors', 'dr', 'dr.', 'specialist', 'specialists', 'near', 'me', 'nearby',
-  'hospital', 'clinic', 'best', 'good', 'top', 'in', 'at', 'for', 'the', 'a',
-  'appointment', 'consultation', 'book',
+  'doctor', 'doctors', 'dr', 'dr.', 'daktar', 'doctoru', 'vaidyudu', 'specialist', 'specialists',
+  'near', 'me', 'nearby', 'hospital', 'aspatri', 'aaspatri', 'clinic', 'best', 'good', 'top',
+  'in', 'at', 'for', 'the', 'a', 'ka', 'ki', 'ke', 'kosam', 'appointment', 'consultation', 'book',
   'డాక్టర్', 'డాక్టరు', 'వైద్యుడు', 'వైద్యులు', 'హాస్పిటల్', 'ఆసుపత్రి',
-  'डॉक्टर', 'डाक्टर', 'अस्पताल',
+  'डॉक्टर', 'डाक्टर', 'अस्पताल', 'का', 'की', 'के',
 ]);
 
 /** The words that still mean something, lower-cased. */
 export const searchWords = (query) =>
   (query || '').toLowerCase().split(/\s+/).filter(w => w && !FILLER.has(w));
 
-/** Does this one typed word match the listing's text? */
-export function wordMatches(word, haystack) {
-  const groups = [].concat(ALIASES[word] || word);
-  const terms = [word, ...groups.flatMap(g => SPEC_SYNONYMS[g] || [])];
-  return terms.some(t => haystack.includes(t));
+const startsAWord = (text, term) => {
+  const at = text.indexOf(term);
+  return at !== -1 && (at === 0 || !/[a-z]/.test(text[at - 1])
+    || startsAWord(text.slice(at + 1), term));
+};
+
+/**
+ * One typed word. `spec` is the doctor's specialization + keywords; `haystack`
+ * is everything searchable (name, hospital, place too).
+ */
+export function wordMatches(word, haystack, spec = haystack) {
+  const groups = ALIASES[word] ?? (SPEC_SYNONYMS[word] ? word : null);
+  if (groups === null) return haystack.includes(word);
+  const terms = [word, ...[].concat(groups).flatMap(g => SPEC_SYNONYMS[g] || [])];
+  return terms.some(t => startsAWord(spec, t));
 }
 
 /** Every meaningful word matches (no words = everything matches). */
-export const matchesSearch = (query, haystack) =>
-  searchWords(query).every(w => wordMatches(w, haystack));
+export const matchesSearch = (query, haystack, spec = haystack) =>
+  searchWords(query).every(w => wordMatches(w, haystack, spec));

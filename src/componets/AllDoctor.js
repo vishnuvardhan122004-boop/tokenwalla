@@ -251,7 +251,8 @@ export default function AllDoctor() {
     ].filter(Boolean).join(' ').toLowerCase();
     // Filler words dropped, everyday / Telugu / Hindi words reach clinical
     // terms (ROADMAP 102), so "skin doctor" finds a dermatologist.
-    const matchSearch = matchesSearch(search, haystack);
+    const spec = [doc.specialization, doc.keywords].filter(Boolean).join(' ').toLowerCase();
+    const matchSearch = matchesSearch(search, haystack, spec);
     const matchCity  = !city || (doc.city || '').toLowerCase().includes(city.toLowerCase());
     const matchSpec  = specFilter === 'All' || (doc.specialization || '').toLowerCase().includes(specFilter.toLowerCase());
     const matchAvail = !availOnly || doc.available;
