@@ -2648,9 +2648,10 @@ class IncentiveLeaderboardView(APIView):
     GET /api/payment/incentives/leaderboard/?period=week|month|all (default
     month; by booking date, week from Monday). One card per hospital: the main
     desk payee plus every HospitalStaff row, removed people included and
-    flagged. `bookings` counts every credited booking (₹0 rows written while
-    STAFF_INCENTIVE_ENABLED was off too); refunded bookings count for nothing,
-    the same rule as `earned_incentives`, so `unpaid` matches Payouts.
+    flagged. `bookings` counts the bookings that earned money: ₹0 rows (written
+    while STAFF_INCENTIVE_ENABLED was off, or stamped ₹0 by a cron without the
+    flag) and refunded ones count for nothing, the `earned_incentives` rule, so
+    counts and `unpaid` match Payouts.
     Read-only: staff are edited through /api/hospitals/<pk>/staff/, paid
     through Payouts.
     """
@@ -2661,7 +2662,7 @@ class IncentiveLeaderboardView(APIView):
         from decimal import Decimal
         from django.db.models import Count, Min, Q, Sum
         from hospitals.models import Hospital, HospitalStaff
-        from payments.models import StaffIncentive
+        from payments.incentive_utils import earned_incentives
 
         period = request.query_params.get('period', 'month')
         today = timezone.localdate()
@@ -2670,7 +2671,7 @@ class IncentiveLeaderboardView(APIView):
         if since == 'bad':
             return Response({'message': 'period must be week, month or all.'}, status=400)
 
-        rows = StaffIncentive.objects.exclude(booking__payment__refunds__isnull=False)
+        rows = earned_incentives()
         if since:
             rows = rows.filter(booking__date__gte=since)
         zero = Decimal('0')
