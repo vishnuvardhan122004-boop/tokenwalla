@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { NAME_RE } from '../services/personName';   // the same rule as profilecreate.js
 import { createPortal } from 'react-dom';
 import API from '../services/api';
 import { passwordComplaint } from '../services/password';
@@ -17,8 +18,6 @@ import useOtpCooldown from './useOtpCooldown';
  * An SMS is sent only when they tap "Send OTP" here, never by the popup opening.
  */
 
-// What profilecreate.js asks of a name. The server accepts any non-empty one.
-const NAME_RE = /^[A-Za-z\s]{2,}$/;
 const STEP_TITLES = ['Your name', 'Verify your mobile', 'Choose a password'];
 
 export default function RegisterPrompt({ mobile, onClose, onRegistered }) {
@@ -96,7 +95,7 @@ export default function RegisterPrompt({ mobile, onClose, onRegistered }) {
     e.preventDefault();
     if (busy) return;
     if (step === 1) {
-      if (!NAME_RE.test(name.trim())) { setError('Enter your full name (letters only)'); return; }
+      if (!NAME_RE.test(name.trim())) { setError('Enter your full name'); return; }
       if (await requestOtp()) setStep(2);
     } else if (step === 2) {
       await verifyOtp();
