@@ -134,6 +134,51 @@ function ConfirmDeleteModal({ target, onConfirm, onCancel, loading }) {
   );
 }
 
+/* ─── Change password (when the hospital's OTP never arrives) ────────────── */
+
+function PasswordModal({ hospital, onDone, onCancel }) {
+  const [password, setPassword] = useState('');
+  const [error,    setError]    = useState('');
+  const [saving,   setSaving]   = useState(false);
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const { data } = await API.post(`/hospitals/${hospital.id}/set-password/`, { password });
+      onDone(data.message);
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not change the password. Try again.');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="hp-modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel(); }}>
+      <form className="hp-modal" onSubmit={save}>
+        <div className="hp-modal-title" style={{ marginBottom: 4 }}>Change password</div>
+        <div style={{ fontSize: 14, color: 'var(--gray-500)', marginBottom: 16 }}>{hospital.name} · {hospital.mobile}</div>
+        <div className="hp-field">
+          <label htmlFor="hp-new-password">New password</label>
+          <input id="hp-new-password" type="text" autoComplete="new-password" autoFocus
+            value={password} onChange={e => { setPassword(e.target.value); setError(''); }} />
+        </div>
+        <div style={{ fontSize: 13, color: 'var(--gray-500)', lineHeight: 1.6 }}>
+          Every phone signed in to this hospital will be signed out. Tell them the new password on a call.
+        </div>
+        {error && <div role="alert" style={{ fontSize: 13, color: 'var(--color-error-text)', marginTop: 10 }}>{error}</div>}
+        <div className="hp-modal-actions">
+          <button type="button" className="hp-modal-cancel" onClick={onCancel} disabled={saving}>Cancel</button>
+          <button type="submit" className="hp-modal-save" disabled={saving || !password.trim()}>
+            {saving ? 'Saving…' : 'Save password'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 /* ─── Main Component ─────────────────────────────────────────────────────── */
 
 const Hospitals = () => {
@@ -153,6 +198,7 @@ const Hospitals = () => {
   // ── Delete confirmation state ──
   const [deleteTarget,  setDeleteTarget]  = useState(null); // { type, id, name, activeBookings, totalBookings }
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [passwordFor,   setPasswordFor]   = useState(null);
 
   const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type });
@@ -462,6 +508,8 @@ const Hospitals = () => {
         /* New: danger delete button on hospital card */
         .hp-delete-hosp-btn { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--color-error-border); background: var(--color-error-bg); color: var(--color-error-text); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 5px; }
         .hp-delete-hosp-btn:hover { background: #f7c1c1; }
+        .hp-pw-btn { min-height: 36px; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--tw-line); background: #fff; color: var(--gray-700); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        .hp-pw-btn:hover { background: var(--gray-50); }
 
         .hp-btn-spin { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: hpSpin 0.7s linear infinite; }
         @keyframes hpSpin { to { transform: rotate(360deg); } }
@@ -535,6 +583,14 @@ const Hospitals = () => {
           onConfirm={deleteTarget.type === 'doctor' ? confirmDocDelete : confirmHospDelete}
           onCancel={() => setDeleteTarget(null)}
           loading={deleteLoading}
+        />
+      )}
+
+      {passwordFor && (
+        <PasswordModal
+          hospital={passwordFor}
+          onDone={msg => { setPasswordFor(null); showToast(msg); }}
+          onCancel={() => setPasswordFor(null)}
         />
       )}
 
@@ -703,11 +759,14 @@ const Hospitals = () => {
                     </div>
                   )}
 
+                  <button className="hp-pw-btn" onClick={() => setPasswordFor(h)} style={{ marginLeft: 'auto' }}>
+                    <i className="bi bi-key me-1" />Password
+                  </button>
+
                   {/* Delete button — always available, but shows warning modal */}
                   <button
                     className="hp-delete-hosp-btn"
                     onClick={() => initiateHospDelete(h)}
-                    style={{ marginLeft: 'auto' }}
                     title="Delete hospital (shows confirmation)"
                   >
                     <i className="bi bi-trash me-1" />

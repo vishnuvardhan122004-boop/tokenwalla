@@ -7,6 +7,7 @@ from .views import (
     HospitalResetPasswordView,
     HospitalAdminListView,
     HospitalApproveView,
+    HospitalAdminPasswordView,
     HospitalBookingSummaryView,   # NEW
     HospitalForceDeleteView,      # NEW
     HospitalPhotoView,            # NEW
@@ -25,6 +26,7 @@ urlpatterns = [
     path('admin/all/',                 HospitalAdminListView.as_view()),
     path('<int:pk>/',                  HospitalDetailView.as_view()),
     path('<int:pk>/approve/',          HospitalApproveView.as_view()),
+    path('<int:pk>/set-password/',     HospitalAdminPasswordView.as_view()),
     path('<int:pk>/booking-summary/',  HospitalBookingSummaryView.as_view()),  # NEW
     path('<int:pk>/force-delete/',     HospitalForceDeleteView.as_view()),     # NEW
     path('<int:pk>/photos/',               HospitalPhotoView.as_view()),        # NEW

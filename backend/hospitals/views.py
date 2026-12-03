@@ -806,35 +806,75 @@ class HospitalResetPasswordView(APIView):
                 status=404,
             )
 
-        complaint = check_password_strength(
-            password,
-            user=User(username=mobile, mobile=mobile, first_name=hospital.name),
-        )
+        complaint = _set_hospital_password(hospital, password)
         if complaint:
             return Response({'message': complaint}, status=400)
 
-        hospital.password = make_password(password)
-        hospital.save(update_fields=['password'])
-
-        try:
-            user = User.objects.get(mobile=mobile)
-            user.set_password(password)
-            user.save(update_fields=['password'])
-            # Every signed-in device signs in again with the new password.
-            revoke_sessions(user)
-            # And every linked Google account is unlinked: a reset is what you do
-            # when access must be cut, and a link would let a former staff member
-            # straight back in. The owner re-adds the people who should keep it.
-            user.google_identities.all().delete()
-        except User.DoesNotExist:
-            pass
-
         clear_otp_proof(mobile)
-        # Same as the patient reset — an OTP-verified reset must not leave the
-        # account still locked out by the password cap.
-        clear_login_failures(mobile)
         logger.info('Hospital password reset for mobile ending ...%s', mobile[-4:])
         return Response({'message': 'Password reset successfully.'})
+
+
+def _set_hospital_password(hospital, password):
+    """Give a hospital a new password, or return why it is refused.
+
+    Shared by the OTP reset and the admin's Change password, so both cut
+    access the same way."""
+    mobile = hospital.mobile
+    complaint = check_password_strength(
+        password,
+        user=User(username=mobile, mobile=mobile, first_name=hospital.name),
+    )
+    if complaint:
+        return complaint
+
+    hospital.password = make_password(password)
+    hospital.save(update_fields=['password'])
+
+    try:
+        user = User.objects.get(mobile=mobile)
+        user.set_password(password)
+        user.save(update_fields=['password'])
+        # Every signed-in device signs in again with the new password.
+        revoke_sessions(user)
+        # And every linked Google account is unlinked: a reset is what you do
+        # when access must be cut, and a link would let a former staff member
+        # straight back in. The owner re-adds the people who should keep it.
+        user.google_identities.all().delete()
+    except User.DoesNotExist:
+        pass
+
+    # A new password must not leave the account still locked out by the
+    # password cap.
+    clear_login_failures(mobile)
+    return None
+
+
+class HospitalAdminPasswordView(APIView):
+    """Admin only — set a hospital's password when its OTP never arrives.
+
+    POST /api/hospitals/<pk>/set-password/   Body: { "password": "..." }
+    Same rules and same effect as the OTP reset: strength-checked, every
+    signed-in device signed out, linked Google accounts removed. Nothing is
+    sent to the hospital; admin tells them on the call."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request, pk):
+        try:
+            hospital = Hospital.objects.get(pk=pk)
+        except Hospital.DoesNotExist:
+            return Response({'message': 'Hospital not found.'}, status=404)
+
+        password = request.data.get('password')
+        if not isinstance(password, str) or not password.strip():
+            return Response({'message': 'Enter the new password.'}, status=400)
+
+        complaint = _set_hospital_password(hospital, password.strip())
+        if complaint:
+            return Response({'message': complaint}, status=400)
+
+        logger.info('Admin %s changed the password of hospital %s', request.user.id, hospital.id)
+        return Response({'message': f'Password changed for "{hospital.name}". Their devices are signed out.'})
 
 
 class HospitalAdminListView(APIView):
