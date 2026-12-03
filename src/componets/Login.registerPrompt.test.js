@@ -9,7 +9,7 @@
  * for a REAL account must not offer to create one), and it sends no SMS until
  * the patient says so.
  */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import API from '../services/api';
@@ -66,7 +66,7 @@ const show = () => render(
 );
 
 const typeMobile   = (v) => userEvent.type(screen.getByLabelText('Mobile Number'), v);
-const typePassword = (v) => userEvent.type(screen.getByLabelText('Password / OTP'), v);
+const typePassword = (v) => userEvent.type(screen.getByLabelText('OTP'), v);
 const click        = (name) => userEvent.click(screen.getByRole('button', { name }));
 const sentOtp      = () => API.post.mock.calls.some(([url]) => url === '/auth/otp/request/');
 
@@ -86,11 +86,11 @@ describe('who gets the popup', () => {
     expect(sentOtp()).toBe(false);
   });
 
-  test('Sign In with a number and password that match no account', async () => {
+  test('Sign In with a number and OTP that match no account', async () => {
     serve();
     show();
     await typeMobile(NEW_NUMBER);
-    await typePassword('whatever1');
+    await typePassword('123456');
     await click(/Sign In/);
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -108,24 +108,24 @@ describe('who gets the popup', () => {
     expect(API.post).not.toHaveBeenCalledWith('/auth/login/', expect.anything());
   });
 
-  test('a wrong password for a real account is just a wrong password', async () => {
+  test('a wrong OTP for a real account is just a wrong OTP', async () => {
     serve();
     show();
     await typeMobile(KNOWN_NUMBER);
-    await typePassword('wrong-pass1');
+    await typePassword('000000');
     await click(/Sign In/);
 
     expect(await screen.findByText('Invalid credentials.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  test('a known number with no password still gets the old prompt, not the popup', async () => {
+  test('a known number with no OTP still gets the old prompt, not the popup', async () => {
     serve();
     show();
     await typeMobile(KNOWN_NUMBER);
     await click(/Sign In/);
 
-    expect(await screen.findByText('Enter your mobile and password / OTP')).toBeInTheDocument();
+    expect(await screen.findByText('Enter your mobile and OTP')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -135,7 +135,7 @@ describe('who gets the popup', () => {
     await typeMobile('91234');
     await click(/Sign In/);
 
-    expect(await screen.findByText('Enter your mobile and password / OTP')).toBeInTheDocument();
+    expect(await screen.findByText('Enter your mobile and OTP')).toBeInTheDocument();
     expect(API.post).not.toHaveBeenCalledWith('/auth/check-mobile/', expect.anything());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -147,7 +147,7 @@ describe('who gets the popup', () => {
       : rejection(401, { message: 'No account found with this mobile.' })));
     show();
     await typeMobile(NEW_NUMBER);
-    await typePassword('whatever1');
+    await typePassword('123456');
     await click(/Sign In/);
 
     expect(await screen.findByText('No account found with this mobile.')).toBeInTheDocument();
@@ -249,6 +249,25 @@ describe('the three questions', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Wait 60 seconds');
     expect(screen.getByRole('button', { name: /Wait 60s/ })).toBeDisabled();
+  });
+});
+
+describe('OTP only', () => {
+  test('no password box, no Forgot Password, no Google button — only the OTP', () => {
+    serve();
+    show();
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/forgot password/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /show password/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('google-signin')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('OTP')).toHaveAttribute('inputmode', 'numeric');
+  });
+
+  test('the OTP box takes digits only, six at most, even from a paste', async () => {
+    serve();
+    show();
+    fireEvent.change(screen.getByLabelText('OTP'), { target: { value: '12ab34-5678' } });
+    expect(screen.getByLabelText('OTP')).toHaveValue('123456');
   });
 });
 

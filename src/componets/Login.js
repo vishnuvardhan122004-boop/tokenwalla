@@ -6,7 +6,6 @@ import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
 import useOtpCooldown from './useOtpCooldown';
 import RegisterPrompt from './RegisterPrompt';
-import GoogleSignIn from './GoogleSignIn';
 import SEO from './SEO';
 import { staticSeo } from '../services/seoPages';
 
@@ -17,7 +16,6 @@ export default function Login() {
   const [loading,    setLoading]    = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpSent,    setOtpSent]    = useState(false);
-  const [showPass,   setShowPass]   = useState(false);
   const [error,      setError]      = useState('');
   const [cooldown,   startCooldown] = useOtpCooldown();
   // Open when the number typed has no account: offers to create one right here.
@@ -25,10 +23,13 @@ export default function Login() {
 
   // Mobile normalises through the shared helper; maxLength is deliberately
   // absent because it clips a paste before this runs (see services/phone.js),
-  // which makes this filter the length cap too.
+  // which makes this filter the length cap too. Sign-in is OTP only: the code
+  // still rides in `password`, the field /auth/login/ has always read it from.
   const handleChange = e => setDetails(prev => ({
     ...prev,
-    [e.target.name]: e.target.name === 'mobile' ? tenDigitMobile(e.target.value) : e.target.value,
+    [e.target.name]: e.target.name === 'mobile'
+      ? tenDigitMobile(e.target.value)
+      : e.target.value.replace(/\D/g, '').slice(0, 6),
   }));
 
   const requestOTP = async () => {
@@ -111,7 +112,7 @@ export default function Login() {
       if (!details.mobile || !details.password) {
         // A new patient often types only their number and taps Sign In.
         if (await isUnregistered(details.mobile)) setSignUp(true);
-        else setError('Enter your mobile and password / OTP');
+        else setError('Enter your mobile and OTP');
         return;
       }
       const { data } = await API.post('/auth/login/', details);
@@ -194,26 +195,20 @@ export default function Login() {
             </div>
 
             <div className="auth-field">
-              <label htmlFor="login-password" className="auth-field-label">Password / OTP</label>
+              <label htmlFor="login-password" className="auth-field-label">OTP</label>
               <div className="auth-otp-row">
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><i className="bi bi-key me-1" /></span>
                   <input id="login-password"
-                    className="auth-input has-eye"
-                    type={showPass ? 'text' : 'password'}
+                    className="auth-input"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     name="password"
-                    placeholder={otpSent ? 'Enter OTP sent to your mobile' : 'Password or OTP'}
+                    placeholder={otpSent ? 'Enter OTP sent to your mobile' : 'Tap Get OTP first'}
                     value={details.password}
                     onChange={handleChange}
                   />
-                  <button
-                    type="button"
-                    className="auth-eye"
-                    onClick={() => setShowPass(p => !p)}
-                    aria-label={showPass ? 'Hide password' : 'Show password'}
-                  >
-                    <i className={`bi ${showPass ? "bi-eye-slash" : "bi-eye"}`} />
-                  </button>
                 </div>
                 <button
                   type="button"
@@ -231,16 +226,6 @@ export default function Login() {
               {loading ? <><div className="spinner" /> Signing in...</> : 'Sign In →'}
             </button>
           </form>
-
-          <div style={{ textAlign: 'right', marginTop: 8 }}>
-            <Link to="/forgot-password" style={{ fontSize: 13, color: 'var(--blue-600)' }}>
-              Forgot Password?
-            </Link>
-          </div>
-
-          <div className="auth-divider">or</div>
-
-          <GoogleSignIn onSignedIn={finishLogin} />
 
           <div className="auth-switch" style={{ marginTop: 16 }}>
             Don't have an account? <Link to="/profilecreate">Create one free →</Link>
