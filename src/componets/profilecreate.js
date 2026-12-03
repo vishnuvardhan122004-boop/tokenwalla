@@ -7,7 +7,6 @@ import { passwordComplaint } from '../services/password';
 import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
 import useOtpCooldown from './useOtpCooldown';
-import GoogleSignIn from './GoogleSignIn';
 import SEO from './SEO';
 import { staticSeo } from '../services/seoPages';
 
@@ -294,14 +293,6 @@ export default function Profilecreate() {
             </button>
           </form>
 
-          <div className="auth-divider">or</div>
-          <GoogleSignIn onSignedIn={(data) => {
-            localStorage.setItem('access',  data.access);
-            localStorage.setItem('refresh', data.refresh);
-            localStorage.setItem('user',    JSON.stringify(data.user));
-            navigate(data.user?.role === 'hospital' ? '/Hdashboard' : '/alldoctor');
-            window.location.reload();
-          }} />
           <div className="auth-switch" style={{ marginTop: 16 }}>
             Already have an account? <Link to="/login">Sign in →</Link>
           </div>

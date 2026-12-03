@@ -10,7 +10,6 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import API from '../services/api';
 import Hlogin from './Hlogin';
-import Login from '../componets/Login';
 
 jest.mock('../services/api', () => ({ __esModule: true, default: { post: jest.fn() } }));
 
@@ -96,21 +95,5 @@ describe('hospital login page', () => {
     await pick();
     expect(await screen.findByRole('alert')).toHaveTextContent('under review');
     expect(localStorage.getItem('access')).toBeNull();
-  });
-});
-
-describe('patient login page', () => {
-  test('a hospital-linked Google account still ends up on the dashboard', async () => {
-    API.post.mockResolvedValueOnce({ data: HOSPITAL_SESSION });
-    mount('/login', <Login />);
-    await pick();
-    expect(await screen.findByTestId('where')).toHaveTextContent('/Hdashboard');
-  });
-
-  test('a patient goes where patients go', async () => {
-    API.post.mockResolvedValueOnce({ data: PATIENT_SESSION });
-    mount('/login', <Login />);
-    await pick();
-    expect(await screen.findByTestId('where')).toHaveTextContent('/alldoctor');
   });
 });

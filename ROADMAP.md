@@ -998,6 +998,13 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-12-03: patient login on the website is OTP only (`fix/otp-only-patient-login`).** Vishnu's calls: no password box, no Forgot
+> Password link, and the Google button is gone from the patient Login and Sign-up pages (it rendered fine on the live site, so there was no
+> bug to fix; hospital Google sign-in in Profile is untouched). The OTP still goes in `password` of `POST /auth/login/`, so **no contract
+> change and no app change**: installed apps keep working with passwords. Sign-up still sets a password (the register endpoint needs one).
+> Left for later: the server still accepts patient passwords; refusing them needs an app release first. **Vishnu's, not code:** the wrong
+> midnight / ₹0 doctor slots are production data, so clean them in the admin panel himself.
+
 > 🟢 **2026-12-02 (after the late wrap), Vishnu's Railway changes, recorded.** On the `tokenwalla` API service he set
 > `WHATSAPP_TEMPLATE_HOSPITAL_APPROVED=hospital_approved` (item 94) and `WHATSAPP_TEMPLATE_BOOKING_CONFIRM_QR=booking_confirmation_qr`
 > (item 96), and redeployed. A first try named the variables `hospital_approved` / `booking_confirmation_qr` with True/False values,
