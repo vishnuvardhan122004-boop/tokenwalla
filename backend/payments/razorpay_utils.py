@@ -61,6 +61,25 @@ VALID_PLAN_AMOUNTS = {
 _client = None
 
 
+def _log_failed_response(response, *args, **kwargs):
+    """Log status, x-request-id and body of any failed gateway call.
+
+    The SDK raises with only `error.description`, so a bare "Access is
+    forbidden" (refunds, 21 Nov 2026) left Razorpay support nothing to look up.
+    Logs no headers but the request id, never the auth. Must not raise.
+    """
+    try:
+        if response.status_code >= 400:
+            logger.warning(
+                'razorpay_http_error %s %s -> %s x-request-id=%s body=%s',
+                response.request.method, response.request.path_url,
+                response.status_code,
+                response.headers.get('x-request-id', '—'),
+                (response.text or '')[:300])
+    except Exception:
+        pass
+
+
 def get_client():
     """Lazily build and reuse a single Razorpay client across requests.
 
@@ -83,6 +102,7 @@ def get_client():
                 'ALLOW_LIVE_RAZORPAY=1 if you really mean it.'
             )
         _client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
+        _client.session.hooks['response'].append(_log_failed_response)
     return _client
 
 
