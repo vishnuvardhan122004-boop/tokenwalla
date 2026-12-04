@@ -3,7 +3,7 @@ from .views import (
     CreateOrderView, VerifyPaymentView, AdminReportsView, AdminCallNoteView, BookingReceiptView,
     PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView, PaidNoTokenView,
     BookPaidNoTokenView, MarkPaidNoTokenDoneView, RazorpayWebhookView,
-    PassView, RedeemPassView,
+    PassView, RedeemPassView, LiveQueueCreateOrderView,
     PendingIncentivesView, MarkIncentivesPaidView, IncentiveDetailView, ReassignIncentiveView,
     IncentiveLeaderboardView,
 )
@@ -19,6 +19,8 @@ urlpatterns = [
     # doesn't know about them keeps paying the service fee per booking.
     path('pass/',               PassView.as_view()),
     path('pass/redeem/',        RedeemPassView.as_view()),
+    # The paid live queue (ROADMAP 104, slice 2). Additive; the app calls it from slice 3.
+    path('live-queue/create-order/', LiveQueueCreateOrderView.as_view()),
     path('payouts/pending/',    PendingPayoutsView.as_view()),
     path('payouts/mark-paid/',  MarkPayoutPaidView.as_view()),
     # Staff incentive (ROADMAP 60): admin-only, manual like the doctor payouts.

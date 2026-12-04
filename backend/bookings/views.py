@@ -1201,7 +1201,9 @@ class WalkInBookingView(APIView):
             booking = Booking.objects.create(
                 user=user, doctor=doctor, hospital_id=doctor.hospital_id,
                 date=today, slot=slot, token=_generate_token(),
-                status=Booking.CONFIRMED, queue_access=True,
+                # ROADMAP 104: with LIVE_QUEUE_PAID on, a ₹0 token has no live
+                # view until its ₹11 is paid; off (default) it keeps it, as before.
+                status=Booking.CONFIRMED, queue_access=not settings.LIVE_QUEUE_PAID,
                 # They're at the counter; the 2h-before reminder would be noise.
                 reminder_sent=True,
                 # The phone's owner may be booking for a child or parent.
@@ -1384,7 +1386,7 @@ class SelfCheckinView(APIView):
             booking = Booking.objects.create(
                 user=user, doctor=doctor, hospital_id=doctor.hospital_id,
                 date=today, slot=slot, token=_generate_token(),
-                status=Booking.CONFIRMED, queue_access=True,
+                status=Booking.CONFIRMED, queue_access=not settings.LIVE_QUEUE_PAID,  # ROADMAP 104
                 reminder_sent=True,      # they're at reception already
                 booked_via='self', patient_age=age,
                 day_number=next_day_number(doctor, today),

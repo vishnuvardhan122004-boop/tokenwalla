@@ -10093,7 +10093,7 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Live check, 2026-12-01:** the API's `/health/` reports `35994ffa` (so `segno` installed on Railway); the live website's lazy chunk `279.f3d88233` carries "Send ticket on WhatsApp"; the #391 branch tip has no diff against `main`.
 - **Not checked:** a real phone. On a computer the website saved the picture and opened `wa.me`; the phone path was proved with `navigator.share` stubbed, and the app button only in jest. Nothing has sent the QR template yet: it stays off until it is Active and the variable is set.
 
-### 104. Hospital live queue: TV screen, free QR join, ₹11 live queue on the phone 🟡 — slice 1 BUILT 2026-12-04 on `claude/live-queue-slice1-bc2b25`, PR open; slices 2 and 3 not started
+### 104. Hospital live queue: TV screen, free QR join, ₹11 live queue on the phone 🟡 — slice 1 BUILT and merged 2026-12-04 (#409); slice 2 BUILT 2026-12-04 on `claude/live-queue-slice2-c38752`, PR open; slice 3 not started
 **Why (Vishnu, 2026-12-04):** a hospital fills its queue three ways: TokenWalla online, the desk (paper token), and phone calls.
 Callers pay nothing up front, so they are a loophole. A desk patient has two problems: they have to give their details at the counter,
 and then they wait all day, listening for their number to be shouted. The fix is a free live queue for the hospital. Patients join by
@@ -10197,7 +10197,16 @@ scanning a QR in the hospital, watch their place on a TV, and pay ₹11 to follo
   location, or for a hospital with no pin, and passes at 150 m. Web: the TV page renders numbers and hides the QR when closed; Send link
   builds the right `wa.me` URL.
 
-**Slice 2: ₹11 live queue (`LIVE_QUEUE_PAID`).**
+**Slice 2: ₹11 live queue (`LIVE_QUEUE_PAID`). ✅ BUILT 2026-12-04, off by default.**
+- **As built:** `payments` migration `0024_live_queue_purchase` (new table `LiveQueuePurchase` + a `DoctorLedger` reason; nothing in `bookings`
+  or `hospitals`). `fees.compute_live_queue_split()`: ₹5.00 hospital, ₹6.00 ours = platform 3.58 + gateway 1.50 + GST 0.92, total exactly ₹11.00.
+  Order tag `plan: 'live_queue'`, settled in `verify_order` and by the webhook (which unlocks, never books). The `bookings` serializer sends
+  `live_queue_price` only when the token can buy it today, so the web never guesses at the flag. `run_daily_payouts` step 6 writes the hospital's
+  ₹5 as a `LIVE_QUEUE_SHARE` ledger row (held, then dropped at ₹0 after 30 days with no payout account); mark-paid settles it; Payouts shows
+  the held ones. Walk-in and self check-in tokens start with `queue_access=False` only while the flag is on.
+- **Not checked:** a real Razorpay payment (the checkout is proved only in jest with Razorpay stubbed, and the order/verify/refund paths in
+  backend tests with the gateway mocked). **Before switching the flag on:** the CA answer on GST for the ₹5 share (open risk below), and
+  that no installed app needs the ₹11 button yet (slice 3).
 - New endpoint `POST /api/payment/live-queue/create-order/` `{booking_id}` → a Razorpay order for ₹11 (refused when the flag is off,
   the token isn't today, isn't the payer's, is already unlocked, or isn't active). Settled by `/verify/` and the webhook as in rule 4.
 - On My Bookings and the token page, a ₹0 token with no `queue_access` shows **"See your place in the queue live — ₹11"** instead of the

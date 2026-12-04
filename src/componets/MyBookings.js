@@ -12,6 +12,7 @@ import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { nearSlot } from '../services/nearSlot';
 import { CHECKOUT_CONFIG } from '../services/razorpay';
+import LiveQueueUnlock from './LiveQueueUnlock';
 
 const STATUS_MAP = {
   CONFIRMED:   { label: 'Confirmed',       cls: 'badge-green',  pulse: false },
@@ -771,6 +772,13 @@ export default function MyBookings() {
                           </div>
                         </div>
                       </div>
+                    )}
+
+                    {/* ── PAID LIVE QUEUE (ROADMAP 104) ──
+                        A ₹0 token while the paid live queue is on: the server sends
+                        `live_queue_price` only when today's token can buy it. */}
+                    {isActive && !booking.queue_access && booking.live_queue_price && booking.date === localToday() && (
+                      <LiveQueueUnlock booking={booking} onUnlocked={() => fetchBookings(true)} />
                     )}
 
                     {/* ── SHARED DOCUMENTS ──

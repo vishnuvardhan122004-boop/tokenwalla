@@ -304,6 +304,14 @@ if SELF_CHECKIN not in ('off', 'optional', 'on'):
 # keeps working for installed apps that still show theirs. No money moves.
 WALK_IN_ENABLED = config('WALK_IN_ENABLED', default=False, cast=bool)
 
+# ── Paid live queue (ROADMAP 104, slice 2) ───────────────────────────────────
+# Off (default) = no ₹11 is sold and every ₹0 token (self check-in, desk walk-in)
+# keeps the free live view, as before. On = a new ₹0 token has no live view until
+# the patient pays ₹11 (payments.fees.LIVE_QUEUE_PRICE), and "you're next" on
+# WhatsApp skips a locked token. Online bookings and Pass visits stay free. Real
+# money moves when this is on, so it is switched on deliberately.
+LIVE_QUEUE_PAID = config('LIVE_QUEUE_PAID', default=False, cast=bool)
+
 # ── How many proxies sit in front of us ───────────────────────────────────────
 # This one line decides whether EVERY per-IP limit in the product actually
 # works. It was never set, and DRF's default is None — which sends

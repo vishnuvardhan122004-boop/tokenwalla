@@ -35,10 +35,10 @@ const sources = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e
   return /\.jsx?$/.test(e.name) && !/\.test\.jsx?$/.test(e.name) ? [p] : [];
 });
 
-test('every checkout on the site opens with it: booking, reschedule fee, shop', () => {
+test('every checkout on the site opens with it: booking, reschedule fee, shop, live queue', () => {
   const checkouts = sources(path.join(__dirname, '..'))
     .filter((f) => fs.readFileSync(f, 'utf8').includes('new window.Razorpay('));
-  expect(checkouts.map((f) => path.basename(f)).sort()).toEqual(['MyBookings.js', 'Payment.js', 'ShopBook.js']);
+  expect(checkouts.map((f) => path.basename(f)).sort()).toEqual(['LiveQueueUnlock.js', 'MyBookings.js', 'Payment.js', 'ShopBook.js']);
   for (const f of checkouts) {
     expect([f, fs.readFileSync(f, 'utf8').includes('config: CHECKOUT_CONFIG')]).toEqual([f, true]);
   }
@@ -50,4 +50,5 @@ test('patient checkouts fill in the signed-in patient\'s mobile', () => {
   const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'componets', f), 'utf8');
   expect(src('Payment.js')).toMatch(/contact:\s*user\?\.mobile/);
   expect(src('MyBookings.js')).toMatch(/contact:\s*me\.mobile/);
+  expect(src('LiveQueueUnlock.js')).toMatch(/contact:\s*me\.mobile/);
 });

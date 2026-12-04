@@ -305,10 +305,15 @@ class DoctorLedger(models.Model):
     # A FULL booking cancelled inside the refund tiers: the part of the
     # provider's fee the patient's tier did not return (ROADMAP 35).
     CANCELLATION_RETAINED = 'CANCELLATION_RETAINED'
+    # The hospital's ₹5 of a paid live-queue unlock (ROADMAP 104). NOT in
+    # EARNINGS on purpose: its booking is a ₹0 token, and mark-paid must never
+    # flip that booking's doctor_payout_status for it.
+    LIVE_QUEUE_SHARE = 'LIVE_QUEUE_SHARE'
     REASON_CHOICES = [
         (BOOKING_COMPLETED,   'Booking Completed'),
         (ABSENCE_REFUND,      'Absence Refund'),
         (CANCELLATION_RETAINED, 'Cancellation (unrefunded share)'),
+        (LIVE_QUEUE_SHARE, 'Live queue (hospital share)'),
     ]
     # Rows that CREDIT the provider for a booking (vs the ABSENCE_REFUND
     # clawback). Mark-paid settles a booking only when one of these is batched.
@@ -350,6 +355,40 @@ class DoctorLedger(models.Model):
     def __str__(self):
         payee = f'centre {self.center_id}' if self.center_id else f'doctor {self.doctor_id}'
         return f'{self.reason} ₹{self.amount} → {payee}'
+
+class LiveQueuePurchase(models.Model):
+    """A paid ₹11 unlock of the live queue for ONE ₹0 token (ROADMAP 104).
+
+    One row per booking, ever (`booking` is a OneToOneField) and one per Razorpay
+    payment (`payment_id` unique): the database half of "one unlock per booking"
+    and of "a retried verify never unlocks twice". It is the only record of the
+    payment, since a ₹0 token has no Payment row; deliberately NOT a Payment, so
+    admin Reports' `collected`, the staff incentive (`payment__platform_fee__gt=0`)
+    and every payout that reads Payment never see it.
+
+    The split is stored, like Payment's: hospital_share + platform_fee +
+    gateway_fee + gst_amount = amount, exactly. `ledgered_at` is set by
+    run_daily_payouts once the hospital's share is handled: with `ledger_entry`
+    set it was credited, with no ledger_entry it was dropped at ₹0 (no payout
+    account for 30 days). Never refunded once a row exists.
+    """
+    booking    = models.OneToOneField(Booking, on_delete=models.CASCADE,
+                                      related_name='live_queue_purchase')
+    order_id   = models.CharField(max_length=100)
+    payment_id = models.CharField(max_length=100, unique=True)
+    amount         = models.DecimalField(max_digits=10, decimal_places=2)
+    hospital_share = models.DecimalField(max_digits=10, decimal_places=2)
+    platform_fee   = models.DecimalField(max_digits=10, decimal_places=2)
+    gateway_fee    = models.DecimalField(max_digits=10, decimal_places=2)
+    gst_amount     = models.DecimalField(max_digits=10, decimal_places=2)
+    ledger_entry = models.OneToOneField('DoctorLedger', null=True, blank=True,
+                                        on_delete=models.SET_NULL, related_name='live_queue_purchase')
+    ledgered_at  = models.DateTimeField(null=True, blank=True)
+    created      = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'LiveQueue ₹{self.amount} for Booking#{self.booking_id} [{self.payment_id}]'
+
 
 def financial_rows_for(*, hospital=None, doctor=None, user=None):
     """Money records a HARD delete of this provider would destroy.
@@ -398,6 +437,7 @@ def financial_rows_for(*, hospital=None, doctor=None, user=None):
         'refunds':           Refund.objects.filter(
                                  payment__in=Payment.objects.filter(**booking_q)).count(),
         'reschedule fees':   ReschedulePayment.objects.filter(**booking_q).count(),
+        'live queue unlocks': LiveQueuePurchase.objects.filter(**booking_q).count(),
     }
     if ledger_q is not None:
         counts['ledger entries'] = DoctorLedger.objects.filter(**ledger_q).count()

@@ -39,11 +39,13 @@ const Payouts = () => {
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState('');
   const [paying,  setPaying]  = useState(null);   // payee_key being marked paid
+  // ROADMAP 104: hospitals' ₹5 live-queue shares waiting for a payout account (dropped at ₹0 after 30 days).
+  const [liveHeld, setLiveHeld] = useState([]);
 
   const fetchPending = useCallback(() => {
     setLoading(true);
     API.get('/payment/payouts/pending/')
-      .then(({ data }) => { setRows(data.payouts || []); setError(''); })
+      .then(({ data }) => { setRows(data.payouts || []); setLiveHeld(data.live_queue_held || []); setError(''); })
       .catch(() => setError('Failed to load pending payouts.'))
       .finally(() => setLoading(false));
   }, []);
@@ -271,6 +273,34 @@ const Payouts = () => {
             </table>
           </div>
         </div>
+      )}
+
+      {liveHeld.length > 0 && (
+        <section className="mt-5" aria-label="Live queue shares on hold">
+          <div className="po-header">
+            <div className="po-title"><i className="bi bi-broadcast me-1" />Live queue: ₹5 shares on hold</div>
+            <div className="po-sub">These hospitals have no payout account yet. Each share is paid once they add one, and dropped after 30 days.</div>
+          </div>
+          <div className="po-card">
+            <div style={{ overflowX: 'auto' }}>
+              <table className="po-table">
+                <thead>
+                  <tr><th>Hospital</th><th>Unlocks</th><th>On hold</th><th>First one dropped on</th></tr>
+                </thead>
+                <tbody>
+                  {liveHeld.map(h => (
+                    <tr key={h.hospital_id}>
+                      <td className="po-main" style={{ fontWeight: 500 }}>{h.hospital_name}</td>
+                      <td data-label="Unlocks">{h.count}</td>
+                      <td className="po-amount" data-label="On hold">₹{Number(h.amount).toFixed(2)}</td>
+                      <td data-label="Dropped on">{new Date(`${h.drops_on}T00:00:00`).toLocaleDateString('en-IN')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       )}
 
       <section className="mt-5">

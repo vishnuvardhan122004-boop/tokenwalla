@@ -102,6 +102,16 @@ STAFF_INCENTIVE      = Decimal('7.00')
 STAFF_INCENTIVE_FROM = date(2026, 11, 8)
 
 
+# ── Paid live queue (ROADMAP 104) ─────────────────────────────────────────────
+# A ₹0 token (self check-in, desk walk-in) can pay ₹11 to follow its place in the
+# queue on the patient's own phone. The price is GST-INCLUSIVE, like the pass:
+# ₹5 goes to the hospital (never taxed here, never taken from the hospital), and
+# GST is charged on TokenWalla's own ₹6 only. Server constants, never read from a
+# request. The patient is the only one billed.
+LIVE_QUEUE_PRICE          = Decimal('11.00')
+LIVE_QUEUE_HOSPITAL_SHARE = Decimal('5.00')
+
+
 def _q(amount) -> Decimal:
     """Quantize to 2 decimal places, rounding half-up (currency rounding)."""
     return Decimal(amount).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
@@ -130,6 +140,28 @@ def compute_pass_split() -> dict:
     platform = _q(taxable - gateway)
     return {'platform_fee': platform, 'gateway_fee': gateway,
             'gst_amount': gst, 'taxable_value': taxable}
+
+
+def compute_live_queue_split() -> dict:
+    """Split the ₹11 live-queue price: ₹5 hospital, ₹6 ours (platform + gateway + GST).
+
+        ours     = 11.00 − 5.00        = 6.00
+        taxable  = 6.00 / 1.18         = 5.08
+        gst      = 6.00 − taxable      = 0.92   (the remainder, like the pass)
+        gateway  = the usual passthrough = 1.50
+        platform = taxable − gateway   = 3.58
+
+    GST is the REMAINDER so the lines always add up to exactly ₹11.00, whatever
+    the constants are changed to later.
+    """
+    ours     = _q(LIVE_QUEUE_PRICE - LIVE_QUEUE_HOSPITAL_SHARE)
+    taxable  = _q(ours / (Decimal('1') + GST_RATE))
+    gst      = _q(ours - taxable)
+    gateway  = _q(GATEWAY_FEE)
+    platform = _q(taxable - gateway)
+    return {'hospital_share': _q(LIVE_QUEUE_HOSPITAL_SHARE), 'platform_fee': platform,
+            'gateway_fee': gateway, 'gst_amount': gst, 'taxable_value': taxable,
+            'final_amount': _q(LIVE_QUEUE_PRICE)}
 
 
 def pass_eligible(collection_mode) -> bool:
