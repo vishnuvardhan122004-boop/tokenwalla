@@ -3,6 +3,22 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-04 — hospital live queue (ROADMAP 104) slices 1–3; self check-in switched to optional
+
+- **Production config, 2026-12-04 09:10 UTC (14:40 IST): `SELF_CHECKIN=optional`** on the Railway `tokenwalla` service, set by the
+  session through the Railway connector on Vishnu's words in the session ("optional", answering which value `SELF_CHECKIN` should get;
+  then "Yes, set it"). Old value: not set (the connector listed no such name), so it read as `off` (`settings.py:297`). Direction:
+  **ON**: every hospital's Profile now shows a Self check-in switch, off for each hospital until it turns it on; the QR (poster
+  `/poster/checkin/<id>`, the TV) shows only once a hospital has switched it on and saved a map pin. A self check-in is a ₹0 token,
+  so no money by itself, but while `LIVE_QUEUE_PAID` is `True` those tokens are offered the ₹11 live view. Neither cron reads it, so
+  only the API was set. Live: deploy `f69eb516` SUCCESS 09:11 UTC, `/health/` → `baa7e7df` (same commit as before), and the public `/api/hospitals/` list reads `self_checkin_mode: "optional"` from 09:11 UTC.
+- **`LIVE_QUEUE_PAID` is on the API service** (name seen through the connector; value not readable there). It was not set by a
+  session. The API redeployed the same commit at 08:32 and 08:55 UTC, which is when a variable changed. Vishnu to read its value in
+  the Railway dashboard and record it here. The CA's answer on GST for the hospital's ₹5 share (ROADMAP 104 open risks) is still open.
+- **ROADMAP 104** built by three Sonnet sessions: slice 1 (TV, Send booking link, age, location check, day number) #409 and the Profile
+  map-pin hint #410, slice 2 (the ₹11 live queue behind `LIVE_QUEUE_PAID`) #411, all merged and live (`baa7e7df`). Slice 3, the app
+  (₹11 button, walk-in age box, day number), is app #164, open, for December's 2nd release.
+
 ## 2026-12-02 (after the late wrap) — two WhatsApp templates switched on, Fast2SMS key changed (Vishnu)
 
 - **Railway, `tokenwalla` API (Vishnu):** `WHATSAPP_TEMPLATE_HOSPITAL_APPROVED=hospital_approved` (ROADMAP 94) and
