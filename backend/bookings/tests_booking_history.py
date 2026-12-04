@@ -223,6 +223,13 @@ class FieldTests(HistoryBase):
 
 
 class SummaryTests(HistoryBase):
+    def test_a_no_show_collects_nothing_either(self):
+        self.pay(self.book(status=Booking.NO_SHOW), final='10.00', offline='300')
+        self.pay(self.book(status=Booking.COMPLETED), final='10.00', offline='100')
+        data = self.get(self.day(), self.day()).data
+        self.assertEqual(sorted(r['to_collect'] for r in data['bookings']), ['0.00', '100.00'])
+        self.assertEqual(data['summary']['to_collect'], '100.00')
+
     def test_counts_and_totals(self):
         a = self.book(status=Booking.COMPLETED)
         self.pay(a, final='30.00', offline='200')

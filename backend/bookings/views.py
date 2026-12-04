@@ -352,7 +352,8 @@ class HospitalHistoryView(APIView):
                 paid = pay.final_amount - sum((r.refund_amount for r in pay.refunds.all()), Decimal('0'))
             collect = None
             if pay is not None:
-                collect = Decimal('0') if b.status == Booking.CANCELLED else pay.offline_doctor_fee
+                collect = (Decimal('0') if b.status in (Booking.CANCELLED, Booking.NO_SHOW)
+                           else pay.offline_doctor_fee)
                 collect_total += collect
             paid_total += paid
             rows.append({
