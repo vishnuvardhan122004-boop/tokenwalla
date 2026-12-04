@@ -33,7 +33,7 @@ test('a column per doctor: now calling big, the next numbers after it', async ()
   expect(await screen.findByText('Sri Sarwodhaya')).toBeInTheDocument();
   expect(screen.getByText('Dr. Anita Rao')).toBeInTheDocument();
   expect(screen.getByText('A1B2C3')).toBeInTheDocument();
-  expect(screen.getByText('D4E5F6 G7H8I9 J1K2L3')).toBeInTheDocument();
+  ['D4E5F6', 'G7H8I9', 'J1K2L3'].forEach((n) => expect(screen.getByText(n)).toBeInTheDocument());
   expect(screen.getByText('Dr. Ravi Kumar')).toBeInTheDocument();
   expect(axios.get).toHaveBeenCalledWith(expect.stringMatching(/\/hospitals\/tv\/KEY\/$/));
 });

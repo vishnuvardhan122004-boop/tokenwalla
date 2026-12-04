@@ -41,9 +41,10 @@ export default function TvScreen() {
         .tv-doc { font-size: clamp(18px, 3vmin, 34px); font-weight: 700; }
         .tv-spec { font-size: clamp(12px, 1.8vmin, 20px); opacity: .7; margin-bottom: 1.5vmin; }
         .tv-label { font-size: clamp(12px, 1.8vmin, 20px); letter-spacing: 2px; text-transform: uppercase; opacity: .7; margin-top: 1.5vmin; }
-        .tv-now { font-size: clamp(40px, 9vmin, 120px); font-weight: 800; line-height: 1.1; color: #7CFC9A; word-break: break-all; }
+        .tv-now { font-size: clamp(40px, 9vmin, 120px); font-weight: 800; line-height: 1.1; color: #7CFC9A; }
         .tv-none { font-size: clamp(22px, 4vmin, 48px); opacity: .5; }
-        .tv-next { font-size: clamp(26px, 5vmin, 64px); font-weight: 700; line-height: 1.35; word-break: break-all; }
+        .tv-next { font-size: clamp(26px, 5vmin, 64px); font-weight: 700; line-height: 1.35; }
+        .tv-next span { display: inline-block; margin-right: 1.2ch; }
         .tv-msg { text-align: center; margin-top: 20vh; font-size: clamp(22px, 4vmin, 48px); }
       `}</style>
       {children}
@@ -76,7 +77,7 @@ export default function TvScreen() {
                 <div className="tv-label">Now calling</div>
                 {d.now_calling ? <div className="tv-now">{d.now_calling}</div> : <div className="tv-none">—</div>}
                 <div className="tv-label">Next</div>
-                {d.next.length ? <div className="tv-next">{d.next.join('  ')}</div> : <div className="tv-none">—</div>}
+                {d.next.length ? <div className="tv-next">{d.next.map((n) => <span key={n}>{n}</span>)}</div> : <div className="tv-none">—</div>}
               </div>
             ))}
           </div>
