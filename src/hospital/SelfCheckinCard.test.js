@@ -11,7 +11,8 @@ import SelfCheckinCard from './SelfCheckinCard';
 jest.mock('../services/api', () => ({ __esModule: true, default: { get: jest.fn(), patch: jest.fn() } }));
 
 const H = { id: 4, segments: ['CONSULT'] };
-const serve = (mode, enabled = false) => API.get.mockResolvedValue({ data: { self_checkin_mode: mode, self_checkin_enabled: enabled } });
+const PIN = { latitude: 13.8283, longitude: 77.493 };
+const serve = (mode, enabled = false, pin = PIN) => API.get.mockResolvedValue({ data: { self_checkin_mode: mode, self_checkin_enabled: enabled, ...pin } });
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -45,4 +46,37 @@ test('a scan or blood centre gets no card (doctors only)', () => {
   const { container } = render(<SelfCheckinCard hospital={{ ...H, segments: ['SCAN'] }} />);
   expect(container).toBeEmptyDOMElement();
   expect(API.get).not.toHaveBeenCalled();
+});
+
+test('on with no map pin: says patients cannot check in yet and where to add the pin', async () => {
+  serve('on', false, {});
+  render(<SelfCheckinCard hospital={H} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/no map pin/);
+  expect(screen.getByRole('alert')).toHaveTextContent(/Pin exact location on map/);
+});
+
+test('optional and switched on with no pin warns too; switched off does not', async () => {
+  serve('optional', true, {});
+  const { unmount } = render(<SelfCheckinCard hospital={H} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/no map pin/);
+  unmount();
+  serve('optional', false, {});
+  render(<SelfCheckinCard hospital={H} />);
+  await screen.findByRole('switch');
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('with a pin there is no warning', async () => {
+  serve('on');
+  render(<SelfCheckinCard hospital={H} />);
+  await screen.findByText('On for your hospital');
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a pin just saved on the profile clears the warning without a reload', async () => {
+  serve('on', false, {});
+  const { rerender } = render(<SelfCheckinCard hospital={H} />);
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  rerender(<SelfCheckinCard hospital={{ ...H, ...PIN }} />);
+  expect(screen.queryByRole('alert')).toBeNull();
 });
