@@ -375,15 +375,17 @@ class FlagTests(LiveQueueMixin, TestCase):
         from django.core.cache import cache
         from users.auth_views import issue_otp_token
         cache.clear()
+        # Slice 1: self check-in needs the hospital's map pin and the patient's spot.
         self.hospital.self_checkin_enabled = True
-        self.hospital.save(update_fields=['self_checkin_enabled'])
+        self.hospital.latitude, self.hospital.longitude = 13.8, 77.5
+        self.hospital.save(update_fields=['self_checkin_enabled', 'latitude', 'longitude'])
         self.doctor.slots = ['11:00 AM']
         self.doctor.save(update_fields=['slots'])
         mobile = '9876500011'
         with override_settings(SELF_CHECKIN='optional'):
             r = APIClient().post('/api/bookings/self-checkin/', {
                 'doctor_id': self.doctor.id, 'slot': '11:00 AM', 'mobile': mobile,
-                'name': 'Ravi Kumar', 'whatsapp_consent': True,
+                'name': 'Ravi Kumar', 'whatsapp_consent': True, 'lat': 13.8, 'lng': 77.5,
                 'otp_token': issue_otp_token(mobile)}, format='json')
         self.assertEqual(r.status_code, 201, r.content)
         return Booking.objects.get(pk=r.data['booking']['id'])
