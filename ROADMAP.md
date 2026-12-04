@@ -10178,7 +10178,8 @@ scanning a QR in the hospital, watch their place on a TV, and pay ₹11 to follo
 - Self check-in (`POST /api/bookings/self-checkin/`) now needs `lat` and `lng`; without them or beyond 200 m it answers 403 `too_far`,
   "Please scan this at the hospital." The OTP is not spent by a refusal. The app has no patient self check-in page (only the Profile switch), so
   no installed app is affected; new optional fields only (`patient_age` in, `patient_age` out on `BookingSerializer`).
-- **Left for later:** the app's age box (slice 3); the TV's own flag (none: no money); a hospital Profile hint that it needs a map pin.
+- **Profile pin hint (built 2026-12-04, `feat/profile-pin-hint`):** the Self check-in card on Profile says "Patients can't check in yet. Your hospital has no map pin…" when it is on and there is no pin, and clears when the pin is saved. Web only.
+- **Left for later:** the app's age box and day number (slice 3); the TV's own flag (none: no money).
 - `Hospital.tv_key` (nullable, unique, additive migration). A **TV screen** button on the hospital dashboard shows `/tv/<key>`,
   with copy, open and **New TV link**.
 - Public `GET /api/hospitals/tv/<key>/`: for each doctor available today, the now-calling number and the next 3–5 waiting numbers
