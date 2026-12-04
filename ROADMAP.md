@@ -10093,6 +10093,12 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Live check, 2026-12-01:** the API's `/health/` reports `35994ffa` (so `segno` installed on Railway); the live website's lazy chunk `279.f3d88233` carries "Send ticket on WhatsApp"; the #391 branch tip has no diff against `main`.
 - **Not checked:** a real phone. On a computer the website saved the picture and opened `wa.me`; the phone path was proved with `navigator.share` stubbed, and the app button only in jest. Nothing has sent the QR template yet: it stays off until it is Active and the variable is set.
 
+### 105. Booking history for hospitals, with a CSV download 🟡 — started 2026-12-04 on `claude/hospital-booking-history-41bedb`
+- **Why (Vishnu, 2026-12-04):** a hospital sees only the last 7 days (`QUEUE_LOOKBACK_DAYS`), Completed is capped at 50, and nothing can be downloaded. A register the hospital can open for a day, a week, a month or its own dates, and save as a spreadsheet, replaces the paper register. Of four options offered he chose only this one (admin Reports ranges, the CA statement and the payout statement were NOT chosen).
+- **Plan:** `GET /api/bookings/history/<hospital_id>/?from=&to=` (read-only, that hospital or an admin, at most 366 days, 5000 rows with `truncated`), every status, in date then slot order; patient, age, how it was booked (app / web / walk-in / self check-in), paid online, to collect at the clinic, who handled it, plus a summary. New **History** tab on the hospital dashboard: Today / This week / This month / Pick dates, summary tiles, table (phone: cards) and a **Download** button (CSV with a BOM so Excel shows Telugu).
+- **Smallest slice / left out:** website only. No payment ids, order ids or call notes in the answer. No migration, no money logic, no app change, no new dependency, no thread. Not built: admin ranges, CA statement, payout statement.
+- **Status:** in progress.
+
 ### 104. Hospital live queue: TV screen, free QR join, ₹11 live queue on the phone 🟡 — slice 1 BUILT and merged 2026-12-04 (#409); slice 2 BUILT 2026-12-04 on `claude/live-queue-slice2-c38752`, PR open; slice 3 not started
 **Why (Vishnu, 2026-12-04):** a hospital fills its queue three ways: TokenWalla online, the desk (paper token), and phone calls.
 Callers pay nothing up front, so they are a loophole. A desk patient has two problems: they have to give their details at the counter,
