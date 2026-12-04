@@ -15,6 +15,17 @@ import { tenDigitMobile } from '../services/phone';
  * for a name only when the server says it has no account. The token page
  * opens straight after; staff do nothing.
  */
+// The phone's place, asked when the patient taps Get my token: the server only
+// issues a token within 200 m of the hospital's map pin (ROADMAP 104).
+const whereAmI = () => new Promise((resolve, reject) => {
+  if (!navigator.geolocation) { reject(new Error('no location')); return; }
+  navigator.geolocation.getCurrentPosition(
+    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    reject,
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+  );
+});
+
 const signedInPatient = () => {
   try {
     const u = JSON.parse(localStorage.getItem('user') || 'null');
@@ -36,6 +47,7 @@ export default function SelfCheckin() {
   const [needName, setNeedName] = useState(false);
   const [name, setName] = useState('');
   const [consent, setConsent] = useState(false);
+  const [age, setAge] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [left, startCooldown] = useOtpCooldown();
@@ -52,7 +64,7 @@ export default function SelfCheckin() {
   const doctor = info?.doctors?.find(d => d.id === doctorId);
 
   const openToken = (b) => navigate('/booking-token', { state: {
-    token: b.token, doctorName: providerLabel(b.doctor_name || doctor?.name || ''),
+    token: b.token, dayNumber: b.day_number, doctorName: providerLabel(b.doctor_name || doctor?.name || ''),
     hospital: b.hospital_name || info?.hospital?.name, date: b.date, slot: b.slot,
     userName: b.patient_name, queue_access: b.queue_access,
     offlineDoctorFee: Number(doctor?.fee) || 0, instructions: b.instructions || '',
@@ -77,7 +89,10 @@ export default function SelfCheckin() {
     setError('');
     setBusy(true);
     try {
-      const body = { doctor_id: doctorId, slot, whatsapp_consent: consent };
+      let spot;
+      try { spot = await whereAmI(); } catch { setError(t('checkin.atHospital')); return; }
+      const body = { doctor_id: doctorId, slot, whatsapp_consent: consent, ...spot };
+      if (age.trim() !== '') body.patient_age = Number(age);
       if (!me) Object.assign(body, { mobile, otp_token: proof, name });
       const { data } = await API.post('/bookings/self-checkin/', body);
       if (data.access) {
@@ -151,6 +166,9 @@ export default function SelfCheckin() {
 
           {doctor && slot && (
             <div className="card card-body mb-3">
+              <label className="form-label" htmlFor="ci-age">{t('checkin.age')}</label>
+              <input id="ci-age" className="form-control mb-3" type="tel" inputMode="numeric" style={{ maxWidth: 120 }}
+                     value={age} onChange={e => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))} />
               <div className="form-check mb-3">
                 <input className="form-check-input" type="checkbox" id="ci-wa" checked={consent}
                        onChange={e => setConsent(e.target.checked)} />

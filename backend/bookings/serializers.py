@@ -85,8 +85,9 @@ class BookingSerializer(serializers.ModelSerializer):
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
             'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk', 'live_key',
             'live_queue_price',
+            'patient_age', 'day_number',
         ]
-        read_only_fields = ['is_priority', 'instructions', 'booked_via', 'moved_by', 'moved_at']
+        read_only_fields = ['is_priority', 'instructions', 'booked_via', 'moved_by', 'moved_at', 'patient_age', 'day_number']
 
     def _priority_money(self, obj):
         if not (self.context.get('incentive') and obj.is_priority):

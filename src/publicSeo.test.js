@@ -75,3 +75,9 @@ test("the home page carries Bing's ownership meta tag, with the same code as Bin
   const code = read('BingSiteAuth.xml').match(/<user>([A-F0-9]+)<\/user>/)[1];
   expect(html).toContain(`<meta name="msvalidate.01" content="${code}" />`);
 });
+
+test('the hospital TV screen is not advertised: no sitemap entry, no robots.txt line (ROADMAP 104)', () => {
+  expect(read('sitemap.xml')).not.toContain('/tv');
+  expect(read('robots.txt')).not.toMatch(/\/tv\b/);
+  expect(read('../scripts/sitemap.js')).not.toMatch(/['"`]\/tv\b/);
+});

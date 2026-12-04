@@ -14,7 +14,7 @@ export default function BookingToken() {
   const {
     token, doctorName, hospital, date, slot,
     paymentId, userName, queue_access, offlineDoctorFee, passRemaining, instructions,
-    forName, forMobile,
+    forName, forMobile, dayNumber,
   } = location.state || {};
 
   // Only a SERVICE_ONLY booking leaves the consultation fee due at the desk.
@@ -212,9 +212,9 @@ export default function BookingToken() {
             </div>
 
             <div className="bt-token-section">
-              <div className="bt-token-label">Your Token Number</div>
-              <div className="bt-token-number">{token}</div>
-              <div className="bt-token-sub">Present this at reception</div>
+              <div className="bt-token-label">{dayNumber ? "Your Number Today" : "Your Token Number"}</div>
+              <div className="bt-token-number">{dayNumber || token}</div>
+              <div className="bt-token-sub">{dayNumber ? `Watch for ${dayNumber} on the TV. Ticket: ${token}` : "Present this at reception"}</div>
             </div>
 
             <hr className="bt-dashed" />

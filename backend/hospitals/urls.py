@@ -16,6 +16,7 @@ from .views import (
     HospitalCapabilityView,       # NEW
     HospitalIncentiveView,
 )
+from .tv import TvScreenView, HospitalTvKeyView
 from .desk_staff import HospitalStaffListView, HospitalStaffDetailView, HospitalStaffPinView, HospitalStaffEarningsView, HospitalStaffUnnamedView
  
 urlpatterns = [
@@ -24,6 +25,8 @@ urlpatterns = [
     path('login/',                     HospitalLoginView.as_view()),
     path('reset-password/',            HospitalResetPasswordView.as_view()),
     path('admin/all/',                 HospitalAdminListView.as_view()),
+    path('tv/<str:key>/',              TvScreenView.as_view()),
+    path('<int:pk>/tv-key/',           HospitalTvKeyView.as_view()),
     path('<int:pk>/',                  HospitalDetailView.as_view()),
     path('<int:pk>/approve/',          HospitalApproveView.as_view()),
     path('<int:pk>/set-password/',     HospitalAdminPasswordView.as_view()),

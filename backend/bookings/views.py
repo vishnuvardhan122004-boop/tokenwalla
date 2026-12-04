@@ -17,7 +17,7 @@ from hospitals.models import Hospital
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
-from .utils import queue_sort_key
+from .utils import queue_sort_key, clean_age, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.utils import is_valid_mobile
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -1155,6 +1155,10 @@ class WalkInBookingView(APIView):
         except (TypeError, ValueError):
             return Response({'message': 'Pick a doctor.'}, status=400)
 
+        age, age_error = clean_age(d.get('patient_age'))
+        if age_error:
+            return Response({'message': age_error}, status=400)
+
         hospital_id = _get_user_hospital_id(request.user)
         today = timezone.localdate()
         with transaction.atomic():
@@ -1204,7 +1208,8 @@ class WalkInBookingView(APIView):
                 reminder_sent=True,
                 # The phone's owner may be booking for a child or parent.
                 booked_for_name='' if name == user.first_name else name,
-                booked_via='desk',
+                booked_via='desk', patient_age=age,
+                day_number=next_day_number(doctor, today),
             )
 
         if consent:
@@ -1324,6 +1329,9 @@ class SelfCheckinView(APIView):
                 return Response({'code': 'otp_required',
                                  'message': 'Verify your mobile with the OTP first.'}, status=401)
         name = ' '.join(str(d.get('name', '')).split())[:100]
+        age, age_error = clean_age(d.get('patient_age'))
+        if age_error:
+            return Response({'message': age_error}, status=400)
 
         today, now = timezone.localdate(), timezone.now()
         with transaction.atomic():
@@ -1335,6 +1343,19 @@ class SelfCheckinView(APIView):
             if not hospital.self_checkin_open:
                 return Response({'code': 'paused',
                                  'message': 'Self check-in is off here. Please ask at the desk.'}, status=409)
+            # At the hospital, not at home (ROADMAP 104): the phone must be within
+            # 200 m of the map pin. Browser location can be faked; this stops the
+            # casual case, not a determined one.
+            try:
+                lat, lng = float(d.get('lat')), float(d.get('lng'))
+            except (TypeError, ValueError):
+                lat = lng = None
+            if lat is None or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                return Response({'code': 'too_far', 'message': 'Please scan this at the hospital.'},
+                                status=403)
+            if haversine_m(lat, lng, hospital.latitude, hospital.longitude) > SELF_CHECKIN_RADIUS_M:
+                return Response({'code': 'too_far', 'message': 'Please scan this at the hospital.'},
+                                status=403)
             if doctor not in _self_checkin_doctors(hospital, today):
                 return Response({'message': f'{doctor.name} is not seeing patients today.'}, status=409)
             slot = str(d.get('slot', '')).strip() or (WALK_IN_SLOT if not doctor.slots else '')
@@ -1367,7 +1388,8 @@ class SelfCheckinView(APIView):
                 date=today, slot=slot, token=_generate_token(),
                 status=Booking.CONFIRMED, queue_access=not settings.LIVE_QUEUE_PAID,  # ROADMAP 104
                 reminder_sent=True,      # they're at reception already
-                booked_via='self',
+                booked_via='self', patient_age=age,
+                day_number=next_day_number(doctor, today),
             )
 
         body = {'booking': BookingSerializer(booking, context={'request': request}).data}
