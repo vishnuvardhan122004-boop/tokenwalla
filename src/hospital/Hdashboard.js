@@ -17,6 +17,8 @@ import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import BookingWindowPicker from './BookingWindowPicker';
 import WalkInForm from './WalkInForm';
+import TvLinkCard from './TvLinkCard';
+import SendBookingLink from './SendBookingLink';
 import ScanImport, { importSummary } from './ScanImport';
 import ScanBulkEdit, { bulkEditSummary, bulkDeleteSummary, postInBatches } from './ScanBulkEdit';
 import { providerLabel } from '../services/providerLabel';
@@ -121,7 +123,7 @@ const DASH_TABS = ["queue", "doctors", "payments", "scanner"];
 function PatientName({ b }) {
   return (
     <>
-      <div className="fw-semibold">{b.patient_name || b.user_name || "Patient"}</div>
+      <div className="fw-semibold">{b.patient_name || b.user_name || "Patient"}{b.patient_age != null && <span className="text-muted fw-normal small">, {b.patient_age} yrs</span>}</div>
       {b.is_for_other && b.user_name && (
         <div className="small text-muted"><i className="bi bi-person me-1" />Booked by {b.user_name}</div>
       )}
@@ -1344,6 +1346,11 @@ const Hdashboard = () => {
             <UnnamedRewards hospitalId={hospital?.id} staff={deskStaff} namedOnly={namedOnly} refresh={queue.completed?.length}
                             onManage={() => { setActiveTab("payments"); setTimeout(() => document.getElementById("staff-manager")?.scrollIntoView({ behavior: "smooth" }), 400); }} />
             <StaffIncentiveCard hospitalId={hospital?.id} onOpen={() => setActiveTab("payments")} />
+            {/* The waiting-room TV link, and a WhatsApp booking link for a caller (ROADMAP 104). */}
+            <div className="d-flex flex-wrap">
+              <TvLinkCard hospitalId={hospital?.id} showToast={showToast} />
+              {sellsConsults && <SendBookingLink doctors={doctors} hospitalName={hospital?.name} />}
+            </div>
             {/* Add walk-in: shown only while WALK_IN_ENABLED is on (Railway). */}
             {sellsConsults && walkInEnabled && <WalkInForm doctors={doctors} onAdded={loadQueue} />}
 

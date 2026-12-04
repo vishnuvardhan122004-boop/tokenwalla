@@ -18,7 +18,7 @@ export function currentSlot(slots, now = new Date()) {
   return started[started.length - 1] || timed[0] || "";
 }
 
-const EMPTY = { name: "", mobile: "", consent: true };
+const EMPTY = { name: "", mobile: "", age: "", consent: true };
 
 /** Front desk: give today's token to a patient standing at the counter. */
 export default function WalkInForm({ doctors, onAdded }) {
@@ -47,6 +47,7 @@ export default function WalkInForm({ doctors, onAdded }) {
       const { data } = await API.post("/bookings/walk-in/", {
         doctor_id: doctor.id, slot, name: form.name, mobile: form.mobile,
         whatsapp_consent: form.consent, override_full: override,
+        ...(form.age !== "" && { patient_age: Number(form.age) }),
       });
       setIssued(data);
       setForm(EMPTY);
@@ -115,6 +116,13 @@ export default function WalkInForm({ doctors, onAdded }) {
             <input id="walkin-mobile" type="tel" inputMode="numeric" className="form-control form-control-sm"
                    value={form.mobile} placeholder="10 digits"
                    onChange={(e) => setForm((f) => ({ ...f, mobile: tenDigitMobile(e.target.value) }))} />
+          </div>
+        </div>
+        <div className="row g-2 mt-0">
+          <div className="col-6 col-md-3">
+            <label className="form-label small mb-1" htmlFor="walkin-age">Age (optional)</label>
+            <input id="walkin-age" type="tel" inputMode="numeric" className="form-control form-control-sm"
+                   value={form.age} onChange={(e) => setForm((f) => ({ ...f, age: e.target.value.replace(/\D/g, "").slice(0, 3) }))} />
           </div>
         </div>
         <div className="form-check mt-2">
