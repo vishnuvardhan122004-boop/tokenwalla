@@ -67,7 +67,7 @@ export default function BookingToken() {
         }
       })
       .catch(() => {});
-  }, [token, hasAccess, refreshKey]);
+  }, [token, queue_access, hasAccess, refreshKey]);
 
   // Poll every 15 s — pauses when tab is hidden
   const hasBooking = !!bookingId && hasAccess;
