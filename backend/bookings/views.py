@@ -17,7 +17,7 @@ from hospitals.models import Hospital
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
-from .utils import queue_sort_key, clean_age, haversine_m, SELF_CHECKIN_RADIUS_M
+from .utils import queue_sort_key, clean_age, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.utils import is_valid_mobile
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -1207,6 +1207,7 @@ class WalkInBookingView(APIView):
                 # The phone's owner may be booking for a child or parent.
                 booked_for_name='' if name == user.first_name else name,
                 booked_via='desk', patient_age=age,
+                day_number=next_day_number(doctor, today),
             )
 
         if consent:
@@ -1386,6 +1387,7 @@ class SelfCheckinView(APIView):
                 status=Booking.CONFIRMED, queue_access=True,
                 reminder_sent=True,      # they're at reception already
                 booked_via='self', patient_age=age,
+                day_number=next_day_number(doctor, today),
             )
 
         body = {'booking': BookingSerializer(booking, context={'request': request}).data}

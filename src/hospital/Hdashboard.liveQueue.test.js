@@ -42,3 +42,10 @@ test('the Queue tab has the TV screen and Send booking link buttons', async () =
   expect(await screen.findByRole('button', { name: /TV screen/ })).toBeInTheDocument();
   expect(await screen.findByRole('button', { name: /Send booking link/ })).toBeInTheDocument();
 });
+
+test('the queue calls a hospital token by its day number, an online one by its TW- token', async () => {
+  setup([{ ...row(1, null), day_number: 12 }, row(2, null)]);
+  render(<MemoryRouter><Hdashboard /></MemoryRouter>);
+  expect(await screen.findByText('Token: 12')).toBeInTheDocument();
+  expect(screen.getByText('Token: TW-2')).toBeInTheDocument();
+});

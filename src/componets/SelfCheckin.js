@@ -64,7 +64,7 @@ export default function SelfCheckin() {
   const doctor = info?.doctors?.find(d => d.id === doctorId);
 
   const openToken = (b) => navigate('/booking-token', { state: {
-    token: b.token, doctorName: providerLabel(b.doctor_name || doctor?.name || ''),
+    token: b.token, dayNumber: b.day_number, doctorName: providerLabel(b.doctor_name || doctor?.name || ''),
     hospital: b.hospital_name || info?.hospital?.name, date: b.date, slot: b.slot,
     userName: b.patient_name, queue_access: b.queue_access,
     offlineDoctorFee: Number(doctor?.fee) || 0, instructions: b.instructions || '',

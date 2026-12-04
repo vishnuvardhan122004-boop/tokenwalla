@@ -84,7 +84,7 @@ export default function WalkInForm({ doctors, onAdded }) {
       <form className="card-body" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         {issued && (
           <div className="alert alert-success py-2 small" role="status">
-            Token <strong>{issued.token}</strong> for {issued.patient_name || "the patient"}, {issued.slot}.
+            Token <strong>{issued.day_number ?? issued.token}</strong> for {issued.patient_name || "the patient"}, {issued.slot}.
           </div>
         )}
         <div className="row g-2">

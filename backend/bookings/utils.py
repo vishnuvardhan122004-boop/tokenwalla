@@ -76,7 +76,22 @@ def clean_age(value):
     return age, None
 
 
-def tv_number(token):
-    """What the hospital TV shows for a token: the last part of the patient's token
-    ("TW-143205-A1B2C3" -> "A1B2C3"). A number, never a name or a mobile."""
-    return str(token).rsplit('-', 1)[-1]
+DAY_NUMBER_MAX = 500
+
+
+def next_day_number(doctor, day):
+    """The next hospital token for this doctor today: 1, 2, 3 ... DAY_NUMBER_MAX.
+    A cancelled number is not handed out again. Call with the doctor row locked
+    (the walk-in and self check-in both do), so two desks can't take the same one.
+    Past the maximum there is no number (None) and the TV falls back to the TW- token."""
+    from django.db.models import Max
+    from .models import Booking
+    top = Booking.objects.filter(doctor=doctor, date=day).aggregate(m=Max('day_number'))['m'] or 0
+    return top + 1 if top < DAY_NUMBER_MAX else None
+
+
+def tv_number(token, day_number=None):
+    """What the hospital TV shows for a token: its day number (walk-in, self
+    check-in), else the last part of the TW- token ("TW-143205-A1B2C3" -> "A1B2C3").
+    A number, never a name or a mobile."""
+    return str(day_number) if day_number else str(token).rsplit('-', 1)[-1]

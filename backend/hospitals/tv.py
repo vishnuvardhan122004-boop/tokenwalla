@@ -40,7 +40,7 @@ class TvScreenView(APIView):
         doctors = _self_checkin_doctors(hospital, today)
         rows = (Booking.objects.filter(hospital=hospital, doctor__in=doctors, date=today,
                                        status__in=('CONFIRMED', 'IN_PROGRESS'))
-                .values('doctor_id', 'token', 'status', 'date', 'slot', 'is_priority', 'created'))
+                .values('doctor_id', 'token', 'day_number', 'status', 'date', 'slot', 'is_priority', 'created'))
         by_doctor = {}
         for r in sorted(rows, key=queue_sort_key):
             by_doctor.setdefault(r['doctor_id'], []).append(r)
@@ -52,8 +52,8 @@ class TvScreenView(APIView):
             waiting = [r for r in mine if r['status'] == 'CONFIRMED']
             out.append({
                 'name': d.name, 'specialization': d.specialization,
-                'now_calling': tv_number(calling[0]['token']) if calling else None,
-                'next': [tv_number(r['token']) for r in waiting[:TV_NEXT]],
+                'now_calling': tv_number(calling[0]['token'], calling[0]['day_number']) if calling else None,
+                'next': [tv_number(r['token'], r['day_number']) for r in waiting[:TV_NEXT]],
                 'waiting': len(waiting),
             })
         return self._send({

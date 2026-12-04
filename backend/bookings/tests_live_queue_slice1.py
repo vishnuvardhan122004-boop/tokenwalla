@@ -3,7 +3,7 @@ check-in, and no self check-in without a map pin. No money anywhere here.
 
 Run:  python manage.py test bookings.tests_live_queue_slice1
 """
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -139,3 +139,77 @@ class WalkInAgeTests(TestCase):
     def test_a_bad_age_is_refused(self, wa):
         self.assertEqual(self.walk_in(patient_age=200).status_code, 400)
         self.assertFalse(Booking.objects.exists())
+
+
+# ── the hospital's own day number, 1 to 500 ──────────────────────────────────
+@override_settings(SELF_CHECKIN='on')
+@mock.patch('django.utils.timezone.now', lambda: TEN_AM)
+@mock.patch('bookings.views._whatsapp_async')
+class DayNumberTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.hospital = Hospital.objects.create(
+            name='Pinned', city='Hindupur', mobile='9000000961', password='x', status='active',
+            latitude=PIN[0], longitude=PIN[1])
+        self.a = Doctor.objects.create(hospital=self.hospital, name='A', mobile='9000000962', fee=1,
+                                       max_per_slot=9, slots=[])
+        self.b = Doctor.objects.create(hospital=self.hospital, name='B', mobile='9000000963', fee=1,
+                                       max_per_slot=9, slots=[])
+        self.desk = User.objects.create(username='desk', mobile='9000000964', role='hospital',
+                                        last_name=str(self.hospital.id))
+        self.client = APIClient()
+        self.client.force_authenticate(self.desk)
+
+    def walk_in(self, doctor, n):
+        r = self.client.post('/api/bookings/walk-in/', {'doctor_id': doctor.id, 'name': 'Ravi Kumar',
+                                                         'mobile': f'98765000{n:02d}'}, format='json')
+        self.assertEqual(r.status_code, 201, r.data)
+        return r.data
+
+    def test_walk_ins_count_up_per_doctor_from_1(self, wa):
+        self.assertEqual([self.walk_in(self.a, n)['day_number'] for n in (1, 2, 3)], [1, 2, 3])
+        self.assertEqual(self.walk_in(self.b, 4)['day_number'], 1)       # another doctor starts at 1
+
+    def test_self_check_in_shares_the_same_count(self, wa):
+        self.walk_in(self.a, 1)
+        patient = APIClient()
+        patient.force_authenticate(User.objects.create(username='p', mobile='9876500050', role='patient'))
+        r = patient.post(POST, {'doctor_id': self.a.id, 'lat': PIN[0], 'lng': PIN[1]}, format='json')
+        self.assertEqual((r.status_code, r.data['booking']['day_number']), (201, 2))
+
+    def test_a_cancelled_number_is_not_handed_out_again(self, wa):
+        self.walk_in(self.a, 1)
+        Booking.objects.filter(day_number=1).update(status=Booking.CANCELLED)
+        self.assertEqual(self.walk_in(self.a, 2)['day_number'], 2)
+
+    def test_it_restarts_each_day(self, wa):
+        from bookings.utils import next_day_number
+        self.walk_in(self.a, 1)
+        self.assertEqual(next_day_number(self.a, TODAY), 2)
+        self.assertEqual(next_day_number(self.a, TODAY + timedelta(days=1)), 1)
+
+    def test_it_stops_at_500(self, wa):
+        from bookings.utils import next_day_number
+        user = User.objects.create(username='x', mobile='9876500051', role='patient')
+        Booking.objects.create(user=user, doctor=self.a, hospital=self.hospital, date=TODAY, slot='Walk-in',
+                               token='TW-1-AAAAAA', status=Booking.CONFIRMED, day_number=499)
+        self.assertEqual(next_day_number(self.a, TODAY), 500)
+        Booking.objects.update(day_number=500)
+        self.assertIsNone(next_day_number(self.a, TODAY))
+
+    def test_an_online_booking_has_none(self, wa):
+        user = User.objects.create(username='o', mobile='9876500052', role='patient')
+        b = Booking.objects.create(user=user, doctor=self.a, hospital=self.hospital, date=TODAY,
+                                   slot='Walk-in', token='TW-2-BBBBBB', status=Booking.CONFIRMED)
+        self.assertIsNone(b.day_number)
+
+    def test_the_tv_shows_the_day_number_and_online_tokens_keep_their_tw_ending(self, wa):
+        from bookings.utils import tv_number
+        self.assertEqual(tv_number('TW-143205-A1B2C3', 12), '12')
+        self.assertEqual(tv_number('TW-143205-A1B2C3', None), 'A1B2C3')
+        self.walk_in(self.a, 1)
+        self.hospital.refresh_from_db()
+        key = 'k' * 20
+        Hospital.objects.filter(pk=self.hospital.pk).update(tv_key=key)
+        d = APIClient().get(f'/api/hospitals/tv/{key}/').data['doctors'][0]
+        self.assertEqual(d['next'], ['1'])

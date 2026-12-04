@@ -10166,10 +10166,12 @@ scanning a QR in the hospital, watch their place on a TV, and pay ₹11 to follo
   `GET`/`POST /api/hospitals/<pk>/tv-key/` (the hospital or an admin; POST is "New TV link"). Web: `/tv/:key` (`TvScreen.js`, no site menu,
   noindex, not in the sitemap or robots.txt), a **TV screen** card and **Send booking link** on the Queue tab, an optional age on self check-in
   and the walk-in form (shown in the queue as ", 42 yrs"), and self check-in asks the browser for location at Get my token.
-- **The number on the TV is the last part of the patient's token** (`TW-143205-A1B2C3` → `A1B2C3`, `bookings/utils.py: tv_number`). The plan
-  said "the same short number the hospital queue shows", but the queue and the patient's token page both show the full `TW-HHMMSS-XXXXXX`;
-  there is no short number. The six characters are what a patient can match on their ticket and read across a room. Vishnu: say if you want
-  the full token or a per-day serial instead (a serial needs a model change).
+- **Hospital token = a day number, 1 to 500 (Vishnu, 2026-12-04, after the first PR):** `Booking.day_number` (additive migration
+  `bookings/0025`), given only to desk walk-ins and self check-ins, **per doctor, restarting each day**, never reusing a cancelled number,
+  and none past 500 (the TV then falls back to the TW- ending). Online bookings keep their `TW-` token and get no day number. Shown on the TV,
+  the hospital queue chip and popup, the walk-in confirmation, My Bookings and the self check-in token page ("Your Number Today"); `day_number`
+  is additive on `BookingSerializer`. Left as is: the downloaded ticket, its QR and the WhatsApp confirmation still carry the TW- token.
+  An online booking on the TV shows the last six characters of its token (`TW-143205-A1B2C3` → `A1B2C3`), since it has no day number.
 - **`self_checkin_open` now needs a map pin** (`Hospital.latitude/longitude`), everywhere it is read: the info page, the TV's QR, Profile.
   A hospital with `SELF_CHECKIN` on or optional but no pin shows self check-in as off. **Check the live hospitals' pins before this ships:**
   any hospital already using self check-in without a pin stops taking check-ins on merge.

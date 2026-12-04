@@ -158,3 +158,14 @@ test('too far away shows the server\'s plain words', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Please scan this at the hospital.');
 });
+
+test('the token page is opened with the day number', async () => {
+  localStorage.setItem('user', JSON.stringify({ role: 'patient' }));
+  localStorage.setItem('access', 'X');
+  API.post.mockResolvedValue({ data: { booking: { ...BOOKING, day_number: 7 } } });
+  show();
+  await pick();
+  await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/booking-token',
+    expect.objectContaining({ state: expect.objectContaining({ dayNumber: 7 }) })));
+});

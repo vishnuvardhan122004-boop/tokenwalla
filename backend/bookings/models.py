@@ -120,6 +120,10 @@ class Booking(models.Model):
     call_note_at = models.DateTimeField(null=True, blank=True)
     # Optional age, 0-120, asked on self check-in and the desk walk-in (ROADMAP 104).
     patient_age = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The hospital's own token for the day: 1, 2, 3 ... up to 500 per doctor, restarting
+    # each day. Only desk walk-ins and self check-ins get one; an online booking
+    # keeps its TW- token. Blank on every older row.
+    day_number = models.PositiveSmallIntegerField(null=True, blank=True)
     # Set True when the hospital marks the doctor unavailable — grants the
     # patient a ONE-TIME reschedule with the ₹5 fee waived. Consumed (reset to
     # False) once they reschedule.

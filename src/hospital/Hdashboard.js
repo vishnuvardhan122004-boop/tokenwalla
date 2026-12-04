@@ -973,7 +973,7 @@ const Hdashboard = () => {
         onClick={() => { setTokenDetail(p); setTokenDocs([]); loadDocs(p.id); }}
         title="Tap for details"
       >
-        <i className="bi bi-ticket-perforated me-1" />Token: {p.token}
+        <i className="bi bi-ticket-perforated me-1" />Token: {p.day_number ?? p.token}
       </button>
     </div>
   );
@@ -1245,7 +1245,7 @@ const Hdashboard = () => {
         >
           <div className="card border-0 shadow-lg p-4" style={{ width: "100%", maxWidth: 360, borderRadius: 16 }}>
             <div className="d-flex justify-content-between align-items-start mb-3">
-              <h5 className="fw-bold mb-0 text-primary"><i className="bi bi-ticket-perforated me-2" />Token {tokenDetail.token ?? "—"}</h5>
+              <h5 className="fw-bold mb-0 text-primary"><i className="bi bi-ticket-perforated me-2" />Token {tokenDetail.day_number ?? tokenDetail.token ?? "—"}</h5>
               <button className="btn-close" onClick={() => setTokenDetail(null)} />
             </div>
             <div className="small mb-1"><span className="text-muted">Patient:</span> <strong>{tokenDetail.patient_name || tokenDetail.user_name || "Patient"}</strong></div>

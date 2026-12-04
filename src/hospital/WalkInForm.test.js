@@ -69,6 +69,14 @@ describe('WalkInForm', () => {
     expect(API.post).toHaveBeenLastCalledWith('/bookings/walk-in/', expect.objectContaining({ patient_age: 61 }));
   });
 
+  it('says the day number the desk gave, not the long token', async () => {
+    API.post.mockResolvedValue({ data: { token: 'TW-143205-A1B2C3', day_number: 5, slot: '09:00 AM' } });
+    render(<WalkInForm doctors={doctors} onAdded={jest.fn()} />);
+    await fill();
+    await userEvent.click(screen.getByRole('button', { name: /give token/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Token 5');
+  });
+
   it('leaves the age out when the box is blank', async () => {
     API.post.mockResolvedValue({ data: { token: 'TW-4', slot: '09:00 AM' } });
     render(<WalkInForm doctors={doctors} onAdded={jest.fn()} />);
