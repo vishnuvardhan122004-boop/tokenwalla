@@ -29,9 +29,15 @@ const pick = async () => {
   await userEvent.click(screen.getByRole('button', { name: '11:00 AM' }));
 };
 
+const SPOT = { lat: 13.8283, lng: 77.493 };
+const phoneAt = (coords) => { global.navigator.geolocation = coords
+  ? { getCurrentPosition: (ok) => ok({ coords: { latitude: coords.lat, longitude: coords.lng } }) }
+  : { getCurrentPosition: (ok, no) => no(new Error('denied')) }; };
+
 beforeEach(() => {
   jest.clearAllMocks();
   localStorage.clear();
+  phoneAt(SPOT);
   API.get.mockResolvedValue({ data: INFO });
 });
 
@@ -70,7 +76,7 @@ test('a new number: OTP, then the name the server asks for, then the token page'
   await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/booking-token', expect.objectContaining({
     state: expect.objectContaining({ token: 'TW-9', slot: '11:00 AM', offlineDoctorFee: 300 }) })));
   const last = API.post.mock.calls.filter(([u]) => u === '/bookings/self-checkin/').pop()[1];
-  expect(last).toEqual({ doctor_id: 7, slot: '11:00 AM', whatsapp_consent: false,
+  expect(last).toEqual({ doctor_id: 7, slot: '11:00 AM', whatsapp_consent: false, ...SPOT,
                          mobile: '9876500011', otp_token: 'NONCE', name: 'Ravi Kumar' });
   expect(API.post.mock.calls.filter(([u]) => u === '/auth/otp/verify/')).toHaveLength(1); // the proof is reused
   expect(localStorage.getItem('access')).toBe('A');
@@ -85,7 +91,7 @@ test('a signed-in patient takes the token in one tap, no OTP', async () => {
   expect(screen.queryByLabelText('Your mobile number')).toBeNull();
   await userEvent.click(screen.getByLabelText('Send my token on WhatsApp'));
   await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
-  expect(API.post).toHaveBeenCalledWith('/bookings/self-checkin/', { doctor_id: 7, slot: '11:00 AM', whatsapp_consent: true });
+  expect(API.post).toHaveBeenCalledWith('/bookings/self-checkin/', { doctor_id: 7, slot: '11:00 AM', whatsapp_consent: true, ...SPOT });
   await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/booking-token', expect.anything()));
 });
 
@@ -108,4 +114,58 @@ test('a refusal shows the server\'s words', async () => {
   await pick();
   await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('That time is full or over');
+});
+
+test('the age box is optional and goes with the token when filled', async () => {
+  localStorage.setItem('user', JSON.stringify({ role: 'patient' }));
+  localStorage.setItem('access', 'X');
+  API.post.mockResolvedValue({ data: { booking: BOOKING } });
+  show();
+  await pick();
+  await userEvent.type(screen.getByLabelText('Your age (optional)'), '4a2');
+  await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
+  expect(API.post).toHaveBeenCalledWith('/bookings/self-checkin/', expect.objectContaining({ patient_age: 42 }));
+});
+
+test('sends the phone\'s place with the token', async () => {
+  localStorage.setItem('user', JSON.stringify({ role: 'patient' }));
+  localStorage.setItem('access', 'X');
+  API.post.mockResolvedValue({ data: { booking: BOOKING } });
+  show();
+  await pick();
+  await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
+  expect(API.post).toHaveBeenCalledWith('/bookings/self-checkin/', expect.objectContaining(SPOT));
+  expect(API.post.mock.calls[0][1]).not.toHaveProperty('patient_age');
+});
+
+test('location refused: says to scan at the hospital and asks the server for nothing', async () => {
+  phoneAt(null);
+  localStorage.setItem('user', JSON.stringify({ role: 'patient' }));
+  localStorage.setItem('access', 'X');
+  show();
+  await pick();
+  await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Please scan this at the hospital.');
+  expect(API.post).not.toHaveBeenCalled();
+});
+
+test('too far away shows the server\'s plain words', async () => {
+  localStorage.setItem('user', JSON.stringify({ role: 'patient' }));
+  localStorage.setItem('access', 'X');
+  API.post.mockRejectedValue({ response: { status: 403, data: { code: 'too_far', message: 'Please scan this at the hospital.' } } });
+  show();
+  await pick();
+  await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Please scan this at the hospital.');
+});
+
+test('the token page is opened with the day number', async () => {
+  localStorage.setItem('user', JSON.stringify({ role: 'patient' }));
+  localStorage.setItem('access', 'X');
+  API.post.mockResolvedValue({ data: { booking: { ...BOOKING, day_number: 7 } } });
+  show();
+  await pick();
+  await userEvent.click(screen.getByRole('button', { name: 'Get my token' }));
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/booking-token',
+    expect.objectContaining({ state: expect.objectContaining({ dayNumber: 7 }) })));
 });

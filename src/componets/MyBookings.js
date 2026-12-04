@@ -707,8 +707,8 @@ export default function MyBookings() {
                   <div className="mb-card fade-up" key={booking.id} style={{ animationDelay: `${idx * 0.06}s` }}>
                     <div className="mb-card-top">
                       <div className="mb-token-col">
-                        <div className="mb-token-label">Token</div>
-                        <div className="mb-token-num">{booking.token?.replace('TW-', '#') || '#—'}</div>
+                        <div className="mb-token-label">{booking.day_number ? 'Number' : 'Token'}</div>
+                        <div className="mb-token-num">{booking.day_number ?? (booking.token?.replace('TW-', '#') || '#—')}</div>
                       </div>
                       <div className="mb-info-col">
                         <div style={{ marginBottom: 8 }}>

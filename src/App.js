@@ -30,6 +30,7 @@ const STANDALONE_PATHS = [
   '/booking-token',
   '/shop',
   '/q',          // Share my queue's public page: no site menu for a relative
+  '/tv',         // the hospital's waiting-room TV: a full screen, no site menu
 ];
 
 function Layout() {

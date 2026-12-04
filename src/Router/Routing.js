@@ -20,6 +20,7 @@ const ScanCenterDetails = lazy(() => import('../componets/ScanCenterDetails'));
 const Poster           = lazy(() => import('../componets/Poster'));
 const SelfCheckin      = lazy(() => import('../componets/SelfCheckin'));
 const QueueLive        = lazy(() => import('../componets/QueueLive'));
+const TvScreen         = lazy(() => import('../componets/TvScreen'));
 const Payment          = lazy(() => import('../componets/Payment'));
 const BookingToken     = lazy(() => import('../componets/BookingToken'));
 const Terms            = lazy(() => import('../componets/Terms'));
@@ -205,6 +206,7 @@ const Routing = () => (
       <Route path="/poster/checkin/:id" element={<Poster kind="checkin" />} />
       <Route path="/checkin/:id"        element={<SelfCheckin />} />
       <Route path="/q/:key"             element={<QueueLive />} />
+      <Route path="/tv/:key"            element={<TvScreen />} />
       <Route path="/login"         element={<Login />} />
       <Route path="/profilecreate" element={<Profilecreate />} />
       <Route path="/terms"         element={<Terms />} />

@@ -377,7 +377,9 @@
     "notFound": "We couldn't find this hospital.",
     "error": "Something went wrong. Please try again.",
     "posterTagline": "Scan to get your token. No queue at the desk.",
-    "posterOff": "Self check-in is off. Turn it on in Profile before you put this up."
+    "posterOff": "Self check-in is off. Turn it on in Profile before you put this up.",
+    "age": "Your age (optional)",
+    "atHospital": "Please scan this at the hospital."
   },
   "share": {
     "button": "Share my queue",
