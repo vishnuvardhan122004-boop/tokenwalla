@@ -10093,6 +10093,116 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Live check, 2026-12-01:** the API's `/health/` reports `35994ffa` (so `segno` installed on Railway); the live website's lazy chunk `279.f3d88233` carries "Send ticket on WhatsApp"; the #391 branch tip has no diff against `main`.
 - **Not checked:** a real phone. On a computer the website saved the picture and opened `wa.me`; the phone path was proved with `navigator.share` stubbed, and the app button only in jest. Nothing has sent the QR template yet: it stays off until it is Active and the variable is set.
 
+### 104. Hospital live queue: TV screen, free QR join, ₹11 live queue on the phone 🔵 — PLANNED 2026-12-04, nothing built
+**Why (Vishnu, 2026-12-04):** a hospital fills its queue three ways: TokenWalla online, the desk (paper token), and phone calls.
+Callers pay nothing up front, so they are a loophole. A desk patient has two problems: they have to give their details at the counter,
+and then they wait all day, listening for their number to be shouted. The fix is a free live queue for the hospital. Patients join by
+scanning a QR in the hospital, watch their place on a TV, and pay ₹11 to follow the queue on their own phone from outside.
+**Demand check:** no hospital has agreed to run its whole queue on TokenWalla yet ("None agreed yet"). Vishnu chose to build anyway
+("Build full plan now"). Each slice below must be safe to ship to a hospital that never uses it.
+
+**Decided by Vishnu in session, 2026-12-04 (each answer below is his):**
+- **Only TokenWalla tokens** drive the queue. The TV and the phone show the hospital's TokenWalla queue, not paper numbers.
+- **Joining by QR is free.** It is the existing self check-in (item 59): `SELF_CHECKIN`, a ₹0 token, name + mobile + OTP. New: an
+  optional **age** box, and a **location check**. The phone must be within about **200 m** of the hospital's map pin
+  (`Hospital.latitude/longitude`). Otherwise, or if location is denied, the page says "Please scan this at the hospital." A hospital
+  with no map pin cannot open self check-in.
+- **₹11 buys the live queue on the phone** for that one token, that day: the patient's position and the "now calling" number, updating
+  by itself, plus the existing "you're next" WhatsApp (`send_queue_advance`, already approved, so no new template).
+- **Online bookings and Pass visits keep the live queue free**, as today. Only ₹0 tokens (self check-in, desk walk-in) pay ₹11.
+- **₹11 split: ₹5 to the hospital, the rest to TokenWalla.** No staff ₹7 on these. The ₹5 goes to the hospital's payout account and
+  is paid **by hand** on admin Payouts, like doctor payouts. **No payout account on file: hold the ₹5 for 30 days, then drop it at ₹0**,
+  the way `STAFF_NAMED_ONLY` does.
+- **₹11 is never refunded** once the live queue is unlocked. (Money taken with nothing delivered is a failure path, not a refund policy.
+  See the money rules below.)
+- **Cash:** the patient pays the doctor's fee at the desk, as today. TokenWalla never bills or deducts from a hospital. The ₹11 is the
+  patient's, online. Collecting the doctor's fee online stays the hospital's per-doctor `FULL` setting, unchanged.
+- **Phone callers:** the desk gets a **Send booking link** button. It opens WhatsApp **on the desk's own phone** (`wa.me`), with the
+  message and the doctor's booking link filled in. No Meta template and no cost. The caller then books online like anyone else.
+- **TV:** one screen per **hospital**, a column per doctor available today, showing **now calling + the next 3–5 numbers, numbers only,
+  never names or phone numbers**, plus the self check-in QR while self check-in is open. It opens from a **secret link, no login**
+  (`/tv/<key>`). Free for every hospital.
+- **Switches:** the TV, Send link, age and location check need no flag (no money). Free QR join stays under `SELF_CHECKIN`. A **new
+  Railway flag `LIVE_QUEUE_PAID`** (boolean, default off) sells the ₹11 and, while on, takes the free live view away from ₹0 tokens.
+- **Website first.** The app mirror comes in a later release (max 2 a month).
+
+**Rules for the session that builds this (read CLAUDE.md first; these are on top of it):**
+1. **One slice per session**, in the order below. Each slice is its own branch and PR off `main`, with `/red-check` and `/see-it`
+   (desktop + phone width), and the full backend + web suites before every commit. Bump the test-count line in CLAUDE.md.
+2. **API contract:** additive only. Don't change the shape of `/api/bookings/walk-in/`, `/api/bookings/self-checkin/`, `/api/payment/*`
+   or `/api/bookings/*` responses. New fields are optional, new endpoints are new paths. Before relying on "the app doesn't call X",
+   check with `git show origin/main:` in the app repo (`~/Desktop/app/Tokenwalla`, often on a stale branch).
+3. **The live-queue gate already exists. Reuse it:** `Booking.queue_access` (False by default; walk-in and self check-in set it True
+   today, `bookings/views.py` ~1200 and ~1366). The web already hides the live view when it is False (`MyBookings.js`,
+   `BookingToken.js`). With `LIVE_QUEUE_PAID` on, new ₹0 tokens are created with `queue_access=False`, and a paid ₹11 flips it to
+   True. With the flag off, behaviour is exactly today's. Existing rows are never rewritten.
+4. **Money (slice 2):** the price comes from constants in `payments/fees.py` (`LIVE_QUEUE_PRICE = 11.00`,
+   `LIVE_QUEUE_HOSPITAL_SHARE = 5.00`), never from the client. Use Razorpay through `razorpay_utils.py` only. Follow the **paid
+   reschedule pattern**: its own order tag (e.g. `live_queue: <booking_id>`), settled by the same `/api/payment/verify/` and by the
+   webhook. **The webhook must never treat a live-queue order as a new booking.** Verify re-checks under `select_for_update()`:
+   - the token belongs to the payer, is today, and is still CONFIRMED or IN_PROGRESS;
+   - it has no `queue_access` yet;
+   - the flag is on.
+   If any check fails after capture, **refund the full ₹11** (nothing was delivered), the way item 101 handles a second payment. One
+   unlock per booking, idempotent. A retried verify returns the same result and never calls the gateway twice.
+5. **The ₹11 must not earn the staff ₹7** and must not change any existing booking `Payment` row or total. `incentive_utils.py` keys on
+   `payment__platform_fee__gt=0`, so test both: a ₹11 unlock leaves the incentive and admin Reports' `collected` unchanged.
+6. **Hospital ₹5:** one ledger row per unlock, written by `run_daily_payouts` (idempotent, one per purchase), payable to the
+   **hospital's** payout account (`Hospital.payment_method`/`upi_vpa`/bank), never to a doctor or a staff member. It appears on admin
+   Payouts and settles through the existing mark-paid flow (`select_for_update`, amount re-check, UTR). No payout account: held, then
+   dropped at ₹0 after 30 days. Reuse the `STAFF_NAMED_ONLY` hold/drop code; don't write a second one. GST is charged only on
+   TokenWalla's part (₹6 → platform + gateway + 18% GST, rounded so the patient's total is exactly ₹11.00).
+7. **"You're next" WhatsApp:** with the flag on, `send_queue_advance` skips a booking whose `queue_access` is False. Patch
+   `bookings.views._whatsapp_async` in every test that reaches call or scan (trap 1).
+8. **Privacy:** the TV endpoint returns numbers and doctor names only: no patient name, mobile or age, no booking id. Make it
+   throttled and noindex. The TV key is random, unguessable and regenerable ("New TV link" stops the old one).
+9. **Plain English** on every screen. No jargon or error codes. Phone width first.
+10. **Adding `LIVE_QUEUE_PAID` to the CLAUDE.md flag table is its own commit**, the first commit of slice 2. Vishnu decided the row on
+    2026-12-04: "Off means no ₹11 is sold and every ₹0 token keeps the free live view, as today."
+
+**Slice 1: TV screen, Send link, age, location check (no money, no flag).**
+- `Hospital.tv_key` (nullable, unique, additive migration). A **TV screen** button on the hospital dashboard shows `/tv/<key>`,
+  with copy, open and **New TV link**.
+- Public `GET /api/hospitals/tv/<key>/`: for each doctor available today, the now-calling number and the next 3–5 waiting numbers
+  (the same short number the hospital queue shows), plus `self_checkin_open`.
+- Web `/tv/:key`: a full-screen landscape page with big numbers that polls every 15 s (no websockets). It shows the QR to the
+  hospital's self check-in page only while self check-in is open. Unknown key: "This TV link is no longer active."
+- **Send booking link** on the hospital queue: a mobile box (reuse the phone-cleaning helper in `src/services`) and a doctor picker,
+  which opens `https://wa.me/91<mobile>?text=…` with the doctor's page link (`doctorPath`). Frontend only.
+- `Booking.patient_age` (nullable small int, 0–120, additive migration). An optional box on self check-in and the desk walk-in form,
+  shown in the hospital queue.
+- Self check-in location: the page asks for browser location and sends `lat`/`lng`, and the server refuses beyond 200 m (haversine,
+  stdlib `math`) with plain words. `self_checkin_open` is False for a hospital with no map pin.
+- **Tests:** a TV key shows only that hospital, with no names or mobiles in the response. A regenerated key kills the old one. The
+  next-numbers order matches the queue. Age is saved, optional and refused out of range. Self check-in is refused beyond 200 m, with no
+  location, or for a hospital with no pin, and passes at 150 m. Web: the TV page renders numbers and hides the QR when closed; Send link
+  builds the right `wa.me` URL.
+
+**Slice 2: ₹11 live queue (`LIVE_QUEUE_PAID`).**
+- New endpoint `POST /api/payment/live-queue/create-order/` `{booking_id}` → a Razorpay order for ₹11 (refused when the flag is off,
+  the token isn't today, isn't the payer's, is already unlocked, or isn't active). Settled by `/verify/` and the webhook as in rule 4.
+- On My Bookings and the token page, a ₹0 token with no `queue_access` shows **"See your place in the queue live — ₹11"** instead of the
+  live view. Paying unlocks it in place.
+- Rules 3, 5, 6 and 7 above. Admin Payouts shows each hospital's ₹5 owed and held.
+- **Tests (written first):** a ₹11 unlock is exactly ₹11.00, the hospital share is exactly ₹5.00, and GST applies to our part only.
+  The flag off means no sale and today's free view. Flag on: a new ₹0 token has no live view and an online booking or Pass visit still
+  has it. A second unlock is refused at create-order and refunded at verify. A token cancelled or finished during payment is refunded
+  ₹11. The webhook unlocks and never books. No staff ₹7 and no change to `collected`. One ledger row per unlock to the hospital, held
+  without payout details and dropped after 30 days. Mark-paid settles it once. `send_queue_advance` is skipped for a locked token.
+
+**Slice 3 (later, app repo):** the ₹11 button and the age box in `tokenwalla.app`, batched into one of the two monthly releases. Until
+then, an app user with a ₹0 token simply has no live view while the flag is on. Nothing breaks.
+
+**Left out on purpose:** paper-token numbers on the TV; names on the TV; cash for the ₹11; billing hospitals; a staff share of the ₹11;
+refunds of the ₹11 after unlock; websockets; a TokenWalla-sent WhatsApp or SMS for Send link; scans and tests (doctors only, like
+item 59).
+
+**Open risks (Vishnu's, recorded, not blocking the build):**
+- No pilot hospital. "Only TokenWalla tokens" means a hospital must drop paper tokens to get any value.
+- Browser location can be faked. The 200 m check stops casual home bookings, not a determined one.
+- "Never refund" means a patient who paid ₹11 keeps no refund if the doctor doesn't come.
+- GST on the hospital's ₹5 share: ask the CA before switching `LIVE_QUEUE_PAID` on.
+
 ### 103. Admin changes a hospital's password 🟡 — built 2026-12-02 on `feat/admin-hospital-password`, PR open
 - **Why (Vishnu, 2026-12-02):** a hospital that forgets its password and never gets the OTP SMS can't reset it, so it can't open its queue. Demand: yes. A locked-out hospital takes no bookings.
 - **Vishnu chose:** admin types the new password (same strength check as sign-up); every signed-in device is signed out and linked Google accounts removed, like the OTP reset; **no message** to the hospital, admin tells them on the call.
