@@ -6,6 +6,7 @@ import { useVisiblePolling } from '../services/useVisiblePolling';
 import { downloadBookingTicket, shareBookingTicket } from '../services/downloadTicket';
 import BookingQR from './BookingQR';
 import { nearSlot } from '../services/nearSlot';
+import LiveQueueUnlock from './LiveQueueUnlock';
 
 export default function BookingToken() {
   const location  = useLocation();
@@ -25,6 +26,10 @@ export default function BookingToken() {
   const [bookingId, setBookingId] = useState(null);
   const [shareRow,  setShareRow]  = useState(null);   // the booking, for Share my queue
   const [downloading, setDownloading] = useState(false);
+  // ROADMAP 104: a ₹0 token can pay ₹11 for the live view right here.
+  const [unlocked, setUnlocked] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const hasAccess = !!queue_access || unlocked;
 
   const handleDownload = async (share = false) => {
     setDownloading(share ? 'share' : 'download');
@@ -50,7 +55,8 @@ export default function BookingToken() {
 
   // Initial fetch to get the booking ID
   useEffect(() => {
-    if (!queue_access) return;
+    // queue_access undefined = an old link with no state: nothing to look up. false = a ₹0 token, which may be offered the paid live queue.
+    if (!token || queue_access === undefined) return;
     API.get('/bookings/my/', { params: { shared: 1 } })
       .then(({ data }) => {
         const found = data.find(b => b.token === token);
@@ -61,10 +67,10 @@ export default function BookingToken() {
         }
       })
       .catch(() => {});
-  }, [token, queue_access]);
+  }, [token, hasAccess, refreshKey]);
 
   // Poll every 15 s — pauses when tab is hidden
-  const hasBooking = !!bookingId && !!queue_access;
+  const hasBooking = !!bookingId && hasAccess;
   useVisiblePolling(() => {
     API.get('/bookings/my/', { params: { shared: 1 } })
       .then(({ data }) => {
@@ -297,7 +303,11 @@ export default function BookingToken() {
 
           </div>
 
-          {queue_access && (
+          {!hasAccess && shareRow?.live_queue_price && (
+            <LiveQueueUnlock booking={shareRow} onUnlocked={() => { setUnlocked(true); setRefreshKey(k => k + 1); }} />
+          )}
+
+          {hasAccess && (
             <div className="bt-pos-card">
               <div className="bt-pos-circle">
                 {queuePos ?? '—'}

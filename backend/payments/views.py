@@ -56,9 +56,10 @@ from payments.razorpay_utils import (
 from payments.fees import (
     compute_fee_breakdown,
     SAC_CODE, GST_RATE, PASS_PRICE, PASS_PRICE_WAS, PASS_BOOKINGS, PASS_DAYS,
-    PASS_BUY, PASS_REDEEM, FULL,
+    PASS_BUY, PASS_REDEEM, FULL, LIVE_QUEUE_PRICE, compute_live_queue_split,
 )
 from payments.pass_utils import PassUnavailable, active_pass, serialize_pass
+from payments.live_queue_utils import Refusal as _Refusal, live_queue_problem as _live_queue_problem
 from influencers.models import Influencer
 from influencers.utils import promo_problem
 from payments.models import MAX_PAID_RESCHEDULES, paid_reschedules_used
@@ -249,7 +250,7 @@ def _notify_payment_refunded(user_id, text):
 
 
 def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown, reason, user_id,
-                                  tell_patient=False):
+                                  tell_patient=False, note=None):
     """Refund a captured payment for a booking we could not create.
 
     Reached only when the slot filled between checkout opening and the payment
@@ -331,7 +332,7 @@ def _refund_unfulfillable_booking(*, payment_id, order_id, amount_inr, breakdown
             else:
                 result = refund_payment(
                     payment_id, amount, payment_id,
-                    note=f'TokenWalla: slot unavailable ({reason.reason})',
+                    note=note or f'TokenWalla: slot unavailable ({reason.reason})',
                 )
                 refund_id = (result or {}).get('id', '') or ''
         except Exception as exc:
@@ -1036,6 +1037,56 @@ class CreateOrderView(APIView):
 # VerifyPaymentView  — routes to new-booking or reschedule handler
 # ─────────────────────────────────────────────────────────────────────────────
 
+# ── Paid live queue (ROADMAP 104, slice 2) ───────────────────────────────────
+# A ₹0 token (self check-in, desk walk-in) pays ₹11 to see its place in the queue
+# on the patient's phone. It follows the paid-reschedule pattern: its own order
+# tag (plan 'live_queue', live_queue = the booking id), settled by /verify/ and the
+# Razorpay webhook. It never makes a booking and never touches a Payment row.
+
+class LiveQueueCreateOrderView(APIView):
+    """POST /api/payment/live-queue/create-order/ {booking_id}: a Razorpay order
+    for the ₹11 live queue. The price is the server's, the payer must own the
+    token, and every refusal happens BEFORE any money moves. Additive: the app
+    does not call it until slice 3."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        refused = _refuse_non_booking_role(request)
+        if refused:
+            return refused
+        try:
+            booking_id = int(request.data.get('booking_id') or request.data.get('bookingId'))
+        except (TypeError, ValueError):
+            return Response({'message': 'Booking not found.'}, status=404)
+        booking = (Booking.objects.filter(pk=booking_id, user=request.user).first())
+        problem = _live_queue_problem(booking, request.user)
+        if problem:
+            status = {'not_yours': 404, 'provider_gone': 404, 'already_unlocked': 409}.get(
+                problem.reason, 400)
+            return Response({'code': problem.reason, 'message': problem.message}, status=status)
+
+        order_id = f'tw_{uuid.uuid4().hex}'
+        try:
+            order = create_order(
+                order_id=order_id,
+                amount_rupees=LIVE_QUEUE_PRICE,
+                customer={'id': request.user.id,
+                          'phone': getattr(request.user, 'mobile', '') or '',
+                          'name': request.user.first_name or request.user.username},
+                tags={'user_id': str(request.user.id), 'plan': 'live_queue',
+                      'live_queue': str(booking.id)},
+            )
+        except Exception as exc:
+            logger.error('Razorpay live-queue order creation failed: %s', exc)
+            return Response({'message': 'Payment gateway error. Try again.'}, status=502)
+        return Response({
+            'order_id': order['order_id'],
+            'key':      order['key'],
+            'amount':   str(LIVE_QUEUE_PRICE),
+            'currency': 'INR',
+        })
+
+
 class VerifyPaymentView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1115,6 +1166,11 @@ class VerifyPaymentView(APIView):
         # razorpay_payment_id was used. There is no signature under Razorpay.
         payment_id = payment_ref
         order_plan = tags.get('plan')
+        # The paid live queue (ROADMAP 104) is settled here and never books: it
+        # returns before any booking code can run, for the webhook too.
+        if order_plan == 'live_queue':
+            return self._handle_live_queue(request, payment_id, order_id, tags,
+                                           amount_rupees, via)
         plan_info  = plan_for_amount(amount_rupees)
 
         # New full-fee bookings carry plan='booking' in the order tags and a
@@ -1638,6 +1694,82 @@ class VerifyPaymentView(APIView):
             return Response({'success': False, 'message': 'Internal error.'}, status=500)
 
     # ── Handler: reschedule an existing booking ───────────────────────────────
+
+    def _handle_live_queue(self, request, payment_id, order_id, tags, amount_rupees, via):
+        """Settle a paid ₹11 live-queue order (ROADMAP 104).
+
+        One unlock per booking and per payment, decided under the booking's row
+        lock, with a BOOKING PaymentClaim written first so a payment is unlocked
+        or refunded, never both (the same rule as ROADMAP 64a). If the unlock
+        cannot be granted, the FULL ₹11 is refunded (nothing was delivered). A
+        retried verify returns the same answer and never calls the gateway twice.
+        Once unlocked, nothing here ever refunds it.
+        """
+        from payments.models import LiveQueuePurchase, PaymentClaim
+
+        if str(tags.get('user_id') or '') != str(request.user.id):
+            logger.error('Live-queue order %s was paid by user %s; user %s tried to settle it.',
+                         order_id, tags.get('user_id'), request.user.id)
+            return Response({'success': False,
+                             'message': 'This payment belongs to another account.'}, status=403)
+        if amount_rupees != LIVE_QUEUE_PRICE:
+            # Same as a booking whose price changed mid-checkout: not guessed at.
+            # It stays on the admin "Paid, no token" list for a human.
+            logger.error('Live-queue order %s paid ₹%s, not ₹%s — left for a human.',
+                         order_id, amount_rupees, LIVE_QUEUE_PRICE)
+            return Response({'success': False, 'message': 'Payment amount mismatch.'}, status=400)
+
+        def unlocked(purchase):
+            return Response({'success': True, 'live_queue': True, 'queue_access': True,
+                             'booking_id': purchase.booking_id,
+                             'message': 'The live queue is on for your token.'})
+
+        existing = LiveQueuePurchase.objects.filter(payment_id=payment_id).first()
+        if existing:
+            return unlocked(existing)
+
+        try:
+            booking_pk = int(tags.get('live_queue'))
+        except (TypeError, ValueError):
+            booking_pk = None
+        split = compute_live_queue_split()
+        problem = None
+        with transaction.atomic():
+            booking = (Booking.objects.select_for_update().filter(pk=booking_pk).first()
+                       if booking_pk else None)
+            # A concurrent verify for this payment may have finished while we waited.
+            existing = LiveQueuePurchase.objects.filter(payment_id=payment_id).first()
+            if existing:
+                return unlocked(existing)
+            problem = _live_queue_problem(booking, request.user)
+            if problem is None:
+                try:
+                    with transaction.atomic():
+                        PaymentClaim.objects.create(
+                            payment_id=payment_id, order_id=order_id or '',
+                            kind=PaymentClaim.BOOKING, user=request.user,
+                            amount=LIVE_QUEUE_PRICE, reason='live_queue')
+                except IntegrityError:
+                    # This payment already has an outcome: an earlier refund.
+                    problem = _Refusal('already_refunded', 'This payment was already returned.')
+            if problem is None:
+                purchase = LiveQueuePurchase.objects.create(
+                    booking=booking, order_id=order_id or '', payment_id=payment_id,
+                    amount=split['final_amount'], hospital_share=split['hospital_share'],
+                    platform_fee=split['platform_fee'], gateway_fee=split['gateway_fee'],
+                    gst_amount=split['gst_amount'])
+                booking.queue_access = True
+                booking.save(update_fields=['queue_access'])
+        if problem is None:
+            return unlocked(purchase)
+
+        logger.warning('Live-queue payment %s for booking %s refunded: %s',
+                       payment_id, booking_pk, problem.reason)
+        return _refund_unfulfillable_booking(
+            payment_id=payment_id, order_id=order_id, amount_inr=LIVE_QUEUE_PRICE,
+            breakdown=None, reason=problem, user_id=request.user.id,
+            tell_patient=via is not None,
+            note=f'TokenWalla: live queue not unlocked ({problem.reason})')
 
     def _handle_reschedule(self, request, booking_data, payment_id, order_id, plan_info, via=None,
                            opened_at=None):
@@ -2230,6 +2362,30 @@ def _payout_row(provider_name, hospital_name, target, pay_to, amount, *,
     }
 
 
+def _live_queue_held():
+    """Per hospital: live-queue ₹5 shares waiting for a payout account, and the
+    day the oldest is dropped. Read-only, from the same rows run_daily_payouts
+    ledgers; a hospital that has since added an account moves to Payouts tonight."""
+    from collections import OrderedDict
+    from decimal import Decimal
+    from payments.incentive_utils import STAFF_NAME_WINDOW_DAYS
+    from payments.models import LiveQueuePurchase
+    from payments.payout_utils import choose_mode
+    held = OrderedDict()
+    for p in (LiveQueuePurchase.objects.filter(ledgered_at__isnull=True)
+              .select_related('booking__hospital').order_by('created')):
+        h = p.booking.hospital
+        if choose_mode(h) is not None:
+            continue          # has an account: tonight's run credits it, so not held
+        row = held.setdefault(h.id, {
+            'hospital_id': h.id, 'hospital_name': h.name, 'amount': Decimal('0.00'), 'count': 0,
+            'drops_on': str(timezone.localtime(p.created).date()
+                            + timedelta(days=STAFF_NAME_WINDOW_DAYS))})
+        row['amount'] += p.hospital_share
+        row['count'] += 1
+    return [{**r, 'amount': str(r['amount'])} for r in held.values()]
+
+
 class PendingPayoutsView(APIView):
     """Admin-only: which providers currently have money owed to them.
 
@@ -2288,7 +2444,10 @@ class PendingPayoutsView(APIView):
             ))
 
         rows.sort(key=lambda r: r['doctor_name'])
-        return Response({'payouts': rows})
+        # Additive (ROADMAP 104): hospitals' ₹5 live-queue shares not yet owed
+        # because there is nowhere to send them. They are dropped at ₹0 after
+        # STAFF_NAME_WINDOW_DAYS, so each row says on which day.
+        return Response({'payouts': rows, 'live_queue_held': _live_queue_held()})
 
 
 class MarkPayoutPaidView(APIView):
@@ -2835,7 +2994,8 @@ class PaidNoTokenView(APIView):
     GRACE = timedelta(minutes=10)   # a checkout still verifying is not stranded
 
     def get(self, request):
-        from payments.models import PaidNoTokenDone, Payment, PaymentClaim, ReschedulePayment
+        from payments.models import (LiveQueuePurchase, PaidNoTokenDone, Payment, PaymentClaim,
+                                     ReschedulePayment)
         from payments.razorpay_utils import order_notes, recent_paid_payments
         from doctors.models import Doctor
         from scans.models import Scan
@@ -2852,7 +3012,8 @@ class PaidNoTokenView(APIView):
             ids = [p['payment_id'] for p in paid if p['created_at'] <= cutoff]
             handled = (set(Payment.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True))
                        | set(ReschedulePayment.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True))
-                       | set(PaymentClaim.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True)))
+                       | set(PaymentClaim.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True))
+                       | set(LiveQueuePurchase.objects.filter(payment_id__in=ids).values_list('payment_id', flat=True)))
             stranded = [p for p in paid if p['payment_id'] in ids and p['payment_id'] not in handled]
             # Rows an admin already dealt with (ROADMAP 76d) leave the list.
             done = set(PaidNoTokenDone.objects.filter(
@@ -2886,7 +3047,8 @@ class PaidNoTokenView(APIView):
                 'refunded':    str(p['refunded']),
                 'needs_action': p['status'] == 'captured' and p['refunded'] < p['amount'],
                 'state':       state,
-                'what':        'Booking' if n.get('plan') == 'booking' else 'Reschedule',
+                'what':        ('Booking' if n.get('plan') == 'booking'
+                             else 'Live queue' if n.get('plan') == 'live_queue' else 'Reschedule'),
                 'patient_name':   n.get('patient_name') or (user and (user.get_full_name() or user.username)) or '',
                 'patient_mobile': n.get('patient_mobile') or (user and user.mobile) or p['contact'],
                 'provider':    (doctor and doctor.name) or (scan and scan.name) or '',
@@ -2923,6 +3085,15 @@ def _book_from_notes(request, order_id):
         return Response({'success': False, 'message': 'Could not reach Razorpay. Try again.'},
                         status=502)
     plan = notes.get('plan')
+    if plan == 'live_queue':
+        # The paid live queue (ROADMAP 104): unlock it as the payer. Never a booking.
+        payer = User.objects.filter(pk=notes.get('user_id') or None).first()
+        if payer is None or not notes.get('live_queue'):
+            return Response({'success': False,
+                             'message': 'This payment cannot be settled. Refund it in Razorpay.'},
+                            status=400)
+        request.user = payer
+        return VerifyPaymentView().verify_order(request, order_id, {}, via='')
     if (plan not in ('booking', 'reschedule') or not notes.get('date') or not notes.get('slot')
             or (plan == 'reschedule' and not notes.get('booking_id'))):
         return Response({'success': False,

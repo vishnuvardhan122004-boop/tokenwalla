@@ -19,6 +19,8 @@ Steps (see the feature spec §6):
      unrefunded booking whose hospital has a payee UPI — STAFF_INCENTIVE (₹7) with
      STAFF_INCENTIVE_ENABLED on when it was completed, ₹0 if it was off. A separate table, never the
      doctor ledger. See _ledger_staff_incentives.
+  5. Influencer commissions (ROADMAP 81). 6. The hospital's ₹5 of each paid live-queue
+     unlock (ROADMAP 104): one DoctorLedger row to the hospital, or held / dropped.
 
 Payouts themselves are MANUAL from here — the admin payouts page
 (payments.views.PendingPayoutsView / MarkPayoutPaidView) aggregates every
@@ -42,9 +44,10 @@ from decimal import Decimal, ROUND_HALF_UP
 from bookings.models import Booking
 from doctors.models import Doctor
 from hospitals.models import Hospital, HospitalStaff
-from payments.incentive_utils import EARNS_Q, current_rate, earned_incentives, name_cutoff
-from payments.models import DoctorLedger, Payment, StaffIncentive
-from payments.payout_utils import ledger_owner
+from payments.incentive_utils import (EARNS_Q, STAFF_NAME_WINDOW_DAYS, current_rate,
+                                      earned_incentives, name_cutoff)
+from payments.models import DoctorLedger, LiveQueuePurchase, Payment, StaffIncentive
+from payments.payout_utils import choose_mode, ledger_owner
 # Housekeeping passengers at the end of run(); see the notes there.
 from users.models import RateCounter
 
@@ -130,6 +133,8 @@ class Command(BaseCommand):
         self.stdout.write(f'Staff incentive rows written: {incentives}.')
         commissions = self._ledger_influencer_commissions()
         self.stdout.write(f'Influencer commission rows written: {commissions}.')
+        live_queue = self._ledger_live_queue_shares()
+        self.stdout.write(f'Live queue hospital shares recorded: {live_queue}.')
         if timezone.localdate().weekday() == 0:      # Monday
             self.stdout.write(f'Weekly staff summaries sent: {self._send_staff_weekly()}.')
 
@@ -219,6 +224,49 @@ class Command(BaseCommand):
                 written += created
             except Exception as exc:
                 logger.exception('Staff incentive for booking %s failed: %s', booking.id, exc)
+        return written
+
+    def _ledger_live_queue_shares(self) -> int:
+        """Step 6 (ROADMAP 104): the hospital's ₹5 of each paid ₹11 live-queue unlock.
+
+        One DoctorLedger row per unlock (`LiveQueuePurchase.ledgered_at` is the
+        guard, re-checked under the row lock), owed to the HOSPITAL (`center`),
+        never a doctor or a staff member, and paid by hand through the same
+        mark-paid flow. A hospital with no payout account is HELD, then DROPPED at
+        ₹0 once the purchase is older than the staff-reward window
+        (`name_cutoff()`, the STAFF_NAMED_ONLY hold-then-drop rule, not a second
+        copy of it): the row is stamped handled but no ledger row is written.
+        Runs whatever LIVE_QUEUE_PAID says: an unlock already paid is owed.
+        """
+        written = 0
+        for pk in LiveQueuePurchase.objects.filter(ledgered_at__isnull=True).values_list('pk', flat=True):
+            try:
+                with transaction.atomic():
+                    purchase = (LiveQueuePurchase.objects.select_for_update()
+                                .select_related('booking').filter(pk=pk).first())
+                    if purchase is None or purchase.ledgered_at:
+                        continue
+                    # The payee's row is locked too, so a payout account removed
+                    # between the check and the write cannot still be credited.
+                    hospital = Hospital.objects.select_for_update().get(pk=purchase.booking.hospital_id)
+                    if choose_mode(hospital) is None:
+                        if timezone.localtime(purchase.created).date() >= name_cutoff():
+                            continue                       # held: nowhere to send it yet
+                        purchase.ledgered_at = timezone.now()   # dropped at ₹0
+                        purchase.save(update_fields=['ledgered_at'])
+                        logger.warning('Live queue share for booking %s dropped: hospital %s '
+                                       'had no payout account for %s days.',
+                                       purchase.booking_id, hospital.id, STAFF_NAME_WINDOW_DAYS)
+                        continue
+                    entry = DoctorLedger.objects.create(
+                        center=hospital, booking=purchase.booking,
+                        amount=purchase.hospital_share, reason=DoctorLedger.LIVE_QUEUE_SHARE)
+                    purchase.ledger_entry = entry
+                    purchase.ledgered_at = timezone.now()
+                    purchase.save(update_fields=['ledger_entry', 'ledgered_at'])
+                    written += 1
+            except Exception as exc:
+                logger.exception('Live queue share for purchase %s failed: %s', pk, exc)
         return written
 
     def _ledger_influencer_commissions(self) -> int:

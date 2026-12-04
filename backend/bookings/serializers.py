@@ -66,6 +66,10 @@ class BookingSerializer(serializers.ModelSerializer):
     collect_at_desk = serializers.SerializerMethodField()
     # Share my queue (ROADMAP 84): the payer's own live link key, My Bookings only.
     live_key        = serializers.SerializerMethodField()
+    # ROADMAP 104, additive: "11.00" when this token can buy the paid live queue
+    # today (the server's price, My Bookings only), else null. The web shows the
+    # unlock card only when it is set, so the page never guesses at the flag.
+    live_queue_price = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -80,6 +84,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
             'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk', 'live_key',
+            'live_queue_price',
         ]
         read_only_fields = ['is_priority', 'instructions', 'booked_via', 'moved_by', 'moved_at']
 
@@ -197,6 +202,15 @@ class BookingSerializer(serializers.ModelSerializer):
                 and obj.queue_access and not obj.booked_by_shop_id):
             return None
         return live_key_for(obj)
+
+
+    def get_live_queue_price(self, obj):
+        request = self.context.get('request')
+        if not (self.context.get('my_bookings') and request and request.user.is_authenticated):
+            return None
+        from payments.fees import LIVE_QUEUE_PRICE
+        from payments.live_queue_utils import live_queue_problem
+        return str(LIVE_QUEUE_PRICE) if live_queue_problem(obj, request.user) is None else None
 
 
 LIVE_SALT = 'booking-live'

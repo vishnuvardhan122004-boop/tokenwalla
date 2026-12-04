@@ -759,6 +759,11 @@ def send_queue_advance(booking):
     """
     from .models import WhatsAppLog
 
+    # ROADMAP 104: "you're next" is part of the paid live queue. With
+    # LIVE_QUEUE_PAID on, a token that has not paid for it is not messaged.
+    if settings.LIVE_QUEUE_PAID and not booking.queue_access:
+        return
+
     user = booking.user
     if not getattr(user, 'whatsapp_opt_in', True):
         return
