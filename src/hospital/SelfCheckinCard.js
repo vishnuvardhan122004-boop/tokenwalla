@@ -19,13 +19,16 @@ export default function SelfCheckinCard({ hospital, showToast }) {
     if (!doctors) return undefined;
     let live = true;
     API.get(`/hospitals/${hospital.id}/`)
-      .then(({ data }) => { if (live) setInfo({ mode: data?.self_checkin_mode || "off", enabled: !!data?.self_checkin_enabled }); })
+      .then(({ data }) => { if (live) setInfo({ mode: data?.self_checkin_mode || "off", enabled: !!data?.self_checkin_enabled, pinned: data?.latitude != null && data?.longitude != null }); })
       .catch(() => {});
     return () => { live = false; };
   }, [doctors, hospital?.id]);
 
   if (!doctors || !info || info.mode === "off") return null;
   const on = info.mode === "on" || info.enabled;
+  // Self check-in needs the hospital's map pin: patients must be within 200 m of it.
+  // Hprofile's own copy of the hospital is fresher than the one read on load.
+  const pinned = hospital.latitude !== undefined ? hospital.latitude != null && hospital.longitude != null : info.pinned;
 
   const toggle = async () => {
     setBusy(true);
@@ -47,6 +50,12 @@ export default function SelfCheckinCard({ hospital, showToast }) {
         Patients scan a poster, pick a doctor and get today's token on their phone. It shows in your queue
         as "Self check-in". Your staff don't need to do anything.
       </p>
+      {on && !pinned && (
+        <div className="alert alert-warning small py-2" role="alert">
+          <i className="bi bi-geo-alt me-1" />Patients can't check in yet. Your hospital has no map pin, and check-in only works
+          for patients standing within 200 metres of it. Tap "Pin exact location on map" in Hospital Details above, then Save.
+        </div>
+      )}
       {info.mode === "on" ? (
         <p className="fw-semibold small mb-3"><i className="bi bi-check-circle-fill text-success me-1" />On for your hospital</p>
       ) : (
