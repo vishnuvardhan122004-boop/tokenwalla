@@ -9,6 +9,7 @@ from django.urls import path
 from .views import (
     MyBookingsView,
     HospitalQueueView,
+    HospitalHistoryView,
     CallNextView,
     CompleteBookingView,
     HandledByView,
@@ -32,6 +33,7 @@ urlpatterns = [
     path('',                         AllBookingsView.as_view()),
     path('my/',                      MyBookingsView.as_view()),
     path('queue/<int:hospital_id>/', HospitalQueueView.as_view()),
+    path('history/<int:hospital_id>/', HospitalHistoryView.as_view()),
     path('call/<int:pk>/',           CallNextView.as_view()),
     path('walk-in/',                 WalkInBookingView.as_view()),
     path('self-checkin/',            SelfCheckinView.as_view()),

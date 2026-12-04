@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import API from '../services/api';
 import { adminCSS } from './adminStyles';
 import IncentiveDetail from './IncentiveDetail';
+import { csvCell } from '../services/csv';
 
 // Doctors we owe money to. Payouts are manual: you wire the money from
 // TokenWalla's own bank account / UPI, then mark it paid here so the ledger
@@ -10,13 +11,6 @@ import IncentiveDetail from './IncentiveDetail';
 const CYCLE_LABEL = { WEEKLY: 'Weekly', FIFTEEN_DAYS: 'Every 15 days', MONTHLY: 'Monthly' };
 
 const CSV_COLS = ['Recipient', 'Mode', 'UPI ID', 'Account Number', 'IFSC', 'Amount', 'Remarks'];
-
-// A name a doctor typed themselves lands in a file a human opens in Excel, so
-// neutralise the formula-trigger characters before quoting.
-const csvCell = (v) => {
-  const s = String(v ?? '');
-  return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
-};
 
 // Bulk-transfer file for the bank's upload. Rows with no rail (`mode` null)
 // have nowhere to send the money, so they stay off the file — same rows the

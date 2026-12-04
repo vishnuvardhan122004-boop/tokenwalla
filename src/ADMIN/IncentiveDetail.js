@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import API from '../services/api';
 import { adminCSS } from './adminStyles';
+import { csvCell } from '../services/csv';
 
 // Every booking behind one person's staff-incentive amount (ROADMAP 71), opened
 // from the Payouts row before paying. The desk popup has no PIN, so this is
@@ -14,11 +15,6 @@ const STATE = {
   REFUNDED: { label: 'Refunded: not owed', cls: '' },
   // Completed since the nightly run: not owed on Payouts until tonight, but can be moved now.
   WAITING:  { label: 'Completed, added tonight', cls: 'none' },
-};
-
-const csvCell = (v) => {
-  const s = String(v ?? '');
-  return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
 };
 
 export const buildIncentiveCsv = (d) => [

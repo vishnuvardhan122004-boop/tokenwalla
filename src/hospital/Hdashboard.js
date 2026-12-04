@@ -17,6 +17,7 @@ import { useVisiblePolling } from '../services/useVisiblePolling';
 import BookingNoticePicker from './BookingNoticePicker';
 import BookingWindowPicker from './BookingWindowPicker';
 import WalkInForm from './WalkInForm';
+import BookingHistory from './BookingHistory';
 import TvLinkCard from './TvLinkCard';
 import SendBookingLink from './SendBookingLink';
 import ScanImport, { importSummary } from './ScanImport';
@@ -114,7 +115,7 @@ const validate = (formData) => {
 };
 
 // The dashboard's tabs, as ?tab= values. Anything else (or none) is the queue.
-const DASH_TABS = ["queue", "doctors", "payments", "scanner"];
+const DASH_TABS = ["queue", "doctors", "payments", "history", "scanner"];
 
 // Who the appointment is FOR — the beneficiary when it was booked for someone
 // else — with the booking account underneath. The queue showed the account
@@ -1147,9 +1148,9 @@ const Hdashboard = () => {
           .tw-dash .btn-sm { min-height: 44px; padding-inline: 14px; }
           .tw-dash .input-group > .form-control { min-height: 44px; }
 
-          /* 2. Tabs: one row of four, icon over label. The 2x2 grid cost
+          /* 2. Tabs: one row of five, icon over label. The 2x2 grid cost
                 ~130px above the queue; this is ~56px. */
-          .tw-tabs { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; gap: 4px; margin-bottom: 1rem !important; }
+          .tw-tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; gap: 4px; margin-bottom: 1rem !important; }
           .tw-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
                     padding: 6px 2px; font-size: 11.5px; line-height: 1.15; white-space: normal; text-align: center; }
           .tw-tab i { margin: 0 !important; font-size: 16px; }
@@ -1326,6 +1327,7 @@ const Hdashboard = () => {
                 ? { key: "doctors", label: <><i className={`bi ${unit.icon} me-1`} />{unit.many}</> }
                 : { key: "doctors", label: <><i className="bi bi-person-badge me-1" />Doctors</> },
             { key: "payments", label: <><i className="bi bi-credit-card me-1" />Payments</> },
+            { key: "history",  label: <><i className="bi bi-journal-text me-1" />History</> },
             { key: "scanner",  label: <><i className="bi bi-qr-code-scan me-1" />Scanner</> },
           ].map(({ key, label }) => (
             <button
@@ -2524,6 +2526,9 @@ const Hdashboard = () => {
         {activeTab === "payments" && (
           <HPayments hospital={hospital} showToast={showToast} />
         )}
+
+        {/* ── History Tab (ROADMAP 105) ── */}
+        {activeTab === "history" && <BookingHistory hospitalId={hospital?.id} />}
 
         {/* ── QR Scanner Tab ── */}
         {activeTab === "scanner" && (

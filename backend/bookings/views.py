@@ -1,7 +1,8 @@
 import logging
 import threading
 
-from datetime import date as date_cls, timedelta
+from datetime import date as date_cls, datetime, timedelta
+from decimal import Decimal
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -17,7 +18,7 @@ from hospitals.models import Hospital
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
-from .utils import queue_sort_key, clean_age, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
+from .utils import _slot_minutes, queue_sort_key, clean_age, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.utils import is_valid_mobile
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -291,6 +292,92 @@ class HospitalQueueView(APIView):
                 base.filter(status='COMPLETED').order_by('-date', '-created')[:50],
                 many=True, context=ctx
             ).data,
+        })
+
+
+# ── Hospital: booking history, any date range (ROADMAP 105) ──────────────────
+HISTORY_MAX_DAYS = 366
+HISTORY_MAX_ROWS = 5000
+def _rupees(d):
+    return str(Decimal(d).quantize(Decimal('0.01')))
+
+
+_HISTORY_VIA = {'app': 'App', 'web': 'Website', 'desk': 'Walk-in', 'self': 'Self check-in'}
+
+
+class HospitalHistoryView(APIView):
+    """Read-only register of one hospital's bookings between two dates.
+
+    The queue shows 7 days back and 50 completed; this is the paper register
+    that replaces. Same access rule as the queue. No payment or order ids and
+    no call note leave here. Fires no thread, writes nothing.
+    """
+    permission_classes = [IsAuthenticated, IsHospitalStaff]
+
+    def get(self, request, hospital_id):
+        if _get_user_hospital_id(request.user) != int(hospital_id) and request.user.role != 'admin':
+            return Response({'message': 'You do not have access to this hospital.'}, status=403)
+
+        try:
+            start = datetime.strptime(request.query_params.get('from', ''), '%Y-%m-%d').date()
+            end = datetime.strptime(request.query_params.get('to', ''), '%Y-%m-%d').date()
+        except ValueError:
+            return Response({'message': 'Please pick a From and a To date.'}, status=400)
+        if start > end:
+            return Response({'message': 'The From date must be on or before the To date.'}, status=400)
+        if (end - start).days >= HISTORY_MAX_DAYS:
+            return Response({'message': 'Please pick at most one year at a time.'}, status=400)
+
+        found = list(
+            Booking.objects
+            .filter(hospital_id=hospital_id, date__gte=start, date__lte=end)
+            .select_related('doctor', 'scan', 'user', 'completed_by_staff', 'payment')
+            .prefetch_related('payment__refunds')
+            .order_by('date', 'created', 'id')[:HISTORY_MAX_ROWS + 1]
+        )
+        truncated = len(found) > HISTORY_MAX_ROWS
+        found = found[:HISTORY_MAX_ROWS]
+        # Clock order inside a day ("12:30 PM" before "01:00 PM"); sorted() is
+        # stable, so patients in one slot stay in the order they were made.
+        found.sort(key=lambda b: (b.date, _slot_minutes(b.slot)))
+
+        counts = {code: 0 for code, _ in Booking.STATUS}
+        paid_total = collect_total = Decimal('0')
+        rows = []
+        for b in found:
+            counts[b.status] = counts.get(b.status, 0) + 1
+            pay = getattr(b, 'payment', None)      # no Payment row: a walk-in
+            paid = Decimal('0')
+            if pay is not None and pay.status == 'PAID':
+                paid = pay.final_amount - sum((r.refund_amount for r in pay.refunds.all()), Decimal('0'))
+            collect = None
+            if pay is not None:
+                collect = (Decimal('0') if b.status in (Booking.CANCELLED, Booking.NO_SHOW)
+                           else pay.offline_doctor_fee)
+                collect_total += collect
+            paid_total += paid
+            rows.append({
+                'date': b.date.isoformat(),
+                'slot': b.slot,
+                'provider': b.provider_name,
+                'number': str(b.day_number) if b.day_number else b.token,
+                'patient_name': b.patient_display_name,
+                'patient_mobile': b.patient_display_mobile,
+                'patient_age': b.patient_age,
+                'status': b.status,
+                'booked_via': _HISTORY_VIA.get(b.booked_via, 'Online'),
+                'paid_online': _rupees(paid),
+                'to_collect': None if collect is None else _rupees(collect),
+                'handled_by': b.completed_by_staff.name if b.completed_by_staff_id else '',
+            })
+        return Response({
+            'from': start.isoformat(), 'to': end.isoformat(),
+            'truncated': truncated,
+            'summary': {
+                'total': len(rows), 'by_status': counts,
+                'paid_online': _rupees(paid_total), 'to_collect': _rupees(collect_total),
+            },
+            'bookings': rows,
         })
 
 
