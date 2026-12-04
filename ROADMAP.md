@@ -10093,7 +10093,7 @@ releases in the app repo's `RELEASING.md` (cap: two a month).
 - **Live check, 2026-12-01:** the API's `/health/` reports `35994ffa` (so `segno` installed on Railway); the live website's lazy chunk `279.f3d88233` carries "Send ticket on WhatsApp"; the #391 branch tip has no diff against `main`.
 - **Not checked:** a real phone. On a computer the website saved the picture and opened `wa.me`; the phone path was proved with `navigator.share` stubbed, and the app button only in jest. Nothing has sent the QR template yet: it stays off until it is Active and the variable is set.
 
-### 104. Hospital live queue: TV screen, free QR join, ₹11 live queue on the phone 🔵 — PLANNED 2026-12-04, nothing built
+### 104. Hospital live queue: TV screen, free QR join, ₹11 live queue on the phone 🟡 — slice 1 BUILT 2026-12-04 on `claude/live-queue-slice1-bc2b25`, PR open; slices 2 and 3 not started
 **Why (Vishnu, 2026-12-04):** a hospital fills its queue three ways: TokenWalla online, the desk (paper token), and phone calls.
 Callers pay nothing up front, so they are a loophole. A desk patient has two problems: they have to give their details at the counter,
 and then they wait all day, listening for their number to be shouted. The fix is a free live queue for the hospital. Patients join by
@@ -10160,7 +10160,23 @@ scanning a QR in the hospital, watch their place on a TV, and pay ₹11 to follo
 10. **Adding `LIVE_QUEUE_PAID` to the CLAUDE.md flag table is its own commit**, the first commit of slice 2. Vishnu decided the row on
     2026-12-04: "Off means no ₹11 is sold and every ₹0 token keeps the free live view, as today."
 
-**Slice 1: TV screen, Send link, age, location check (no money, no flag).**
+**Slice 1: TV screen, Send link, age, location check (no money, no flag). ✅ BUILT 2026-12-04.**
+- **As built:** `Hospital.tv_key` and `Booking.patient_age` (two additive migrations, `0024_live_queue_slice1` in `hospitals` and `bookings`).
+  `GET /api/hospitals/tv/<key>/` (throttled `tv_screen` 30/min, `Cache-Control: no-store`, 404 "This TV link is no longer active."),
+  `GET`/`POST /api/hospitals/<pk>/tv-key/` (the hospital or an admin; POST is "New TV link"). Web: `/tv/:key` (`TvScreen.js`, no site menu,
+  noindex, not in the sitemap or robots.txt), a **TV screen** card and **Send booking link** on the Queue tab, an optional age on self check-in
+  and the walk-in form (shown in the queue as ", 42 yrs"), and self check-in asks the browser for location at Get my token.
+- **The number on the TV is the last part of the patient's token** (`TW-143205-A1B2C3` → `A1B2C3`, `bookings/utils.py: tv_number`). The plan
+  said "the same short number the hospital queue shows", but the queue and the patient's token page both show the full `TW-HHMMSS-XXXXXX`;
+  there is no short number. The six characters are what a patient can match on their ticket and read across a room. Vishnu: say if you want
+  the full token or a per-day serial instead (a serial needs a model change).
+- **`self_checkin_open` now needs a map pin** (`Hospital.latitude/longitude`), everywhere it is read: the info page, the TV's QR, Profile.
+  A hospital with `SELF_CHECKIN` on or optional but no pin shows self check-in as off. **Check the live hospitals' pins before this ships:**
+  any hospital already using self check-in without a pin stops taking check-ins on merge.
+- Self check-in (`POST /api/bookings/self-checkin/`) now needs `lat` and `lng`; without them or beyond 200 m it answers 403 `too_far`,
+  "Please scan this at the hospital." The OTP is not spent by a refusal. The app has no patient self check-in page (only the Profile switch), so
+  no installed app is affected; new optional fields only (`patient_age` in, `patient_age` out on `BookingSerializer`).
+- **Left for later:** the app's age box (slice 3); the TV's own flag (none: no money); a hospital Profile hint that it needs a map pin.
 - `Hospital.tv_key` (nullable, unique, additive migration). A **TV screen** button on the hospital dashboard shows `/tv/<key>`,
   with copy, open and **New TV link**.
 - Public `GET /api/hospitals/tv/<key>/`: for each doctor available today, the now-calling number and the next 3–5 waiting numbers
