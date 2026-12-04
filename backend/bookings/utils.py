@@ -48,3 +48,35 @@ def queue_sort_key(b):
     """
     get = b.get if isinstance(b, dict) else (lambda k: getattr(b, k))
     return (get('date'), _slot_minutes(get('slot')), not get('is_priority'), get('created'))
+
+
+# ── Live queue, slice 1 (ROADMAP 104) ────────────────────────────────────────
+SELF_CHECKIN_RADIUS_M = 200   # how close a patient must be to the hospital's map pin
+
+
+def haversine_m(lat1, lng1, lat2, lng2):
+    """Metres between two points on the earth (stdlib only)."""
+    import math
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2)
+    return 2 * 6371000 * math.asin(math.sqrt(a))
+
+
+def clean_age(value):
+    """(age, error): an optional whole number 0-120. Blank or missing is (None, None)."""
+    if value is None or str(value).strip() == '':
+        return None, None
+    try:
+        age = int(str(value).strip())
+    except ValueError:
+        age = -1
+    if isinstance(value, bool) or not 0 <= age <= 120:
+        return None, 'Enter an age between 0 and 120, or leave it blank.'
+    return age, None
+
+
+def tv_number(token):
+    """What the hospital TV shows for a token: the last part of the patient's token
+    ("TW-143205-A1B2C3" -> "A1B2C3"). A number, never a name or a mobile."""
+    return str(token).rsplit('-', 1)[-1]

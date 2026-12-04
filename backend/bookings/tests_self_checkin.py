@@ -45,6 +45,7 @@ TODAY = timezone.localdate()
 # 10:00 AM today, in the server's time zone: the clock every test runs at.
 TEN_AM = timezone.make_aware(datetime.combine(TODAY, time(10, 0)))
 NEW = '9876500011'
+PIN = (13.8283, 77.4930)    # the test hospital's map pin; a phone at reception sends this
 
 
 @override_settings(SELF_CHECKIN='optional')
@@ -55,7 +56,8 @@ class SelfCheckinTests(TestCase):
         cache.clear()
         self.hospital = Hospital.objects.create(
             name='Sri Sarwodhaya', city='Hindupur', mobile='9000000901', password='x',
-            status='active', self_checkin_enabled=True)
+            status='active', self_checkin_enabled=True,
+            latitude=PIN[0], longitude=PIN[1])
         self.doctor = Doctor.objects.create(
             hospital=self.hospital, name='Anita Rao', specialization='Ortho', mobile='9000000902',
             fee=300, max_per_slot=1, slots=['08:00 AM', '09:30 AM', '11:00 AM'])
@@ -68,7 +70,8 @@ class SelfCheckinTests(TestCase):
         if 'otp_token' not in body:
             body['otp_token'] = issue_otp_token(NEW)
         data = {'doctor_id': self.doctor.id, 'slot': '11:00 AM', 'mobile': NEW,
-                'name': 'Ravi Kumar', 'whatsapp_consent': True, **body}
+                'name': 'Ravi Kumar', 'whatsapp_consent': True,
+                'lat': PIN[0], 'lng': PIN[1], **body}
         return self.client.post(POST, data, format='json')
 
     # ── the page ────────────────────────────────────────────────────────────
@@ -159,7 +162,8 @@ class SelfCheckinTests(TestCase):
     def test_a_signed_in_patient_needs_no_otp(self, wa):
         me = User.objects.create(username='me', mobile='9876500012', role='patient')
         self.client.force_authenticate(me)
-        r = self.client.post(POST, {'doctor_id': self.doctor.id, 'slot': '11:00 AM'}, format='json')
+        r = self.client.post(POST, {'doctor_id': self.doctor.id, 'slot': '11:00 AM',
+                                    'lat': PIN[0], 'lng': PIN[1]}, format='json')
         self.assertEqual(r.status_code, 201, r.data)
         self.assertNotIn('access', r.data)
         self.assertEqual(Booking.objects.get().user, me)
@@ -218,7 +222,8 @@ class SelfCheckinSwitchTests(TestCase):
 
     def setUp(self):
         self.hospital = Hospital.objects.create(name='H', city='Hindupur', mobile='9000000911',
-                                                password='x', status='active')
+                                                password='x', status='active',
+                                                latitude=PIN[0], longitude=PIN[1])
         self.staff = User.objects.create(username='desk', mobile='9000000912', role='hospital',
                                          last_name=str(self.hospital.id))
         self.client = APIClient()

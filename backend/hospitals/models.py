@@ -249,12 +249,20 @@ class Hospital(models.Model):
     # takes today's token themselves. OFF until the hospital switches it on in
     # Profile (Vishnu 2026-11-20); turning it off is the pause.
     self_checkin_enabled = models.BooleanField(default=False, db_default=False)
+    # The secret in the hospital's TV link, /tv/<key> (ROADMAP 104). Random, and
+    # replaced by "New TV link", which stops the old one. Blank until first asked
+    # for. Never in a serializer: whoever holds it can see the queue numbers.
+    tv_key = models.CharField(max_length=40, unique=True, null=True, blank=True, default=None)
 
     @property
     def self_checkin_open(self):
         """Can a patient self check in here now? The Railway switch SELF_CHECKIN
-        decides: off = nobody, on = everybody, optional = this hospital's choice."""
+        decides: off = nobody, on = everybody, optional = this hospital's choice.
+        Either way the hospital needs a map pin: self check-in checks the patient
+        is within 200 m of it (ROADMAP 104)."""
         from django.conf import settings
+        if self.latitude is None or self.longitude is None:
+            return False
         mode = settings.SELF_CHECKIN
         return mode == 'on' or (mode == 'optional' and self.self_checkin_enabled)
     # ── Registration / licence number ─────────────────────────────────────────

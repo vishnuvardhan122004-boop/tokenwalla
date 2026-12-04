@@ -392,6 +392,7 @@ REST_FRAMEWORK = {
         'otp_verify': '30/minute',  # verifying / checking (cheap, several per flow)
         'admin_setup': '10/hour',   # /auth/create-admin/ — anti brute-force on the setup key
         'google_auth': '30/minute', # /auth/google/ and /auth/google/link/ (verify a Google ID token)
+        'tv_screen': '30/minute',   # /hospitals/tv/<key>/ — a TV polls every 15 s; one hospital's wifi shares an IP
         'queue_live': '60/minute',  # /bookings/live/<key>/ — Share my queue's public page polls every 15 s
     },
 }
