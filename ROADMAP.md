@@ -998,6 +998,11 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-12-05: a name must be letters on the server too (`fix/name-rule-server`).** Someone signed up with a number as their name: only the
+> website checked names (`personName.js`); the app checks 2+ characters and the server nothing. `/auth/register/` and Profile's name change now refuse
+> it in plain words (`tokenwalla.utils.name_problem`, the website's rule); the app already shows that field error. Left out on purpose: walk-in, self
+> check-in, booking for someone else and shop names (typed by staff or for others), and names already saved (fix in the admin).
+
 > 🟢 **2026-12-05: Continue with Google is back on the patient Login and Sign-up pages (`fix/patient-google-back`).** Vishnu: keep it as it was.
 > Reverses only the Google part of #407 (2026-12-03); login stays OTP only (no password box, no Forgot Password). No API or app change.
 

@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model
 import re
 
-from tokenwalla.utils import check_password_strength
+from tokenwalla.utils import check_password_strength, name_problem
 
 User = get_user_model()
 
@@ -14,6 +14,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         model  = User
         fields = ['name', 'mobile', 'password']
         extra_kwargs = {'password': {'write_only': True}}
+
+    def validate_name(self, value):
+        problem = name_problem(value)
+        if problem:
+            raise serializers.ValidationError(problem)
+        return value.strip()
 
     def validate_mobile(self, value):
         if not re.match(r'^[6-9]\d{9}$', value):

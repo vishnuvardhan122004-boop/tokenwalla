@@ -24,7 +24,7 @@ from .models import RateCounter
 from .sessions import SID, issue_tokens, requester, revoke_sessions, sign_out_everywhere
 from .serializers import RegisterSerializer, UserSerializer
 from tokenwalla.permissions import IsAdmin
-from tokenwalla.utils import check_password_strength
+from tokenwalla.utils import check_password_strength, name_problem
 
 logger = logging.getLogger('tokenwalla')
 User   = get_user_model()
@@ -796,6 +796,11 @@ class MeView(APIView):
 
         name = request.data.get('name')
         if name is not None and str(name).strip():
+            # Checked only when it changes: an old account saved as "12345"
+            # can still change its mobile without retyping its name.
+            problem = str(name).strip() != user.first_name and name_problem(name)
+            if problem:
+                return Response({'message': problem}, status=400)
             user.first_name = str(name).strip()
 
         raw_mobile = request.data.get('mobile')
