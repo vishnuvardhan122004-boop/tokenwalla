@@ -592,7 +592,15 @@ class CancelBookingView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, pk):
-        if request.user.role == 'shop':
+        if request.user.role == 'admin':
+            # An admin cancels for a patient who asked by phone (admin Reports).
+            # Any booking, a shop's too, and then the SAME path as below: the
+            # refund tiers, pass credit and messages are exactly what the
+            # patient's own cancel at this moment would do. The refund goes back
+            # on the payment that was made, so a shop booking still refunds the
+            # shop. Same check as the IsAdmin permission class.
+            booking = get_object_or_404(Booking, pk=pk)
+        elif request.user.role == 'shop':
             # The shop paid, so the refund goes to it and only it may cancel
             # (ROADMAP 72). Same path, same refund tiers.
             booking = get_object_or_404(Booking, pk=pk, booked_by_shop=request.user)
@@ -658,7 +666,9 @@ class CancelBookingView(APIView):
                 status=502,
             )
         booking.status = Booking.CANCELLED
-        logger.info('Booking %s cancelled by user %s (refund: %s)', pk, request.user.id, refund_info)
+        logger.info('Booking %s cancelled by %s %s (refund: %s)', pk,
+                    'admin' if request.user.role == 'admin' else 'user',
+                    request.user.id, refund_info)
 
         # Settle the Appointment Pass, if one is involved: a cancelled visit
         # that SPENT a credit gets it back, and cancelling the booking that
