@@ -863,10 +863,19 @@ const Hdashboard = () => {
       if (hospitalImage) fd.append("hospital_image", hospitalImage);
 
       if (editDoctor) {
-        await API.patch(`/doctors/${editDoctor.id}/`, fd, {
+        const res = await API.patch(`/doctors/${editDoctor.id}/`, fd, {
           headers: { "Content-Type": "multipart/form-data" },
         });
-        showToast("Doctor updated successfully!");
+        // The server tells patients booked on a slot or day this save removed,
+        // and says how many (`patients_told`; absent from an older server).
+        const told = Number(res?.data?.patients_told) || 0;
+        if (told > 0) {
+          showToast(
+            `Saved. ${told} patient${told === 1 ? "" : "s"} booked on the removed times ${told === 1 ? "was" : "were"} told and can move their token free.`,
+            "success", 7000);   // a long sentence about patients: leave time to read it
+        } else {
+          showToast("Doctor updated successfully!");
+        }
       } else {
         await API.post("/doctors/", fd, {
           headers: { "Content-Type": "multipart/form-data" },
