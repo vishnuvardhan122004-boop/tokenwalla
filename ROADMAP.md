@@ -998,6 +998,9 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟢 **2026-12-05: Continue with Google is back on the patient Login and Sign-up pages (`fix/patient-google-back`).** Vishnu: keep it as it was.
+> Reverses only the Google part of #407 (2026-12-03); login stays OTP only (no password box, no Forgot Password). No API or app change.
+
 > 🟡 **2026-12-05: item 108, walk-in WhatsApp token in the hospital's language** (`feat/walkin-telugu-message`; decided by Vishnu in session, "build it"). **Landed in code, not live.** New `Hospital.message_language` (`en` default, `te`, `hi`, `kn`; migration `hospitals/0025`, additive, `db_default='en'`). A **desk walk-in or self check-in** (`booked_via` `desk`/`self`) WhatsApp confirmation sends the template in that language (`send_template(lang=)`); online bookings stay English. A failed non-English send is retried once in English, so the patient never gets nothing. Set per hospital in **Django admin** (no Profile picker yet). No new flag: the default `en` is today's behaviour. **Contract:** none (`/api/payment/*`, `/api/bookings/*` unchanged); **web + app:** no change. Tests: `notifications/tests_message_language.py` (+7, backend 1804 to 1811).
 > - **Vishnu's, before it does anything:** add the `te` translation to `booking_confirmation` at Meta (and `booking_confirmation_qr` if that is on); a native reader checks the wording. Until it is Active every Telugu send fails and falls back to English, then set a pilot hospital's language in admin. Walk-ins also need `WALK_IN_ENABLED` on (off since 26 Nov unless he changed it).
 > - **Left out:** Profile picker on web and app (December's app releases are used up), cancel / call / reminder templates, per-patient language. Cost: a walk-in is ₹0 revenue and each message is a Meta fee, language doesn't change it.

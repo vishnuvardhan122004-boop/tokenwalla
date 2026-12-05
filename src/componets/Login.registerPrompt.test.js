@@ -253,13 +253,12 @@ describe('the three questions', () => {
 });
 
 describe('OTP only', () => {
-  test('no password box, no Forgot Password, no Google button — only the OTP', () => {
+  test('no password box, no Forgot Password — only the OTP (Google is tested in Hlogin.google.test.js)', () => {
     serve();
     show();
     expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/forgot password/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /show password/i })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('google-signin')).not.toBeInTheDocument();
     expect(screen.getByLabelText('OTP')).toHaveAttribute('inputmode', 'numeric');
   });
 
