@@ -998,6 +998,8 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> ✅ **2026-12-05: item 106, admin Reports walk-ins** (`feat/admin-reports-walkins`). Front-desk walk-ins and self check-ins (`booked_via` `desk`/`self`) are out of Reports' list and cards (Total / Completed / Waiting / by location). A **Walk-ins** button shows only them (`?kind=walkin`): the count, completed and waiting, a count per hospital, and who (name, age, day number, Walk-in or Self check-in), and the day buttons narrow the counts too. Admin-only endpoint, so the app is not affected. Left out: per-doctor counts, a CSV.
+
 > 🔵 **Order for the next session (2026-12-05 wrap).** Web `main` `f699d85` (#412, after #413 `6b25b22`), live on `/health/`
 > (`f699d85c`). App `main` `9b73a94` (#167 tally, merged); **vc67 / 1.16.0 live on Play**, `APP_LATEST_VERSION=1.16.0`.
 > **December releases: 2 of 2 used**; a third needs Vishnu's go-ahead. Open: item 105 is another session's
