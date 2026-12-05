@@ -12,7 +12,7 @@ const STATUS_STYLES = {
 };
 
 // Where the token was made (Booking.booked_via); blank on bookings from before it was recorded.
-const BOOKED_VIA = { app: 'App', web: 'Website', desk: 'Front desk' };
+const BOOKED_VIA = { app: 'App', web: 'Website', desk: 'Walk-in', self: 'Self check-in' };
 
 // `collected` is the server's total over every booking: paid online, minus
 // refunds. An older server doesn't send it, so say nothing rather than guess.
@@ -36,6 +36,8 @@ const Reports = () => {
   const [error,   setError]   = useState('');
   // '' = every day; otherwise the appointment date the server lists.
   const [day,     setDay]     = useState('');
+  // Walk-ins and self check-ins are kept out of the normal list; this shows only them.
+  const [walkin,  setWalkin]  = useState(false);
 
   const [moving, setMoving] = useState(null);
   // The call note being written: { id, text }, one row at a time.
@@ -58,7 +60,8 @@ const Reports = () => {
   const load = () => {
     setLoading(true);
     setError('');
-    (day ? API.get('/payment/reports/', { params: { date: day } }) : API.get('/payment/reports/'))
+    const params = { ...(day && { date: day }), ...(walkin && { kind: 'walkin' }) };
+    (Object.keys(params).length ? API.get('/payment/reports/', { params }) : API.get('/payment/reports/'))
       .then(({ data: raw }) => {
         // AdminReportsView returns flat { total, completed, waiting, by_location, bookings: [] }
         setData({
@@ -68,12 +71,13 @@ const Reports = () => {
           collected:   raw.collected   ?? null,
           by_location: Array.isArray(raw.by_location) ? raw.by_location : [],
           bookings:    Array.isArray(raw.bookings)    ? raw.bookings    : [],
+          by_hospital: Array.isArray(raw.by_hospital) ? raw.by_hospital : [],
         });
       })
       .catch(() => setError('Failed to load reports.'))
       .finally(() => setLoading(false));
   };
-  useEffect(load, [day]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [day, walkin]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const bookingsArr = data.bookings;
 
@@ -177,7 +181,7 @@ const Reports = () => {
         <div className="rp-stat p">
           <div style={{ fontSize: '1.4rem', marginBottom: 8 }}><i className="bi bi-bar-chart me-1" /></div>
           <div className="rp-stat-val">{data.total}</div>
-          <div className="rp-stat-label">Total Bookings</div>
+          <div className="rp-stat-label">{walkin ? 'Walk-ins' : 'Total Bookings'}</div>
         </div>
         <div className="rp-stat s">
           <div style={{ fontSize: '1.4rem', marginBottom: 8 }}><i className="bi bi-check-circle me-1" /></div>
@@ -189,14 +193,29 @@ const Reports = () => {
           <div className="rp-stat-val">{data.waiting}</div>
           <div className="rp-stat-label">Waiting</div>
         </div>
-        <div className="rp-stat i">
+        {!walkin && <div className="rp-stat i">
           <div style={{ fontSize: '1.4rem', marginBottom: 8 }}><i className="bi bi-cash-coin me-1" /></div>
           <div className="rp-revenue">{collectedText(data.collected)}</div>
           <div className="rp-stat-label">Paid online, after refunds</div>
-        </div>
+        </div>}
       </div>
 
-      {!loading && data.by_location.length > 0 && (
+      {walkin && !loading && data.by_hospital.length > 0 && (
+        <div className="rp-loc-card">
+          <div className="rp-loc-title"><i className="bi bi-hospital me-1" />Walk-ins by hospital</div>
+          {data.by_hospital.map(row => (
+            <div className="rp-loc-row" key={row.hospital}>
+              <div className="rp-loc-city" title={row.hospital}>{row.hospital}</div>
+              <div className="rp-loc-bar-wrap">
+                <div className="rp-loc-bar" style={{ width: `${Math.round(row.count / (data.total || 1) * 100)}%` }} />
+              </div>
+              <div className="rp-loc-value"><strong>{row.count}</strong></div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!walkin && !loading && data.by_location.length > 0 && (
         <div className="rp-loc-card">
           <div className="rp-loc-title"><i className="bi bi-geo-alt me-1" />Bookings by Location</div>
           {data.by_location.map(row => (
@@ -210,6 +229,11 @@ const Reports = () => {
           ))}
         </div>
       )}
+
+      <div className="rp-toolbar" role="group" aria-label="Booking type">
+        <button className={`rp-filter-btn ${!walkin ? 'active' : ''}`} onClick={() => setWalkin(false)}>Online bookings</button>
+        <button className={`rp-filter-btn ${walkin ? 'active' : ''}`} onClick={() => setWalkin(true)}>Walk-ins</button>
+      </div>
 
       <div className="rp-toolbar" role="group" aria-label="Appointment day">
         <button className={`rp-filter-btn ${day === '' ? 'active' : ''}`} onClick={() => setDay('')}>All days</button>
@@ -242,7 +266,7 @@ const Reports = () => {
           </button>
         ))}
         <span className="rp-count">
-          {filtered.length} bookings
+          {filtered.length} {walkin ? 'walk-ins' : 'bookings'}
           {day && ` on ${day}`}
           {!day && data.total > bookingsArr.length && ` · showing the latest ${bookingsArr.length} of ${data.total}`}
         </span>
@@ -275,14 +299,14 @@ const Reports = () => {
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={12} className="rp-empty">{day ? 'No bookings on this day' : 'No bookings match your filter'}</td></tr>
+                  <tr><td colSpan={12} className="rp-empty">{walkin ? (day ? 'No walk-ins on this day' : 'No walk-ins match your filter') : day ? 'No bookings on this day' : 'No bookings match your filter'}</td></tr>
                 )}
                 {filtered.map(b => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
                   return (
                     <tr key={b.id}>
-                      <td className="rp-main"><span className="rp-token">{b.token}</span></td>
-                      <td data-label="Patient" style={{ fontWeight: 500 }}>{b.patient_name || '—'}</td>
+                      <td className="rp-main"><span className="rp-token">{b.token}</span>{b.day_number ? <span className="rp-payer">No. {b.day_number}</span> : null}</td>
+                      <td data-label="Patient" style={{ fontWeight: 500 }}>{b.patient_name || '—'}{b.patient_age != null && <span style={{ color: 'var(--gray-500)', fontWeight: 400 }}>, {b.patient_age} yrs</span>}</td>
                       <td data-label="Mobile">
                         <span>
                           {b.patient_mobile

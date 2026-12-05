@@ -2060,6 +2060,9 @@ class RedeemPassView(VerifyPaymentView):
 # AdminReportsView  — unchanged
 # ─────────────────────────────────────────────────────────────────────────────
 
+WALKIN_VIA = ('desk', 'self')  # Booking.booked_via of a ₹0 token made at the hospital
+
+
 class AdminReportsView(APIView):
     """
     Admin-only reports endpoint.
@@ -2077,6 +2080,26 @@ class AdminReportsView(APIView):
             .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass')
             .order_by('-created')
         )
+
+        # Free tokens made at the hospital (front-desk walk-ins, self check-ins)
+        # are left out of everything here, cards included; `?kind=walkin` shows
+        # only them, with a count per hospital, and the day filter narrows the
+        # counts too, so the admin sees who is booking walk-ins and how many.
+        walkin = request.query_params.get('kind') == 'walkin'
+        all_b = (all_b.filter(booked_via__in=WALKIN_VIA) if walkin
+                 else all_b.exclude(booked_via__in=WALKIN_VIA))
+        day = request.query_params.get('date')
+        parsed = None
+        if day:
+            from django.utils.dateparse import parse_date
+            try:
+                parsed = parse_date(day)
+            except ValueError:
+                parsed = None
+            if not parsed:
+                return Response({'error': 'Pick a valid date.'}, status=400)
+            if walkin:
+                all_b = all_b.filter(date=parsed)
 
         total     = all_b.count()
         completed = all_b.filter(status='COMPLETED').count()
@@ -2115,18 +2138,10 @@ class AdminReportsView(APIView):
                     .aggregate(s=Sum(F('doctor_loss') + F('platform_loss')))['s'])
         collected = _money((paid or 0) - (refunded or 0))
 
-        # `?date=YYYY-MM-DD` narrows the list (not the totals above) to one
-        # appointment day, so the admin can ring today's or tomorrow's
-        # patients without the 500 cap hiding any of them.
-        day = request.query_params.get('date')
-        if day:
-            from django.utils.dateparse import parse_date
-            try:
-                parsed = parse_date(day)
-            except ValueError:
-                parsed = None
-            if not parsed:
-                return Response({'error': 'Pick a valid date.'}, status=400)
+        # `?date=YYYY-MM-DD` narrows the list (not the totals above, except for
+        # walk-ins) to one appointment day, so the admin can ring today's or
+        # tomorrow's patients without the 500 cap hiding any of them.
+        if parsed and not walkin:
             all_b = all_b.filter(date=parsed)
 
         # ponytail: one day is capped at 500 too; page it if a day ever gets there.
@@ -2144,14 +2159,21 @@ class AdminReportsView(APIView):
             row['call_note'] = b.call_note
             row['call_note_at'] = b.call_note_at
 
-        return Response({
+        data = {
             'total':       total,
             'completed':   completed,
             'waiting':     waiting,
             'collected':   collected,
             'by_location': by_location,
             'bookings':    bookings,
-        })
+        }
+        if walkin:
+            data['by_hospital'] = [
+                {'hospital': row['hospital__name'] or 'Unknown', 'count': row['count']}
+                for row in all_b.order_by().values('hospital__name')
+                .annotate(count=Count('id')).order_by('-count', 'hospital__name')
+            ]
+        return Response(data)
 
 
 class AdminCallNoteView(APIView):
