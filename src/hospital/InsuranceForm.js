@@ -10,7 +10,9 @@ import { INSURANCE } from "../services/insurance";
  * `bare` drops the Save button's own wrapper so the admin modal can lay it out.
  */
 export default function InsuranceForm({ hospital, onSaved, onCancel }) {
-  const [picked, setPicked] = useState(Array.isArray(hospital.insurance_schemes) ? hospital.insurance_schemes : []);
+  const [picked, setPicked] = useState(
+    // A code this list no longer has (a private insurer saved before 2026-12-05) is not shown or sent: the server refuses unknown codes.
+    Array.isArray(hospital.insurance_schemes) ? hospital.insurance_schemes.filter((c) => INSURANCE.some((i) => i.code === c)) : []);
   const [other,  setOther]  = useState(hospital.insurance_other || "");
   const [busy,   setBusy]   = useState(false);
   const [error,  setError]  = useState("");
@@ -47,9 +49,9 @@ export default function InsuranceForm({ hospital, onSaved, onCancel }) {
           </div>
         ))}
       </div>
-      <label className="form-label small fw-semibold mt-3 mb-1" htmlFor={`ins-other-${hospital.id}`}>Other</label>
+      <label className="form-label small fw-semibold mt-3 mb-1" htmlFor={`ins-other-${hospital.id}`}>Other insurance you accept (e.g. Star Health, HDFC Ergo)</label>
       <input id={`ins-other-${hospital.id}`} className="form-control" maxLength={200} value={other}
-             placeholder="Any other insurance or scheme you accept" disabled={busy}
+             placeholder="Private insurers or any other scheme" disabled={busy}
              onChange={(e) => { setOther(e.target.value); setError(""); }} />
       {error && <div className="small mt-2" role="alert" style={{ color: "#A32D2D" }}>{error}</div>}
       <div className="d-flex gap-2 mt-3">

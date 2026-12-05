@@ -21,8 +21,8 @@ const doc = (id, name, spec, hospital, extra = {}) => ({
   available: true, hospital, hospital_name: `Hospital ${hospital}`, mobile: `900000000${id}`, ...extra,
 });
 const DOCS = [
-  doc(1, 'Anita Rao', 'Ophthalmologist', 1, { hospital_insurance_schemes: ['AAROGYASRI', 'STAR'], hospital_insurance_other: 'Jeevan Arogya' }),
-  doc(2, 'Ravi Kumar', 'Dental Surgeon', 2, { hospital_insurance_schemes: ['STAR'], hospital_insurance_other: '' }),
+  doc(1, 'Anita Rao', 'Ophthalmologist', 1, { hospital_insurance_schemes: ['AAROGYASRI', 'PMJAY'], hospital_insurance_other: 'Star Health, HDFC Ergo' }),
+  doc(2, 'Ravi Kumar', 'Dental Surgeon', 2, { hospital_insurance_schemes: ['PMJAY'], hospital_insurance_other: '' }),
   doc(3, 'Meena Das', 'Ophthalmologist', 3, { hospital_insurance_schemes: [], hospital_insurance_other: '' }),
 ];
 
@@ -45,21 +45,31 @@ describe('doctor list', () => {
     await open();
     search('aarogyasri');
     expect(names()).toEqual(['Anita Rao']);
-    search('star health');
+    search('ayushman');
     expect(names()).toEqual(['Anita Rao', 'Ravi Kumar']);
     search('aarogyasri kanti doctor');
     expect(names()).toEqual(['Anita Rao']);
-    search('jeevan');
+    search('cghs');
+    expect(names()).toEqual([]);
+  });
+
+  test('a private insurer the hospital typed in Other is found by its words', async () => {
+    await open();
+    search('star health');
     expect(names()).toEqual(['Anita Rao']);
-    search('ayushman');
+    search('hdfc');
+    expect(names()).toEqual(['Anita Rao']);
+    search('hdfc kanti doctor');
+    expect(names()).toEqual(['Anita Rao']);
+    search('niva bupa');
     expect(names()).toEqual([]);
   });
 
   test('the Insurance filter lists only schemes someone takes and narrows the list', async () => {
     await open();
     const pick = screen.getByRole('combobox', { name: 'Insurance accepted' });
-    expect(within(pick).getAllByRole('option').map(o => o.textContent)).toEqual(['Insurance: any', 'Aarogyasri', 'Star Health']);
-    await userEvent.selectOptions(pick, 'Star Health');
+    expect(within(pick).getAllByRole('option').map(o => o.textContent)).toEqual(['Insurance: any', 'Aarogyasri', 'Ayushman Bharat (PM-JAY)']);
+    await userEvent.selectOptions(pick, 'Ayushman Bharat (PM-JAY)');
     expect(names()).toEqual(['Anita Rao', 'Ravi Kumar']);
     await userEvent.selectOptions(pick, 'Aarogyasri');
     expect(names()).toEqual(['Anita Rao']);
@@ -91,9 +101,9 @@ describe('the line on the pages', () => {
   test('the doctor page says it in plain words, with the check-first note', async () => {
     serveDoctor({});
     expect(await screen.findByText('Insurance accepted:')).toBeInTheDocument();
-    expect(screen.getByText(/Aarogyasri, Star Health, Jeevan Arogya/)).toBeInTheDocument();
+    expect(screen.getByText(/Aarogyasri, Ayushman Bharat \(PM-JAY\), Star Health, HDFC Ergo/)).toBeInTheDocument();
     expect(screen.getByText('Check with the hospital before you come.')).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/AAROGYASRI|STAR\b/);
+    expect(document.body.textContent).not.toMatch(/AAROGYASRI|PMJAY/);
   });
 
   test('the doctor page shows nothing when the hospital ticked nothing', async () => {
@@ -109,7 +119,7 @@ describe('the line on the pages', () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText('Insurance accepted:')).toBeInTheDocument();
-    expect(screen.getByText(/Aarogyasri, Star Health, Jeevan Arogya/)).toBeInTheDocument();
+    expect(screen.getByText(/Aarogyasri, Ayushman Bharat \(PM-JAY\), Star Health, HDFC Ergo/)).toBeInTheDocument();
   });
 
   test('a hospital with nothing ticked has no line on its page', async () => {
