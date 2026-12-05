@@ -454,7 +454,7 @@ const Reports = () => {
                             {(b.doctor || b.scan) && b.date >= localToday() && (
                               <button className="btn btn-outline-secondary btn-sm" onClick={() => setMoving(b)}>Reschedule</button>
                             )}
-                            <button className="btn btn-outline-danger btn-sm" disabled={cancelling !== null} onClick={() => cancelBooking(b)}>
+                            <button className="btn btn-outline-danger btn-sm text-nowrap" disabled={cancelling !== null} onClick={() => cancelBooking(b)}>
                               {cancelling === b.id ? 'Cancelling…' : 'Cancel booking'}
                             </button>
                           </div>
