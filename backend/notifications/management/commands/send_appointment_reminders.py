@@ -12,7 +12,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from bookings.models import Booking
-from bookings.utils import parse_slot_datetime
+from bookings.utils import WALK_IN_SLOT, parse_slot_datetime
 from notifications.push import push_appointment_reminder
 from notifications.whatsapp import send_appointment_reminder
 
@@ -43,6 +43,9 @@ class Command(BaseCommand):
                 reminder_sent=False,
                 date__in=candidate_dates,
             )
+            # A desk walk-in has no clock time to remind about (and the parse
+            # below would log a warning for it on every run).
+            .exclude(slot=WALK_IN_SLOT)
             .select_related('user', 'doctor', 'hospital')
         )
 

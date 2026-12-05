@@ -110,18 +110,25 @@ class QueueOrderTests(TestCase):
         self.today = timezone.localdate()
         self.i = 0
 
-    def _b(self, slot, day_number=None, **kw):
+    def _b(self, slot, day_number=None, at=None, **kw):
+        """`at` = (hour, minute) the booking was added, local time; default 08:00,
+        so walk-ins in one test share a minute whatever the real clock says."""
         self.i += 1
-        return Booking.objects.create(
+        b = Booking.objects.create(
             user=self.user, doctor=self.doctor, hospital=self.hospital, date=self.today,
             slot=slot, token=f'TW-{self.i}-AAAAAA', status=Booking.CONFIRMED,
             day_number=day_number, **kw)
+        h, m = at or (8, 0)
+        added = timezone.localtime().replace(hour=h, minute=m, second=0, microsecond=self.i)
+        Booking.objects.filter(pk=b.pk).update(created=added)
+        b.refresh_from_db()
+        return b
 
     def _order(self):
         rows = Booking.objects.values('id', 'date', 'slot', 'is_priority', 'day_number', 'created')
         return [r['id'] for r in sorted(rows, key=queue_sort_key)]
 
-    def test_walk_ins_go_by_day_number_not_by_when_they_were_added(self):
+    def test_walk_ins_added_in_the_same_minute_go_by_day_number(self):
         a = self._b(WALK_IN_SLOT, 15)
         b = self._b(WALK_IN_SLOT, 3)
         c = self._b(WALK_IN_SLOT, 16)
@@ -140,3 +147,29 @@ class QueueOrderTests(TestCase):
         plain = self._b(WALK_IN_SLOT)
         numbered = self._b(WALK_IN_SLOT, 40)
         self.assertEqual(self._order(), [numbered.id, plain.id])
+
+    # A walk-in waits with whoever's slot it arrived in, not behind the day's
+    # last online booking (the doctor sees the patients in the room).
+    def test_a_walk_in_sits_between_the_slots_around_when_it_was_added(self):
+        self.doctor.slots = ['09:00 AM', '09:30 AM', '10:00 AM', '07:00 PM']
+        self.doctor.save()
+        nine = self._b('09:00 AM')
+        half_nine = self._b('09:30 AM')
+        ten = self._b('10:00 AM')
+        evening = self._b('07:00 PM')
+        walk_in = self._b(WALK_IN_SLOT, 1, at=(9, 40))
+        self.assertEqual(self._order(), [nine.id, half_nine.id, walk_in.id, ten.id, evening.id])
+
+    def test_a_walk_in_before_the_first_slot_is_first_in_line(self):
+        self.doctor.slots = ['10:00 AM', '07:00 PM']
+        self.doctor.save()
+        online = [self._b('10:00 AM'), self._b('07:00 PM')]
+        walk_in = self._b(WALK_IN_SLOT, 1, at=(9, 30))
+        from bookings.serializers import waiting_position
+        self.assertEqual(waiting_position(walk_in), 1)
+        self.assertEqual([waiting_position(b) for b in online], [2, 3])
+
+    def test_a_walk_in_added_on_a_slot_minute_waits_after_that_slot(self):
+        online = self._b('09:00 AM')
+        walk_in = self._b(WALK_IN_SLOT, 1, at=(9, 0))
+        self.assertEqual(self._order(), [online.id, walk_in.id])

@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 from django.db.models import Count, F, Prefetch, Q
 from django.utils import timezone
@@ -17,7 +18,7 @@ from hospitals.models import (
 from payments.payout_utils import payout_target
 from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin
-from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, within_booking_window
+from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, open_on_day, within_booking_window
 
 import logging
 import threading
@@ -55,7 +56,7 @@ def _empty_totals():
     }
 
 
-def _notify_doctor_unavailable(doctor_id, date=None, reason=''):
+def _notify_doctor_unavailable(doctor_id, date=None, reason='', booking_ids=None):
     """Flag today's active bookings for a just-unavailable doctor as eligible for
     a free reschedule, and notify each patient (push + WhatsApp) off-thread.
 
@@ -64,6 +65,10 @@ def _notify_doctor_unavailable(doctor_id, date=None, reason=''):
 
     `date` defaults to today (the availability toggle); a DoctorLeave passes its
     own day and optional `reason`, which only decorates the push.
+
+    `booking_ids` replaces the date: exactly those bookings (still CONFIRMED or
+    ON_HOLD when the thread runs) are flagged and told — the tokens
+    `_tell_timing_change` found on a slot or a weekday that is gone.
     """
     def _run():
         from django.db import connection
@@ -73,9 +78,9 @@ def _notify_doctor_unavailable(doctor_id, date=None, reason=''):
         from notifications.whatsapp import send_doctor_unavailable
         try:
             today = date or timezone.localdate()
+            held = Booking.objects.filter(doctor_id=doctor_id, status__in=['CONFIRMED', 'ON_HOLD'])
             affected = list(
-                Booking.objects
-                .filter(doctor_id=doctor_id, date=today, status__in=['CONFIRMED', 'ON_HOLD'])
+                (held.filter(id__in=booking_ids) if booking_ids is not None else held.filter(date=today))
                 .select_related('user', 'doctor', 'hospital')
             )
             if not affected:
@@ -93,13 +98,58 @@ def _notify_doctor_unavailable(doctor_id, date=None, reason=''):
                     send_doctor_unavailable(b)
                 except Exception as exc:
                     logger.warning('doctor_unavailable WhatsApp failed for booking %s: %s', b.id, exc)
-            logger.info('Doctor %s unavailable — notified %d patient(s) for %s', doctor_id, len(affected), today)
+            logger.info('Doctor %s unavailable — notified %d patient(s) for %s', doctor_id, len(affected),
+                        'a timing change' if booking_ids is not None else today)
         except Exception as exc:
             logger.exception('doctor_unavailable dispatch failed for doctor %s: %s', doctor_id, exc)
         finally:
             connection.close()
 
     threading.Thread(target=_run, name=f'doc-unavail-{doctor_id}', daemon=True).start()
+
+
+def _timing_of(doctor):
+    """The slots and working days as they stand, for `_tell_timing_change` to
+    compare a save against. Take it BEFORE the save: serializer.save() updates
+    the same object in place."""
+    return list(doctor.slots or []), list(doctor.days or [])
+
+
+def _tell_timing_change(doctor, before, skip_today=False):
+    """After a doctor's slots or working days were saved, flag and tell (push +
+    WhatsApp, free reschedule, through `_notify_doctor_unavailable`) the patients
+    whose token sits on a slot or a weekday that this save took away. Returns
+    how many were told, for the PATCH answer's `patients_told`.
+
+    `before` is `_timing_of(doctor)` from before the save. Only what WAS open and
+    now is not counts, so adding a slot or a day, reordering, or saving the same
+    values again tells nobody, and a token that already sat on a closed day
+    (booked before the server enforced working days) is not this edit's doing.
+    Tokens from today on, CONFIRMED or ON_HOLD only. Never a walk-in (it has no
+    slot of its own and `slots` never lists it) and never a token already flagged,
+    since a leave day or a switch-off has told that patient. `skip_today`: this
+    same save also switched the doctor off, and that alert covers today's tokens.
+    """
+    from bookings.models import Booking
+    from bookings.utils import WALK_IN_SLOT
+
+    old_slots, old_days = before
+    gone = set(old_slots) - set(doctor.slots or [])
+    if not gone and set(old_days) == set(doctor.days or []):
+        return 0
+    was_open = SimpleNamespace(days=old_days)       # open_on_day reads only `.days`
+    today = timezone.localdate()
+    held = (Booking.objects
+            .filter(doctor_id=doctor.id, date__gte=today, free_reschedule=False,
+                    status__in=['CONFIRMED', 'ON_HOLD'])
+            .exclude(slot=WALK_IN_SLOT))
+    if skip_today:
+        held = held.exclude(date=today)
+    ids = [pk for pk, day, slot in held.values_list('id', 'date', 'slot')
+           if slot in gone or (open_on_day(was_open, day) and not open_on_day(doctor, day))]
+    if ids:
+        _notify_doctor_unavailable(doctor.id, reason='Timings changed', booking_ids=ids)
+    return len(ids)
 
 
 # set-delay is a timer: 0 (clear) or any multiple of 5 minutes up to 3 hours.
@@ -351,6 +401,8 @@ class DoctorViewSet(viewsets.ModelViewSet):
         # Beyond max_days_ahead nothing is bookable. Marked `full` as well so an
         # installed app, which has never heard of `too_far`, greys the slots out.
         too_far = not within_booking_window(doctor, date)
+        # A day the doctor doesn't work: closed (full + closed_day) for old clients too.
+        closed_day = not open_on_day(doctor, date)
         # A leave day is closed the same way (full + on_leave) for old clients.
         leave = DoctorLeave.objects.filter(doctor=doctor, date=date).first()
         on_leave = leave is not None
@@ -364,10 +416,12 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 'max': doctor.max_per_slot,
                 'too_soon': too_soon,
                 'too_far': too_far,
+                'closed_day': closed_day,
                 'on_leave': on_leave,
                 'leave_reason': leave.reason if leave else '',
-                'full': capacity_full or too_soon or too_far or on_leave,
-                'priority_left': 0 if (capacity_full or too_soon or too_far or on_leave or not doctor.priority_fee)
+                'full': capacity_full or too_soon or too_far or on_leave or closed_day,
+                'priority_left': 0 if (capacity_full or too_soon or too_far or on_leave or closed_day
+                                       or not doctor.priority_fee)
                                  else max(0, doctor.priority_per_slot - priority_map.get(slot, 0)),
             }
         return Response(result)
@@ -883,10 +937,15 @@ class DoctorViewSet(viewsets.ModelViewSet):
                     else:
                         raise ValueError(f'{list_field} JSON must be a list')
                 except (json.JSONDecodeError, ValueError):
-                    if hasattr(data, 'setlist'):
-                        data.setlist(list_field, [])
-                    else:
-                        data[list_field] = []
+                    # Refuse, never save []: an empty `slots` would wipe the
+                    # doctor's timings AND tell every booked patient their slot
+                    # is gone (_tell_timing_change).
+                    from rest_framework.exceptions import ValidationError
+                    raise ValidationError({
+                        'message': f"The doctor's {'timings' if list_field == 'slots' else 'working days'} "
+                                   f'could not be read. Please try again.',
+                        'errors': {list_field: ['Must be a JSON list.']},
+                    })
 
         # available: string → bool
         avail = data.get('available')
@@ -970,7 +1029,6 @@ class DoctorViewSet(viewsets.ModelViewSet):
 
         # Full / partial form update (multipart FormData)
         data = self._prepare_data(incoming)
-        was_available = instance.available
 
         serializer = self.get_serializer(instance, data=data, partial=True)
         if not serializer.is_valid():
@@ -978,12 +1036,27 @@ class DoctorViewSet(viewsets.ModelViewSet):
             return _validation_failed(serializer.errors)
 
         self.perform_update(serializer)
+        # `patients_told` is additive: how many patients booked on a slot or a
+        # day this save removed were told (0 for any other edit).
+        return Response({**serializer.data, 'patients_told': self.patients_told})
+
+    def perform_update(self, serializer):
+        """Every doctor edit ends here: the dashboard's PATCH form and a PUT
+        (nothing in the website or the app sends one, but it is routed and writes
+        the same slots and days). Once it is saved, tell the patients it affects:
+        today's tokens when the doctor was just switched off, and any token left
+        on a slot or a weekday that is gone. Sets `self.patients_told` (the
+        second count) for `partial_update`'s answer."""
+        doctor = serializer.instance
+        was_available, was_timing = doctor.available, _timing_of(doctor)
+        super().perform_update(serializer)
         # The Edit Doctor form has its own Available switch and always takes
         # this path, so switching a doctor off there skipped the patient alert
         # and the free reschedule the card toggle sends (audit HD-2).
-        if was_available and not serializer.instance.available:
-            _notify_doctor_unavailable(instance.id)
-        return Response(serializer.data)
+        went_off = was_available and not doctor.available
+        if went_off:
+            _notify_doctor_unavailable(doctor.id)
+        self.patients_told = _tell_timing_change(doctor, was_timing, skip_today=went_off)
 
     @action(
         detail=True,

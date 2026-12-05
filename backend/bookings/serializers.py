@@ -2,7 +2,7 @@ from django.db.models import Q
 from rest_framework import serializers
 
 from .models import Booking
-from .utils import queue_sort_key
+from .utils import desk_remove_problem, queue_sort_key
 
 
 class BookingSerializer(serializers.ModelSerializer):
@@ -70,6 +70,9 @@ class BookingSerializer(serializers.ModelSerializer):
     # today (the server's price, My Bookings only), else null. The web shows the
     # unlock card only when it is set, so the page never guesses at the flag.
     live_queue_price = serializers.SerializerMethodField()
+    # Additive: the desk's Remove button is offered (hospital queue only, null
+    # elsewhere). The server's own rule, so it never offers what would be refused.
+    can_remove = serializers.SerializerMethodField()
 
     class Meta:
         model  = Booking
@@ -84,7 +87,7 @@ class BookingSerializer(serializers.ModelSerializer):
             'uses_pass', 'pass_role', 'is_priority', 'instructions', 'leave_reason',
             'paid_reschedules_left', 'completed_by_staff_id', 'completed_by_name',
             'staff_picked', 'earns_incentive', 'priority_paid', 'collect_at_desk', 'live_key',
-            'live_queue_price',
+            'live_queue_price', 'can_remove',
             'patient_age', 'day_number',
         ]
         read_only_fields = ['is_priority', 'instructions', 'booked_via', 'moved_by', 'moved_at', 'patient_age', 'day_number']
@@ -105,6 +108,13 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def get_staff_picked(self, obj):
         return obj.staff_picked_at is not None
+
+    def get_can_remove(self, obj):
+        # Only the hospital queue asks (context['desk']): it joins what the rule
+        # reads, so this adds no query per row. Everywhere else: null.
+        if not self.context.get('desk'):
+            return None
+        return desk_remove_problem(obj) is None
 
     def get_earns_incentive(self, obj):
         if not self.context.get('incentive'):

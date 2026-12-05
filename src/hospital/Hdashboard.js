@@ -614,6 +614,17 @@ const Hdashboard = () => {
       showToast("Marked as no-show.");
     } catch (err) { showToast(err?.response?.data?.message || "Failed to mark no-show", "error"); }
   };
+  // A token the desk added by mistake: quietly cancelled, nobody is messaged and
+  // no no-show is recorded. The server decides who may (`can_remove`) and says why not.
+  const handleRemove  = async (id) => {
+    if (!window.confirm("Remove this token?\nUse this only if it was added by mistake. The patient gets no message.")) return;
+    try {
+      await API.patch(`/bookings/remove/${id}/`);
+      setTokenDetail(null);
+      loadQueue();
+      showToast("Token removed.");
+    } catch (err) { showToast(err?.response?.data?.message || "Could not remove the token.", "error"); }
+  };
 
   // ── Toggle Availability ─────────────────────────────────────────────────────
   const toggleAvailability = async (doctor) => {
@@ -863,10 +874,19 @@ const Hdashboard = () => {
       if (hospitalImage) fd.append("hospital_image", hospitalImage);
 
       if (editDoctor) {
-        await API.patch(`/doctors/${editDoctor.id}/`, fd, {
+        const res = await API.patch(`/doctors/${editDoctor.id}/`, fd, {
           headers: { "Content-Type": "multipart/form-data" },
         });
-        showToast("Doctor updated successfully!");
+        // The server tells patients booked on a slot or day this save removed,
+        // and says how many (`patients_told`; absent from an older server).
+        const told = Number(res?.data?.patients_told) || 0;
+        if (told > 0) {
+          showToast(
+            `Saved. ${told} patient${told === 1 ? "" : "s"} booked on the removed times ${told === 1 ? "was" : "were"} told and can move their token free.`,
+            "success", 7000);   // a long sentence about patients: leave time to read it
+        } else {
+          showToast("Doctor updated successfully!");
+        }
       } else {
         await API.post("/doctors/", fd, {
           headers: { "Content-Type": "multipart/form-data" },
@@ -1276,9 +1296,16 @@ const Hdashboard = () => {
               </div>
             )}
             {tokenDetail.status !== "COMPLETED" && (
-              <button className="btn btn-outline-danger btn-sm w-100" onClick={() => handleNoShow(tokenDetail.id)}>
-                <i className="bi bi-slash-circle me-1" />Mark as No-show
-              </button>
+              <div className="d-grid gap-2">
+                <button className="btn btn-outline-danger btn-sm" onClick={() => handleNoShow(tokenDetail.id)}>
+                  <i className="bi bi-slash-circle me-1" />Mark as No-show
+                </button>
+                {tokenDetail.can_remove && (
+                  <button className="btn btn-outline-secondary btn-sm" onClick={() => handleRemove(tokenDetail.id)}>
+                    <i className="bi bi-trash me-1" />Remove
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

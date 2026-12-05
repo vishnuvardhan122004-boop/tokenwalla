@@ -21,6 +21,18 @@ class DoctorAdmin(admin.ModelAdmin):
     search_fields = ('name', 'specialization', 'keywords', 'mobile', 'hospital__name')
     actions       = ['mark_available', 'mark_unavailable', 'safe_delete_doctors']
 
+    # ── Slots and days ─────────────────────────────────────────────────────────
+
+    def save_model(self, request, obj, form, change):
+        """Changing a doctor's slots or days here tells the patients on the
+        removed times, the same as the hospital's own form (the API's
+        perform_update). Read the row first: `obj` already carries the new values."""
+        from .views import _tell_timing_change, _timing_of
+        before = _timing_of(Doctor.objects.get(pk=obj.pk)) if change else None
+        super().save_model(request, obj, form, change)
+        if change:
+            _tell_timing_change(obj, before)
+
     # ── Booking count columns ──────────────────────────────────────────────────
 
     @admin.display(description='Active')

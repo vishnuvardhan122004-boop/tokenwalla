@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 from django.conf import settings
 from django.db import connection, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -18,7 +18,7 @@ from hospitals.models import Hospital
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
-from .utils import _slot_minutes, queue_sort_key, clean_age, clean_day_number, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
+from .utils import _slot_minutes, queue_sort_key, WALK_IN_SLOT, clean_age, clean_day_number, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M, DESK_REMOVABLE, desk_remove_problem
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.utils import is_valid_mobile
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -232,6 +232,8 @@ class HospitalQueueView(APIView):
         window_start = today - timedelta(days=QUEUE_LOOKBACK_DAYS)
         window_end   = today + timedelta(days=QUEUE_LOOKAHEAD_DAYS)
 
+        from payments.models import ReschedulePayment
+
         base = (
             Booking.objects
             .filter(hospital_id=hospital_id,
@@ -241,9 +243,13 @@ class HospitalQueueView(APIView):
             # provider_name on a scan booking, pass_role). Each was a query per
             # row on the endpoint every reception desk polls every 10 seconds.
             .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass', 'completed_by_staff',
-                            'payment')
+                            'payment', 'live_queue_purchase')
             # earns_incentive reads the refunds: one flat query, not one per row.
             .prefetch_related('payment__refunds')
+            # can_remove reads these three (desk_remove_problem): joined or
+            # annotated here so it costs no query per row.
+            .annotate(has_reschedule_fee=Exists(
+                ReschedulePayment.objects.filter(booking_id=OuterRef('pk'))))
         )
 
         # Without this the serializer takes get_queue_position's SLOW path —
@@ -256,6 +262,7 @@ class HospitalQueueView(APIView):
             'queue_map': build_queue_map(
                 base.filter(status__in=('CONFIRMED', 'IN_PROGRESS'))),
             'incentive': True,
+            'desk': True,        # can_remove: the Remove button
         }
 
         # The payee name for the desk popup (the login payload doesn't carry it).
@@ -503,6 +510,47 @@ class NoShowView(APIView):
         return Response(BookingSerializer(booking, context={'request': request}).data)
 
 
+# ── Hospital: remove a token the desk added by mistake ───────────────────────
+class DeskRemoveView(APIView):
+    """
+    PATCH /api/bookings/remove/<id>/ — clear a desk walk-in or self check-in that
+    should never have been made (wrong doctor, typed twice, the patient left).
+
+    Unlike NoShowView it tells the patient nothing and leaves no no-show on the
+    hospital's record: the token is quietly CANCELLED. Only a ₹0 token made at the
+    desk, still in the queue, with no payment of any kind on it
+    (bookings.utils.desk_remove_problem, the same rule as the queue's
+    `can_remove`). A token a patient paid for is No-show or the patient's own
+    cancel. No push, no WhatsApp, no thread. Its day number stays taken
+    (next_day_number counts cancelled rows), so it is never handed out again.
+    """
+    permission_classes = [IsAuthenticated, IsHospitalStaff]
+
+    def patch(self, request, pk):
+        # The booking row is locked first, as HandledByView does, because a
+        # patient's ₹11 live-queue unlock and a paid reschedule lock the same
+        # row. One lands first and the rule below sees its payment; the other
+        # waits, finds the token CANCELLED and refunds. Never both.
+        with transaction.atomic():
+            booking = Booking.objects.select_for_update().filter(pk=pk).first()
+            if booking is None:
+                return Response({'message': 'Booking not found.'}, status=404)
+            if _get_user_hospital_id(request.user) != booking.hospital_id and request.user.role != 'admin':
+                return Response({'message': 'Access denied.'}, status=403)
+
+            problem = desk_remove_problem(booking)
+            if problem:
+                return Response({'message': problem}, status=400)
+
+            if not _claim_transition(booking, DESK_REMOVABLE, Booking.CANCELLED):
+                return Response(
+                    {'message': 'This booking was updated by someone else. Refresh and try again.'},
+                    status=409
+                )
+        logger.info('Booking %s removed from the queue by user %s', pk, request.user.id)
+        return Response(BookingSerializer(booking, context={'request': request}).data)
+
+
 # ── Hospital: hold / resume a waiting patient (hospital staff only) ───────────
 class HoldBookingView(APIView):
     """
@@ -592,7 +640,15 @@ class CancelBookingView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, pk):
-        if request.user.role == 'shop':
+        if request.user.role == 'admin':
+            # An admin cancels for a patient who asked by phone (admin Reports).
+            # Any booking, a shop's too, and then the SAME path as below: the
+            # refund tiers, pass credit and messages are exactly what the
+            # patient's own cancel at this moment would do. The refund goes back
+            # on the payment that was made, so a shop booking still refunds the
+            # shop. Same check as the IsAdmin permission class.
+            booking = get_object_or_404(Booking, pk=pk)
+        elif request.user.role == 'shop':
             # The shop paid, so the refund goes to it and only it may cancel
             # (ROADMAP 72). Same path, same refund tiers.
             booking = get_object_or_404(Booking, pk=pk, booked_by_shop=request.user)
@@ -658,7 +714,9 @@ class CancelBookingView(APIView):
                 status=502,
             )
         booking.status = Booking.CANCELLED
-        logger.info('Booking %s cancelled by user %s (refund: %s)', pk, request.user.id, refund_info)
+        logger.info('Booking %s cancelled by %s %s (refund: %s)', pk,
+                    'admin' if request.user.role == 'admin' else 'user',
+                    request.user.id, refund_info)
 
         # Settle the Appointment Pass, if one is involved: a cancelled visit
         # that SPENT a credit gets it back, and cancelling the booking that
@@ -1200,8 +1258,8 @@ class ScanQRView(APIView):
 # ── Hospital: front-desk walk-in token ───────────────────────────────────────
 # A doctor with no slots takes walk-ins only; their bookings carry this slot.
 # parse_slot_datetime reads it as None, so reminders and refund tiers skip it,
-# and queue_sort_key puts it after every timed slot (there are none).
-WALK_IN_SLOT = 'Walk-in'
+# and queue_sort_key queues it at the minute it was added. WALK_IN_SLOT itself
+# lives in bookings.utils.
 
 
 class WalkInBookingView(APIView):

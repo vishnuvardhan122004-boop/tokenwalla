@@ -25,7 +25,7 @@ from hospitals.models import (
 )
 from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsScanOwnerCenterOrAdmin
-from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, within_booking_window
+from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, open_on_day, within_booking_window
 
 from . import importer
 from .models import Scan, ScanReport
@@ -152,6 +152,8 @@ class ScanViewSet(viewsets.ModelViewSet):
         # Beyond max_days_ahead nothing is bookable. Marked `full` as well so an
         # installed app, which has never heard of `too_far`, greys the slots out.
         too_far = not within_booking_window(scan, date)
+        # A day the scan doesn't work: closed (full + closed_day) for old clients too.
+        closed_day = not open_on_day(scan, date)
         result = {}
         for slot in (scan.slots or []):
             booked = booked_map.get(slot, 0)
@@ -162,7 +164,8 @@ class ScanViewSet(viewsets.ModelViewSet):
                 'max': scan.max_per_slot,
                 'too_soon': too_soon,
                 'too_far': too_far,
-                'full': capacity_full or too_soon or too_far,
+                'closed_day': closed_day,
+                'full': capacity_full or too_soon or too_far or closed_day,
             }
         return Response(result)
 

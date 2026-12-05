@@ -12,6 +12,9 @@ from django.utils import timezone
 # Matches the DEFAULT_SLOTS format used in the hospital dashboard, e.g. "09:00 AM".
 SLOT_FORMAT = '%I:%M %p'
 
+# A desk walk-in or a slotless doctor's booking: no clock time of its own.
+WALK_IN_SLOT = 'Walk-in'
+
 
 def parse_slot_datetime(date_val, slot_str):
     """Combine a date and a '09:00 AM'-style slot string into an aware datetime.
@@ -45,12 +48,21 @@ def queue_sort_key(b):
 
     `b` is a Booking or a `.values()` dict carrying date / slot / is_priority /
     day_number / created. Slot TIME, not the string — "12:30 PM" sorts before
-    "01:00 PM". Walk-ins share the 'Walk-in' slot, so they go by the desk's day
+    "01:00 PM". A walk-in has no time, so it takes the minute it was added: one
+    added at 9:40 sits between the 9:30 and 10:00 slots, not behind the day's
+    last online booking. Walk-ins added in the same minute go by the desk's day
     number (ROADMAP 107); online bookings have none and keep booked-first order.
     """
     get = b.get if isinstance(b, dict) else (lambda k: getattr(b, k))
-    return (get('date'), _slot_minutes(get('slot')), not get('is_priority'),
-            get('day_number') or DAY_NUMBER_MAX + 1, get('created'))
+    slot, created = get('slot'), get('created')
+    if slot == WALK_IN_SLOT and created:
+        local = timezone.localtime(created)
+        # +0.5: one added at 9:00 waits after the 9:00 slot's own patients.
+        minutes = local.hour * 60 + local.minute + 0.5
+    else:
+        minutes = _slot_minutes(slot)
+    return (get('date'), minutes, not get('is_priority'),
+            get('day_number') or DAY_NUMBER_MAX + 1, created)
 
 
 # ── Live queue, slice 1 (ROADMAP 104) ────────────────────────────────────────
@@ -111,3 +123,44 @@ def tv_number(token, day_number=None):
     check-in), else the last part of the TW- token ("TW-143205-A1B2C3" -> "A1B2C3").
     A number, never a name or a mobile."""
     return str(day_number) if day_number else str(token).rsplit('-', 1)[-1]
+
+
+# ── Remove a token the desk added by mistake ─────────────────────────────────
+# The statuses No-show also works on: the token is still in the queue.
+DESK_REMOVABLE = ('CONFIRMED', 'IN_PROGRESS', 'ON_HOLD')
+
+
+def _has_money(booking):
+    """Any payment on this booking. The hospital queue joins `payment` and
+    `live_queue_purchase` and annotates `has_reschedule_fee`, so for it this
+    costs no query; for one booking elsewhere each is a single lookup."""
+    if booking.appointment_pass_id or hasattr(booking, 'payment') or hasattr(booking, 'live_queue_purchase'):
+        return True
+    paid_move = getattr(booking, 'has_reschedule_fee', None)
+    if paid_move is None:
+        from payments.models import ReschedulePayment
+        paid_move = ReschedulePayment.objects.filter(booking_id=booking.pk).exists()
+    return paid_move
+
+
+def desk_remove_problem(booking):
+    """Why the desk may not Remove this token, in plain words, or None when it may.
+
+    Remove is for a token the hospital made by mistake (wrong doctor, typed twice,
+    the patient left): a desk walk-in or a self check-in that is still in the queue
+    and has no money on it. It cancels quietly, with no message to the patient and
+    no no-show on the hospital's record. A token a patient paid for keeps its refund
+    rules, so it is refused here (No-show, or the patient's own cancel, is the way).
+
+    The ONE rule: DeskRemoveView calls it, and the queue's `can_remove` is
+    `desk_remove_problem(b) is None`, so the button can't offer what the server
+    would refuse. A doctor's 501st token of a day has no day number
+    (`next_day_number`), which is why `booked_via` counts as well.
+    """
+    if booking.day_number is None and booking.booked_via not in ('desk', 'self'):
+        return 'Only a token added at the desk or by self check-in can be removed. Use No-show instead.'
+    if booking.status not in DESK_REMOVABLE:
+        return "This token is already completed, cancelled or marked no-show, so it can't be removed."
+    if _has_money(booking):
+        return "This token has a payment on it, so it can't be removed. Use No-show instead."
+    return None
