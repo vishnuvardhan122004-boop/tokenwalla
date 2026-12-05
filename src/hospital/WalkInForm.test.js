@@ -1,27 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import API from '../services/api';
-import WalkInForm, { currentSlot } from './WalkInForm';
+import WalkInForm from './WalkInForm';
 
 jest.mock('../services/api', () => ({
   __esModule: true,
   default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
   logoutUser: jest.fn(),
 }));
-
-const at = (h, m) => new Date(2026, 9, 16, h, m);
-const SLOTS = ['02:00 PM', '09:00 AM', '11:00 AM'];   // unsorted on purpose
-
-describe('currentSlot', () => {
-  it('is the latest slot already started', () => {
-    expect(currentSlot(SLOTS, at(11, 40))).toBe('11:00 AM');
-    expect(currentSlot(SLOTS, at(15, 0))).toBe('02:00 PM');
-  });
-  it('is the first slot before the day starts, and blank with no slots', () => {
-    expect(currentSlot(SLOTS, at(7, 0))).toBe('09:00 AM');
-    expect(currentSlot([], at(10, 0))).toBe('');
-  });
-});
 
 describe('WalkInForm', () => {
   const doctors = [
@@ -53,8 +39,7 @@ describe('WalkInForm', () => {
     await userEvent.click(screen.getByRole('button', { name: /give token/i }));
 
     expect(API.post).toHaveBeenCalledWith('/bookings/walk-in/', {
-      doctor_id: 7, slot: '09:00 AM', name: 'Ravi Kumar', mobile: '9876543210',
-      whatsapp_consent: true, override_full: false,
+      doctor_id: 7, name: 'Ravi Kumar', mobile: '9876543210', whatsapp_consent: true,
     });
     expect(await screen.findByRole('status')).toHaveTextContent('TW-1');
     expect(onAdded).toHaveBeenCalled();
@@ -85,20 +70,42 @@ describe('WalkInForm', () => {
     expect(API.post.mock.calls.pop()[1]).not.toHaveProperty('patient_age');
   });
 
-  it('offers "Add anyway" on a full slot and retries with the override', async () => {
-    API.post
-      .mockRejectedValueOnce({ response: { status: 409, data: { code: 'slot_full', message: '09:00 AM is full (10 of 10).' } } })
-      .mockResolvedValueOnce({ data: { token: 'TW-2', slot: '09:00 AM' } });
+  it('asks no time: no slot box, and no slot or day_number is sent when blank', async () => {
+    API.post.mockResolvedValue({ data: { token: 'TW-2', day_number: 4, patient_name: 'Ravi Kumar', slot: 'Walk-in' } });
     render(<WalkInForm doctors={doctors} onAdded={jest.fn()} />);
-
     await fill();
-    await userEvent.click(screen.getByRole('checkbox'));     // patient said no to WhatsApp
+    expect(screen.queryByLabelText('Slot')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /give token/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /add anyway/i }));
+    const body = API.post.mock.calls.pop()[1];
+    expect(body).not.toHaveProperty('slot');
+    expect(body).not.toHaveProperty('day_number');
+    expect(body).not.toHaveProperty('override_full');
+    expect(await screen.findByRole('status')).toHaveTextContent('Token 4 for Ravi Kumar.');
+    expect(screen.getByRole('status')).not.toHaveTextContent('Walk-in');
+  });
 
-    expect(API.post).toHaveBeenLastCalledWith('/bookings/walk-in/', expect.objectContaining({
-      override_full: true, whatsapp_consent: false,
-    }));
+  it('sends a typed token number (digits only, no maxLength) as day_number', async () => {
+    API.post.mockResolvedValue({ data: { token: 'TW-5', day_number: 15 } });
+    render(<WalkInForm doctors={doctors} onAdded={jest.fn()} />);
+    await fill();
+    const box = screen.getByLabelText('Token number (optional)');
+    expect(box).not.toHaveAttribute('maxLength');
+    await userEvent.type(box, '1x5');
+    expect(box).toHaveValue('15');
+    expect(screen.getByText('Leave blank for the next number.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /give token/i }));
+    expect(API.post).toHaveBeenLastCalledWith('/bookings/walk-in/', expect.objectContaining({ day_number: 15 }));
+  });
+
+  it("shows the server's words when the number is taken", async () => {
+    const message = 'Token 15 is already given today. Leave it blank for the next number.';
+    API.post.mockRejectedValue({ response: { status: 400, data: { code: 'number_taken', message } } });
+    render(<WalkInForm doctors={doctors} onAdded={jest.fn()} />);
+    await fill();
+    await userEvent.type(screen.getByLabelText('Token number (optional)'), '15');
+    await userEvent.click(screen.getByRole('button', { name: /give token/i }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add anyway/i })).toBeNull();
   });
 
   it('renders nothing when no doctor can take walk-ins', () => {
