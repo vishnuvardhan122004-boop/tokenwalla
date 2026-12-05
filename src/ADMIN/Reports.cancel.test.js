@@ -164,3 +164,18 @@ test('the result goes away by itself, and an older timer never cuts a newer one 
   act(() => { jest.advanceTimersByTime(3000); });
   expect(screen.queryByText(second)).toBeNull();
 });
+
+test("the confirm warns about the patient's pass the way My Bookings does", async () => {
+  window.confirm = jest.fn(() => false);
+  API.get.mockResolvedValue({ data: { bookings: [
+    booking({ id: 8, token: 'TW-8', pass_role: 'purchase' }),
+    booking({ id: 9, token: 'TW-9', pass_role: 'redeemed' }),
+  ] } });
+  render(<Reports />);
+  fireEvent.click(await cancelButton('TW-8'));
+  expect(window.confirm.mock.calls[0][0]).toBe(`${ASK}\nThis booking bought the patient's Appointment Pass: `
+    + 'cancelling it ends the pass, and only the unused part is refunded.');
+  fireEvent.click(await cancelButton('TW-9'));
+  expect(window.confirm.mock.calls[1][0]).toBe(`${ASK}\nThe visit goes back on the patient's Appointment Pass.`);
+  expect(API.patch).not.toHaveBeenCalled();
+});

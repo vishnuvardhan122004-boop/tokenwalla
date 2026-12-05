@@ -76,7 +76,11 @@ const Reports = () => {
   // by an admin. The words come from the server's answer, as on My Bookings.
   const cancelBooking = b => {
     const who = b.patient_name || b.patient_mobile || 'this patient';
-    if (!window.confirm(`Cancel this booking for ${who}?\nThe refund follows the normal cancellation rules, and the patient gets the usual cancellation message.`)) return;
+    // The same pass warnings the patient's own cancel shows (My Bookings).
+    const passLine = b.pass_role === 'purchase'
+      ? "\nThis booking bought the patient's Appointment Pass: cancelling it ends the pass, and only the unused part is refunded."
+      : b.pass_role === 'redeemed' ? "\nThe visit goes back on the patient's Appointment Pass." : '';
+    if (!window.confirm(`Cancel this booking for ${who}?\nThe refund follows the normal cancellation rules, and the patient gets the usual cancellation message.${passLine}`)) return;
     setCancelling(b.id);
     API.patch(`/bookings/cancel/${b.id}/`)
       .then(({ data: done }) => {
