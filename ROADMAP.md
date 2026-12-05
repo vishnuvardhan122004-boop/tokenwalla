@@ -8450,6 +8450,13 @@ default, safe before the code. **No app change:** the app already sends that Use
 - **Not checked:** Postgres (`db_default=[]` on a JSON column was read in the SQLite plan only; Django 5.2 wraps it as `'[]'` on Postgres).
 
 
+### 110. A "Called" tick per booking on admin Reports 🟡 — started 2026-12-05 on `feat/admin-called-tick`
+- **Why (Vishnu, 2026-12-05):** he calls patients from admin Reports and wants a plain yes/no per booking for whether the call happened, next to the call note (95). **Demand:** indirect: it keeps the patient calls (how we learn why people don't book) from being missed or repeated.
+- **Built:** each Reports row and phone card has a **Called** tick. Ticking saves at once with `PATCH /api/payment/reports/<id>/called/ { called: true|false }` (admin only, anything but true/false is a 400, untick clears) and shows "Called · 5 Dec, 3:10 pm" and "by <admin>"; a refused save puts the tick back and shows the server's words. A filter All / Called / Not called sits under the status filters; search and the day buttons still work (it filters the rows the page already has).
+- **Stored:** `Booking.admin_called_at` (time) and `admin_called_by` (the admin, `SET_NULL`), migration `bookings/0026`: two nullable columns, safe before the code. They ride only on the Reports rows as `called_at` / `called_by`, never on `BookingSerializer`, so patients, hospitals and `/api/bookings/*` never see them.
+- **App:** none (admin Reports is website-only; the app's `main` never reads `/payment/reports`). No money.
+- **Left out:** a history of ticks (one tick, overwritten), a count of called/not called in the cards.
+
 ### 88. Unused code in both repos (ponytail audit, 2026-11-27) 🟡 — app half MERGED (app #151, 2026-11-28, ships in December's 1st release); web half not started
 
 Not a demand item: it gains no hospital or booking. Do the web half when a session has slack, never ahead of field work.
