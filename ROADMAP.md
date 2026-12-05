@@ -998,26 +998,27 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
-> ✅ **2026-12-05: item 107, walk-in without a time, optional token number** (`feat/walkin-token-number`, stacked on 106; ships as one PR with it). **Landed:** `/api/bookings/walk-in/` with no `slot` uses the Walk-in line (never full), new optional `day_number` (400 `number_taken`), `queue_sort_key` orders by day number; website form and app PR done. Decided by Vishnu in session:
+> ✅ **2026-12-05: item 107, walk-in without a time, optional token number. LIVE: web #416 `017a7cf` (with 106), `/health/` `017a7cf4`; app #168 `12ff3db` merged, in NO build yet (December 2 of 2 used).** **Landed:** `/api/bookings/walk-in/` with no `slot` uses the Walk-in line (never full), new optional `day_number` (400 `number_taken`), `queue_sort_key` orders by day number; website form and app PR done. Decided by Vishnu in session:
 > - The desk's Add walk-in form asks **no time**. Blank slot from the client = the walk-in goes in the `Walk-in` slot (`WALK_IN_SLOT`), its own line after the timed online bookings, **ordered by day number** (`queue_sort_key` breaks ties on `day_number` before `created`). Walk-ins never use up online seats and are **never refused as full**.
 > - **Optional token number** box (1–`DAY_NUMBER_MAX` 500, per doctor, resets daily). Typed and already given today for that doctor = 400 `number_taken`, plain words ("Token 15 is already given today. Leave it blank for the next number."). Blank = `next_day_number` (highest + 1), so after a typed 15 the next blank gets 16. Checked under the doctor-row lock the endpoint already takes.
 > - **Contract:** additive. An installed app that still sends `slot` keeps today's behaviour exactly (slot check, 409 `slot_full`, `override_full`). New optional request field `day_number`.
 > - **App too** (Vishnu: "App too, now"): `components/WalkInForm.tsx` drops the slot picker and adds the number box, app PR after the server lands. The production store build is December's **3rd** release: needs Vishnu's explicit go-ahead at `/app-release` time.
 > - Left out: self check-in keeps its slots; no change to the TV beyond the number it already shows.
 
-> ✅ **2026-12-05: item 106, admin Reports walk-ins** (`feat/admin-reports-walkins`). Front-desk walk-ins and self check-ins (`booked_via` `desk`/`self`) are out of Reports' list and cards (Total / Completed / Waiting / by location). A **Walk-ins** button shows only them (`?kind=walkin`): the count, completed and waiting, a count per hospital, and who (name, age, day number, Walk-in or Self check-in), and the day buttons narrow the counts too. Admin-only endpoint, so the app is not affected. Left out: per-doctor counts, a CSV.
+> ✅ **2026-12-05: item 106, admin Reports walk-ins. LIVE in #416 `017a7cf`** (#415 closed, superseded). Front-desk walk-ins and self check-ins (`booked_via` `desk`/`self`) are out of Reports' list and cards (Total / Completed / Waiting / by location). A **Walk-ins** button shows only them (`?kind=walkin`): the count, completed and waiting, a count per hospital, and who (name, age, day number, Walk-in or Self check-in), and the day buttons narrow the counts too. Admin-only endpoint, so the app is not affected. Left out: per-doctor counts, a CSV.
 
-> 🔵 **Order for the next session (2026-12-05 wrap).** Web `main` `f699d85` (#412, after #413 `6b25b22`), live on `/health/`
-> (`f699d85c`). App `main` `9b73a94` (#167 tally, merged); **vc67 / 1.16.0 live on Play**, `APP_LATEST_VERSION=1.16.0`.
-> **December releases: 2 of 2 used**; a third needs Vishnu's go-ahead. Open: item 105 is another session's
-> (`claude/hospital-booking-history-41bedb`); run `gh pr list` in both repos before assuming anything.
-> (1) **`LIVE_QUEUE_PAID`: read its value and record it** (WORKLOG 2026-12-04 says the name is on the API, value not readable by the
-> connector). Since vc67 the **app** also shows the ₹11 button whenever it is on. If it is on and the CA has not answered the GST question
-> on the hospital's ₹5 (item 104 open risks), that is Vishnu's call: `/flag LIVE_QUEUE_PAID` off, or keep selling.
-> (2) **Razorpay refunds, Vishnu's, unchanged** (block below): every slot-gone, cancellation and ₹11-failure path ends in a refund.
-> (3) Not tried on a phone yet: vc67 itself, a real ₹11 payment, Send booking link opening WhatsApp on Android. The hi/te/kn lines from
-> #163 were never read by a native speaker.
-> (4) Carried over: the 2 Dec late-wrap items below ((3) Vishnu's two decisions, Railway "Wait for CI", doctor 33).
+> 🔵 **Order for the next session (2026-12-05 late wrap).** Web `main` `017a7cf` (#416: items 106 + 107), live on `/health/`
+> (`017a7cf4`). App `main` `12ff3db` (#168, walk-in form without a time, merged, **not in any build**); vc67 / 1.16.0 live on Play.
+> **December releases: 2 of 2 used**; a 3rd needs Vishnu's explicit go-ahead in the session. Open PRs: only this wrap. Run `gh pr list`
+> in both repos before assuming anything.
+> (1) **`LIVE_QUEUE_PAID`: read its value and record it** (unchanged from the 2026-12-05 morning wrap). If it is on and the CA has not
+> answered the GST question on the hospital's ₹5 (item 104 open risks), that is Vishnu's call: `/flag LIVE_QUEUE_PAID` off, or keep selling.
+> (2) **Walk-in on the live site, by Vishnu on a real hospital account:** Add walk-in shows no time, a blank token number gets the next one,
+> a taken one is refused; admin Reports' Walk-ins button counts it. Sessions can't do this (local backend has live WhatsApp creds; no prod).
+> (3) **App #168 release decision (Vishnu):** a 3rd December build now, or batch it into January's first release. Installed apps keep the
+> old form (with a time), which the server still accepts, so waiting breaks nothing.
+> (4) Carried over: Razorpay refunds (block below); vc67 never tried on a phone; real ₹11 payment; hi/te/kn lines unread by a native
+> speaker; the 2 Dec late-wrap items ((3) Vishnu's two decisions, Railway "Wait for CI", doctor 33).
 
 > 🟡 **2026-12-03: patient login on the website is OTP only (`fix/otp-only-patient-login`).** Vishnu's calls: no password box, no Forgot
 > Password link, and the Google button is gone from the patient Login and Sign-up pages (it rendered fine on the live site, so there was no
