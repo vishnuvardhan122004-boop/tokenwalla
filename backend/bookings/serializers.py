@@ -229,7 +229,7 @@ def waiting_position(obj):
     waiting = (
         Booking.objects
         .filter(**obj.provider_filter, date=obj.date, status='CONFIRMED')
-        .values('id', 'date', 'slot', 'is_priority', 'created')
+        .values('id', 'date', 'slot', 'is_priority', 'day_number', 'created')
     )
     waiting_ids = [r['id'] for r in sorted(waiting, key=queue_sort_key)]
     try:
@@ -282,7 +282,7 @@ def build_queue_map(bookings):
                 Q(doctor_id__in=doctor_ids) | Q(scan_id__in=scan_ids),
                 status='CONFIRMED',
             )
-            .values('id', 'doctor_id', 'scan_id', 'date', 'slot', 'is_priority', 'created')
+            .values('id', 'doctor_id', 'scan_id', 'date', 'slot', 'is_priority', 'day_number', 'created')
         )
 
         # Position counters per (provider, date) group

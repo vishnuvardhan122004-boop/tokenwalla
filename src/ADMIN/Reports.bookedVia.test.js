@@ -10,7 +10,7 @@ const booking = (id, token, booked_via) => ({
   patient_mobile: '9000000001',
 });
 
-test('each token says whether it was booked from the app, the website or the front desk', async () => {
+test('each token says whether it was booked from the app, the website or a walk-in', async () => {
   API.get.mockResolvedValue({ data: { total: 4, bookings: [
     booking(1, 'TW-APP', 'app'), booking(2, 'TW-WEB', 'web'),
     booking(3, 'TW-DESK', 'desk'), booking(4, 'TW-OLD', ''),
@@ -19,7 +19,7 @@ test('each token says whether it was booked from the app, the website or the fro
   const row = async token => (await screen.findByText(token)).closest('tr');
   expect(within(await row('TW-APP')).getByText('App')).toBeInTheDocument();
   expect(within(await row('TW-WEB')).getByText('Website')).toBeInTheDocument();
-  expect(within(await row('TW-DESK')).getByText('Front desk')).toBeInTheDocument();
+  expect(within(await row('TW-DESK')).getByText('Walk-in')).toBeInTheDocument();
   expect(within(await row('TW-OLD')).getByText('—')).toBeInTheDocument();
   expect(screen.getByRole('columnheader', { name: 'From' })).toBeInTheDocument();
 });

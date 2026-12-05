@@ -18,7 +18,7 @@ from hospitals.models import Hospital
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
-from .utils import _slot_minutes, queue_sort_key, clean_age, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
+from .utils import _slot_minutes, queue_sort_key, clean_age, clean_day_number, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.utils import is_valid_mobile
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -1246,6 +1246,10 @@ class WalkInBookingView(APIView):
         if age_error:
             return Response({'message': age_error}, status=400)
 
+        number, number_error = clean_day_number(d.get('day_number'))
+        if number_error:
+            return Response({'message': number_error}, status=400)
+
         hospital_id = _get_user_hospital_id(request.user)
         today = timezone.localdate()
         with transaction.atomic():
@@ -1261,7 +1265,9 @@ class WalkInBookingView(APIView):
                 return Response({'message': f'{doctor.name} is marked unavailable.'}, status=400)
 
             slot = str(d.get('slot', '')).strip()
-            if not doctor.slots:
+            # No slot sent (the website, ROADMAP 107) = the Walk-in line, never full.
+            # A slot sent (installed apps) keeps the old rules below.
+            if not doctor.slots or not slot:
                 slot = WALK_IN_SLOT
             elif slot not in doctor.slots:
                 return Response({'message': "Pick one of this doctor's slots."}, status=400)
@@ -1272,6 +1278,14 @@ class WalkInBookingView(APIView):
                         'code': 'slot_full',
                         'message': f'{slot} is full ({booked} of {doctor.max_per_slot}).',
                     }, status=409)
+
+            if number is not None and Booking.objects.filter(
+                    doctor=doctor, date=today, day_number=number).exists():
+                # Any status: a cancelled number is never handed out again.
+                return Response({
+                    'code': 'number_taken',
+                    'message': f'Token {number} is already given today. Leave it blank for the next number.',
+                }, status=400)
 
             user = User.objects.filter(mobile=mobile).first()
             if user is not None and user.role != 'patient':
@@ -1296,7 +1310,7 @@ class WalkInBookingView(APIView):
                 # The phone's owner may be booking for a child or parent.
                 booked_for_name='' if name == user.first_name else name,
                 booked_via='desk', patient_age=age,
-                day_number=next_day_number(doctor, today),
+                day_number=number or next_day_number(doctor, today),
             )
 
         if consent:

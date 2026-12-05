@@ -210,3 +210,51 @@ class AdminCallNoteTests(TestCase):
         self.assertEqual(mine.status_code, 200)
         self.assertIn('TW-NOTE', mine.content.decode())
         self.assertNotIn('private', mine.content.decode())
+
+
+class AdminReportsWalkInTests(TestCase):
+    """Walk-ins and self check-ins are left out of Reports, cards too;
+    `?kind=walkin` shows only them, with a count per hospital, and the day
+    narrows the counts as well as the list."""
+    setUp = AdminReportsLocationTests.setUp
+
+    def _b(self, token, via, hospital, doctor, date=None, status=Booking.CONFIRMED):
+        Booking.objects.create(
+            user=self.patient, doctor=doctor, hospital=hospital,
+            date=date or timezone.localdate(), slot='09:00 AM', token=token,
+            status=status, booked_via=via)
+
+    def test_walk_ins_are_left_out_of_the_list_and_the_cards(self):
+        self._b('TW-ON', 'web', self.hyd, self.doc_hyd)
+        self._b('TW-DESK', 'desk', self.hyd, self.doc_hyd, status=Booking.COMPLETED)
+        self._b('TW-SELF', 'self', self.blr, self.doc_blr)
+        r = self.client.get('/api/payment/reports/')
+        self.assertEqual([b['token'] for b in r.data['bookings']], ['TW-ON'])
+        self.assertEqual((r.data['total'], r.data['completed'], r.data['waiting']), (1, 0, 1))
+        self.assertEqual([c['city'] for c in r.data['by_location']], ['Hyderabad'])
+        self.assertNotIn('by_hospital', r.data)
+
+    def test_kind_walkin_lists_only_them_with_a_count_per_hospital(self):
+        self._b('TW-ON', 'web', self.hyd, self.doc_hyd)
+        self._b('TW-D1', 'desk', self.hyd, self.doc_hyd)
+        self._b('TW-D2', 'desk', self.hyd, self.doc_hyd, status=Booking.COMPLETED)
+        self._b('TW-S1', 'self', self.blr, self.doc_blr)
+        r = self.client.get('/api/payment/reports/', {'kind': 'walkin'})
+        self.assertEqual(sorted(b['token'] for b in r.data['bookings']),
+                         ['TW-D1', 'TW-D2', 'TW-S1'])
+        self.assertEqual((r.data['total'], r.data['completed'], r.data['waiting']), (3, 1, 2))
+        self.assertEqual(r.data['by_hospital'], [
+            {'hospital': 'Apollo Hyd', 'count': 2},
+            {'hospital': 'Rainbow Blr', 'count': 1},
+        ])
+
+    def test_the_day_narrows_walk_in_counts_too(self):
+        today = timezone.localdate()
+        self._b('TW-TODAY', 'desk', self.hyd, self.doc_hyd, date=today)
+        self._b('TW-YDAY', 'desk', self.blr, self.doc_blr,
+                date=today - timezone.timedelta(days=1))
+        r = self.client.get('/api/payment/reports/',
+                            {'kind': 'walkin', 'date': today.isoformat()})
+        self.assertEqual([b['token'] for b in r.data['bookings']], ['TW-TODAY'])
+        self.assertEqual(r.data['total'], 1)
+        self.assertEqual(r.data['by_hospital'], [{'hospital': 'Apollo Hyd', 'count': 1}])

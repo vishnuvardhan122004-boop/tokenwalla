@@ -44,10 +44,13 @@ def queue_sort_key(b):
     whoever booked first. The one rule every queue view sorts by.
 
     `b` is a Booking or a `.values()` dict carrying date / slot / is_priority /
-    created. Slot TIME, not the string — "12:30 PM" sorts before "01:00 PM".
+    day_number / created. Slot TIME, not the string — "12:30 PM" sorts before
+    "01:00 PM". Walk-ins share the 'Walk-in' slot, so they go by the desk's day
+    number (ROADMAP 107); online bookings have none and keep booked-first order.
     """
     get = b.get if isinstance(b, dict) else (lambda k: getattr(b, k))
-    return (get('date'), _slot_minutes(get('slot')), not get('is_priority'), get('created'))
+    return (get('date'), _slot_minutes(get('slot')), not get('is_priority'),
+            get('day_number') or DAY_NUMBER_MAX + 1, get('created'))
 
 
 # ── Live queue, slice 1 (ROADMAP 104) ────────────────────────────────────────
@@ -77,6 +80,19 @@ def clean_age(value):
 
 
 DAY_NUMBER_MAX = 500
+
+
+def clean_day_number(value):
+    """(number, error): an optional token number 1..DAY_NUMBER_MAX. Blank is (None, None)."""
+    if value is None or str(value).strip() == '':
+        return None, None
+    try:
+        n = int(str(value).strip())
+    except ValueError:
+        n = 0
+    if isinstance(value, bool) or not 1 <= n <= DAY_NUMBER_MAX:
+        return None, f'Token number must be between 1 and {DAY_NUMBER_MAX}, or leave it blank.'
+    return n, None
 
 
 def next_day_number(doctor, day):
