@@ -253,6 +253,13 @@ class Hospital(models.Model):
     # replaced by "New TV link", which stops the old one. Blank until first asked
     # for. Never in a serializer: whoever holds it can see the queue numbers.
     tv_key = models.CharField(max_length=40, unique=True, null=True, blank=True, default=None)
+    # The language of the WhatsApp token message a desk walk-in or self check-in
+    # gets (ROADMAP 108). Meta holds each translation under the same template
+    # name, so this is just the language code we send. 'en' = today's behaviour.
+    # Set in Django admin for now; a failed non-English send falls back to 'en'.
+    MESSAGE_LANGUAGES = [('en', 'English'), ('te', 'Telugu'), ('hi', 'Hindi'), ('kn', 'Kannada')]
+    message_language = models.CharField(max_length=5, choices=MESSAGE_LANGUAGES,
+                                        default='en', db_default='en')
 
     @property
     def self_checkin_open(self):
