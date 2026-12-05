@@ -28,6 +28,12 @@ export const dayISO = (offset = 0) => {
 
 const DAYS = [['Yesterday', -1], ['Today', 0], ['Tomorrow', 1]];
 
+// When the admin ticked Called, e.g. "5 Dec, 3:10 pm".
+export const calledWhen = iso => new Date(iso).toLocaleString('en-IN', {
+  day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+
+const CALLED_FILTERS = [['all', 'All'], ['yes', 'Called'], ['no', 'Not called']];
+
 const Reports = () => {
   const [data,    setData]    = useState({ total: 0, completed: 0, waiting: 0, collected: null, by_location: [], bookings: [] });
   const [loading, setLoading] = useState(false);
@@ -44,6 +50,28 @@ const Reports = () => {
   const [noting,  setNoting]  = useState(null);
   const [noteBusy, setNoteBusy] = useState(false);
   const [noteErr, setNoteErr] = useState('');
+  // The Called tick (ROADMAP 110): saved at once, put back if the server refuses.
+  const [calledFilter, setCalledFilter] = useState('all');
+  const [calledBusy, setCalledBusy] = useState(null);
+  const [calledErr, setCalledErr] = useState(null);
+
+  const setRow = (id, patch) =>
+    setData(d => ({ ...d, bookings: d.bookings.map(b => b.id === id ? { ...b, ...patch } : b) }));
+
+  const toggleCalled = b => {
+    const before = { called_at: b.called_at ?? null, called_by: b.called_by || '' };
+    const called = !b.called_at;
+    setCalledErr(null);
+    setCalledBusy(b.id);
+    setRow(b.id, { called_at: called ? new Date().toISOString() : null, called_by: '' });
+    API.patch(`/payment/reports/${b.id}/called/`, { called })
+      .then(({ data: saved }) => setRow(b.id, saved))
+      .catch(e => {
+        setRow(b.id, before);
+        setCalledErr({ id: b.id, msg: e?.response?.data?.error || "Couldn't save. Try again." });
+      })
+      .finally(() => setCalledBusy(null));
+  };
 
   const saveNote = () => {
     setNoteBusy(true);
@@ -82,7 +110,8 @@ const Reports = () => {
   const bookingsArr = data.bookings;
 
   const filtered = bookingsArr.filter(b => {
-    const matchStatus = filter === 'all' || b.status === filter;
+    const matchStatus = (filter === 'all' || b.status === filter) &&
+      (calledFilter === 'all' || (calledFilter === 'yes') === !!b.called_at);
     const q           = search.toLowerCase();
     const matchSearch = !search ||
       (b.token        || '').toLowerCase().includes(q) ||
@@ -126,6 +155,8 @@ const Reports = () => {
         .rp-note-cell .btn-link { white-space: nowrap; }
         .rp-note { display: block; font-size: 13px; color: var(--gray-700); white-space: pre-wrap; max-width: 260px; }
         .rp-note-edit textarea { width: 100%; min-width: 200px; font-size: 14px; border: 1px solid var(--tw-line); border-radius: 8px; padding: 6px 8px; }
+        .rp-called { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; margin: 0; }
+        .rp-called input { width: 18px; height: 18px; }
         .rp-count { margin-left: auto; font-size: 13px; color: var(--gray-400); }
         .rp-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .rp-table { width: 100%; border-collapse: collapse; }
@@ -162,6 +193,7 @@ const Reports = () => {
           .rp-table td.rp-note-edit { display: block; text-align: left; }
           .rp-note { max-width: none; text-align: right; }
           .rp-note-cell .btn { min-height: 44px; }
+          .rp-called { min-height: 44px; }
           .rp-filter-btn, .rp-day { min-height: 44px; }
         }
       `}</style>
@@ -272,6 +304,13 @@ const Reports = () => {
         </span>
       </div>
 
+      <div className="rp-toolbar" role="group" aria-label="Called">
+        {CALLED_FILTERS.map(([key, label]) => (
+          <button key={key} className={`rp-filter-btn ${calledFilter === key ? 'active' : ''}`}
+                  onClick={() => setCalledFilter(key)}>{label}</button>
+        ))}
+      </div>
+
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
           <div style={{ width: 36, height: 36, border: '3px solid var(--tw-line)', borderTopColor: 'var(--blue-600)', borderRadius: '50%', animation: 'adSpin 0.7s linear infinite' }} />
@@ -293,13 +332,14 @@ const Reports = () => {
                   <th>₹</th>
                   <th>From</th>
                   <th>Status</th>
+                  <th>Called</th>
                   <th>Call note</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 && (
-                  <tr><td colSpan={12} className="rp-empty">{walkin ? (day ? 'No walk-ins on this day' : 'No walk-ins match your filter') : day ? 'No bookings on this day' : 'No bookings match your filter'}</td></tr>
+                  <tr><td colSpan={13} className="rp-empty">{walkin ? (day ? 'No walk-ins on this day' : 'No walk-ins match your filter') : day ? 'No bookings on this day' : 'No bookings match your filter'}</td></tr>
                 )}
                 {filtered.map(b => {
                   const st = STATUS_STYLES[b.status] || STATUS_STYLES.CANCELLED;
@@ -332,6 +372,17 @@ const Reports = () => {
                       <td data-label="Status">
                         <span className="rp-badge" style={{ background: st.bg, color: st.text, borderColor: st.border }}>
                           {st.label}
+                        </span>
+                      </td>
+                      <td data-label="Called">
+                        <span>
+                          <label className="rp-called">
+                            <input type="checkbox" checked={!!b.called_at} disabled={calledBusy === b.id}
+                                   onChange={() => toggleCalled(b)} />
+                            Called{b.called_at && ` · ${calledWhen(b.called_at)}`}
+                          </label>
+                          {b.called_by && <span className="rp-payer">by {b.called_by}</span>}
+                          {calledErr?.id === b.id && <span className="rp-payer" style={{ color: 'var(--color-error-text)' }}>{calledErr.msg}</span>}
                         </span>
                       </td>
                       {noting?.id === b.id ? (

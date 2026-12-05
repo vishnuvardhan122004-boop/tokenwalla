@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import (
-    CreateOrderView, VerifyPaymentView, AdminReportsView, AdminCallNoteView, BookingReceiptView,
+    CreateOrderView, VerifyPaymentView, AdminReportsView, AdminCallNoteView, AdminCalledView, BookingReceiptView,
     PendingPayoutsView, MarkPayoutPaidView, DailyOpsSummaryView, PaidNoTokenView,
     BookPaidNoTokenView, MarkPaidNoTokenDoneView, RazorpayWebhookView,
     PassView, RedeemPassView, LiveQueueCreateOrderView,
@@ -14,6 +14,7 @@ urlpatterns = [
     path('reports/',            AdminReportsView.as_view()),
     # Admin's note from calling a patient (ROADMAP 95). Additive, admin-only.
     path('reports/<int:pk>/note/', AdminCallNoteView.as_view()),
+    path('reports/<int:pk>/called/', AdminCalledView.as_view()),
     path('receipt/<int:pk>/',   BookingReceiptView.as_view()),
     # The Appointment Pass. Both additive — an installed app build that
     # doesn't know about them keeps paying the service fee per booking.
