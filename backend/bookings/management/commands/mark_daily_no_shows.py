@@ -49,14 +49,13 @@ from django.db.models import Q
 from django.utils import timezone
 
 from bookings.models import Booking
+from bookings.utils import NO_SHOW_LOOKBACK_DAYS, unswept_no_show_bookings
 from notifications.push import push_booking_no_show
 from notifications.whatsapp import send_booking_no_show
 
 logger = logging.getLogger('tokenwalla')
 
-# Bounds the scan the same way HospitalQueueView / close_stale_bookings bound
-# theirs — a booking this old was never going to be called anyway.
-LOOKBACK_DAYS = 7
+LOOKBACK_DAYS = NO_SHOW_LOOKBACK_DAYS  # kept: tests import it
 
 
 class Command(BaseCommand):
@@ -66,13 +65,7 @@ class Command(BaseCommand):
         today = timezone.localdate()
 
         candidates = (
-            Booking.objects
-            .filter(
-                status=Booking.CONFIRMED,
-                called_at__isnull=True,
-                date__lt=today,
-                date__gte=today - timedelta(days=LOOKBACK_DAYS),
-            )
+            unswept_no_show_bookings(today)
             .select_related('user', 'doctor', 'hospital')
         )
 

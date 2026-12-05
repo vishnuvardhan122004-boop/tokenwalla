@@ -264,6 +264,44 @@ def _attention(day, balances):
             ),
         })
 
+    # 4a. The reminders cron has stopped. It also runs mark_daily_no_shows, so
+    #     CONFIRMED bookings from finished days pile up. Cutoff is an hour past
+    #     midnight so the first hour of the day never false-alarms.
+    from bookings.utils import unswept_no_show_bookings
+    unswept = unswept_no_show_bookings(timezone.localdate(now - timedelta(hours=1))).count()
+    if unswept:
+        items.append({
+            'code': 'reminders_not_running',
+            'severity': 'high',
+            'count': unswept,
+            'message': (
+                f'{unswept} booking(s) from earlier days are still Confirmed. The '
+                f'send_appointment_reminders cron on Railway may have stopped, so '
+                f'patients are not getting reminders either. Check that service\'s '
+                f'latest run.'
+            ),
+        })
+
+    # 4a2. WhatsApp failing for everyone (expired Meta token, wrong template name).
+    from notifications.models import WhatsAppLog
+    wa = WhatsAppLog.objects.filter(created__gte=now - timedelta(hours=24)).aggregate(
+        total=Count('id'), failed=Count('id', filter=Q(status='failed')))
+    if wa['failed'] >= 3 and wa['failed'] * 2 >= wa['total']:
+        last = WhatsAppLog.objects.filter(
+            status='failed', created__gte=now - timedelta(hours=24)
+        ).order_by('-created', '-id').values_list('error', flat=True).first() or ''
+        last = ' '.join(last.split())[:120]
+        items.append({
+            'code': 'whatsapp_failing',
+            'severity': 'high',
+            'count': wa['failed'],
+            'message': (
+                f"{wa['failed']} of {wa['total']} WhatsApp messages in the last 24 hours "
+                f'failed. Latest error: {last}. Patients may not be getting their '
+                f'tokens. Check the WhatsApp token and template names on Railway.'
+            ),
+        })
+
     # 4b. Sign-ups waiting on approval (ROADMAP 94). The hospital can't log in
     #     until someone approves it, and nothing else tells admin it's there.
     from hospitals.models import Hospital, exclude_test_hospitals

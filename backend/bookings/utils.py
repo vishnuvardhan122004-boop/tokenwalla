@@ -5,7 +5,7 @@ Small, model-free helpers shared across the bookings app (and by the payments
 refund logic). Kept import-light so it's safe to import from models.py without
 risking a circular import.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.utils import timezone
 
@@ -164,3 +164,22 @@ def desk_remove_problem(booking):
     if _has_money(booking):
         return "This token has a payment on it, so it can't be removed. Use No-show instead."
     return None
+
+
+# Bounds the mark_daily_no_shows scan the same way HospitalQueueView /
+# close_stale_bookings bound theirs: a booking this old was never going to be
+# called anyway.
+NO_SHOW_LOOKBACK_DAYS = 7
+
+
+def unswept_no_show_bookings(today):
+    """CONFIRMED, never-called bookings from a finished day (before `today`)
+    that mark_daily_no_shows sweeps. Shared with Daily Ops, which asks the same
+    question with an earlier cutoff to notice that cron has stopped."""
+    from bookings.models import Booking
+    return Booking.objects.filter(
+        status=Booking.CONFIRMED,
+        called_at__isnull=True,
+        date__lt=today,
+        date__gte=today - timedelta(days=NO_SHOW_LOOKBACK_DAYS),
+    )
