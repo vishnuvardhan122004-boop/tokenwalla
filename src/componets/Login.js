@@ -6,6 +6,7 @@ import { authCSS } from './authStyles';
 import useAuthKeyboard from './useAuthKeyboard';
 import useOtpCooldown from './useOtpCooldown';
 import RegisterPrompt from './RegisterPrompt';
+import GoogleSignIn from './GoogleSignIn';
 import SEO from './SEO';
 import { staticSeo } from '../services/seoPages';
 
@@ -226,6 +227,10 @@ export default function Login() {
               {loading ? <><div className="spinner" /> Signing in...</> : 'Sign In →'}
             </button>
           </form>
+
+          <div className="auth-divider">or</div>
+
+          <GoogleSignIn onSignedIn={finishLogin} />
 
           <div className="auth-switch" style={{ marginTop: 16 }}>
             Don't have an account? <Link to="/profilecreate">Create one free →</Link>
