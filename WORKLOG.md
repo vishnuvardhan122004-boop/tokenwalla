@@ -3,6 +3,17 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-05 (late) — `LIVE_QUEUE_PAID` recorded, and the ₹11 flow tested locally
+
+- **`LIVE_QUEUE_PAID` on the Railway API service = `True` (on).** Value told by Vishnu in the session (he read it in Railway); the session could not read it
+  itself (the Railway connector returns names only, the CLI read was denied). Nothing was changed. **The ₹11 is being sold**, and ₹0 tokens have no free live view.
+- **Still open for Vishnu (item 104 risk):** whether the CA has answered the GST question on the hospital's ₹5. If not, his call: `/flag LIVE_QUEUE_PAID` off, or keep selling.
+- **Local test, no code changed (SQLite, `rzp_test_` key, WhatsApp patched, nothing touched in prod):** 15 walk-ins at Demo Hospital, each unlocked through
+  create-order then `/verify/` (Razorpay's captured reply stubbed: the test checkout only offers a UPI QR). All unlocked, a retry paid nothing twice, no refund called.
+  `run_daily_payouts`'s live-queue step wrote one ₹5 row per unlock (11 = ₹55, then 5 = ₹25), re-run wrote 0, no `Payment` row or staff incentive on them.
+  Mark Paid settled ₹55 by API and ₹25 on the admin Payouts page (a second click: "no pending payout"). **Not done:** a real ₹11 payment (needs a phone scan in test
+  mode), the no-payout-account hold-then-drop path, phone-width screenshots.
+
 ## 2026-12-05 (walk-in sign-in hint) — #434 (`252a44a`)
 
 - **Asked:** how a walk-in patient with no account pays the ₹11 live queue and signs in, and whether walk-ins count as staff incentive. Vishnu chose phone-OTP login.
