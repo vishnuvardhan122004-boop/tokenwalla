@@ -22,6 +22,7 @@ const HospitalStaff = () => {
   const [open, setOpen] = useState(null);   // hospital_id whose Manage panel is open
   const [naming, setNaming] = useState(null);   // hospital_id whose held rewards are open
   const [detail, setDetail] = useState(null);   // `${hospital_id}:${staff_id}` whose bookings are open
+  const [query, setQuery] = useState('');
 
   const load = useCallback(() => {
     API.get('/payment/incentives/leaderboard/', { params: { period } })
@@ -30,10 +31,25 @@ const HospitalStaff = () => {
   }, [period]);
   useEffect(load, [load]);
 
+  // Search on what's already loaded. A hospital-name match shows the whole card;
+  // otherwise a card shows only the staff whose name, UPI or phone match, still
+  // numbered by their real rank. Phone matching ignores spaces, a +91 and a leading 0.
+  const q = query.trim().toLowerCase();
+  const qDigits = q.replace(/^(\+91|91(?=[\s-])|0)/, '').replace(/\D/g, '');
+  const staffHit = (p) => [p.name, p.upi].some((v) => (v || '').toLowerCase().includes(q))
+    || (qDigits.length >= 3 && (p.phone || '').replace(/\D/g, '').includes(qDigits));
+  const shown = (cards || []).flatMap((h) => {
+    const rows = h.staff.map((p, rank) => ({ p, rank }));
+    if (!q || (h.hospital_name || '').toLowerCase().includes(q)) return [{ h, rows }];
+    const hits = rows.filter(({ p }) => staffHit(p));
+    return hits.length ? [{ h, rows: hits }] : [];
+  });
+
   return (
     <>
       <style>{adminCSS}</style>
       <style>{`
+        .hs-search { width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--blue-200); border-radius:12px; font-size:16px; margin-bottom:12px; background:#fff; }
         .hs-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
         .hs-chip { padding:7px 14px; border-radius:100px; border:1px solid var(--blue-200); background:#fff; color:var(--blue-700); font-size:13px; font-weight:600; cursor:pointer; }
         .hs-chip.on { background:var(--blue-600); border-color:var(--blue-600); color:#fff; }
@@ -66,6 +82,10 @@ const HospitalStaff = () => {
         <div className="po-sub">Staff at each hospital, top earner first. Pay them from Doctor Payouts.</div>
       </div>
 
+      <input type="search" className="hs-search" aria-label="Search hospital or staff"
+             placeholder="Search hospital, staff name or phone…"
+             value={query} onChange={(e) => setQuery(e.target.value)} />
+
       <div className="hs-chips" role="group" aria-label="Period">
         {PERIODS.map(([key, label]) => (
           <button key={key} type="button" className={`hs-chip${period === key ? ' on' : ''}`}
@@ -82,7 +102,11 @@ const HospitalStaff = () => {
       )}
       {!cards && !error && <div className="hs-empty">Loading…</div>}
 
-      {cards && cards.map((h) => (
+      {cards && q && shown.length === 0 && (
+        <div className="hs-empty">No hospital or staff matches “{query.trim()}”.</div>
+      )}
+
+      {cards && shown.map(({ h, rows }) => (
         <div className="hs-card" key={h.hospital_id}>
           <div className="hs-head">
             <div>
@@ -118,7 +142,7 @@ const HospitalStaff = () => {
           )}
 
           {h.staff.length === 0 && <div className="hs-empty">No staff yet.</div>}
-          {h.staff.map((p, i) => {
+          {rows.map(({ p, rank: i }) => {
             const key = `${h.hospital_id}:${p.staff_id ?? 'main'}`;
             return (<div key={p.staff_id ?? 'main'}>
             <div className="hs-row">
