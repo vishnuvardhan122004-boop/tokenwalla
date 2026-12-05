@@ -17,6 +17,25 @@ const PaidNoToken = () => {
   const [error, setError] = useState('');
   // payment_id → { busy } while booking, then { ok, msg } with the outcome.
   const [booked, setBooked] = useState({});
+  // Refunds Razorpay refused that patients were promised. Database only, so it
+  // loads (and shows) even when the Razorpay call above fails.
+  const [owed, setOwed] = useState([]);
+  const [owing, setOwing] = useState(null); // payment_id with the note box open
+  const [note, setNote] = useState('');
+  const [owedErr, setOwedErr] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const saveRefunded = async (r) => {
+    setSaving(true); setOwedErr('');
+    try {
+      await API.post('/payment/refunds-owed/done/', { payment_id: r.payment_id, note: note.trim() });
+      setOwed((l) => l.filter((x) => x.payment_id !== r.payment_id));
+      setOwing(null); setNote('');
+    } catch (e) {
+      setOwedErr(e?.response?.data?.message || 'Could not save it. Try again.');
+    }
+    setSaving(false);
+  };
 
   // One more row dealt with: the open count drops (if it needed action) and
   // the done count rises, without asking Razorpay again.
@@ -59,12 +78,15 @@ const PaidNoToken = () => {
   };
 
   useEffect(() => {
+    API.get('/payment/refunds-owed/')
+      .then(({ data: d }) => setOwed(d.refunds || []))
+      .catch(() => {});
     API.get('/payment/paid-no-token/')
       .then(({ data: d }) => setData(d))
       .catch((e) => setError(e?.response?.data?.message || 'Could not check Razorpay.'));
   }, []);
 
-  if (!data && !error) return null;
+  if (!data && !error && !owed.length) return null;
 
   return (
     <div className="pnt">
@@ -90,8 +112,49 @@ const PaidNoToken = () => {
         .pnt-done { margin-top:8px; font-weight:700; }
         .pnt-done.ok { color:#3B6D11; }
         .pnt-done.no { color:#A32D2D; }
+        .pnt-owed { margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #E2E8F0; }
+        .pnt-note { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+        .pnt-note input { border:1px solid #CBD5E1; border-radius:10px; padding:10px 12px; font-size:14px; min-height:40px; }
       `}</style>
-      <div className="pnt-top">
+      {owed.length > 0 && (
+        <div className="pnt-owed">
+          <div className="pnt-title">Refunds we owe</div>
+          <div className="pnt-sub">These patients were told they would be refunded, but Razorpay refused. Refund each in the Razorpay dashboard, then press Mark refunded.</div>
+          <div className="pnt-list">
+            {owed.map((r) => (
+              <div key={r.payment_id} className="pnt-row act">
+                <div className="pnt-head">
+                  <span>{r.patient_name || 'Unknown patient'}{' · '}
+                    {r.patient_mobile ? <a href={`tel:${r.patient_mobile}`}>{r.patient_mobile}</a> : 'no number'}</span>
+                  <span>₹{r.amount}</span>
+                </div>
+                <div>{r.why} · {when(r.created)}</div>
+                {owing === r.payment_id ? (
+                  <div className="pnt-note">
+                    <label htmlFor={`note-${r.payment_id}`}>UTR or note (needed if you paid outside Razorpay)</label>
+                    <input id={`note-${r.payment_id}`} value={note} maxLength={80}
+                      onChange={(e) => setNote(e.target.value)} />
+                    {owedErr && <div className="pnt-err">{owedErr}</div>}
+                    <div className="pnt-acts">
+                      <button type="button" className="pnt-book" disabled={saving}
+                        onClick={() => saveRefunded(r)}>{saving ? 'Saving…' : 'Save'}</button>
+                      <button type="button" className="pnt-mark" disabled={saving}
+                        onClick={() => { setOwing(null); setNote(''); setOwedErr(''); }}>Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="pnt-mark"
+                    onClick={() => { setOwing(r.payment_id); setNote(''); setOwedErr(''); }}>
+                    Mark refunded
+                  </button>
+                )}
+                <div className="pnt-id">Razorpay payment {r.payment_id}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {(data || error) && <div className="pnt-top">
         <div>
           <div className="pnt-title">Paid, no token</div>
           <div className="pnt-sub">Razorpay took the money but no token was made · last {data?.days || 30} days</div>
@@ -100,7 +163,7 @@ const PaidNoToken = () => {
         {data && typeof data.open === 'number' && (
           <span className="pnt-count">{data.open} open · {data.done || 0} done</span>
         )}
-      </div>
+      </div>}
       {error && <div className="pnt-err">{error}</div>}
       {data?.count > 0 && (
         <div className="pnt-list">
