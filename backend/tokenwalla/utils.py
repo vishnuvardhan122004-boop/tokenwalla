@@ -3,6 +3,7 @@ tokenwalla/utils.py
 Shared helpers used across apps.
 """
 import re
+import unicodedata
 from datetime import datetime, timedelta, date as date_cls
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -30,6 +31,26 @@ def check_password_strength(password, user=None):
         validate_password(password, user=user)
     except DjangoValidationError as exc:
         return ' '.join(exc.messages)
+    return None
+
+# ── Names ────────────────────────────────────────────────────────────────────
+
+NAME_PROBLEM = 'Please type your name in letters, like "Ramesh" or "K. Ramesh".'
+
+
+def name_problem(name):
+    """The website's sign-up rule (src/services/personName.js NAME_RE), on the
+    server so the app and scripts follow it too: starts with a letter of any
+    language, then letters, vowel signs (Telugu needs category M), spaces and
+    the . ' - of initials; two or more characters. Returns a message or None.
+    """
+    name = str(name or '').strip()
+    if len(name) < 2 or not name[0].isalpha():
+        return NAME_PROBLEM
+    for ch in name[1:]:
+        if not (ch.isalpha() or ch.isspace() or ch in ".'-"
+                or unicodedata.category(ch).startswith('M')):
+            return NAME_PROBLEM
     return None
 
 SLOT_TIME_FORMAT = '%I:%M %p'   # e.g. "09:00 AM", "12:30 PM"
