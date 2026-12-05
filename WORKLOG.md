@@ -3,6 +3,21 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-04/05 — app 1.16.0 (vc67): the live queue's app half and the hospital desk tools, live on Play
+
+- **App #165 (`f03d167`, merged by Vishnu):** the website's hospital-side 104 pieces the app lacked: **TV screen** card and **Send booking
+  link** on the Queue tab (`components/TvLinkCard.tsx`, `SendBookingLink.tsx`), and Profile's self check-in **map-pin warning**
+  (`SelfCheckinSwitch.tsx`, clears when the pin is saved). Existing endpoints only, no money. `services/liveQueueDeskTools.test.tsx` +14,
+  red-checked against `HEAD~1` (4 pin tests fail on the old switch; TV/Send tests can't load without their files). Seen on Expo web at 375px
+  against a stub API.
+- **App release 1.16.0 (#166 `dc96700`), vc67, EAS build `85f91d32`:** audit on `main` first: jest 957, `tsc`, `expo lint .`, export,
+  expo-doctor 20/20, no localhost of ours, live payment key, Sentry, live API `f699d85c` = website `main`, every endpoint exists; npm audit 21,
+  one shipped (the same URL-parsing slowdown as vc66, per the bundle's source map). The `.aab`: 85,180,218 bytes, cert `25:84:35:…:9A:6C`,
+  permissions identical to vc66. **Uploaded to Play and live (Vishnu, 2026-12-05); `APP_LATEST_VERSION=1.16.0` read back from
+  `/api/app-version/`, `min_version` empty.** Tally: app #167 (merged). **December: 2 of 2.**
+- **Not done before the build, against the 2 Dec order:** no phone run of the app, no native reader for the #163 hi/te/kn lines.
+  Also never tried: a real ₹11 payment, WhatsApp from Send booking link on Android.
+
 ## 2026-12-04 — hospital live queue (ROADMAP 104) slices 1–3; self check-in switched to optional
 
 - **Production config, 2026-12-04 09:10 UTC (14:40 IST): `SELF_CHECKIN=optional`** on the Railway `tokenwalla` service, set by the
@@ -789,7 +804,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-12-02 late wrap):** website `main` **`6e23702`** (#400, carrying #397–#399), live on `/health/` (`6e237027`), CI green. App `main` **`3231b32`** (#163, no build). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-12-05 wrap):** website `main` **`f699d85`** (#412, after #413 `6b25b22`), live on `/health/` (`f699d85c`). App `main` **`9b73a94`** (#167 tally), on #166 `dc96700` = **vc67 / 1.16.0, live on Play**. **Open: this wrap; item 105 is another session's.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-12-02 late wrap, before this):** website `main` **`6e23702`** (#400, carrying #397–#399), live on `/health/` (`6e237027`), CI green. App `main` **`3231b32`** (#163, no build). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-12-02 wrap, before this):** website `main` **`87bafc6`** (#396, after #395 `ced4ca7`), live on `/health/` (`87bafc69`). App `main` **`2a08751`** (#162; vc66 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-30 evening wrap, before this):** website `main` **`9b0c65c`** (#385, after #386 `1005225`, #384 `7abeaf9`). App `main` **`2779390`** (#157). **Open: web #388 (this wrap) and #387 (another session, ROADMAP 95). App: nothing.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-30 wrap, before this):** website `main` **`2eb983f`** (#379), live on `/health/` (`2eb983ff`). App `main` **`2779390`** (#157). **Open: web #380, #374, #375, #376, #377 and this wrap (which also carries the 28 Nov wrap, #370). App: nothing.** Run `gh pr list` in both repos before assuming anything.
