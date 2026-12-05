@@ -18,7 +18,7 @@ from hospitals.models import Hospital
 from .models import Booking
 from .serializers import BookingSerializer, build_queue_map
 from .capacity import SlotUnavailable, _booked_count, check_slot_timing, priority_full
-from .utils import _slot_minutes, queue_sort_key, clean_age, clean_day_number, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
+from .utils import _slot_minutes, queue_sort_key, WALK_IN_SLOT, clean_age, clean_day_number, haversine_m, next_day_number, SELF_CHECKIN_RADIUS_M
 from tokenwalla.pagination import OptionalPagination, StandardPagination
 from tokenwalla.utils import is_valid_mobile
 from tokenwalla.permissions import IsAdmin, IsHospitalStaff
@@ -1200,8 +1200,8 @@ class ScanQRView(APIView):
 # ── Hospital: front-desk walk-in token ───────────────────────────────────────
 # A doctor with no slots takes walk-ins only; their bookings carry this slot.
 # parse_slot_datetime reads it as None, so reminders and refund tiers skip it,
-# and queue_sort_key puts it after every timed slot (there are none).
-WALK_IN_SLOT = 'Walk-in'
+# and queue_sort_key queues it at the minute it was added. WALK_IN_SLOT itself
+# lives in bookings.utils.
 
 
 class WalkInBookingView(APIView):

@@ -12,6 +12,9 @@ from django.utils import timezone
 # Matches the DEFAULT_SLOTS format used in the hospital dashboard, e.g. "09:00 AM".
 SLOT_FORMAT = '%I:%M %p'
 
+# A desk walk-in or a slotless doctor's booking: no clock time of its own.
+WALK_IN_SLOT = 'Walk-in'
+
 
 def parse_slot_datetime(date_val, slot_str):
     """Combine a date and a '09:00 AM'-style slot string into an aware datetime.
@@ -45,12 +48,21 @@ def queue_sort_key(b):
 
     `b` is a Booking or a `.values()` dict carrying date / slot / is_priority /
     day_number / created. Slot TIME, not the string — "12:30 PM" sorts before
-    "01:00 PM". Walk-ins share the 'Walk-in' slot, so they go by the desk's day
+    "01:00 PM". A walk-in has no time, so it takes the minute it was added: one
+    added at 9:40 sits between the 9:30 and 10:00 slots, not behind the day's
+    last online booking. Walk-ins added in the same minute go by the desk's day
     number (ROADMAP 107); online bookings have none and keep booked-first order.
     """
     get = b.get if isinstance(b, dict) else (lambda k: getattr(b, k))
-    return (get('date'), _slot_minutes(get('slot')), not get('is_priority'),
-            get('day_number') or DAY_NUMBER_MAX + 1, get('created'))
+    slot, created = get('slot'), get('created')
+    if slot == WALK_IN_SLOT and created:
+        local = timezone.localtime(created)
+        # +0.5: one added at 9:00 waits after the 9:00 slot's own patients.
+        minutes = local.hour * 60 + local.minute + 0.5
+    else:
+        minutes = _slot_minutes(slot)
+    return (get('date'), minutes, not get('is_priority'),
+            get('day_number') or DAY_NUMBER_MAX + 1, created)
 
 
 # ── Live queue, slice 1 (ROADMAP 104) ────────────────────────────────────────
