@@ -414,22 +414,6 @@ const Husercreate = () => {
               {errors.address && <span className="auth-field-error">{errors.address}</span>}
             </div>
 
-            {/* Maps location (optional) */}
-            <div className="auth-field">
-              <label htmlFor="hsignup-location" className="auth-field-label">Maps Location <span style={{ color: 'var(--gray-400)', fontWeight: 400 }}>(optional)</span></label>
-              <div className="auth-input-wrap">
-                <span className="auth-input-icon">🔗</span>
-                <input id="hsignup-location"
-                  className="auth-input"
-                  name="location" placeholder="Google Maps link or landmark"
-                  value={hospital.location} onChange={handleChange}
-                />
-              </div>
-              <span style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 5, display: 'block' }}>
-                Helps patients find you and get directions.
-              </span>
-            </div>
-
             {/* Mobile + OTP */}
             <div className="auth-field">
               <label htmlFor="hsignup-mobile" className="auth-field-label">Mobile Number</label>
