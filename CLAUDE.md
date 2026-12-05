@@ -336,7 +336,7 @@ salaried doctor's money goes to their hospital) and *on which rail*
 ## Testing
 
 `cd backend && python manage.py test` (1931 tests, 3 skipped) and `CI=true npx
-react-scripts test --watchAll=false` (1039), as of #430 on 2026-12-05. When a PR
+react-scripts test --watchAll=false` (1040), as of #430 on 2026-12-05. When a PR
 moves either number, change it here in the same PR — `/ship` checks, because a
 stale baseline defeats the check. The per-PR history of how they got here lives
 in `git log -p -- CLAUDE.md`; don't rebuild it in this file.
