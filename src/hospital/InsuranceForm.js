@@ -10,7 +10,9 @@ import { INSURANCE } from "../services/insurance";
  * `bare` drops the Save button's own wrapper so the admin modal can lay it out.
  */
 export default function InsuranceForm({ hospital, onSaved, onCancel }) {
-  const [picked, setPicked] = useState(Array.isArray(hospital.insurance_schemes) ? hospital.insurance_schemes : []);
+  const [picked, setPicked] = useState(
+    // A code this list no longer has (a private insurer saved before 2026-12-05) is not shown or sent: the server refuses unknown codes.
+    Array.isArray(hospital.insurance_schemes) ? hospital.insurance_schemes.filter((c) => INSURANCE.some((i) => i.code === c)) : []);
   const [other,  setOther]  = useState(hospital.insurance_other || "");
   const [busy,   setBusy]   = useState(false);
   const [error,  setError]  = useState("");

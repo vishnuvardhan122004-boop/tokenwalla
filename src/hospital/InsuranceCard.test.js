@@ -31,6 +31,14 @@ test('shows the saved ticks and Other, and saves exactly what is chosen', async 
   expect(showToast).toHaveBeenCalledWith('Insurance saved.');
 });
 
+test('a private insurer saved before the list was cut is not shown or sent back', async () => {
+  API.patch.mockResolvedValue({ data: {} });
+  render(<InsuranceCard hospital={{ ...H, insurance_schemes: ['STAR', 'PMJAY'] }} />);
+  expect(screen.getByRole('checkbox', { name: 'Ayushman Bharat (PM-JAY)' })).toBeChecked();
+  await userEvent.click(screen.getByRole('button', { name: 'Save insurance' }));
+  expect(API.patch).toHaveBeenCalledWith('/hospitals/4/', { insurance_schemes: ['PMJAY'], insurance_other: 'Star Health, HDFC Ergo' });
+});
+
 test("a refusal shows the server's words and keeps the ticks", async () => {
   API.patch.mockRejectedValue({ response: { data: { message: 'One of the insurance choices is not on our list. Please pick from the list.' } } });
   render(<InsuranceCard hospital={H} />);
