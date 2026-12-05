@@ -19,7 +19,7 @@ import logging
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Min, Q, Sum
 from django.utils import timezone
 
 from bookings.models import Booking
@@ -140,6 +140,25 @@ def _attention(day, balances):
     """
     items = []
     now = timezone.now()
+
+    # 0. Refunds promised to patients that Razorpay refused (ROADMAP: refunds
+    #    owed). Every one is a patient out of pocket with nobody else tracking it.
+    from payments.models import PaymentClaim
+    owed = PaymentClaim.objects.filter(
+        kind=PaymentClaim.REFUND, razorpay_refund_id='', amount__gt=0)
+    agg = owed.aggregate(n=Count('id'), total=Sum('amount'), oldest=Min('created'))
+    if agg['n']:
+        oldest = timezone.localtime(agg['oldest']).strftime('%d %b')
+        items.append({
+            'code': 'refunds_owed',
+            'severity': 'high',
+            'count': agg['n'],
+            'message': (
+                f"{agg['n']} patient refund(s), \u20b9{_money(agg['total'])} in all, failed at "
+                f'Razorpay and were promised within 24 hours (oldest {oldest}). Refund each '
+                f'in the Razorpay dashboard, then press Mark refunded on the Paid, no token page.'
+            ),
+        })
 
     # 1. The ledger cron has stopped. Silent failure: bookings complete, doctors
     #    simply never appear on the payouts page.
