@@ -27,6 +27,8 @@ test('names are plain labels in list order, then Other; nothing for nothing', ()
 test.each([
   ['aarogyasri', 'AAROGYASRI'], ['arogyasri', 'AAROGYASRI'], ['ysr', 'AAROGYASRI'],
   ['ఆరోగ్యశ్రీ', 'AAROGYASRI'], ['आरोग्यश्री', 'AAROGYASRI'],
+  ['ಆರೋಗ್ಯಶ್ರೀ', 'AAROGYASRI'], ['ಆರೋಗ್ಯ ಶ್ರೀ', 'AAROGYASRI'],
+  ['ஆரோக்கியஸ்ரீ', 'AAROGYASRI'], ['ஆரோக்யஸ்ரீ', 'AAROGYASRI'], ['ஆரோக்கிய ஸ்ரீ', 'AAROGYASRI'],
   ['ayushman', 'PMJAY'], ['pmjay', 'PMJAY'], ['modi card', 'PMJAY'], ['ఆయుష్మాన్', 'PMJAY'], ['आयुष्मान भारत', 'PMJAY'],
   ['esic', 'ESI'], ['cghs', 'CGHS'], ['ehs', 'EHS'],
   ['star health', 'STAR'], ['star', 'STAR'], ['hdfc', 'HDFC_ERGO'], ['icici', 'ICICI_LOMBARD'],

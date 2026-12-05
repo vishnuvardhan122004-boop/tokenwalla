@@ -34,7 +34,8 @@ const LABELS = Object.fromEntries(INSURANCE.map(i => [i.code, i.label]));
 const ALIASES = {
   AAROGYASRI: ['aarogyasri', 'arogyasri', 'aarogya sri', 'arogya sri', 'aarogyashri', 'aarogya shri',
     'ysr', 'ysr aarogyasri', 'ysr aarogya sri',
-    'ఆరోగ్యశ్రీ', 'ఆరోగ్య శ్రీ', 'आरोग्यश्री', 'आरोग्य श्री'],
+    'ఆరోగ్యశ్రీ', 'ఆరోగ్య శ్రీ', 'आरोग्यश्री', 'आरोग्य श्री',
+    'ಆರೋಗ್ಯಶ್ರೀ', 'ಆರೋಗ್ಯ ಶ್ರೀ', 'ஆரோக்கியஸ்ரீ', 'ஆரோக்யஸ்ரீ', 'ஆரோக்கிய ஸ்ரீ'],
   PMJAY: ['ayushman', 'ayushman bharat', 'aayushman', 'pmjay', 'pm-jay', 'pm jay', 'modi card',
     'ఆయుష్మాన్', 'ఆయుష్మాన్ భారత్', 'आयुष्मान', 'आयुष्मान भारत'],
   EHS: ['ehs', 'employees health scheme', 'employee health scheme'],
