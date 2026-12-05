@@ -118,6 +118,11 @@ class Booking(models.Model):
     # put it in BookingSerializer, which patients and hospitals read.
     call_note = models.TextField(blank=True, default='', db_default='')
     call_note_at = models.DateTimeField(null=True, blank=True)
+    # Admin's "Called" tick on Reports (ROADMAP 110): when and by whom. Admin-only,
+    # same rule as call_note: never in BookingSerializer.
+    admin_called_at = models.DateTimeField(null=True, blank=True)
+    admin_called_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     # Optional age, 0-120, asked on self check-in and the desk walk-in (ROADMAP 104).
     patient_age = models.PositiveSmallIntegerField(null=True, blank=True)
     # The hospital's own token for the day: 1, 2, 3 ... up to 500 per doctor, restarting

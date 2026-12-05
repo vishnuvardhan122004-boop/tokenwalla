@@ -212,6 +212,72 @@ class AdminCallNoteTests(TestCase):
         self.assertNotIn('private', mine.content.decode())
 
 
+class AdminCalledTickTests(TestCase):
+    """The admin's "Called" tick on Reports (ROADMAP 110): saved with who and when, never to the patient or hospital."""
+
+    setUp = AdminReportsLocationTests.setUp
+
+    def _booking(self):
+        return Booking.objects.create(
+            user=self.patient, doctor=self.doc_hyd, hospital=self.hyd,
+            date=timezone.localdate(), slot='09:00 AM', token='TW-CALL', status=Booking.CONFIRMED)
+
+    def _tick(self, b, called):
+        return self.client.patch(f'/api/payment/reports/{b.id}/called/', {'called': called}, format='json')
+
+    def test_a_tick_is_saved_with_who_and_when_and_shown_on_reports(self):
+        b = self._booking()
+        row = self.client.get('/api/payment/reports/').data['bookings'][0]
+        self.assertEqual((row['called_at'], row['called_by']), (None, ''))
+
+        r = self._tick(b, True)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data['called_by'], 'boss')
+        b.refresh_from_db()
+        self.assertIsNotNone(b.admin_called_at)
+        self.assertEqual(b.admin_called_by, self.admin)
+
+        row = self.client.get('/api/payment/reports/').data['bookings'][0]
+        self.assertIsNotNone(row['called_at'])
+        self.assertEqual(row['called_by'], 'boss')
+
+    def test_untick_clears_it(self):
+        b = self._booking()
+        self._tick(b, True)
+        self.assertEqual(self._tick(b, False).status_code, 200)
+        b.refresh_from_db()
+        self.assertEqual((b.admin_called_at, b.admin_called_by), (None, None))
+        row = self.client.get('/api/payment/reports/').data['bookings'][0]
+        self.assertEqual((row['called_at'], row['called_by']), (None, ''))
+
+    def test_not_a_true_or_false_is_refused(self):
+        b = self._booking()
+        for bad in ('yes', 1, None, ['x']):
+            self.assertEqual(self._tick(b, bad).status_code, 400, bad)
+        self.assertEqual(self.client.patch('/api/payment/reports/999999/called/', {'called': True}, format='json').status_code, 404)
+
+    def test_a_patient_or_hospital_can_neither_set_nor_read_it(self):
+        b = self._booking()
+        self._tick(b, True)
+        staff = User.objects.create(username='desk-call', mobile='9000006009', role='hospital')
+        for who in (self.patient, staff):
+            self.client.force_authenticate(who)
+            self.assertEqual(self._tick(b, False).status_code, 403, who.role)
+            self.assertEqual(self.client.get('/api/payment/reports/').status_code, 403, who.role)
+        b.refresh_from_db()
+        self.assertIsNotNone(b.admin_called_at)
+
+        from bookings.serializers import BookingSerializer
+        data = BookingSerializer(b).data
+        for key in ('admin_called_at', 'admin_called_by', 'called_at', 'called_by'):
+            self.assertNotIn(key, data)
+        self.client.force_authenticate(self.patient)
+        mine = self.client.get('/api/bookings/my/')
+        self.assertEqual(mine.status_code, 200)
+        self.assertIn('TW-CALL', mine.content.decode())
+        self.assertNotIn('called', mine.content.decode())
+
+
 class AdminReportsWalkInTests(TestCase):
     """Walk-ins and self check-ins are left out of Reports, cards too;
     `?kind=walkin` shows only them, with a count per hospital, and the day

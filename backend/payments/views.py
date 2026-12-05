@@ -2077,7 +2077,8 @@ class AdminReportsView(APIView):
         all_b = (
             Booking.objects
             .all()
-            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass')
+            .select_related('doctor', 'scan', 'hospital', 'user', 'appointment_pass',
+                            'admin_called_by')
             .order_by('-created')
         )
 
@@ -2158,6 +2159,8 @@ class AdminReportsView(APIView):
         for row, b in zip(bookings, recent):
             row['call_note'] = b.call_note
             row['call_note_at'] = b.call_note_at
+            row['called_at'] = b.admin_called_at
+            row['called_by'] = _admin_name(b.admin_called_by)
 
         data = {
             'total':       total,
@@ -2195,6 +2198,28 @@ class AdminCallNoteView(APIView):
         b.call_note_at = timezone.now() if note else None
         b.save(update_fields=['call_note', 'call_note_at'])
         return Response({'call_note': b.call_note, 'call_note_at': b.call_note_at})
+
+
+def _admin_name(u):
+    return (u.get_full_name() or u.username) if u else ''
+
+
+class AdminCalledView(APIView):
+    """PATCH { called: true|false } — the admin's "Called" tick on Reports
+    (ROADMAP 110). Admin only; patients and hospitals never see it."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def patch(self, request, pk):
+        called = request.data.get('called')
+        if not isinstance(called, bool):
+            return Response({'error': 'Send called as true or false.'}, status=400)
+        b = Booking.objects.filter(pk=pk).first()
+        if not b:
+            return Response({'error': 'Booking not found.'}, status=404)
+        b.admin_called_at = timezone.now() if called else None
+        b.admin_called_by = request.user if called else None
+        b.save(update_fields=['admin_called_at', 'admin_called_by'])
+        return Response({'called_at': b.admin_called_at, 'called_by': _admin_name(b.admin_called_by)})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
