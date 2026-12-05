@@ -8435,6 +8435,19 @@ default, safe before the code. **No app change:** the app already sends that Use
 
 ## Next
 
+### 109. Which insurance does this hospital take? 🟡 — started 2026-12-05 on `claude/hospital-insurance-37e240`
+- **Why (Vishnu, 2026-12-05):** patients want to know whether a hospital accepts their insurance (Aarogyasri, Ayushman Bharat, Star Health…) before they book. Nothing about insurance exists in either repo. **Demand:** yes, probably: it answers the question a patient asks before choosing a hospital, and it gives a hospital a reason to fill in its Profile.
+- **Decided by Vishnu in session, 2026-12-05:** the HOSPITAL fills it in on its own Profile (admin can edit too). A FIXED list of tick boxes plus one "Other" text box. Patients see it in three places: the search bar finds it, a line on the doctor and hospital pages, a filter chip on the doctor list. Website AND app together. No money, payment, refund or booking path is touched. No feature flag: an empty list is today's behaviour.
+- **Contract (additive only):**
+  - `Hospital.insurance_schemes` (JSON list of codes, default `[]`) and `Hospital.insurance_other` (text, max 200, default `''`). Migration is additive with `db_default`, safe to run before the code.
+  - Fixed codes: `AAROGYASRI`, `PMJAY`, `EHS`, `CGHS`, `ESI`, `STAR`, `HDFC_ERGO`, `ICICI_LOMBARD`, `CARE`, `NIVA_BUPA`, `BAJAJ_ALLIANZ`, `NEW_INDIA`, `UNITED_INDIA`, `ORIENTAL`, `NATIONAL`. The server refuses an unknown or repeated code with a plain-English 400 and trims `insurance_other`.
+  - Written through the EXISTING `PATCH /api/hospitals/<id>/` (that hospital or an admin only). Read on `HospitalSerializer` and on the doctor serializer as `hospital_insurance_schemes` + `hospital_insurance_other`. No existing field changes; `/api/bookings/*` and `/api/payment/*` are unchanged. An old server simply has no such fields: both clients show nothing.
+- **Website:** `src/services/insurance.js` (code → label, search aliases incl. Telugu / Hindi), mirrored in the app with the same test cases. Search in `doctorSearch.js`; "Insurance accepted: …" plus "Check with the hospital before you come." on the doctor and hospital pages (hidden when empty); an Insurance chip on the doctor list; an "Insurance you accept" card on Profile and the admin hospital edit.
+- **App (own PR in `tokenwalla.app`):** the same file and tests, search, the line, the chip, Profile tick boxes. No production build: it batches into the next release (`RELEASING.md`).
+- **Left out:** TokenWalla does not verify what a hospital ticks (the hospital's own word); no cashless-limit or network-hospital detail; scan centres get no insurance line in this slice; no admin approval of the list; no insurance on `/api/bookings/*`.
+- **Status:** in progress.
+
+
 ### 88. Unused code in both repos (ponytail audit, 2026-11-27) 🟡 — app half MERGED (app #151, 2026-11-28, ships in December's 1st release); web half not started
 
 Not a demand item: it gains no hospital or booking. Do the web half when a session has slack, never ahead of field work.
