@@ -11,6 +11,7 @@ import ReceiptModal from './ReceiptModal';
 import { providerLabel } from '../services/providerLabel';
 import { formatDelay } from '../services/formatDelay';
 import { nearSlot } from '../services/nearSlot';
+import { cancelResultText } from '../services/cancelResult';
 import { CHECKOUT_CONFIG } from '../services/razorpay';
 import LiveQueueUnlock from './LiveQueueUnlock';
 
@@ -274,15 +275,8 @@ export default function MyBookings() {
       const { data } = await API.patch(`/bookings/cancel/${booking.id}/`);
       await fetchBookings(true);
       fetchPass();
-      // What the server actually refunded, plus what happened to a pass —
-      // the same two lines the push sends (notifications/push.py).
-      const money = data?.refund?.refunded
-        ? `₹${data.refund.amount} will be refunded in 5–7 days.`
-        : data?.pass === 'credit_restored' ? '' : 'No refund was due on this booking.';
-      const passLine = data?.pass === 'credit_restored'
-        ? 'The visit is back on your Appointment Pass.'
-        : data?.pass === 'voided' ? 'Your Appointment Pass ended with it.' : '';
-      showToast(['Appointment cancelled.', passLine, money].filter(Boolean).join(' '));
+      // What the server actually refunded, plus what happened to a pass.
+      showToast(cancelResultText(data));
     } catch (err) {
       showToast(err?.response?.data?.message || 'Failed to cancel booking.', 'error');
     } finally {

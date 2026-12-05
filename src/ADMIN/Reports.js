@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import API from '../services/api';
+import { cancelResultText } from '../services/cancelResult';
 import StaffRescheduleModal, { localToday } from '../componets/StaffRescheduleModal';
 
 const STATUS_STYLES = {
@@ -54,9 +55,37 @@ const Reports = () => {
   const [calledFilter, setCalledFilter] = useState('all');
   const [calledBusy, setCalledBusy] = useState(null);
   const [calledErr, setCalledErr] = useState(null);
+  // Cancelling for a patient who phoned: the row being cancelled (the others wait
+  // so two refunds never run at once), and what the server said, as a toast that
+  // stays put when a status filter takes the cancelled row off the list.
+  const [cancelling, setCancelling] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef();
+
+  const showToast = (msg, type = 'success') => {
+    clearTimeout(toastTimer.current);
+    setToast({ msg, type });
+    toastTimer.current = setTimeout(() => setToast(null), 6000);
+  };
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const setRow = (id, patch) =>
     setData(d => ({ ...d, bookings: d.bookings.map(b => b.id === id ? { ...b, ...patch } : b) }));
+
+  // The same cancel the patient has (refund tiers, pass credit, messages), run
+  // by an admin. The words come from the server's answer, as on My Bookings.
+  const cancelBooking = b => {
+    const who = b.patient_name || b.patient_mobile || 'this patient';
+    if (!window.confirm(`Cancel this booking for ${who}?\nThe refund follows the normal cancellation rules, and the patient gets the usual cancellation message.`)) return;
+    setCancelling(b.id);
+    API.patch(`/bookings/cancel/${b.id}/`)
+      .then(({ data: done }) => {
+        setRow(b.id, { status: 'CANCELLED' });
+        showToast(cancelResultText(done, true));
+      })
+      .catch(e => showToast(e?.response?.data?.message || "Couldn't cancel it. Try again.", 'error'))
+      .finally(() => setCancelling(null));
+  };
 
   const toggleCalled = b => {
     const before = { called_at: b.called_at ?? null, called_by: b.called_by || '' };
@@ -157,6 +186,10 @@ const Reports = () => {
         .rp-note-edit textarea { width: 100%; min-width: 200px; font-size: 14px; border: 1px solid var(--tw-line); border-radius: 8px; padding: 6px 8px; }
         .rp-called { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; margin: 0; }
         .rp-called input { width: 18px; height: 18px; }
+        .rp-act-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+        .rp-toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; z-index: 9999; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.45; box-shadow: var(--shadow-lg); }
+        .rp-toast.success { background: var(--color-success-text); color: #fff; }
+        .rp-toast.error { background: var(--color-error-text); color: #fff; }
         .rp-count { margin-left: auto; font-size: 13px; color: var(--gray-400); }
         .rp-card { background: #fff; border: 1px solid var(--tw-line); border-radius: 16px; overflow: hidden; }
         .rp-table { width: 100%; border-collapse: collapse; }
@@ -194,6 +227,8 @@ const Reports = () => {
           .rp-note { max-width: none; text-align: right; }
           .rp-note-cell .btn { min-height: 44px; }
           .rp-called { min-height: 44px; }
+          .rp-act-btns { justify-content: flex-end; }
+          .rp-act-btns .btn { min-height: 44px; }
           .rp-filter-btn, .rp-day { min-height: 44px; }
         }
       `}</style>
@@ -410,8 +445,15 @@ const Reports = () => {
                         </td>
                       )}
                       <td>
-                        {b.status === 'CONFIRMED' && (b.doctor || b.scan) && b.date >= localToday() && (
-                          <button className="btn btn-outline-secondary btn-sm" onClick={() => setMoving(b)}>Reschedule</button>
+                        {b.status === 'CONFIRMED' && (
+                          <div className="rp-act-btns">
+                            {(b.doctor || b.scan) && b.date >= localToday() && (
+                              <button className="btn btn-outline-secondary btn-sm" onClick={() => setMoving(b)}>Reschedule</button>
+                            )}
+                            <button className="btn btn-outline-danger btn-sm" disabled={cancelling !== null} onClick={() => cancelBooking(b)}>
+                              {cancelling === b.id ? 'Cancelling…' : 'Cancel booking'}
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -426,6 +468,7 @@ const Reports = () => {
         <StaffRescheduleModal booking={moving} onClose={() => setMoving(null)}
           onDone={() => { setMoving(null); load(); }} />
       )}
+      {toast && <div className={`rp-toast ${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'}>{toast.msg}</div>}
     </>
   );
 };
