@@ -568,9 +568,6 @@ const Hprofile = () => {
               <label htmlFor="hp-full-address" className="form-label fw-semibold small">Address</label>
               <textarea id="hp-full-address" className="form-control mb-3" rows={2} value={form.address} onChange={e => setField("address", e.target.value)} placeholder="Full address" />
 
-              <label htmlFor="hp-https-maps-google-com-or-l" className="form-label fw-semibold small"><i className="bi bi-geo-alt me-1" />Maps Location (Google Maps link or landmark)</label>
-              <input id="hp-https-maps-google-com-or-l" className="form-control mb-3" value={form.location} onChange={e => setField("location", e.target.value)} placeholder="https://maps.google.com/… or landmark" />
-
               <label htmlFor="hp-10-digit-mobile" className="form-label fw-semibold small">Mobile Number</label>
               <input id="hp-10-digit-mobile"
                 className="form-control mb-2" type="tel"
