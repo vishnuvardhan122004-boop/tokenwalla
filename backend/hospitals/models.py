@@ -71,6 +71,7 @@ def show_test_hospitals_to(user) -> bool:
 INSURANCE_SCHEMES = [
     ('AAROGYASRI',    'Aarogyasri'),
     ('PMJAY',         'Ayushman Bharat (PM-JAY)'),
+    ('CMCHIS',        "CMCHIS (Tamil Nadu Chief Minister's scheme)"),
     ('EHS',           'Employees Health Scheme (EHS)'),
     ('CGHS',          'CGHS'),
     ('ESI',           'ESI'),

@@ -11,6 +11,7 @@
 export const INSURANCE = [
   { code: 'AAROGYASRI',    label: 'Aarogyasri' },
   { code: 'PMJAY',         label: 'Ayushman Bharat (PM-JAY)' },
+  { code: 'CMCHIS',        label: "CMCHIS (Tamil Nadu Chief Minister's scheme)" },
   { code: 'EHS',           label: 'Employees Health Scheme (EHS)' },
   { code: 'CGHS',          label: 'CGHS' },
   { code: 'ESI',           label: 'ESI' },
@@ -38,6 +39,8 @@ const ALIASES = {
     'ಆರೋಗ್ಯಶ್ರೀ', 'ಆರೋಗ್ಯ ಶ್ರೀ', 'ஆரோக்கியஸ்ரீ', 'ஆரோக்யஸ்ரீ', 'ஆரோக்கிய ஸ்ரீ'],
   PMJAY: ['ayushman', 'ayushman bharat', 'aayushman', 'pmjay', 'pm-jay', 'pm jay', 'modi card',
     'ఆయుష్మాన్', 'ఆయుష్మాన్ భారత్', 'आयुष्मान', 'आयुष्मान भारत'],
+  // No bare "cm": too short, it would match any stray word.
+  CMCHIS: ['cmchis', 'cm insurance', 'chief minister insurance', 'முதலமைச்சர் காப்பீடு', 'முதல்வர் காப்பீடு'],
   EHS: ['ehs', 'employees health scheme', 'employee health scheme'],
   CGHS: ['cghs'],
   ESI: ['esi', 'esic', 'e.s.i'],

@@ -60,11 +60,18 @@ class InsuranceWriteTests(TestCase):
         self.assertEqual(r.json()['insurance_schemes'], ['AAROGYASRI', 'STAR'])
 
     def test_every_listed_code_is_accepted_and_ticking_nothing_clears(self):
-        self.assertEqual(len(INSURANCE_CODES), 15)
+        self.assertEqual(len(INSURANCE_CODES), 16)
+        self.assertIn('CMCHIS', INSURANCE_CODES)
         self.assertEqual(self._patch(self.owner, insurance_schemes=INSURANCE_CODES).status_code, 200)
         self.assertEqual(self._patch(self.owner, insurance_schemes=[]).status_code, 200)
         self.h.refresh_from_db()
         self.assertEqual(self.h.insurance_schemes, [])
+
+    def test_cmchis_is_accepted(self):
+        r = self._patch(self.owner, insurance_schemes=['CMCHIS'])
+        self.assertEqual(r.status_code, 200, r.content)
+        self.h.refresh_from_db()
+        self.assertEqual(self.h.insurance_schemes, ['CMCHIS'])
 
     def test_an_unknown_code_is_refused_in_plain_words_and_nothing_is_saved(self):
         r = self._patch(self.owner, insurance_schemes=['STAR', 'MADE_UP'], city='Changed')
