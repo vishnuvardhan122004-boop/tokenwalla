@@ -12,6 +12,7 @@ import { doctorPath } from '../services/doctorPath';
 import { matchesTest } from '../services/matchTest';
 import { rankDoctor } from '../services/doctorRank';
 import { hasPhoto, initials } from '../services/doctorPhoto';
+import { INSURANCE, acceptsInsurance } from '../services/insurance';
 
 // The `?kind=` value each tab sends, mapped to the segment it means. The
 // parameter keeps its old name so no shipped client has to change how it asks.
@@ -73,6 +74,7 @@ export default function AllDoctor() {
   const [city,       setCity]       = useState('');
   const [specFilter, setSpecFilter] = useState('All');
   const [availOnly,  setAvailOnly]  = useState(false);
+  const [insurance,  setInsurance]  = useState('');   // a scheme code, '' = any (ROADMAP 109)
   const [cities,     setCities]     = useState([]);
   const [locating,   setLocating]   = useState(false);
   const [showSuggest, setShowSuggest] = useState(false);
@@ -217,6 +219,11 @@ export default function AllDoctor() {
         .sort((a, b) => Number(a.sc.price) - Number(b.sc.price) || a.sc.name.localeCompare(b.sc.name))
     : [];
 
+  // Only schemes some hospital here really ticks: a filter that can only ever
+  // return nothing is a dead end. No hospital has filled it in = no filter shown.
+  const insuranceOptions = INSURANCE.filter(i =>
+    doctors.some(d => acceptsInsurance(d.hospital_insurance_schemes, i.code)));
+
   const actualSpecs = ['All', ...new Set(doctors.map(d => d.specialization).filter(Boolean))];
 
   // Keyword pool from the real data (specializations + cities + hospitals) so
@@ -248,15 +255,17 @@ export default function AllDoctor() {
     const haystack = [
       doc.name, doc.specialization, doc.keywords, doc.hospital_name,
       doc.city, doc.hospital_location, doc.hospital_address,
+      doc.hospital_insurance_other,
     ].filter(Boolean).join(' ').toLowerCase();
     // Filler words dropped, everyday / Telugu / Hindi words reach clinical
     // terms (ROADMAP 102), so "skin doctor" finds a dermatologist.
     const spec = [doc.specialization, doc.keywords].filter(Boolean).join(' ').toLowerCase();
-    const matchSearch = matchesSearch(search, haystack, spec);
+    const matchSearch = matchesSearch(search, haystack, spec, doc.hospital_insurance_schemes);
     const matchCity  = !city || (doc.city || '').toLowerCase().includes(city.toLowerCase());
     const matchSpec  = specFilter === 'All' || (doc.specialization || '').toLowerCase().includes(specFilter.toLowerCase());
     const matchAvail = !availOnly || doc.available;
-    return matchSearch && matchCity && matchSpec && matchAvail;
+    const matchInsurance = !insurance || acceptsInsurance(doc.hospital_insurance_schemes, insurance);
+    return matchSearch && matchCity && matchSpec && matchAvail && matchInsurance;
   })
     // Highest score first; ties keep the server's order, which is already
     // popular-first, so the sort is deterministic either way.
@@ -596,6 +605,13 @@ export default function AllDoctor() {
                 <i className={`bi ${locating ? 'bi-arrow-repeat' : 'bi-geo-alt'} me-1`} />
                 {locating ? t('doctors.locating') : t('doctors.nearMe')}
               </button>
+              {mode === 'doctors' && insuranceOptions.length > 0 && (
+                <select className="filter-select" aria-label="Insurance accepted" value={insurance}
+                  onChange={e => setInsurance(e.target.value)}>
+                  <option value="">Insurance: any</option>
+                  {insuranceOptions.map(i => <option key={i.code} value={i.code}>{i.label}</option>)}
+                </select>
+              )}
               {mode === 'doctors' ? (
                 <button className={`avail-toggle ${availOnly ? 'active' : ''}`} onClick={() => setAvailOnly(p => !p)}>
                   <span className="toggle-dot" />
@@ -654,7 +670,7 @@ export default function AllDoctor() {
                 <button
                   className="btn-outline"
                   style={{ marginTop: 20 }}
-                  onClick={() => { setSearch(''); setCity(''); setSpecFilter('All'); setAvailOnly(false); }}
+                  onClick={() => { setSearch(''); setCity(''); setSpecFilter('All'); setAvailOnly(false); setInsurance(''); }}
                 >
                   {t('doctors.clearFilters')}
                 </button>

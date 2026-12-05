@@ -8,6 +8,7 @@ import { citySlug } from '../services/citySlug';
 import { providerLabel } from '../services/providerLabel';
 import { doctorPath } from '../services/doctorPath';
 import SEO from './SEO';
+import InsuranceLine from './InsuranceLine';
 import {
   MIN_DOCTORS, listPageText, matchesSpecialty, specialtiesIn, specialtyBySlug,
 } from '../services/seoPages';
@@ -69,7 +70,8 @@ export default function CityDoctors() {
   const hospitals = useMemo(() => {
     const byId = new Map();
     shown.forEach((d) => {
-      const h = byId.get(d.hospital) || { id: d.hospital, name: d.hospital_name, address: d.hospital_address, doctors: [] };
+      const h = byId.get(d.hospital) || { id: d.hospital, name: d.hospital_name, address: d.hospital_address,
+        insurance: d.hospital_insurance_schemes, insuranceOther: d.hospital_insurance_other, doctors: [] };
       h.doctors.push(d);
       byId.set(d.hospital, h);
     });
@@ -141,6 +143,7 @@ export default function CityDoctors() {
                   : t('cityDoctors.intro', { city })}
               </p>
               {hospital?.address && <p className="cd-address">{hospital.address}</p>}
+              {hospital && <InsuranceLine schemes={hospital.insurance} other={hospital.insuranceOther} />}
               {!hospital && (
                 <div className="cd-stats">
                   <span><b>{shown.length}</b> {t('centres.modeDoctors')}</span>

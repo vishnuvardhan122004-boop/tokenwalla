@@ -8,6 +8,7 @@ import LocationSearch from "../componets/LocationSearch";
 import SignedInDevices from "./SignedInDevices";
 import GoogleStaffSignIn from "./GoogleStaffSignIn";
 import SelfCheckinCard from "./SelfCheckinCard";
+import InsuranceCard from "./InsuranceCard";
 // Leaflet is ~47kB gzipped and only a hospital editing its profile ever needs
 // it — keep it out of the bundle every patient downloads.
 const LocationPicker = lazy(() => import("../componets/LocationPicker"));
@@ -845,6 +846,12 @@ const Hprofile = () => {
         </div>
 
         <SelfCheckinCard hospital={hospital} showToast={showToast} />
+
+        <InsuranceCard
+          hospital={hospital}
+          showToast={showToast}
+          onSaved={(data) => setHospital((h) => ({ ...h, insurance_schemes: data.insurance_schemes, insurance_other: data.insurance_other }))}
+        />
 
         {/* Photo gallery */}
         <div className="card shadow-sm border-0 p-4 mb-4">
