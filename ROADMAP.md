@@ -998,6 +998,13 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-12-05: item 107, walk-in without a time, optional token number** (`feat/walkin-token-number`, stacked on 106; ships as one PR with it). Decided by Vishnu in session:
+> - The desk's Add walk-in form asks **no time**. Blank slot from the client = the walk-in goes in the `Walk-in` slot (`WALK_IN_SLOT`), its own line after the timed online bookings, **ordered by day number** (`queue_sort_key` breaks ties on `day_number` before `created`). Walk-ins never use up online seats and are **never refused as full**.
+> - **Optional token number** box (1–`DAY_NUMBER_MAX` 500, per doctor, resets daily). Typed and already given today for that doctor = 400 `number_taken`, plain words ("Token 15 is already given today. Leave it blank for the next number."). Blank = `next_day_number` (highest + 1), so after a typed 15 the next blank gets 16. Checked under the doctor-row lock the endpoint already takes.
+> - **Contract:** additive. An installed app that still sends `slot` keeps today's behaviour exactly (slot check, 409 `slot_full`, `override_full`). New optional request field `day_number`.
+> - **App too** (Vishnu: "App too, now"): `components/WalkInForm.tsx` drops the slot picker and adds the number box, app PR after the server lands. The production store build is December's **3rd** release: needs Vishnu's explicit go-ahead at `/app-release` time.
+> - Left out: self check-in keeps its slots; no change to the TV beyond the number it already shows.
+
 > ✅ **2026-12-05: item 106, admin Reports walk-ins** (`feat/admin-reports-walkins`). Front-desk walk-ins and self check-ins (`booked_via` `desk`/`self`) are out of Reports' list and cards (Total / Completed / Waiting / by location). A **Walk-ins** button shows only them (`?kind=walkin`): the count, completed and waiting, a count per hospital, and who (name, age, day number, Walk-in or Self check-in), and the day buttons narrow the counts too. Admin-only endpoint, so the app is not affected. Left out: per-doctor counts, a CSV.
 
 > 🔵 **Order for the next session (2026-12-05 wrap).** Web `main` `f699d85` (#412, after #413 `6b25b22`), live on `/health/`
