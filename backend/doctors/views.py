@@ -17,7 +17,7 @@ from hospitals.models import (
 from payments.payout_utils import payout_target
 from tokenwalla.pagination import OptionalPagination
 from tokenwalla.permissions import IsHospitalStaff, IsDoctorOwnerHospitalOrAdmin
-from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, within_booking_window
+from tokenwalla.utils import claim_tap, cutoff_hours_for, is_slot_bookable, open_on_day, within_booking_window
 
 import logging
 import threading
@@ -351,6 +351,8 @@ class DoctorViewSet(viewsets.ModelViewSet):
         # Beyond max_days_ahead nothing is bookable. Marked `full` as well so an
         # installed app, which has never heard of `too_far`, greys the slots out.
         too_far = not within_booking_window(doctor, date)
+        # A day the doctor doesn't work: closed (full + closed_day) for old clients too.
+        closed_day = not open_on_day(doctor, date)
         # A leave day is closed the same way (full + on_leave) for old clients.
         leave = DoctorLeave.objects.filter(doctor=doctor, date=date).first()
         on_leave = leave is not None
@@ -364,10 +366,12 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 'max': doctor.max_per_slot,
                 'too_soon': too_soon,
                 'too_far': too_far,
+                'closed_day': closed_day,
                 'on_leave': on_leave,
                 'leave_reason': leave.reason if leave else '',
-                'full': capacity_full or too_soon or too_far or on_leave,
-                'priority_left': 0 if (capacity_full or too_soon or too_far or on_leave or not doctor.priority_fee)
+                'full': capacity_full or too_soon or too_far or on_leave or closed_day,
+                'priority_left': 0 if (capacity_full or too_soon or too_far or on_leave or closed_day
+                                       or not doctor.priority_fee)
                                  else max(0, doctor.priority_per_slot - priority_map.get(slot, 0)),
             }
         return Response(result)

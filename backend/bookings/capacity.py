@@ -24,7 +24,7 @@ import logging
 from django.db import transaction
 
 from tokenwalla.utils import (
-    cutoff_hours_for, is_slot_bookable, parse_slot_datetime, within_booking_window,
+    cutoff_hours_for, is_slot_bookable, open_on_day, parse_slot_datetime, within_booking_window,
 )
 
 logger = logging.getLogger('tokenwalla')
@@ -113,6 +113,10 @@ def check_slot_timing(provider, date_val, slot_val, opened_at=None):
             raise SlotUnavailable(
                 'The doctor is on leave on this date. Please pick another date.',
                 reason='on_leave')
+
+    if not open_on_day(provider, date_val):
+        raise SlotUnavailable('Closed on that day. Please pick another date.',
+                              reason='closed_day')
 
     cutoff = cutoff_hours_for(provider)
     # A slot that was open when the patient tapped Pay (`opened_at`, the
