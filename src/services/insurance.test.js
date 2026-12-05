@@ -5,23 +5,24 @@
 import { INSURANCE, acceptsInsurance, insuranceLabel, insuranceNames, splitInsurance } from './insurance';
 import { matchesSearch } from './doctorSearch';
 
-test('the fixed list is the same sixteen codes the server accepts, each with a plain label', () => {
+test('the fixed list is the same six government schemes the server accepts, no private insurer, each with a plain label', () => {
   expect(INSURANCE.map(i => i.code)).toEqual([
-    'AAROGYASRI', 'PMJAY', 'CMCHIS', 'EHS', 'CGHS', 'ESI', 'STAR', 'HDFC_ERGO', 'ICICI_LOMBARD',
-    'CARE', 'NIVA_BUPA', 'BAJAJ_ALLIANZ', 'NEW_INDIA', 'UNITED_INDIA', 'ORIENTAL', 'NATIONAL',
+    'AAROGYASRI', 'PMJAY', 'CMCHIS', 'EHS', 'CGHS', 'ESI',
   ]);
   INSURANCE.forEach(i => expect(i.label).not.toMatch(/_/));
-  expect(insuranceLabel('STAR')).toBe('Star Health');
+  expect(insuranceLabel('PMJAY')).toBe('Ayushman Bharat (PM-JAY)');
+  expect(insuranceLabel('STAR')).toBe('');
   expect(insuranceLabel('NOPE')).toBe('');
 });
 
 test('names are plain labels in list order, then Other; nothing for nothing', () => {
-  expect(insuranceNames(['STAR', 'AAROGYASRI'], '  Jeevan Arogya ')).toEqual(['Aarogyasri', 'Star Health', 'Jeevan Arogya']);
+  expect(insuranceNames(['PMJAY', 'AAROGYASRI'], '  Star Health, HDFC Ergo ')).toEqual(['Aarogyasri', 'Ayushman Bharat (PM-JAY)', 'Star Health, HDFC Ergo']);
+  expect(insuranceNames(['STAR'])).toEqual([]);
   expect(insuranceNames([], '')).toEqual([]);
   expect(insuranceNames(undefined, undefined)).toEqual([]);
   expect(insuranceNames(['MADE_UP'])).toEqual([]);
-  expect(acceptsInsurance(undefined, 'STAR')).toBe(false);
-  expect(acceptsInsurance(['STAR'], 'STAR')).toBe(true);
+  expect(acceptsInsurance(undefined, 'PMJAY')).toBe(false);
+  expect(acceptsInsurance(['PMJAY'], 'PMJAY')).toBe(true);
 });
 
 test.each([
@@ -33,15 +34,12 @@ test.each([
   ['cmchis', 'CMCHIS'], ['cm insurance', 'CMCHIS'], ['chief minister insurance', 'CMCHIS'],
   ['முதலமைச்சர் காப்பீடு', 'CMCHIS'], ['முதல்வர் காப்பீடு', 'CMCHIS'],
   ['esic', 'ESI'], ['cghs', 'CGHS'], ['ehs', 'EHS'],
-  ['star health', 'STAR'], ['star', 'STAR'], ['hdfc', 'HDFC_ERGO'], ['icici', 'ICICI_LOMBARD'],
-  ['niva', 'NIVA_BUPA'], ['bupa', 'NIVA_BUPA'], ['bajaj', 'BAJAJ_ALLIANZ'],
-  ['new india', 'NEW_INDIA'], ['united india', 'UNITED_INDIA'], ['care health', 'CARE'],
 ])('"%s" is recognised as %s', (typed, code) => {
   expect(splitInsurance(typed.split(' ')).terms.map(t => t.code)).toEqual([code]);
 });
 
-test('"star health" is one term, and the other words are left alone', () => {
-  expect(splitInsurance(['star', 'health'])).toEqual({ terms: [{ code: 'STAR', text: 'star health' }], rest: [] });
+test('a private insurer is no scheme here (its words search the hospital\'s Other text), the rest is left alone', () => {
+  expect(splitInsurance(['star', 'health'])).toEqual({ terms: [], rest: ['star', 'health'] });
   expect(splitInsurance(['aarogyasri', 'kanti'])).toEqual({
     terms: [{ code: 'AAROGYASRI', text: 'aarogyasri' }], rest: ['kanti'],
   });
@@ -61,26 +59,24 @@ const finds = (query, schemes, spec = 'Ophthalmologist', ...rest) =>
 
 test('searching an insurance finds doctors at hospitals that take it, not others', () => {
   expect(finds('aarogyasri', ['AAROGYASRI'])).toBe(true);
-  expect(finds('aarogyasri', ['STAR'])).toBe(false);
+  expect(finds('aarogyasri', ['PMJAY'])).toBe(false);
   expect(finds('aarogyasri', [])).toBe(false);
   expect(finds('aarogyasri', undefined)).toBe(false);
   expect(finds('ayushman', ['PMJAY'])).toBe(true);
-  expect(finds('star health', ['STAR'])).toBe(true);
-  expect(finds('star health', ['CARE'])).toBe(false);
   expect(finds('ఆరోగ్యశ్రీ', ['AAROGYASRI'])).toBe(true);
 });
 
 test('an insurance word and a specialty together: "aarogyasri kanti doctor"', () => {
   expect(finds('aarogyasri kanti doctor', ['AAROGYASRI'], 'Ophthalmologist')).toBe(true);
   expect(finds('aarogyasri kanti doctor', ['AAROGYASRI'], 'Dental Surgeon')).toBe(false);
-  expect(finds('aarogyasri kanti doctor', ['STAR'], 'Ophthalmologist')).toBe(false);
+  expect(finds('aarogyasri kanti doctor', ['PMJAY'], 'Ophthalmologist')).toBe(false);
 });
 
 test('a CMCHIS hospital is found by cmchis and the Tamil words, never by a bare cm', () => {
   expect(finds('cmchis', ['CMCHIS'])).toBe(true);
   expect(finds('முதலமைச்சர் காப்பீடு', ['CMCHIS'])).toBe(true);
   expect(finds('முதல்வர் காப்பீடு', ['CMCHIS'])).toBe(true);
-  expect(finds('cmchis', ['STAR'])).toBe(false);
+  expect(finds('cmchis', ['PMJAY'])).toBe(false);
   expect(finds('cm', ['CMCHIS'])).toBe(false);
 });
 
@@ -91,9 +87,22 @@ test('the hospital\'s own "Other" text matches like any word', () => {
 
 test('"star" still finds a hospital called Star, and plain searches are unchanged', () => {
   expect(finds('star', [], 'Dermatologist', 'Star Hospital')).toBe(true);
-  expect(finds('star', ['STAR'], 'Dermatologist')).toBe(true);
   expect(finds('star', [], 'Dermatologist')).toBe(false);
   expect(finds('skin doctor', [], 'Dermatologist')).toBe(true);
   expect(finds('rao hindupur', [])).toBe(true);
   expect(finds('doctor', [])).toBe(true);
+});
+
+// A private insurer is typed by the hospital in Other; the patient's words find it there.
+test('a hospital that types "Star Health, HDFC Ergo" in Other is found by star health, hdfc and star', () => {
+  const o = (q, other = 'Star Health, HDFC Ergo') => finds(q, [], 'Ophthalmologist', 'Sri Sai Hospital', other);
+  expect(o('star health')).toBe(true);
+  expect(o('hdfc')).toBe(true);
+  expect(o('hdfc ergo')).toBe(true);
+  expect(o('star')).toBe(true);
+  expect(o('niva bupa')).toBe(false);
+  expect(o('star health', '')).toBe(false);
+  // …and still combines with a specialty.
+  expect(finds('hdfc kanti doctor', [], 'Ophthalmologist', 'Sri Sai Hospital', 'Star Health, HDFC Ergo')).toBe(true);
+  expect(finds('hdfc kanti doctor', [], 'Dental Surgeon', 'Sri Sai Hospital', 'Star Health, HDFC Ergo')).toBe(false);
 });

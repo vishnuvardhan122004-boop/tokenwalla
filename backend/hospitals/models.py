@@ -75,16 +75,6 @@ INSURANCE_SCHEMES = [
     ('EHS',           'Employees Health Scheme (EHS)'),
     ('CGHS',          'CGHS'),
     ('ESI',           'ESI'),
-    ('STAR',          'Star Health'),
-    ('HDFC_ERGO',     'HDFC ERGO'),
-    ('ICICI_LOMBARD', 'ICICI Lombard'),
-    ('CARE',          'Care Health'),
-    ('NIVA_BUPA',     'Niva Bupa'),
-    ('BAJAJ_ALLIANZ', 'Bajaj Allianz'),
-    ('NEW_INDIA',     'New India Assurance'),
-    ('UNITED_INDIA',  'United India Insurance'),
-    ('ORIENTAL',      'Oriental Insurance'),
-    ('NATIONAL',      'National Insurance'),
 ]
 INSURANCE_CODES = [c for c, _ in INSURANCE_SCHEMES]
 

@@ -51,16 +51,16 @@ class InsuranceWriteTests(TestCase):
         self.assertEqual(body['insurance_other'], '')
 
     def test_the_hospital_saves_its_list_and_other_is_trimmed(self):
-        r = self._patch(self.owner, insurance_schemes=['AAROGYASRI', 'STAR'],
+        r = self._patch(self.owner, insurance_schemes=['AAROGYASRI', 'PMJAY'],
                         insurance_other='  Jeevan Arogya  ')
         self.assertEqual(r.status_code, 200, r.content)
         self.h.refresh_from_db()
-        self.assertEqual(self.h.insurance_schemes, ['AAROGYASRI', 'STAR'])
+        self.assertEqual(self.h.insurance_schemes, ['AAROGYASRI', 'PMJAY'])
         self.assertEqual(self.h.insurance_other, 'Jeevan Arogya')
-        self.assertEqual(r.json()['insurance_schemes'], ['AAROGYASRI', 'STAR'])
+        self.assertEqual(r.json()['insurance_schemes'], ['AAROGYASRI', 'PMJAY'])
 
     def test_every_listed_code_is_accepted_and_ticking_nothing_clears(self):
-        self.assertEqual(len(INSURANCE_CODES), 16)
+        self.assertEqual(len(INSURANCE_CODES), 6)
         self.assertIn('CMCHIS', INSURANCE_CODES)
         self.assertEqual(self._patch(self.owner, insurance_schemes=INSURANCE_CODES).status_code, 200)
         self.assertEqual(self._patch(self.owner, insurance_schemes=[]).status_code, 200)
@@ -74,7 +74,7 @@ class InsuranceWriteTests(TestCase):
         self.assertEqual(self.h.insurance_schemes, ['CMCHIS'])
 
     def test_an_unknown_code_is_refused_in_plain_words_and_nothing_is_saved(self):
-        r = self._patch(self.owner, insurance_schemes=['STAR', 'MADE_UP'], city='Changed')
+        r = self._patch(self.owner, insurance_schemes=['PMJAY', 'MADE_UP'], city='Changed')
         self.assertEqual(r.status_code, 400)
         self.assertIn('not on our list', r.json()['message'])
         self.h.refresh_from_db()
@@ -82,8 +82,8 @@ class InsuranceWriteTests(TestCase):
         self.assertEqual(self.h.city, 'Hyd')
 
     def test_a_repeated_code_and_a_non_list_are_refused(self):
-        self.assertEqual(self._patch(self.owner, insurance_schemes=['STAR', 'STAR']).status_code, 400)
-        self.assertEqual(self._patch(self.owner, insurance_schemes='STAR').status_code, 400)
+        self.assertEqual(self._patch(self.owner, insurance_schemes=['PMJAY', 'PMJAY']).status_code, 400)
+        self.assertEqual(self._patch(self.owner, insurance_schemes='PMJAY').status_code, 400)
         self.assertEqual(self._patch(self.owner, insurance_schemes=[{'a': 1}]).status_code, 400)
 
     def test_other_over_200_letters_is_refused(self):
@@ -102,8 +102,8 @@ class InsuranceWriteTests(TestCase):
         patient = User.objects.create(username='9355910003', mobile='9355910003', role='patient')
         for who in (other_owner, patient):
             with self.subTest(who=who.role):
-                self.assertEqual(self._patch(who, insurance_schemes=['STAR']).status_code, 403)
-        self.assertEqual(self._patch(None, insurance_schemes=['STAR']).status_code, 401)
+                self.assertEqual(self._patch(who, insurance_schemes=['PMJAY']).status_code, 403)
+        self.assertEqual(self._patch(None, insurance_schemes=['PMJAY']).status_code, 401)
         self.h.refresh_from_db()
         self.assertEqual(self.h.insurance_schemes, [])
 
