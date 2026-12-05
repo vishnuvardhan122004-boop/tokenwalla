@@ -209,7 +209,10 @@ class SlotAvailabilityTests(ScanApiMixin, TestCase):
         self.make_world()
         self.client = APIClient()
         self.user = User.objects.create(username='p1', mobile='9000000590')
-        self.date = timezone.localdate() + timezone.timedelta(days=7)
+        # A Monday 7-13 days out: the fixture's scans work Mondays only, and a
+        # closed weekday is now full (ROADMAP 112).
+        d = timezone.localdate() + timezone.timedelta(days=7)
+        self.date = d + timezone.timedelta(days=(7 - d.weekday()) % 7)
 
     def _book(self, scan, slot, token):
         return Booking.objects.create(
