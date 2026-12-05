@@ -937,10 +937,15 @@ class DoctorViewSet(viewsets.ModelViewSet):
                     else:
                         raise ValueError(f'{list_field} JSON must be a list')
                 except (json.JSONDecodeError, ValueError):
-                    if hasattr(data, 'setlist'):
-                        data.setlist(list_field, [])
-                    else:
-                        data[list_field] = []
+                    # Refuse, never save []: an empty `slots` would wipe the
+                    # doctor's timings AND tell every booked patient their slot
+                    # is gone (_tell_timing_change).
+                    from rest_framework.exceptions import ValidationError
+                    raise ValidationError({
+                        'message': f"The doctor's {'timings' if list_field == 'slots' else 'working days'} "
+                                   f'could not be read. Please try again.',
+                        'errors': {list_field: ['Must be a JSON list.']},
+                    })
 
         # available: string → bool
         avail = data.get('available')

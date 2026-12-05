@@ -424,3 +424,21 @@ class ThreadBodyTests(TimingBase):
 
         push.assert_called_once()
         wa.assert_called_once()
+
+
+class GarbledTimingsRefusedTests(TimingBase):
+    """A slots or days value that isn't a JSON list is refused (400) and saves
+    nothing. It used to be saved as [] — which would now also tell every booked
+    patient their slot was gone."""
+
+    @mock.patch(NOTIFY)
+    def test_garbled_slots_or_days_are_refused_and_nothing_changes(self, notify):
+        self.set_days(['Mon'])
+        self.book(day(1))
+        for field in ('slots', 'days'):
+            r = self.client.patch(self.url, {field: '[not json'}, format='multipart')
+            self.assertEqual(r.status_code, 400, (field, r.content))
+            self.assertIn('could not be read', r.json()['message'])
+        self.doctor.refresh_from_db()
+        self.assertEqual((self.doctor.slots, self.doctor.days), (SLOTS, ['Mon']))
+        notify.assert_not_called()
