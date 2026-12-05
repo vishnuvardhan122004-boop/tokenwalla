@@ -301,6 +301,7 @@
     "slotsLeft_other": "{{count}} left",
     "tooSoonTitle": "Booking for this slot has closed",
     "onLeave": "Doctor on leave",
+    "closedDay": "Closed on this day",
     "fullTitle": "This slot is fully booked",
     "slotsRemaining_one": "{{count}} slot remaining",
     "slotsRemaining_other": "{{count}} slots remaining",

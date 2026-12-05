@@ -998,6 +998,9 @@ the things that can lose money or break a live booking come first.
 
 ## Now
 
+> 🟡 **2026-12-05: item 112, a provider's working days are a server rule** (`fix/closed-weekday-bookings`; found by a gap hunt, Vishnu in session: "find another gap like this and all this"). Only the screens kept a patient off a doctor's closed weekday. The app greyed it out, but the website's date strip offered all 7 days and its reschedule box is a free date field. `check_slot_timing` (create-order, verify, both reschedules, the shop) checked leave, cutoff and the book-ahead window but never `days`, so a patient could pay for a Sunday the clinic is shut. Seven live doctors work 6 days (read from the public doctor list 2026-12-05). **Now:** `tokenwalla.utils.open_on_day` (empty `days` = open every day, as self check-in and the app already read it). `check_slot_timing` refuses with "Closed on that day. Please pick another date." (`closed_day`), so checkout refuses before money and verify refunds. Both slot-availability endpoints (doctor and scan) add `closed_day` and fold it into `full`, so installed apps grey it out too. The website's date strip greys the day out and shows "Closed on this day". Additive contract (one new key), no migration.
+> - **Left out:** existing bookings already on a closed day are untouched (production data, can't be read from a session). The website's reschedule box stays a free date field; the server's words now refuse a closed day. The hi/te/kn "Closed on this day" lines need a native reader.
+
 > 🟢 **2026-12-05: a name must be letters on the server too (`fix/name-rule-server`).** Someone signed up with a number as their name: only the
 > website checked names (`personName.js`); the app checks 2+ characters and the server nothing. `/auth/register/` and Profile's name change now refuse
 > it in plain words (`tokenwalla.utils.name_problem`, the website's rule); the app already shows that field error. Left out on purpose: walk-in, self

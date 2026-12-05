@@ -33,6 +33,7 @@ function getNext7Days(locale, todayLabel, length = 7) {
       num:   d.getDate(),
       month: d.toLocaleDateString(locale, { month: 'short' }),
       full:  toLocalYMD(d),
+      dow:   d.toLocaleDateString('en-US', { weekday: 'short' }),   // matches doctor.days
     };
   });
 }
@@ -170,6 +171,9 @@ export default function DoctorDetails() {
 
   // Every slot of a leave day carries the flag, so any one of them will do.
   const leaveInfo = Object.values(slotAvail).find(i => i.on_leave);
+  const closedDay = Object.values(slotAvail).some(i => i.closed_day);
+  // A day the doctor doesn't work: greyed out, like the app. Empty days = open every day.
+  const isClosed = (day) => (doctor?.days || []).length > 0 && !doctor.days.includes(day.dow);
 
   const handleDateChange = (date) => {
     setSelectedDate(date);
@@ -1023,6 +1027,9 @@ export default function DoctorDetails() {
                       key={day.full}
                       className={`dd-date-chip ${selectedDate === day.full ? 'selected' : ''}`}
                       onClick={() => handleDateChange(day.full)}
+                      disabled={isClosed(day)}
+                      title={isClosed(day) ? t('doctorDetails.closedDay') : undefined}
+                      style={isClosed(day) ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
                     >
                       <span className="dd-date-day">{day.label}</span>
                       <span className="dd-date-num">{day.num}</span>
@@ -1077,6 +1084,10 @@ export default function DoctorDetails() {
                     ) : (
                       <div className="dd-no-slots">{t('doctorDetails.contactToVisit')}</div>
                     )}
+                  </div>
+                ) : closedDay ? (
+                  <div className="dd-no-slots">
+                    <i className="bi bi-calendar-x me-1" />{t('doctorDetails.closedDay')}
                   </div>
                 ) : leaveInfo ? (
                   <div className="dd-no-slots">

@@ -94,6 +94,26 @@ def within_booking_window(provider, date_val):
         return True   # unparseable: is_slot_bookable already fails closed on it
     return when.date() <= timezone.localdate() + timedelta(days=days)
 
+WEEKDAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
+
+
+def open_on_day(provider, date_val):
+    """Is `date_val` one of this provider's working days ('Mon'..'Sun')?
+
+    An empty `days` list sets no rule (open every day), the way the app's date
+    strip and self check-in have always read it. Without this on the server,
+    only the screens kept a patient off a closed day, and the website's date
+    strip and reschedule box never did, so a patient could pay for a Sunday the
+    clinic is shut.
+    """
+    days = getattr(provider, 'days', None) or []
+    if not days:
+        return True
+    when = parse_slot_datetime(date_val, '12:00 AM')
+    if when is None:
+        return True   # unparseable: is_slot_bookable already fails closed on it
+    return WEEKDAYS[when.weekday()] in days
+
 # ── Phone numbers ────────────────────────────────────────────────────────────
 # A mobile is the only thing SMS/WhatsApp can reach, so it stays strict and is
 # what OTP, patient notifications and the doctor payout message all use.
