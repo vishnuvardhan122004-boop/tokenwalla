@@ -59,6 +59,7 @@ export default function WalkInForm({ doctors, onAdded }) {
         {issued && (
           <div className="alert alert-success py-2 small" role="status">
             Token <strong>{issued.day_number ?? issued.token}</strong> for {issued.patient_name || "the patient"}.
+            <div className="mt-1">To follow the queue on their own phone, they sign in at tokenwalla.com with this mobile number (OTP).</div>
           </div>
         )}
         <div className="row g-2">
