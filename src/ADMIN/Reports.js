@@ -177,6 +177,11 @@ const Reports = () => {
         </div>
       )}
 
+      <div className="rp-toolbar" role="group" aria-label="Booking type">
+        <button className={`rp-filter-btn ${!walkin ? 'active' : ''}`} onClick={() => setWalkin(false)}>Online bookings</button>
+        <button className={`rp-filter-btn ${walkin ? 'active' : ''}`} onClick={() => setWalkin(true)}>Walk-ins</button>
+      </div>
+
       <div className="rp-stats">
         <div className="rp-stat p">
           <div style={{ fontSize: '1.4rem', marginBottom: 8 }}><i className="bi bi-bar-chart me-1" /></div>
@@ -229,11 +234,6 @@ const Reports = () => {
           ))}
         </div>
       )}
-
-      <div className="rp-toolbar" role="group" aria-label="Booking type">
-        <button className={`rp-filter-btn ${!walkin ? 'active' : ''}`} onClick={() => setWalkin(false)}>Online bookings</button>
-        <button className={`rp-filter-btn ${walkin ? 'active' : ''}`} onClick={() => setWalkin(true)}>Walk-ins</button>
-      </div>
 
       <div className="rp-toolbar" role="group" aria-label="Appointment day">
         <button className={`rp-filter-btn ${day === '' ? 'active' : ''}`} onClick={() => setDay('')}>All days</button>
