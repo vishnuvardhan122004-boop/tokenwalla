@@ -3207,6 +3207,83 @@ class MarkPaidNoTokenDoneView(APIView):
         return Response({'success': True})
 
 
+_OWED_WHY = {
+    'full': 'The slot filled up while they paid.',
+    'duplicate': 'They had already paid for this slot.',
+    'unavailable': 'The doctor or hospital was not available.',
+    'provider_gone': 'The doctor was removed while they paid.',
+    'reschedule_cap': 'They had used all their paid reschedules.',
+    'not_confirmed': 'The booking was no longer confirmed.',
+    'live_queue': 'The live queue could not be unlocked.',
+    'pass_unavailable': 'Their Appointment Pass had no visits left.',
+    'too_soon': 'The slot was too close to start.',
+    'too_far': 'The date was too far ahead.',
+    'on_leave': 'The doctor was on leave that day.',
+    'closed_day': 'The clinic was closed that day.',
+    'invalid_slot': 'That time was no longer one of the doctor\'s slots.',
+    'priority_full': 'The priority seats were already taken.',
+    'patient_account': 'The patient account could not book.',
+}
+
+
+class RefundsOwedView(APIView):
+    """Admin-only, database only (no Razorpay call, so it works while Razorpay
+    is down): refunds a patient was promised that Razorpay refused."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        from payments.models import PaymentClaim
+        claims = (PaymentClaim.objects.filter(kind=PaymentClaim.REFUND, razorpay_refund_id='',
+                                              amount__gt=0)
+                  .select_related('user').order_by('-created'))
+        rows = [{
+            'payment_id': c.payment_id, 'order_id': c.order_id, 'amount': str(c.amount),
+            'reason': c.reason,
+            'why': _OWED_WHY.get(c.reason, 'The booking could not be made.'),
+            'created': c.created.isoformat(),
+            'patient_name': (c.user.get_full_name() or c.user.username) if c.user else '',
+            'patient_mobile': c.user.mobile if c.user else '',
+        } for c in claims]
+        return Response({'count': len(rows), 'refunds': rows})
+
+
+class RefundsOwedDoneView(APIView):
+    """Admin-only: "this refund is made". Records it, never moves money and
+    never calls refund_payment.
+
+    The claim gets a non-blank refund id (Razorpay's own if it holds one, else
+    `manual:<note>` for a refund paid by hand), so a later /verify/ or webhook
+    retry answers "already refunded" instead of refunding a second time."""
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def post(self, request):
+        from payments.models import PaymentClaim
+        payment_id = str(request.data.get('payment_id') or '').strip()
+        note = str(request.data.get('note') or '').strip()[:80]
+        with transaction.atomic():
+            claim = (PaymentClaim.objects.select_for_update()
+                     .filter(payment_id=payment_id, kind=PaymentClaim.REFUND).first())
+            if not claim:
+                return Response({'success': False, 'message': 'No such refund.'}, status=404)
+            if claim.razorpay_refund_id:
+                return Response({'success': True, 'already': True})
+            try:
+                refund_id = find_existing_refund(payment_id) or ''
+            except Exception as exc:
+                logger.warning('refunds-owed: Razorpay lookup failed for %s: %s', payment_id, exc)
+                refund_id = ''
+            if not refund_id:
+                if not note:
+                    return Response({'success': False, 'message': (
+                        'Razorpay shows no refund for this payment. Type the UTR or a note '
+                        'saying how you paid it back.')}, status=400)
+                refund_id = f'manual:{note}'
+            claim.razorpay_refund_id = refund_id
+            claim.save(update_fields=['razorpay_refund_id'])
+        logger.info('Admin %s marked refund owed %s as made (%s).', request.user.id, payment_id, refund_id)
+        return Response({'success': True, 'refund_id': refund_id})
+
+
 class RazorpayWebhookView(APIView):
     """Razorpay tells the SERVER a payment went through (ROADMAP 76e), so a
     token no longer depends on the patient's phone calling /verify/ (a reloaded
