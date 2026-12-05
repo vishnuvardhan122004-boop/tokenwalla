@@ -13,6 +13,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import API from '../services/api';
 import { adminCSS } from './adminStyles';
+import InsuranceForm from '../hospital/InsuranceForm';
 import SPECIALIZATION_OPTIONS from '../services/specializations';
 import { appendKeyword, suggestKeywordsForList } from '../services/searchKeywords';
 
@@ -136,6 +137,18 @@ function ConfirmDeleteModal({ target, onConfirm, onCancel, loading }) {
 
 /* ─── Change password (when the hospital's OTP never arrives) ────────────── */
 
+function InsuranceModal({ hospital, onDone, onCancel }) {
+  return (
+    <div className="hp-modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel(); }}>
+      <div className="hp-modal" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="hp-modal-title" style={{ marginBottom: 4 }}>Insurance accepted</div>
+        <div style={{ fontSize: 14, color: 'var(--gray-500)', marginBottom: 16 }}>{hospital.name} · {hospital.mobile}</div>
+        <InsuranceForm hospital={hospital} onCancel={onCancel} onSaved={onDone} />
+      </div>
+    </div>
+  );
+}
+
 function PasswordModal({ hospital, onDone, onCancel }) {
   const [password, setPassword] = useState('');
   const [error,    setError]    = useState('');
@@ -199,6 +212,7 @@ const Hospitals = () => {
   const [deleteTarget,  setDeleteTarget]  = useState(null); // { type, id, name, activeBookings, totalBookings }
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [passwordFor,   setPasswordFor]   = useState(null);
+  const [insuranceFor,  setInsuranceFor]  = useState(null);
 
   const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type });
@@ -594,6 +608,19 @@ const Hospitals = () => {
         />
       )}
 
+      {insuranceFor && (
+        <InsuranceModal
+          hospital={insuranceFor}
+          onDone={data => {
+            setHospitals(hs => hs.map(h => h.id === insuranceFor.id
+              ? { ...h, insurance_schemes: data.insurance_schemes, insurance_other: data.insurance_other } : h));
+            setInsuranceFor(null);
+            showToast('Insurance saved.');
+          }}
+          onCancel={() => setInsuranceFor(null)}
+        />
+      )}
+
       {/* ── Page header ── */}
       <div className="hp-header">
         <div className="hp-title"><i className="bi bi-hospital me-1" />Hospitals & Doctors</div>
@@ -759,7 +786,10 @@ const Hospitals = () => {
                     </div>
                   )}
 
-                  <button className="hp-pw-btn" onClick={() => setPasswordFor(h)} style={{ marginLeft: 'auto' }}>
+                  <button className="hp-pw-btn" onClick={() => setInsuranceFor(h)} style={{ marginLeft: 'auto' }}>
+                    <i className="bi bi-shield-check me-1" />Insurance
+                  </button>
+                  <button className="hp-pw-btn" onClick={() => setPasswordFor(h)}>
                     <i className="bi bi-key me-1" />Password
                   </button>
 

@@ -65,6 +65,29 @@ def show_test_hospitals_to(user) -> bool:
     )
 
 
+# The fixed insurance list a hospital ticks on its Profile (ROADMAP 109). The
+# website and the app keep the same codes in src/services/insurance.js /
+# utils/insurance.ts; a code added here must be added there.
+INSURANCE_SCHEMES = [
+    ('AAROGYASRI',    'Aarogyasri'),
+    ('PMJAY',         'Ayushman Bharat (PM-JAY)'),
+    ('EHS',           'Employees Health Scheme (EHS)'),
+    ('CGHS',          'CGHS'),
+    ('ESI',           'ESI'),
+    ('STAR',          'Star Health'),
+    ('HDFC_ERGO',     'HDFC ERGO'),
+    ('ICICI_LOMBARD', 'ICICI Lombard'),
+    ('CARE',          'Care Health'),
+    ('NIVA_BUPA',     'Niva Bupa'),
+    ('BAJAJ_ALLIANZ', 'Bajaj Allianz'),
+    ('NEW_INDIA',     'New India Assurance'),
+    ('UNITED_INDIA',  'United India Insurance'),
+    ('ORIENTAL',      'Oriental Insurance'),
+    ('NATIONAL',      'National Insurance'),
+]
+INSURANCE_CODES = [c for c, _ in INSURANCE_SCHEMES]
+
+
 class Hospital(models.Model):
     # ── Provider kind ─────────────────────────────────────────────────────────
     # A scanning centre (MRI/CT/X-ray/blood) is a Hospital row, not a separate
@@ -260,6 +283,12 @@ class Hospital(models.Model):
     MESSAGE_LANGUAGES = [('en', 'English'), ('te', 'Telugu'), ('hi', 'Hindi'), ('kn', 'Kannada')]
     message_language = models.CharField(max_length=5, choices=MESSAGE_LANGUAGES,
                                         default='en', db_default='en')
+
+    # Insurance this hospital says it takes (ROADMAP 109): codes from
+    # INSURANCE_SCHEMES, plus one free-text "Other". The hospital's own word,
+    # never verified by us. Empty = nothing shown anywhere.
+    insurance_schemes = models.JSONField(default=list, db_default=[], blank=True)
+    insurance_other   = models.CharField(max_length=200, blank=True, default='', db_default='')
 
     @property
     def self_checkin_open(self):

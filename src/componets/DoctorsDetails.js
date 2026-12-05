@@ -5,6 +5,7 @@ import API from '../services/api';
 import { dayName, pageLocale } from '../i18n/locale';
 import { isTestHospital } from '../services/testHospitals';
 import ProviderAboutPanel, { PhotoViewer } from './ProviderAboutPanel';
+import InsuranceLine from './InsuranceLine';
 import { providerLabel } from '../services/providerLabel';
 import { doctorPath, doctorIdFromParam } from '../services/doctorPath';
 import { stripLength } from '../services/bookingWindow';
@@ -975,6 +976,7 @@ export default function DoctorDetails() {
               {doctor.hospital_location && !/^https?:\/\//i.test(doctor.hospital_location) && (
                 <div className="dd-hospital-name"><i className="bi bi-geo-alt me-1" />{doctor.hospital_location}</div>
               )}
+              <InsuranceLine schemes={doctor.hospital_insurance_schemes} other={doctor.hospital_insurance_other} />
               {/* …and always give one clear button to open it on the map. */}
               {(doctor.hospital_location || doctor.hospital_address) && (
                 <a

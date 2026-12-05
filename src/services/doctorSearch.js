@@ -11,8 +11,14 @@
  * address "near the bus stand", and "sugar" must not find every doctor at a
  * "General Hospital". Any other word (a name, a place) matches anywhere.
  *
+ * An insurance word ("aarogyasri", "star health") finds doctors at hospitals
+ * that tick that scheme, and the hospital's own "Other" text is searched like
+ * any other word (ROADMAP 109). It also still matches the listing's own text,
+ * so a hospital called "Star Hospital" is found by "star" as before.
+ *
  * Mirrored in the app (utils/doctorSearch.ts) with the same test cases.
  */
+import { acceptsInsurance, splitInsurance } from './insurance';
 
 // Group → the word-starts a doctor's listing uses. The hero chips link with these keys.
 export const SPEC_SYNONYMS = {
@@ -86,6 +92,12 @@ export function wordMatches(word, haystack, spec = haystack) {
   return terms.some(t => startsAWord(spec, t));
 }
 
-/** Every meaningful word matches (no words = everything matches). */
-export const matchesSearch = (query, haystack, spec = haystack) =>
-  searchWords(query).every(w => wordMatches(w, haystack, spec));
+/**
+ * Every meaningful word matches (no words = everything matches). `schemes` is
+ * the hospital's ticked insurance list; its "Other" text belongs in `haystack`.
+ */
+export function matchesSearch(query, haystack, spec = haystack, schemes = []) {
+  const { terms, rest } = splitInsurance(searchWords(query));
+  return rest.every(w => wordMatches(w, haystack, spec))
+    && terms.every(t => acceptsInsurance(schemes, t.code) || haystack.includes(t.text));
+}
