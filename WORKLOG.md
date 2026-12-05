@@ -3,6 +3,25 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-05 (late) — `LIVE_QUEUE_PAID` recorded, and the ₹11 flow tested locally
+
+- **`LIVE_QUEUE_PAID` on the Railway API service = `True` (on).** Value told by Vishnu in the session (he read it in Railway); the session could not read it
+  itself (the Railway connector returns names only, the CLI read was denied). Nothing was changed. **The ₹11 is being sold**, and ₹0 tokens have no free live view.
+- **Still open for Vishnu (item 104 risk):** whether the CA has answered the GST question on the hospital's ₹5. If not, his call: `/flag LIVE_QUEUE_PAID` off, or keep selling.
+- **Local test, no code changed (SQLite, `rzp_test_` key, WhatsApp patched, nothing touched in prod):** 15 walk-ins at Demo Hospital, each unlocked through
+  create-order then `/verify/` (Razorpay's captured reply stubbed: the test checkout only offers a UPI QR). All unlocked, a retry paid nothing twice, no refund called.
+  `run_daily_payouts`'s live-queue step wrote one ₹5 row per unlock (11 = ₹55, then 5 = ₹25), re-run wrote 0, no `Payment` row or staff incentive on them.
+  Mark Paid settled ₹55 by API and ₹25 on the admin Payouts page (a second click: "no pending payout"). **Not done:** a real ₹11 payment (needs a phone scan in test
+  mode), the no-payout-account hold-then-drop path, phone-width screenshots.
+
+## 2026-12-05 (walk-in sign-in hint) — #434 (`252a44a`)
+
+- **Asked:** how a walk-in patient with no account pays the ₹11 live queue and signs in, and whether walk-ins count as staff incentive. Vishnu chose phone-OTP login.
+- **Found, no code needed:** the desk makes a password-less account by mobile; web sign-in is OTP-only; My Bookings shows the ₹11 card; walk-ins never earn the incentive (`EARNS_Q` needs `platform_fee > 0`). Read in code, not run (no OTP pressed locally).
+- **Changed:** one line in `src/hospital/WalkInForm.js`'s success box telling the desk the patient signs in at tokenwalla.com with this mobile (OTP). One new test.
+- **Tests:** red-check: new test fails on the old source (1 of 9), passes on the branch. Backend 1931 (3 skipped), web 1040. CLAUDE.md web count 1039 → 1040. CI green, merged by Vishnu.
+- **Left out:** the WhatsApp confirmation text (needs a new Meta template); it still goes only when the desk ticks consent.
+
 ## 2026-12-05 (night wrap) — docs only: Monday / tomorrow checklist for Vishnu
 
 - **No code changed.** #431 (`ff88d2f`) merged 16:49 UTC; `/health/` reads `ff88d2f7` (16:52 UTC); 0 open PRs in the web and app repos; #417 closed earlier as contained in #429.
@@ -888,7 +907,8 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-12-05 night wrap, docs only):** website `main` **`ff88d2f`** (#431, docs: item 114 live; code unchanged since `54b691c`), live on `/health/` (`ff88d2f7`, read 16:52 UTC). App `main` **`f6fc74e`** (#171; all four app merges in no build; vc67 / 1.16.0 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-12-05 walk-in hint):** website `main` **`252a44a`** (#434, one line in the walk-in success box, web 1040). App unchanged (`f6fc74e`). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-12-05 night wrap, before this):** website `main` **`ff88d2f`** (#431, docs: item 114 live; code unchanged since `54b691c`), live on `/health/` (`ff88d2f7`, read 16:52 UTC). App `main` **`f6fc74e`** (#171; all four app merges in no build; vc67 / 1.16.0 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-12-05 night, before this):** website `main` **`54b691c`** (#430, item 114, after #429 `ae03250`, #428 `036f6be` items 111 + 112 + 113, #427 `88a7fd6` and #425 `a537b73`), live on `/health/` (`54b691c9`, read 16:44 UTC). App `main` **`f6fc74e`** (#171, merged 16:45 UTC, after #170, #169 and #168; all four in no build; vc67 / 1.16.0 live on Play). **Open: nothing in either repo but this docs PR. Web #417 closed (contained in #429), #424 and #426 closed as superseded.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-12-05 late wrap, before this):** website `main` **`017a7cf`** (#416, items 106 + 107), live on `/health/` (`017a7cf4`). App `main` **`12ff3db`** (#168, in no build; vc67 / 1.16.0 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-12-05 wrap, before this):** website `main` **`f699d85`** (#412, after #413 `6b25b22`), live on `/health/` (`f699d85c`). App `main` **`9b73a94`** (#167 tally), on #166 `dc96700` = **vc67 / 1.16.0, live on Play**. **Open: this wrap; item 105 is another session's.** Run `gh pr list` in both repos before assuming anything.
