@@ -64,7 +64,8 @@ def one_line(text: str, limit: int = 220) -> str:
 
 
 def send_template(to_mobile: str, template_name: str, params: list, force: bool = False,
-                  button_url_suffix: str = '', header_png: bytes = None) -> dict:
+                  button_url_suffix: str = '', header_png: bytes = None,
+                  lang: str = '') -> dict:
     """
     Sends an approved WhatsApp template message.
 
@@ -87,6 +88,7 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
     header_png:    a PNG for the template's IMAGE header (§26). Uploaded to
                    Meta's own media store first, never to a public link, because
                    the picture is the patient's token.
+    lang:          the template's language code; blank = WHATSAPP_TEMPLATE_LANG.
 
     Returns: {'success': bool, 'message_id': str|None, 'error': str|None}
     """
@@ -108,7 +110,7 @@ def send_template(to_mobile: str, template_name: str, params: list, force: bool 
     # cannot route, silently. See tokenwalla.utils.whatsapp_recipient.
     to = whatsapp_recipient(to_mobile)
 
-    lang = getattr(settings, 'WHATSAPP_TEMPLATE_LANG', 'en')
+    lang = lang or getattr(settings, 'WHATSAPP_TEMPLATE_LANG', 'en')
 
     components = [
         {
@@ -227,17 +229,23 @@ def send_booking_confirmation(booking):
         booking.token,
     ]
     if getattr(user, 'whatsapp_opt_in', True):
-        result = {'success': False}
-        if qr_template:
-            result = send_template(to_mobile=user.mobile, template_name=qr_template, params=params,
-                                   header_png=qr_png(booking_qr_value(booking)))
-        if not result['success']:   # no QR template, or it failed: the message we always sent
-            result = send_template(
-                to_mobile=user.mobile,
-                template_name=template,
-                params=params,
-                button_url_suffix=suffix,
-            )
+        def send(lang=''):
+            result = {'success': False}
+            if qr_template:
+                result = send_template(to_mobile=user.mobile, template_name=qr_template, params=params,
+                                       header_png=qr_png(booking_qr_value(booking)), lang=lang)
+            if not result['success']:   # no QR template, or it failed: the message we always sent
+                result = send_template(to_mobile=user.mobile, template_name=template, params=params,
+                                       button_url_suffix=suffix, lang=lang)
+            return result
+
+        # ROADMAP 108: a desk walk-in or self check-in gets the hospital's own
+        # language. A failed translation (not approved at Meta yet) is retried
+        # in English, so the patient never gets nothing.
+        lang = booking.hospital.message_language if booking.booked_via in ('desk', 'self') else ''
+        result = send(lang if lang != 'en' else '')
+        if not result['success'] and lang not in ('', 'en'):
+            result = send()
         WhatsAppLog.objects.create(
             booking=booking,
             event_type='booking_confirmation',
