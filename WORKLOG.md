@@ -3,6 +3,60 @@
 A running record of changes so we can cross-check what's done and what's pending.
 Newest entry on top. Update the **Status** columns as things land.
 
+## 2026-12-05 (evening) — three more practical gaps from a panel-by-panel survey, LIVE in #428
+
+Vishnu asked (in session) for gaps "which need a practical need" across every page: hospital, patient and admin. After the two earlier hunts
+(items 111 and 112) a survey of every panel found three more; Vishnu said "fix everything" and "plan it and fix it using sonnet agent".
+
+- **Web #428 (`036f6be`, merged by Vishnu, live on `/health/` `036f6be4`, read 14:55 UTC), ROADMAP 113,** built by three Sonnet agents (one
+  worktree each), reviewed and combined here. It also carried **#424 (item 111, walk-ins queue at the time they arrived) and #426 (item 112,
+  a closed weekday can't be booked or paid for)**; both were conflicting on the ROADMAP and count lines, so #428 held them and they were
+  **closed as superseded** (their changes are in `main`).
+  - **Walk-in Remove:** `PATCH /api/bookings/remove/<id>/` (hospital desk only; a CONFIRMED, IN_PROGRESS or ON_HOLD desk/self token with no
+    payment, pass, ₹11 purchase or paid move; becomes CANCELLED, nobody messaged; 409 on a lost race). The queue sends `can_remove`; the token
+    popup has **Remove** beside No-show; appointment reminders skip walk-ins. Tests: `bookings/tests_desk_remove.py` 19,
+    `notifications/tests_reminder_walk_in.py` 2, `Hdashboard.remove.test.js` 5.
+  - **Timing change tells the patients:** removing a slot or a working day (hospital form or admin) flags every future CONFIRMED or ON_HOLD
+    booking on it `free_reschedule` and sends the existing doctor-unavailable push and WhatsApp (reason "Timings changed"); the doctor PATCH
+    answers `patients_told` and the website toast says how many. My review fix: garbled slots or days JSON is a plain 400 instead of saving
+    `[]`, which used to wipe the timings. Tests: `doctors/tests_timing_change.py` 28, `Hdashboard.timingChange.test.js` 4.
+  - **Admin cancel:** `/api/bookings/cancel/<id>/` accepts the admin role (same refund tiers, pass credit and race guard); Reports has
+    **Cancel booking** on CONFIRMED rows (confirm; warns when the booking bought the patient's pass, my addition; one line at a narrow width).
+    Shared `src/services/cancelResult.js`. Tests: `bookings/tests_admin_cancel.py` 20, `Reports.cancel.test.js` 14.
+  - **Contract:** additive only (`can_remove`, `patients_told`, `/bookings/remove/`, admin on `/bookings/cancel/`); no migration; nothing on
+    `/api/payment/*`.
+  - **Proof:** full suites on the combined branch: backend **1910** OK (3 skipped), 0 `graph.facebook.com` lines, `makemigrations --check`
+    clean; web **1030**. Red-checks against the old source: walk-in 18 of 21 backend and 5 of 5 web fail, timing 23 of 27 and 2 of 4, admin
+    cancel 15 of 20 and 13 of 13. Screenshots at 375 px and desktop against a stub API: the Remove button, the "3 patients ... were told"
+    toast, Cancel booking on Reports. #424's merge with `main` first checked at backend 1834 / web 1004 before it was closed.
+- **App #171 (`feat/desk-remove-token`, `90c83bd`, open, no auto-merge):** the same Remove button in the hospital app's Waiting, In Progress and
+  On Hold lists (confirm, `PATCH /bookings/remove/<id>/`, server's refusal words shown); only where the server sends `can_remove`.
+  `services/hospitalDashboard.removeToken.test.tsx` 6 (5 fail on the old code); full jest 1011. In no build: December's 2 releases are used,
+  it waits for January.
+- **Left out on purpose:** scan centres' timing changes; a stored `cancelled_by` (the admin cancel is a log line only); the hospital push on an
+  admin cancel still reads as if the patient cancelled; the app's doctor form doesn't show `patients_told`.
+- **Not checked:** none of the three on the live site with real hospital and admin accounts (ROADMAP Now (2)); Codex's review of #428 did not
+  run (its usage limit was reached), so the only review was this session's. Auto-fix is on for #428 (Vishnu's yes).
+
+## 2026-12-05 — walk-ins: out of admin Reports into their own view; the desk form asks no time, optional token number
+
+- **Web #416 (`017a7cf`, merged by Vishnu, live on `/health/` `017a7cf4`), carrying #415 (closed):**
+  - **ROADMAP 106:** admin Reports leaves front-desk walk-ins and self check-ins (`booked_via` `desk`/`self`) out of the list and every card;
+    an Online bookings / Walk-ins switch shows only them (`/api/payment/reports/?kind=walkin`): count, completed, waiting, a count per
+    hospital (`by_hospital`), and who (name, age, day number, Walk-in or Self check-in); the day buttons narrow the counts too. Admin-only, no app
+    change. Tests: `payments/tests_admin_reports.py` `AdminReportsWalkInTests` +3, `Reports.walkin.test.js` +2.
+  - **ROADMAP 107** (built by a Sonnet agent, reviewed and re-run here): `/api/bookings/walk-in/` with no `slot` puts the walk-in in the
+    `Walk-in` line, never refused as full; optional `day_number` 1–500 (taken today for that doctor, any status → 400 `number_taken`; blank →
+    highest + 1); `queue_sort_key` breaks ties on `day_number`, and its two `.values()` callers in `bookings/serializers.py` now carry it.
+    An app that sends `slot` behaves exactly as before. Website form: no slot picker, "Token number (optional)" box.
+    Tests: `bookings/tests_walk_in_number.py` +13, `WalkInForm.test.js` rewritten (count unchanged).
+  - Red-check against the old source: 3/3 (106) and 10/13 (107; the other 3 pin unchanged behaviour) backend, 2/2 and 4 web fail before.
+    Full suites re-run here on the branch: backend 1804 OK (3 skipped), 0 `graph.facebook.com`; web 950. Screenshots at 1280 and 375 px
+    against a stub API (Reports Walk-ins; the walk-in form with token 15 refused and a blank one getting 16).
+- **App #168 (`12ff3db`, merged by Vishnu):** `components/WalkInForm.tsx` the same way (no slot picker, optional `day_number`); jest 957,
+  `expo lint .` clean, `tsc` clean. **In no build.** Safe against the live server (`017a7cf` accepts no slot). December: 2 of 2 releases used.
+- **Not checked:** neither change on the live site with a real hospital account (ROADMAP Now (2)).
+
 ## 2026-12-04/05 — app 1.16.0 (vc67): the live queue's app half and the hospital desk tools, live on Play
 
 - **App #165 (`f03d167`, merged by Vishnu):** the website's hospital-side 104 pieces the app lacked: **TV screen** card and **Send booking
@@ -804,7 +858,9 @@ are still open.
   2026-10-25. App `main` **`3acb786`** (app #71, the vc53 row, on top of #75 `76ad63e`, #74 `3d3b20f`, #73 `7346e05` and #72 `bf45d49`) is four code
   merges past **vc53 / 1.7.0** (`8dc364e`, built 2026-10-24 and updated to by Vishnu); all four ship with the next build. `/api/app-version/` now says
   `latest_version: 1.7.0`, `min_version` empty (read 2026-10-27). **Do NOT delete** `develop`, which deploys to staging.
-- **Latest commit at last update (2026-12-05 wrap):** website `main` **`f699d85`** (#412, after #413 `6b25b22`), live on `/health/` (`f699d85c`). App `main` **`9b73a94`** (#167 tally), on #166 `dc96700` = **vc67 / 1.16.0, live on Play**. **Open: this wrap; item 105 is another session's.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit at last update (2026-12-05 evening wrap):** website `main` **`036f6be`** (#428, items 111 + 112 + 113, after #427 `88a7fd6` and #425 `a537b73`), live on `/health/` (`036f6be4`). App `main` **`b3e42b2`** (#170, after #169 and #168; all in no build; vc67 / 1.16.0 live on Play). **Open: app #171 (Remove, January) and web #417, another session's wrap, which this wrap contains: close it.** #424 and #426 closed as superseded. Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-12-05 late wrap, before this):** website `main` **`017a7cf`** (#416, items 106 + 107), live on `/health/` (`017a7cf4`). App `main` **`12ff3db`** (#168, in no build; vc67 / 1.16.0 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
+- **Latest commit (2026-12-05 wrap, before this):** website `main` **`f699d85`** (#412, after #413 `6b25b22`), live on `/health/` (`f699d85c`). App `main` **`9b73a94`** (#167 tally), on #166 `dc96700` = **vc67 / 1.16.0, live on Play**. **Open: this wrap; item 105 is another session's.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-12-02 late wrap, before this):** website `main` **`6e23702`** (#400, carrying #397–#399), live on `/health/` (`6e237027`), CI green. App `main` **`3231b32`** (#163, no build). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-12-02 wrap, before this):** website `main` **`87bafc6`** (#396, after #395 `ced4ca7`), live on `/health/` (`87bafc69`). App `main` **`2a08751`** (#162; vc66 live on Play). **Open: only this wrap.** Run `gh pr list` in both repos before assuming anything.
 - **Latest commit (2026-11-30 evening wrap, before this):** website `main` **`9b0c65c`** (#385, after #386 `1005225`, #384 `7abeaf9`). App `main` **`2779390`** (#157). **Open: web #388 (this wrap) and #387 (another session, ROADMAP 95). App: nothing.** Run `gh pr list` in both repos before assuming anything.
@@ -828,7 +884,7 @@ are still open.
 - **Latest commit (2026-10-27, before this):** website `main` **`3fce885`**; app `main` **`3acb786`**. **Nothing was open in either repo.** Merged since the last
   wrap: web #205 (2026-10-27 14:00 UTC) and app #71 (13:38 UTC). Before that: web #200 to #204 and app #74, #75 (2026-10-26 and 27), web #196 to #199 and
   app #72, #73, web #193 and #194, and #189, #191 and app #64, #65, #67, #68, #69, #70. Run `gh pr list` before assuming anything.
-- **Last updated:** 2026-11-30 (evening wrap) — six slash commands (#384, #385), a new hospital hears back (item 94, #386), `hospital_approved` In review at Meta. Before that: 2026-11-26 (wrap) — priority 5% live (#356, #359), app form #149 merged, `WALK_IN_ENABLED=flase` → `false` unblocked API deploys. Before that: 2026-11-25 (audit wrap) — audit before promotions: nothing broken; app #146 (no microphone permission, 1.14.0), web #353 (Available label) live; vc65 built and uploaded; Vishnu's Railway steps in ROADMAP Now. Before that: 2026-11-25 (day wrap) — influencers can change their own promo code (old code keeps working), `feat/influencer-edit-code` open; #350 live at `614d5b6` after a public-repo CI window. Before that: 2026-11-24 (late wrap) — staff rewards show the moment a token is completed (85d): web #343, #345, #348 live at `28a3f2c`, app #143 merged for vc65. Before that: 2026-11-24 (wrap) — self check-in, Share my queue (own and family), promo ×5 with uses left, a push per self check-in, web reward card: all live at `9d63911`; app #136–#142 wait for vc65. Before that: 2026-11-21 (wrap) — web + app cross-check: refund wording fixed on both, the app's early "Head to the clinic" fixed, fake admin support numbers removed, dead code removed (web #321 live, app #134 merged in no build). Before that: 2026-11-20 (wrap) — money-path walk (cancel toast fixed, #314), Share my queue specced and parked (ROADMAP 84), *Add walk-in* back behind `WALK_IN_ENABLED` and switched ON (#315, #316); all live at `a6286ee`. Before that: 2026-11-16 (evening) — app vc60 / 1.11.0 built as November's 3rd release (carries the shop link, app #113, and #110–#114), pending Vishnu's Play upload; see the top entry. Before that: 2026-11-16 (end of day) — medical stores live (web #274). Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
+- **Last updated:** 2026-12-05 (evening wrap) — three practical gaps live in #428 (desk Remove, patients told when timings change, admin cancel), carrying 111 and 112; app #171 open. Before that: 2026-12-05 (late wrap) — walk-ins out of admin Reports into a Walk-ins view, and the desk's walk-in form asks no time with an optional token number (web #416 live, app #168 merged, no build). Before that: 2026-11-30 (evening wrap) — six slash commands (#384, #385), a new hospital hears back (item 94, #386), `hospital_approved` In review at Meta. Before that: 2026-11-26 (wrap) — priority 5% live (#356, #359), app form #149 merged, `WALK_IN_ENABLED=flase` → `false` unblocked API deploys. Before that: 2026-11-25 (audit wrap) — audit before promotions: nothing broken; app #146 (no microphone permission, 1.14.0), web #353 (Available label) live; vc65 built and uploaded; Vishnu's Railway steps in ROADMAP Now. Before that: 2026-11-25 (day wrap) — influencers can change their own promo code (old code keeps working), `feat/influencer-edit-code` open; #350 live at `614d5b6` after a public-repo CI window. Before that: 2026-11-24 (late wrap) — staff rewards show the moment a token is completed (85d): web #343, #345, #348 live at `28a3f2c`, app #143 merged for vc65. Before that: 2026-11-24 (wrap) — self check-in, Share my queue (own and family), promo ×5 with uses left, a push per self check-in, web reward card: all live at `9d63911`; app #136–#142 wait for vc65. Before that: 2026-11-21 (wrap) — web + app cross-check: refund wording fixed on both, the app's early "Head to the clinic" fixed, fake admin support numbers removed, dead code removed (web #321 live, app #134 merged in no build). Before that: 2026-11-20 (wrap) — money-path walk (cancel toast fixed, #314), Share my queue specced and parked (ROADMAP 84), *Add walk-in* back behind `WALK_IN_ENABLED` and switched ON (#315, #316); all live at `a6286ee`. Before that: 2026-11-16 (evening) — app vc60 / 1.11.0 built as November's 3rd release (carries the shop link, app #113, and #110–#114), pending Vishnu's Play upload; see the top entry. Before that: 2026-11-16 (end of day) — medical stores live (web #274). Before that: 2026-11-14 (end of day) — UI audit + security check: web #269 merged and live; app text overflow fixed in app #112 (open); see the top entry. Before that: 2026-11-08 (end of day) — open PRs cleared, item 60 finished, ROADMAP 67's small PR shipped; see the top entry. Earlier the same day: the security review (ROADMAP 63–66) fully merged. Before that: 2026-10-29 (end of day). **The clinic QR poster is live (web #210, app #76), the book-ahead app mirror is built and merged (app #77), and
   Railway's 2026-10-22 notice was found.** No backend change, no migration, nothing on `/api/payment/*`. Nothing was rotated (item 57 is Vishnu's).
   This is the second wrap of the day: Vishnu merged #211 (the first wrap, 10:34 UTC) and app #77 after it, and the app count below was **measured on the merged `main`**.
 
