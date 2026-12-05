@@ -42,6 +42,7 @@ class HospitalSerializer(serializers.ModelSerializer):
             'announcement_active', 'open_time', 'close_time',
             'image', 'logo', 'gallery', 'self_checkin_enabled',
             'self_checkin_mode', 'self_checkin_open',
+            'insurance_schemes', 'insurance_other',
         ]
 
     def get_self_checkin_mode(self, obj):

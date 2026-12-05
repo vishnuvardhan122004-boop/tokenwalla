@@ -23,7 +23,7 @@ from users.auth_views import (
 )
 
 from .models import (
-    Hospital, HospitalPhoto, in_segment, exclude_test_hospitals,
+    Hospital, HospitalPhoto, INSURANCE_CODES, in_segment, exclude_test_hospitals,
     show_test_hospitals_to,
 )
 from .serializers import HospitalSerializer
@@ -96,6 +96,21 @@ def _clean_social_link(raw):
     if len(value) > 300:          # the CharField's max_length
         return None, 'That link is too long (maximum 300 characters).'
     return value, None
+
+
+def _clean_insurance(raw):
+    """(codes, error) for the ticked insurance list. Unknown or repeated codes
+    are refused in plain words rather than dropped, so a typo is seen."""
+    if not isinstance(raw, list):
+        return None, 'Pick the insurance from the list.'
+    seen = []
+    for c in raw:
+        if c not in INSURANCE_CODES:
+            return None, 'One of the insurance choices is not on our list. Please pick from the list.'
+        if c in seen:
+            return None, 'An insurance is ticked twice. Please tick each one once.'
+        seen.append(c)
+    return seen, None
 
 
 def _hidden_from(user, hospital):
@@ -584,6 +599,18 @@ class HospitalDetailView(APIView):
                         setattr(hospital, coord, float(raw))
                     except (TypeError, ValueError):
                         return Response({'message': f'Invalid {coord}.'}, status=400)
+
+        # Insurance accepted (ROADMAP 109): validated before anything is saved.
+        if 'insurance_schemes' in request.data:
+            codes, err = _clean_insurance(request.data.get('insurance_schemes'))
+            if err:
+                return Response({'message': err}, status=400)
+            hospital.insurance_schemes = codes
+        if 'insurance_other' in request.data:
+            other = str(request.data.get('insurance_other') or '').strip()
+            if len(other) > 200:
+                return Response({'message': 'Other insurance is too long. Keep it under 200 letters.'}, status=400)
+            hospital.insurance_other = other
 
         if 'services' in request.data:
             svc = request.data.get('services')
