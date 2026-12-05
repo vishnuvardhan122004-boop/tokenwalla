@@ -3218,6 +3218,11 @@ _OWED_WHY = {
     'pass_unavailable': 'Their Appointment Pass had no visits left.',
     'too_soon': 'The slot was too close to start.',
     'too_far': 'The date was too far ahead.',
+    'on_leave': 'The doctor was on leave that day.',
+    'closed_day': 'The clinic was closed that day.',
+    'invalid_slot': 'That time was no longer one of the doctor\'s slots.',
+    'priority_full': 'The priority seats were already taken.',
+    'patient_account': 'The patient account could not book.',
 }
 
 
@@ -3236,7 +3241,7 @@ class RefundsOwedView(APIView):
             'reason': c.reason,
             'why': _OWED_WHY.get(c.reason, 'The booking could not be made.'),
             'created': c.created.isoformat(),
-            'patient_name': c.user.username if c.user else '',
+            'patient_name': (c.user.get_full_name() or c.user.username) if c.user else '',
             'patient_mobile': c.user.mobile if c.user else '',
         } for c in claims]
         return Response({'count': len(rows), 'refunds': rows})
