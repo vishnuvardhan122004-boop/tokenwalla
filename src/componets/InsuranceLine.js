@@ -1,7 +1,7 @@
 import { insuranceNames } from '../services/insurance';
 
 /**
- * "Insurance accepted: Aarogyasri, Star Health" (ROADMAP 109). It is the
+ * "Insurance accepted: Aarogyasri, Star Health, HDFC Ergo" (ROADMAP 109). It is the
  * hospital's own word, so it says to check first. Renders nothing when the
  * hospital ticked nothing, or when the server is too old to send the list.
  */

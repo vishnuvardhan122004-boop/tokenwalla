@@ -26,11 +26,11 @@ test('the Insurance button opens the boxes for that hospital and Save sends them
   fireEvent.click(screen.getByRole('button', { name: /insurance/i }));
   expect(screen.getByRole('checkbox', { name: 'ESI' })).toBeChecked();
   fireEvent.click(screen.getByRole('checkbox', { name: 'CGHS' }));
-  fireEvent.change(screen.getByLabelText('Other'), { target: { value: 'X' } });
+  fireEvent.change(screen.getByLabelText(/^Other insurance you accept/), { target: { value: 'X' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save insurance' }));
   await waitFor(() => expect(screen.getByText('Insurance saved.')).toBeInTheDocument());
   expect(API.patch).toHaveBeenCalledWith('/hospitals/7/', { insurance_schemes: ['ESI', 'CGHS'], insurance_other: 'X' });
-  expect(screen.queryByLabelText('Other')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/^Other insurance you accept/)).not.toBeInTheDocument();
 });
 
 test('Cancel sends nothing', async () => {
@@ -39,5 +39,5 @@ test('Cancel sends nothing', async () => {
   fireEvent.click(screen.getByRole('button', { name: /insurance/i }));
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(API.patch).not.toHaveBeenCalled();
-  expect(screen.queryByLabelText('Other')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/^Other insurance you accept/)).not.toBeInTheDocument();
 });
