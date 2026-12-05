@@ -62,6 +62,14 @@ describe('WalkInForm', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Token 5');
   });
 
+  it('tells the desk how the patient can follow the queue on their phone', async () => {
+    API.post.mockResolvedValue({ data: { token: 'TW-1', day_number: 5 } });
+    render(<WalkInForm doctors={doctors} onAdded={jest.fn()} />);
+    await fill();
+    await userEvent.click(screen.getByRole('button', { name: /give token/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent('sign in at tokenwalla.com');
+  });
+
   it('leaves the age out when the box is blank', async () => {
     API.post.mockResolvedValue({ data: { token: 'TW-4', slot: '09:00 AM' } });
     render(<WalkInForm doctors={doctors} onAdded={jest.fn()} />);
